@@ -1,0 +1,522 @@
+/* The colours are those of the app: see lib/design/theme.dart. */
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("/fonts/atkinson-hyperlegible-next.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#f4f7f5, #141b1b);
+  --raised: light-dark(#fff, #1f2928);
+  --ink: light-dark(#17201f, #e6ecea);
+  --soft: light-dark(#4a5957, #a9b8b5);
+  --line: light-dark(#cbd5d2, #374442);
+  --link: light-dark(#1f4a4a, #a3d0cb);
+  --petrol: #1f4a4a;
+  --petrol-lighter: #245252;
+  --mist: #cde1de;
+  --amber: #e5b24c;
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1.0625rem/1.6 "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  overflow-x: clip;
+}
+
+.wrap {
+  width: min(1160px, 100% - 40px);
+  margin-inline: auto;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(2.4rem, 6.2vw, 4.4rem);
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: clamp(1.75rem, 3.6vw, 2.6rem);
+  letter-spacing: -0.01em;
+}
+
+h3 {
+  font-size: 1.35rem;
+}
+
+a {
+  color: var(--link);
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--amber);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+kbd,
+code {
+  padding: 0.1em 0.4em;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--raised);
+  font: inherit;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.skip {
+  position: absolute;
+  left: -999px;
+}
+
+.skip:focus {
+  left: 20px;
+  top: 12px;
+  z-index: 1;
+  padding: 10px 16px;
+  background: #fff;
+  color: #17201f;
+}
+
+.button {
+  display: inline-block;
+  padding: 13px 24px;
+  border-radius: 10px;
+  background: var(--amber);
+  color: #241a05;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  text-decoration: none;
+}
+
+.button:hover {
+  background: #f0c46a;
+}
+
+/* The top: the app on a very large chessboard. */
+.hero {
+  --square: clamp(110px, 17vw, 260px);
+  background: repeating-conic-gradient(var(--petrol-lighter) 0 25%, var(--petrol) 0 50%) 0 0 / calc(2 * var(--square)) calc(2 * var(--square));
+  color: #fff;
+  /* The devices stand on the edge of the next section. */
+  margin-bottom: clamp(48px, 9vw, 120px);
+  padding-bottom: 1px;
+}
+
+.hero a:not(.button) {
+  color: inherit;
+}
+
+.hero header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 24px;
+  padding-block: 20px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.35rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.hero nav {
+  display: flex;
+  gap: clamp(14px, 3vw, 30px);
+}
+
+.hero nav a {
+  padding-block: 10px;
+  text-decoration: none;
+}
+
+.hero nav a:hover {
+  text-decoration: underline;
+}
+
+.intro {
+  padding-block: clamp(36px, 6vw, 84px) clamp(36px, 5vw, 64px);
+}
+
+.intro h1 {
+  max-width: 13em;
+}
+
+.intro p {
+  max-width: 34em;
+  margin: 20px 0 0;
+  color: var(--mist);
+  font-size: clamp(1.1rem, 1.7vw, 1.3rem);
+}
+
+.intro .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  margin-top: 32px;
+  font-size: 1.0625rem;
+}
+
+.devices {
+  position: relative;
+  margin-bottom: calc(-1 * clamp(48px, 9vw, 120px));
+}
+
+.devices img {
+  box-shadow: 0 2px 6px #0004, 0 30px 70px #0007;
+}
+
+.desktop {
+  width: 93%;
+  border-radius: 12px;
+}
+
+.phone {
+  position: absolute;
+  right: 0;
+  bottom: -28px;
+  width: 21.5%;
+  border: 6px solid #0f1515;
+  border-radius: 26px;
+}
+
+section {
+  padding-block: clamp(56px, 7.5vw, 96px);
+}
+
+/* What you can do with a game. */
+.game {
+  display: grid;
+  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+  gap: clamp(32px, 7vw, 96px);
+  align-items: center;
+}
+
+.game img {
+  width: 100%;
+  height: clamp(420px, 62vw, 700px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  object-fit: cover;
+  object-position: top;
+}
+
+dl {
+  margin: 28px 0 0;
+}
+
+dt {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+dd {
+  max-width: 36em;
+  margin: 2px 0 20px;
+  color: var(--soft);
+}
+
+.designs {
+  padding-block: 0;
+}
+
+.designs p {
+  margin: 10px 0 28px;
+  color: var(--soft);
+}
+
+.designs ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 2vw, 24px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.designs img {
+  width: 100%;
+  border-radius: 6px;
+}
+
+.legible {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: clamp(28px, 6vw, 80px);
+  align-items: center;
+}
+
+.legible p {
+  color: var(--soft);
+}
+
+.legible .specimen {
+  margin: 0;
+  color: var(--link);
+  font-size: clamp(4.4rem, 12.5vw, 9.4rem);
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+}
+
+.specimen span {
+  display: block;
+  white-space: nowrap;
+}
+
+.promise {
+  background: var(--petrol);
+  color: #fff;
+}
+
+.promise a {
+  color: inherit;
+}
+
+.promise ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 32px clamp(20px, 3vw, 40px);
+  margin: clamp(28px, 4vw, 48px) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--mist);
+}
+
+.promise strong {
+  display: block;
+  margin-bottom: 4px;
+  color: #fff;
+  font-size: 1.4rem;
+  line-height: 1.3;
+}
+
+/* The plans, as a list of moves with one of them on the board. */
+.plans {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: clamp(28px, 6vw, 80px);
+}
+
+.plans p {
+  color: var(--soft);
+}
+
+.plans ol {
+  margin: 0;
+  padding: 0;
+  counter-reset: move;
+  list-style: none;
+}
+
+.plans li {
+  position: relative;
+  padding: 14px 96px 14px 56px;
+  border-radius: 10px;
+  color: var(--soft);
+  counter-increment: move;
+}
+
+.plans li::before {
+  content: counter(move) ".";
+  position: absolute;
+  left: 20px;
+}
+
+.plans strong {
+  display: block;
+  color: var(--ink);
+  font-size: 1.2rem;
+  line-height: 1.35;
+}
+
+.plans em {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  font-style: normal;
+  font-weight: 600;
+}
+
+.plans .done {
+  background: light-dark(#f7e3be, #503a13);
+  color: light-dark(#5c4210, #f1d9a8);
+}
+
+.plans .done strong {
+  color: light-dark(#3b2604, #fbe4b8);
+}
+
+.download {
+  border-top: 1px solid var(--line);
+  background: var(--raised);
+}
+
+.download ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 40px clamp(20px, 3vw, 40px);
+  margin: clamp(28px, 4vw, 44px) 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.download li {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  row-gap: 10px;
+  align-content: start;
+}
+
+.download li p {
+  margin: 0;
+  color: var(--soft);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.download code {
+  background: var(--paper);
+}
+
+.for {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+.notes {
+  max-width: 48em;
+  margin: 14px 0 0;
+}
+
+footer {
+  padding-block: 44px 56px;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+}
+
+footer p {
+  max-width: 48em;
+  margin: 0 0 12px;
+}
+
+footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+}
+
+footer nav a {
+  padding-block: 8px;
+}
+
+@media (max-width: 960px) {
+  .promise ul,
+  .download ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 719px) {
+  /* The phone alone, cut off by the end of the board. */
+  .hero {
+    margin-bottom: 0;
+    overflow: clip;
+  }
+
+  .devices {
+    height: 104vw;
+    margin-bottom: 0;
+  }
+
+  .desktop {
+    display: none;
+  }
+
+  .phone {
+    position: static;
+    width: 78%;
+    margin-inline: auto;
+  }
+
+  .game,
+  .legible,
+  .plans {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .game img {
+    order: 1;
+    height: 440px;
+  }
+
+  .designs ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .plans li {
+    padding-left: 40px;
+  }
+
+  .plans li::before {
+    left: 10px;
+  }
+}
+
+@media (max-width: 560px) {
+  .promise ul,
+  .download ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .download li {
+    display: block;
+  }
+
+  .download .button {
+    display: block;
+    margin-block: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

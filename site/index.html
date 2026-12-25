@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RookLab: a chess app for getting better at chess</title>
+<meta name="description" content="A free, open-source chess app for Android, Windows, macOS and Linux. No account, no ads, no tracking, and it works offline.">
+<link rel="canonical" href="https://rooklab.netlify.app/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rooklab.netlify.app/">
+<meta property="og:title" content="RookLab">
+<meta property="og:description" content="A free, open-source chess app for getting better at chess. No account, no ads, no tracking, and it works offline.">
+<meta property="og:image" content="https://rooklab.netlify.app/img/social.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="RookLab showing a game by Paul Morphy">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1f4a4a">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/atkinson-hyperlegible-next.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<div class="hero">
+  <header class="wrap">
+    <a class="brand" href="/" aria-current="page"><img src="/favicon.svg" alt="" width="40" height="40">RookLab</a>
+    <nav aria-label="Page">
+      <a href="#features">Features</a>
+      <a href="#next">Plans</a>
+      <a href="https://github.com/Mansour-J/RookLab">Source code</a>
+    </nav>
+  </header>
+
+  <div class="wrap intro">
+    <h1>A chess app for getting better at chess</h1>
+    <p>RookLab is free and open source. No account, no ads, no tracking, and it works without the internet, on phones, tablets and computers.</p>
+    <p class="actions">
+      <a class="button" href="#download">Download RookLab</a>
+      <span>for Android, Windows, macOS and Linux</span>
+    </p>
+  </div>
+
+  <div class="wrap devices">
+    <img class="desktop" src="/img/desktop-1200.webp" srcset="/img/desktop-1200.webp 1200w, /img/desktop-2000.webp 2000w" sizes="(min-width: 1240px) 1080px, 88vw" width="1200" height="750" alt="RookLab on a desktop. On the board is a game by Paul Morphy from 1858. The list beside it shows the moves with comments and variations.">
+    <img class="phone" src="/img/phone-412.webp" srcset="/img/phone-412.webp 412w, /img/phone-824.webp 824w" sizes="(min-width: 720px) 250px, 78vw" width="412" height="915" alt="RookLab on a phone, with a selected pawn and dots on the squares it can move to.">
+  </div>
+</div>
+
+<main id="main">
+  <section id="features" class="wrap game">
+    <img src="/img/moves-650.webp" width="650" height="1680" loading="lazy" alt="The list of moves. A comment and a variation stand below the move they belong to.">
+    <div>
+      <h2>Take a game apart, and try your own ideas</h2>
+      <dl>
+        <dt>Paste any game</dt>
+        <dd>PGN with variations and comments, or a position as FEN. RookLab tells you what it found, and what is wrong if it cannot read it.</dd>
+        <dt>Ask “what if?”</dt>
+        <dd>Play another move at any point, and it becomes a variation. Nothing you do is final: undo goes all the way back.</dd>
+        <dt>Drag, tap or type</dt>
+        <dd>On a computer, <kbd>nf3</kbd>, <kbd>g1f3</kbd> and <kbd>0-0</kbd> are enough. You do not need the mouse at all, and <kbd>F1</kbd> shows the keys.</dd>
+        <dt>Come back later</dt>
+        <dd>The game is on the board as you left it, on the same move, with everything you added.</dd>
+        <dt>All the rules</dt>
+        <dd>Promotion, en passant, castling, and every way to draw, including repetition and the 50 and 75-move rules.</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="designs wrap">
+    <h2>Six boards and six sets of pieces</h2>
+    <p>Mix them as you like, in a light or a dark app.</p>
+    <ul>
+      <li><img src="/img/design-1-412.webp" width="412" height="412" loading="lazy" alt="Petrol board with Merida pieces"></li>
+      <li><img src="/img/design-2-412.webp" width="412" height="412" loading="lazy" alt="Walnut board with Cburnett pieces"></li>
+      <li><img src="/img/design-3-412.webp" width="412" height="412" loading="lazy" alt="Blue board with Chessnut pieces"></li>
+      <li><img src="/img/design-4-412.webp" width="412" height="412" loading="lazy" alt="Green board with MPChess pieces"></li>
+      <li><img src="/img/design-5-412.webp" width="412" height="412" loading="lazy" alt="Plum board with Celtic pieces"></li>
+      <li><img src="/img/design-6-412.webp" width="412" height="412" loading="lazy" alt="Grey board with RhosGFX pieces"></li>
+    </ul>
+  </section>
+
+  <section class="wrap legible">
+    <p class="specimen" aria-hidden="true"><span>Bb8+</span> <span>O-O</span></p>
+    <div>
+      <h2>Made to be read</h2>
+      <p>Chess notation is full of characters that look alike. RookLab is set in <a href="https://www.brailleinstitute.org/freefont/">Atkinson Hyperlegible Next</a>, which the Braille Institute had drawn to keep them apart: B from 8, O from 0.</p>
+      <p>Text can be twice as large, animations can be off, and screen readers are told the position and every move in words.</p>
+    </div>
+  </section>
+
+  <section class="promise">
+    <div class="wrap">
+      <h2>Nothing between you and the board</h2>
+      <ul>
+        <li><strong>No account</strong> There is nothing to sign up for.</li>
+        <li><strong>No ads</strong> And nothing to buy, now or later.</li>
+        <li><strong>No tracking</strong> Your games stay on your device. The Android app does not even have permission to use the internet.</li>
+        <li><strong>No secrets</strong> The <a href="https://github.com/Mansour-J/RookLab">source code</a> is open, under the GNU General Public License.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="next" class="wrap plans">
+    <div>
+      <h2>What is there, and what comes next</h2>
+      <p>RookLab is built in releases that are each finished and usable. The <a href="https://github.com/Mansour-J/RookLab/blob/main/ROADMAP.md">roadmap</a> says more.</p>
+    </div>
+    <ol>
+      <li class="done"><strong>Chessboard</strong> Playing through games, variations, PGN and FEN<em>Ready</em></li>
+      <li><strong>Engine</strong> Analysis with Stockfish, on your own device<em>Next</em></li>
+      <li><strong>Game analysis</strong> Reports on your games, and a second try at your mistakes</li>
+      <li><strong>Training</strong> Puzzles, openings, and the mistakes you keep making</li>
+      <li><strong>Playing</strong> Games against the computer, at your level</li>
+    </ol>
+  </section>
+
+  <section id="download" class="download">
+    <div class="wrap">
+      <h2>Download RookLab</h2>
+      <ul>
+        <li>
+          <h3>Android</h3>
+          <p>Android 7 or newer, phones and tablets</p>
+          <a class="button" href="https://github.com/Mansour-J/RookLab/releases/latest/download/RookLab-android.apk">Download the app<span class="for"> for Android</span></a>
+          <p>Open the file when it has arrived. Android asks once whether your browser may install apps.</p>
+        </li>
+        <li>
+          <h3>Windows</h3>
+          <p>Windows 10 or newer, 64-bit</p>
+          <a class="button" href="https://github.com/Mansour-J/RookLab/releases/latest/download/RookLab-windows-x64.zip">Download the zip<span class="for"> for Windows</span></a>
+          <p>Unpack it and start <code>rooklab.exe</code>. Windows warns that it does not know the publisher. Choose <b>More info</b>, then <b>Run anyway</b>.</p>
+        </li>
+        <li>
+          <h3>macOS</h3>
+          <p>macOS 12 or newer, Apple silicon and Intel</p>
+          <a class="button" href="https://github.com/Mansour-J/RookLab/releases/latest/download/RookLab-macos.zip">Download the zip<span class="for"> for macOS</span></a>
+          <p>Move RookLab to your applications and open it. macOS refuses at first, because Apple has not checked the app. Go to <b>System Settings</b>, <b>Privacy &amp; Security</b>, and choose <b>Open Anyway</b>.</p>
+        </li>
+        <li>
+          <h3>Linux</h3>
+          <p>64-bit PC, for example Ubuntu 22.04, Debian 12 or newer</p>
+          <a class="button" href="https://github.com/Mansour-J/RookLab/releases/latest/download/RookLab-linux-x64.tar.gz">Download the archive<span class="for"> for Linux</span></a>
+          <p>Unpack it and start <code>RookLab/rooklab</code>. It needs GTK 3, which nearly every desktop has.</p>
+        </li>
+      </ul>
+      <p class="notes"><b>iPhone and iPad:</b> RookLab runs there too, but apps have to come from Apple’s App Store, and whether its rules allow free software like this is not settled. With a Mac you can <a href="https://github.com/Mansour-J/RookLab#building-it-yourself">build it yourself</a>.</p>
+      <p class="notes"><b>Can you trust these files?</b> GitHub builds them from the public source code, not somebody’s own computer. Each <a href="https://github.com/Mansour-J/RookLab/releases/latest">release</a> comes with checksums and a <a href="https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations/using-artifact-attestations-to-establish-provenance-for-builds#verifying-artifact-attestations-with-the-github-cli">proof of origin</a>.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>RookLab is free software under the <a href="https://github.com/Mansour-J/RookLab/blob/main/LICENSE">GNU General Public License</a>, version 3. It stands on the work of <a href="https://github.com/lichess-org">Lichess</a> and <a href="https://github.com/Mansour-J/RookLab/blob/main/THIRD_PARTY_NOTICES.md">many others</a>, and is not affiliated with them.</p>
+    <p>This page sets no cookies and runs no scripts.</p>
+    <nav aria-label="Project">
+      <a href="https://github.com/Mansour-J/RookLab/blob/main/CHANGELOG.md">What has changed</a>
+      <a href="https://github.com/Mansour-J/RookLab/issues">Report a problem</a>
+      <a href="https://github.com/Mansour-J/RookLab/blob/main/CONTRIBUTING.md">Help to build it</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

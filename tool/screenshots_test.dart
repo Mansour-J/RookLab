@@ -4,6 +4,8 @@
 //
 // The pictures go to build/screenshots. This is a test only because that is the way to render an
 // app without a device. It checks nothing, so it is not in the test folder.
+//
+// tool/site_images.py makes the pictures of the web page from them.
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -12,6 +14,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/chess/game_text.dart';
+import 'package:rooklab/chessboard/board_colors.dart';
+import 'package:rooklab/chessboard/piece_design.dart';
+import 'package:rooklab/storage/preferences.dart';
 
 import '../test/flutter_test_config.dart';
 import '../test/support/app.dart';
@@ -59,6 +64,20 @@ void main() {
       });
     }
   }
+
+  testWidgets('board colours and piece designs', (tester) async {
+    assert(BoardColors.values.length == PieceDesign.values.length);
+    for (final (index, colors) in BoardColors.values.indexed) {
+      storePreferences({
+        PreferenceKey.boardColors.storageKey: colors.name,
+        PreferenceKey.pieceDesign.storageKey: PieceDesign.values[index].name,
+      });
+      await tester.startApp();
+      final game = readGame(_operaGame).game.toEnd();
+      await tester.show(game.goTo(game.moves[27]));
+      await _save(tester, 'design-${index + 1}');
+    }
+  });
 }
 
 Future<void> _save(WidgetTester tester, String name) => tester.runAsync(() async {
