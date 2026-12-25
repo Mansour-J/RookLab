@@ -11,6 +11,7 @@ page also says how to install it.
 RookLab is being built one [release](ROADMAP.md) at a time. **This is what it does today:**
 
 - reports on your own games: where they turned, how accurately you played, and what would have been better
+- what your games have in common: what costs you points, what you do well, and the games behind every number
 - games against [Maia](https://www.maiachess.com), which plays like people rated 600 to 2600 do, and against
   Stockfish on eight levels, with clocks, hints, and comments on your moves
 - your own mistakes as exercises, which come back until you know better

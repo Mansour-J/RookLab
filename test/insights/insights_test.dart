@@ -254,6 +254,19 @@ void main() {
       expect(insights.topic('nothing'), isNull);
     });
 
+    test('winning won games is either a strength or a habit to work on, and never both', () {
+      Insights of({required int won, required int drawn}) => Insights([
+        for (var i = 0; i < won; i++) _game(i, result: '1-0', best: 0.9),
+        for (var i = 0; i < drawn; i++) _game(50 + i, result: '1/2-1/2', best: 0.9),
+        ...plain(10),
+      ]);
+      for (final (won, drawn, isStrength) in [(3, 1, true), (2, 1, false), (0, 4, false)]) {
+        final insights = of(won: won, drawn: drawn);
+        expect(insights.strengths.contains(Strength.converted), isStrength);
+        expect(insights.findings.contains(Finding.unconverted), !isStrength);
+      }
+    });
+
     test('giving up counts only where the game was open, and as a habit', () {
       Insights of(List<double> ends) => Insights([
         for (final (index, end) in ends.indexed) _game(index, resigned: true, end: end),

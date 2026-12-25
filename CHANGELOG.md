@@ -4,6 +4,22 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.8.0] - 2026-12-27
+
+### Added
+
+- What your games say: once ten of them are analysed, RookLab shows what costs you the most points, what to
+  do about it, and what you do well. Choose by side, speed and time
+- Why your moves were mistakes, where the answer hit, which chances you missed, and how often you used,
+  missed or allowed a fork, a pin, a skewer or a discovered attack
+- Your progress by month, how you play in each part of a game, how much you think before you blunder, and
+  your results by opening and by strength of the opponent
+- Every number leads to the games behind it, each at the right move, and you can practise them
+- "Why?" in the report on a game: what a mistake cost, what was better, why the move was wrong and what the
+  other side can do now. After a game that somebody gave up, whether it was time for that
+- Arrows in the report for the better move and for the answer to a mistake
+- Playing on against the computer from any position of a game
+
 ## [0.7.0] - 2026-12-26
 
 ### Added

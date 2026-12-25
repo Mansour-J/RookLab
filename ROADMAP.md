@@ -22,16 +22,28 @@ screens.
 | 4. Training | 0.5.0 | done |
 | 5. Play against the computer | 0.6.0 | done |
 | 6. Games from Lichess and Chess.com, and a calmer look | 0.7.0 | done |
-| 7. Advanced features | 0.8.0 | next |
-| 8. Production readiness | 1.0.0 | |
+| 7. What your games tell you | 0.8.0 | done |
+| 8. Advanced features | 0.9.0 | next |
+| 9. Production readiness | 1.0.0 | |
 
-## Release 7: Advanced features
+## Release 7: What your games tell you
+
+- What the analysed games of the user have in common: what costs them points and what they do well. Every
+  number leads to the games behind it, and those can be practised
+- Answers to "why?" in the report on a game
+- Playing on from any position of a game, against the computer
+
+Much of it follows [BlunderFind](https://github.com/blunderfind/BlunderFind). Left out on purpose: how many
+rating points a habit costs, because nobody can know that, and signs that an opponent has cheated, because a
+wrong suspicion does harm.
+
+## Release 8: Advanced features
 
 - Threats, a board editor, Chess960, more themes
-- Training positions of your own choice against the engine
 - Annotations, and exporting a game with its analysis
+- A file with everything the user has, to keep it safe or move it to another device
 
-## Release 8: Production readiness
+## Release 9: Production readiness
 
 - Builds that Windows and macOS open without a warning, and an app for iOS. This needs paid accounts
 - Measured performance, and an accessibility review with screen readers

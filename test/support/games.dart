@@ -71,19 +71,28 @@ extension LibraryTester on WidgetTester {
   GameLibrary get library => container().read(gameLibraryProvider.notifier);
 
   /// Has the opera game [count] times in the library, each on another day, as if the user had played
-  /// it as [side].
-  void addManyGames(int count, {Side side = Side.black}) {
+  /// it as [side]. With another [result] than that of the game, it ended just before the mate.
+  void addManyGames(int count, {Side side = Side.black, String result = '1-0'}) {
+    final isWhole = result == '1-0';
+    final pgn = isWhole
+        ? operaGame
+        : operaGame.replaceFirst('17. Rd8# 1-0', result).replaceFirst('"1-0"', '"$result"');
+    final analysis = GameAnalysis.read(
+      isWhole ? operaAnalysis : operaAnalysis.replaceFirst(',\n  "w0"', ''),
+    );
     for (var day = 1; day <= count; day++) {
       final date = '2025.${day.isEven ? '11' : '12'}.${'$day'.padLeft(2, '0')}';
       final game = readGame(
-        operaGame
+        pgn
             .replaceFirst('1858.??.??', date)
+            // The same game twice would count as one.
+            .replaceFirst('A night at the opera', 'Game as ${side.name}')
             .replaceFirst('[Result', '[TimeControl "180"]\n[Result'),
       ).game;
       final [(:id, isNew: _)] = library.add([game]);
       library
         ..setSide(id, side)
-        ..setAnalysis(id, game, GameAnalysis.read(operaAnalysis));
+        ..setAnalysis(id, game, analysis);
     }
   }
 

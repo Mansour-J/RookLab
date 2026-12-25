@@ -14,7 +14,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show Checkbox, Icons, Scaffold, Scrollable;
+import 'package:material_ui/material_ui.dart' show Checkbox, Icons, Scaffold, Scrollable, Tab;
 import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chessboard/board_colors.dart';
@@ -220,6 +220,27 @@ void main() {
         await _save(tester, '$prefix-practice');
         report.stopPractice();
         await tester.pumpAndSettle();
+
+        await tester.chooseTab('Why?');
+        await _save(tester, '$prefix-report-why');
+        router.go('/games/insights');
+        await tester.pumpAndSettle();
+        await _save(tester, '$prefix-insights-empty');
+        tester
+          ..addManyGames(9)
+          ..addManyGames(12, side: Side.white)
+          ..addManyGames(6, side: Side.white, result: '1/2-1/2');
+        await tester.pumpAndSettle();
+        await _save(tester, '$prefix-insights');
+        for (final tab in ['Mistakes', 'Progress']) {
+          await tester.tapAndSettle(find.widgetWithText(Tab, tab));
+          await _save(tester, '$prefix-insights-${tab.toLowerCase()}');
+        }
+        router.go('/games/insights/finding-unconverted');
+        await tester.pumpAndSettle();
+        await _save(tester, '$prefix-insights-topic');
+        await tester.tapAndSettle(find.byTooltip('Play on from here').first);
+        await _save(tester, '$prefix-play-from');
 
         final training = container.read(trainingProvider.notifier);
         final puzzles = await container.read(puzzlesProvider.future);

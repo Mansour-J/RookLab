@@ -57,6 +57,7 @@ Stockfish.
 | `online` | dartchess, clock, Riverpod, `chess`, `storage` |
 | `library` | dartchess, Riverpod, `chess`, `engine`, `storage` |
 | `training` | dartchess, Flutter, Riverpod, `chess`, `library`, `storage` |
+| `insights` | dartchess, Riverpod, `chess`, `engine`, `library`, `storage`, `training` |
 | `notation` | dartchess, Flutter, Material, `chess`, `design`, `engine`, `l10n` |
 | `exercises` | everything that `features` may use, except `storage` |
 | `features/*` | all of the above and `l10n`, but **not another feature** |
@@ -162,6 +163,29 @@ the engine would have played is never wrong, even if the score gets worse one mo
 
 When practising, any move counts as good that would not get a sign in the report. The engine looks at
 it with the same depth as at the game.
+
+## What the games say
+
+```
+Punishment, MoveIdeas   what the best answer to a move does, from the rules of chess   insights
+GameFacts               what counts about one game. This is kept                       insights
+Insights                what many games have in common, worked out when it is needed   insights
+```
+
+Reading a game takes a few milliseconds, which is too long for a thousand of them each time. So `GameFacts`
+are kept next to the analysis, as JSON. They are thrown away when the analysis or the side of the user
+changes, and when `GameFacts.version` goes up. `InsightGames` finds those that are missing in the
+background, forty at a time.
+
+Everything that can be counted is a `Topic`: a habit, a strength, a cause, an idea. `Insights.occurrences`
+says for each at which moves of which games it was. A number on the page is the length of such a list, so it
+can never disagree with the games that it leads to.
+
+The rules only look at the move that the engine would answer with, and at who attacks what. Where they
+cannot tell why a move was bad, they say that the position got worse, and do not guess. A habit is only
+named when there are enough cases of it. The limits are in `insights.dart`.
+
+The report uses the same rules to answer "why?". `ExplanationWords` puts the answers into sentences.
 
 ## Playing against the computer
 

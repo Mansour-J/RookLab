@@ -15,6 +15,7 @@ import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/library/game_report.dart';
 import 'package:rooklab/notation/game_title.dart';
+import 'package:rooklab/notation/score_words.dart';
 
 /// What there is to see at an [Occurrence].
 typedef _Moment = ({
@@ -73,7 +74,13 @@ class _TopicScreenState extends ConsumerState<TopicScreen> {
         moments.add((move: move, depth: depth, title: players ?? l10n.game));
       }
     }
-    if (moments.isNotEmpty) setState(() => _practice = moments);
+    if (moments.isEmpty) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(l10n.noMistakes)));
+      return;
+    }
+    setState(() => _practice = moments);
   }
 
   void _stopPractice() => setState(() => _practice = null);
@@ -199,7 +206,9 @@ class _MomentRow extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          if (move != null)
+                          if (move != null && topic.isToPlayOn)
+                            Text(move.after.score.inWords(l10n), style: theme.textTheme.titleSmall)
+                          else if (move != null)
                             Text(
                               move.headline(l10n),
                               semanticsLabel: move.spokenHeadline(l10n),

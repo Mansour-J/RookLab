@@ -55,6 +55,12 @@ version 3 (AGPL-3.0).
 Section 13 of the GPL-3.0 allows combining the two. The AGPL-3.0 keeps applying to the part that is Maia. Its
 extra condition is about programs that people use over a network, which RookLab is not.
 
+## BlunderFind
+
+What RookLab looks for in many games, and several of the rules and limits for it in `lib/insights`, follow
+[BlunderFind](https://github.com/blunderfind/BlunderFind), which is under GPL-3.0-or-later. The code was
+written anew in Dart.
+
 ## Training material
 
 From [Lichess](https://database.lichess.org), which gives it to the public domain (CC0-1.0):

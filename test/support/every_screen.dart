@@ -200,7 +200,7 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await check('insights, mistakes');
   await tester.tapAndSettle(find.widgetWithText(Tab, 'Progress'));
   await check('insights, progress');
-  await goToInsights('/tactic');
+  await goToInsights('/cause-tactic');
   await check('games of a topic');
 
   tester.container().read(routerProvider).go(gameLocation(others.last.id));

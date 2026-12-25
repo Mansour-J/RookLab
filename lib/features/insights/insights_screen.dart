@@ -364,6 +364,10 @@ class _Mistakes extends ConsumerWidget {
       ];
     }
 
+    final ideas = [
+      for (final idea in Idea.values)
+        if (IdeaUse.values.any((use) => insights.of(IdeaTopic(idea, use)).isNotEmpty)) idea,
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -372,8 +376,8 @@ class _Mistakes extends ConsumerWidget {
         ...rows(l10n.whyMistakes, MistakeCause.values, (cause) => cause.label(l10n)),
         ...rows(l10n.whereItHit, Blow.values, (blow) => blow.label(l10n)),
         ...rows(l10n.whatYouMissed, ChanceKind.values, (kind) => kind.label(l10n)),
-        SectionTitle(l10n.ideasTitle, explanation: l10n.explainIdeas),
-        for (final idea in Idea.values) _IdeaRow(idea, insights),
+        if (ideas.isNotEmpty) SectionTitle(l10n.ideasTitle, explanation: l10n.explainIdeas),
+        for (final idea in ideas) _IdeaRow(idea, insights),
       ],
     );
   }

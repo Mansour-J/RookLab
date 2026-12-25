@@ -325,17 +325,37 @@ final class Insights {
   /// unless it does not say why games are lost.
   late final List<Finding> findings = !hasEnough
       ? const []
-      : (Finding.values.where((finding) => of(finding).isNotEmpty).toList()..sort((a, b) {
+      : (Finding.values.where(_isHabit).toList()..sort((a, b) {
           if (a.isCause != b.isCause) return a.isCause ? -1 : 1;
           return gamesWith(b).compareTo(gamesWith(a));
         }));
+
+  bool _isHabit(Finding finding) => switch (finding) {
+    Finding.unconverted => of(finding).length > _unconvertedShare * ahead.length,
+    _ => of(finding).isNotEmpty,
+  };
 
   /// What to work on first.
   Finding? get mainFinding => findings.where((finding) => finding.isCause).firstOrNull;
 
   late final List<Strength> strengths = !hasEnough
       ? const []
-      : Strength.values.where((strength) => of(strength).isNotEmpty).toList();
+      : [
+          for (final strength in Strength.values)
+            if (of(strength).length case final count when count > 0)
+              if (count >= _shareOf(strength) * outOf(strength)) strength,
+        ];
+
+  /// How often something has to go well to be a strength. Nobody expects to hold every game against
+  /// a much stronger player.
+  static double _shareOf(Strength strength) => switch (strength) {
+    Strength.converted => 1 - _unconvertedShare,
+    Strength.strongerHeld => 0.35,
+    Strength.chancesTaken || Strength.clean => 0.6,
+  };
+
+  /// A big advantage that is lost more often than this is a habit. Everybody loses one now and then.
+  static const _unconvertedShare = 0.25;
 
   /// Out of how many cases a strength is counted.
   int outOf(Strength strength) => switch (strength) {
