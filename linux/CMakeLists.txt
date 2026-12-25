@@ -69,6 +69,8 @@ set_target_properties(${BINARY_NAME}
   RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/intermediates_do_not_run"
 )
 
+# The jni plugin is for Android. If the PC has Java, it would add a useless library here.
+set(CMAKE_DISABLE_FIND_PACKAGE_JNI TRUE)
 
 # Generated plugin build rules, which manage building the plugins and adding
 # them to the application.

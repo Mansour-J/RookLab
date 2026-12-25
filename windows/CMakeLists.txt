@@ -1,5 +1,11 @@
 # Project-level configuration.
 cmake_minimum_required(VERSION 3.14)
+
+# Link the C++ runtime into the program. Not every PC has it, and the GPL does not
+# let us ship Microsoft's DLLs. The policy has to be set before `project`.
+cmake_policy(SET CMP0091 NEW)
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
 project(rooklab LANGUAGES CXX)
 
 # The name of the executable created for the application. Change this to change
@@ -52,6 +58,9 @@ add_subdirectory(${FLUTTER_MANAGED_DIR})
 # Application build; see runner/CMakeLists.txt.
 add_subdirectory("runner")
 
+
+# The jni plugin is for Android. If the PC has Java, it would add a useless DLL here.
+set(CMAKE_DISABLE_FIND_PACKAGE_JNI TRUE)
 
 # Generated plugin build rules, which manage building the plugins and adding
 # them to the application.
