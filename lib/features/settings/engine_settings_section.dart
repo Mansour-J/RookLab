@@ -18,7 +18,7 @@ class EngineSettingsSection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.only(bottom: 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -55,8 +55,8 @@ class EngineSettingsSection extends ConsumerWidget {
             ],
           ),
         ),
-        const Divider(),
         SwitchListTile(
+          contentPadding: EdgeInsets.zero,
           title: Text(l10n.bestMoveArrow),
           value: ref.watch(bestMoveArrowProvider),
           onChanged: (isShown) =>

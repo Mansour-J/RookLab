@@ -12,6 +12,7 @@ import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_analysis.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/storage/database.dart';
+import 'package:rooklab/storage/game_table.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:sqlite3/sqlite3.dart';
@@ -289,6 +290,38 @@ void main() {
       );
       expect(database.select('SELECT * FROM games'), isEmpty);
     });
+  });
+
+  test('a database of version 0.6.0 learns where its games were played', () {
+    final old = sqlite3.openInMemory();
+    addTearDown(old.close);
+    prepareDatabase(old, upTo: 2);
+    for (final (id, tags) in [
+      ('lichess', '[Site "https://lichess.org/abcd1234"]\n[TimeControl "180+2"]'),
+      ('api', '[Site "https://lichess.org/game/efgh5678"]'),
+      ('study', '[Site "https://lichess.org/study/abcd1234/efgh5678"]'),
+      (
+        'chesscom',
+        '[Site "Chess.com"]\n[TimeControl "600"]\n[Link "https://www.chess.com/game/live/12"]',
+      ),
+      ('other', '[Site "Paris"]'),
+    ]) {
+      old.execute(
+        'INSERT INTO games (id, pgn, result, moves, added_at, changed_at) VALUES (?, ?, ?, 1, 1, 1)',
+        [id, '$tags\n\n1. e4 *', '*'],
+      );
+    }
+    prepareDatabase(old);
+    expect(
+      {for (final row in GameTable(old).readAll()) row.id: (row.link, row.timeControl)},
+      {
+        'lichess': ('https://lichess.org/abcd1234', '180+2'),
+        'api': ('https://lichess.org/efgh5678', null),
+        'study': (null, null),
+        'chesscom': ('https://www.chess.com/game/live/12', '600'),
+        'other': (null, null),
+      },
+    );
   });
 }
 

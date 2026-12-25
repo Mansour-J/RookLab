@@ -2,6 +2,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/features/board/board_screen.dart';
 import 'package:rooklab/features/games/games_screen.dart';
+import 'package:rooklab/features/games/player_screen.dart';
+import 'package:rooklab/features/games/players_screen.dart';
 import 'package:rooklab/features/games/report_screen.dart';
 import 'package:rooklab/features/play/play_screen.dart';
 import 'package:rooklab/features/settings/settings_screen.dart';
@@ -13,6 +15,7 @@ import 'package:rooklab/features/training/repeat_openings_screen.dart';
 import 'package:rooklab/features/training/training_screen.dart';
 import 'package:rooklab/features/training/traps_screen.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/online/online_game.dart';
 
 /// The places the main navigation leads to, in order.
 ///
@@ -49,6 +52,20 @@ enum AppDestination {
   /// The pages that the [screen] leads to.
   List<RouteBase> get pages => switch (this) {
     games => [
+      GoRoute(
+        path: 'players',
+        builder: (_, _) => const PlayersScreen(),
+        routes: [
+          GoRoute(
+            path: ':site/:name',
+            builder: (_, state) =>
+                switch (GameSite.values.asNameMap()[state.pathParameters['site']]) {
+                  final site? => PlayerScreen((site: site, name: state.pathParameters['name']!)),
+                  null => const PlayersScreen(),
+                },
+          ),
+        ],
+      ),
       GoRoute(path: ':id', builder: (context, state) => ReportScreen(state.pathParameters['id']!)),
     ],
     training => [

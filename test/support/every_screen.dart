@@ -16,6 +16,7 @@ import 'package:rooklab/training/openings.dart';
 import 'app.dart';
 import 'chess.dart';
 import 'games.dart';
+import 'web.dart';
 
 /// A game with everything that the move list can show.
 const _annotatedPgn = r'''
@@ -128,6 +129,33 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   ]);
   await tester.pumpAndSettle();
   await check('games');
+
+  Future<void> goToPlayers([String path = '']) async {
+    tester.container().read(routerProvider).go('/games/players$path');
+    await tester.pumpAndSettle();
+  }
+
+  await goToPlayers();
+  await tester.enterText(find.byType(TextField), 'not/a/name');
+  await showKeyboard();
+  await check('find a player');
+  await hideKeyboard();
+  await goToPlayers('/lichess/nobody');
+  await check('no such player');
+  web.pages['https://lichess.org/api/games/user/somebody'] = [
+    lichessGame(id: 'aaaaaaaa', white: 'somebody_with_quite_a_long_name', black: 'somebody'),
+    lichessGame(id: 'bbbbbbbb', white: 'somebody', timeControl: '1/1209600', winner: 'black'),
+    lichessGame(id: 'cccccccc', white: 'somebody', winner: null),
+  ].join('\n');
+  await goToPlayers('/lichess/somebody');
+  await check('games of a player');
+  await tester.tapAndSettle(find.text('Any speed'));
+  await check('filter');
+  await tester.tapAndSettle(find.widgetWithText(MenuItemButton, 'Correspondence'));
+  await tester.tapAndSettle(find.byType(Checkbox).first);
+  await check('chosen games of a player');
+  await goToPlayers();
+  await check('players');
   tester.container().read(routerProvider).go(gameLocation(id));
   await tester.pumpAndSettle();
   await check('report');
@@ -261,7 +289,7 @@ Future<void> _playAgainstTheComputer(
     await tester.tapAndSettle(find.byTooltip('Hint'));
     await check('play, a hint for the $step');
   }
-  await tester.tapAndSettle(find.byTooltip('Previous move'));
+  await tester.tapAndSettle(find.byTooltip('Back'));
   await check('play, an earlier position');
   await tester.tapAndSettle(find.byTooltip('More'));
   await check('play, menu');

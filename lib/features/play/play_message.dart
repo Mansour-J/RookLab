@@ -10,6 +10,7 @@ import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_state.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_report.dart';
+import 'package:rooklab/notation/figurines.dart';
 import 'package:rooklab/notation/game_status_text.dart';
 import 'package:rooklab/notation/move_words.dart';
 
@@ -28,6 +29,7 @@ class PlayMessage extends ConsumerWidget {
     final PlayState(:end, :hint, :review, :line, :setup) = state;
 
     final turn = state.isUsersTurn ? l10n.yourTurn : l10n.opponentThinks(setup.opponent.name);
+    final headline = review?.headline(l10n);
     final (icon, color, text, detail) = switch (null) {
       _ when end != null => (
         end.winner == null
@@ -56,16 +58,16 @@ class PlayMessage extends ConsumerWidget {
       _ when hint != null => (
         Icons.lightbulb,
         colors.primary,
-        l10n.hintMove(line.play(hint).moves.last.san),
+        l10n.hintMove(line.play(hint).moves.last.figurine),
         null,
       ),
       _ when review != null => (
         review.icon,
         review.color(colors),
-        review.headline(l10n),
+        headline!,
         [
           if (review.judgement != null)
-            if (_bestOf(review) case final best?) l10n.bestWas(best.san),
+            if (_bestOf(review) case final best?) l10n.bestWas(best.figurine),
           turn,
         ].join(' · '),
       ),
@@ -83,7 +85,7 @@ class PlayMessage extends ConsumerWidget {
     };
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+      padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
       child: ConstrainedBox(
         // As high as with a second line, so that nothing moves when there is one.
         constraints: const BoxConstraints(minHeight: 48),
@@ -98,7 +100,10 @@ class PlayMessage extends ConsumerWidget {
                 semanticLabel: [
                   // A game can be followed without looking.
                   if (state.game.isAtEnd) ?line.moves.lastOrNull?.inWords(l10n),
-                  text,
+                  if (end == null && review != null && identical(text, headline))
+                    review.spokenHeadline(l10n)
+                  else
+                    text,
                   ?detail,
                 ].join('. '),
               ),

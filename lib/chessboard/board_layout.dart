@@ -29,8 +29,10 @@ class BoardLayout extends StatelessWidget {
     required this.board,
     required this.header,
     required this.controls,
+    this.controlsBelow,
     this.controlsHeight = _barHeight,
     required this.moves,
+    this.movesBelow,
     this.minMovesHeight = _minMovesHeight,
     this.engine,
     this.evaluationBar,
@@ -45,12 +47,19 @@ class BoardLayout extends StatelessWidget {
   /// As high as they want to be.
   final Widget controls;
 
+  /// Takes the place of the [controls] below the board, where there is another shape to fill than in
+  /// the panel beside it.
+  final Widget? controlsBelow;
+
   /// About how high the [controls] usually are, to give the board the right size. The board does not
   /// change when they get higher for a while, for example to explain something.
   final double controlsHeight;
 
   /// Gets the height that is left, so it should scroll.
   final Widget moves;
+
+  /// Takes the place of the [moves] below the board.
+  final Widget? movesBelow;
 
   /// The board gets smaller to leave this much below it, though not smaller than is comfortable.
   final double minMovesHeight;
@@ -143,7 +152,7 @@ class BoardLayout extends StatelessWidget {
           LayoutId(id: _Part.board, child: board),
           LayoutId(
             id: _Part.controls,
-            child: _Bar(child: controls),
+            child: _Bar(child: isBeside ? controls : controlsBelow ?? controls),
           ),
           if (engine case final engine?)
             LayoutId(
@@ -159,7 +168,10 @@ class BoardLayout extends StatelessWidget {
                 decoration: BoxDecoration(
                   border: Border(top: line, bottom: isBeside ? line : BorderSide.none),
                 ),
-                child: Material(type: MaterialType.transparency, child: moves),
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: isBeside ? moves : movesBelow ?? moves,
+                ),
               ),
             ),
           ),

@@ -19,6 +19,12 @@ typedef GameRow = ({
   /// From 0 to 100.
   double? whiteAccuracy,
   double? blackAccuracy,
+
+  /// The address of the game on the site where it was played.
+  String? link,
+
+  /// As in PGN.
+  String? timeControl,
 });
 
 /// The parts of a game that can be long.
@@ -32,7 +38,7 @@ class GameTable {
 
   static const _columns =
       'id, white, black, event, date, result, moves, side, analysis IS NOT NULL AS is_analysed, '
-      'white_accuracy, black_accuracy';
+      'white_accuracy, black_accuracy, link, time_control';
 
   /// The games that were added last come first, and those that were added together in their own order.
   List<GameRow> readAll() => [
@@ -57,6 +63,9 @@ class GameTable {
           ]).firstOrNull?['id']
           as String?;
 
+  String? findLink(String link) =>
+      _database.select('SELECT id FROM games WHERE link = ?', [link]).firstOrNull?['id'] as String?;
+
   /// The side that the user played the last time that one of the players was called [name], and the user
   /// said which side was theirs.
   bool isUser(String name) => _database.select(
@@ -69,12 +78,12 @@ class GameTable {
     final time = addedAt.millisecondsSinceEpoch;
     _database.execute(
       'INSERT INTO games (id, pgn, white, black, event, date, result, moves, side, analysis, '
-      'white_accuracy, black_accuracy, added_at, changed_at) '
-      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      'white_accuracy, black_accuracy, link, time_control, added_at, changed_at) '
+      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       [
         ...[game.id, texts.pgn, game.white, game.black, game.event, game.date, game.result],
         ...[game.moves, game.side, texts.analysis, game.whiteAccuracy, game.blackAccuracy],
-        ...[time, time],
+        ...[game.link, game.timeControl, time, time],
       ],
     );
   }
@@ -82,6 +91,16 @@ class GameTable {
   void setSide(String id, String? side) => _database.execute(
     'UPDATE games SET side = ?, mistakes_taken = 0, changed_at = ? WHERE id = ?',
     [side, _now, id],
+  );
+
+  /// Sets the side in all games of [name] with a link that starts with [linkStart], except where the
+  /// user has said it already.
+  void setUser(String name, {required String linkStart}) => _database.execute(
+    "UPDATE games SET side = iif(white = ?1 COLLATE NOCASE, 'white', 'black'), mistakes_taken = 0, "
+    'changed_at = ?3 '
+    'WHERE side IS NULL AND substr(link, 1, length(?2)) = ?2 '
+    'AND (white = ?1 COLLATE NOCASE OR black = ?1 COLLATE NOCASE)',
+    [name, linkStart, _now],
   );
 
   void setAnalysis(
@@ -117,5 +136,7 @@ class GameTable {
     isAnalysed: row['is_analysed'] == 1,
     whiteAccuracy: row['white_accuracy'] as double?,
     blackAccuracy: row['black_accuracy'] as double?,
+    link: row['link'] as String?,
+    timeControl: row['time_control'] as String?,
   );
 }

@@ -1,6 +1,7 @@
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/chess/game.dart';
+import 'package:rooklab/chess/game_link.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/library/game_analysis.dart';
 import 'package:rooklab/library/game_report.dart';
@@ -30,6 +31,8 @@ class GameLibrary extends Notifier<List<GameRow>> {
   @override
   List<GameRow> build() => GameTable(ref.watch(databaseProvider)).readAll();
 
+  String? pgnOf(String id) => _table.readTexts(id)?.pgn;
+
   GameRow? row(String id) => state.where((row) => row.id == id).firstOrNull;
 
   /// Null if there is no such game (any more).
@@ -54,16 +57,37 @@ class GameLibrary extends Notifier<List<GameRow>> {
 
   /// Keeps [games]. Returns the identifier of each, which is that of an earlier one if the same game is
   /// there already.
-  List<({String id, bool isNew})> add(Iterable<Game> games) {
+  ///
+  /// With [matchLinks] a game with the same link counts as the same game, even if the user has added
+  /// something to it since. [userName] is the user's name in these games, if they have said so.
+  List<({String id, bool isNew})> add(
+    Iterable<Game> games, {
+    bool matchLinks = false,
+    String? userName,
+  }) {
     final now = DateTime.now();
     final added = ref
         .read(databaseProvider)
-        .inTransaction(() => [for (final game in games) _add(game, now)]);
+        .inTransaction(
+          () => [
+            for (final game in games)
+              _add(game, now, matchLinks: matchLinks, userName: userName?.toLowerCase()),
+          ],
+        );
     if (added.any((it) => it.isNew)) state = _table.readAll();
     return added;
   }
 
-  ({String id, bool isNew}) _add(Game game, DateTime now) {
+  ({String id, bool isNew}) _add(
+    Game game,
+    DateTime now, {
+    required bool matchLinks,
+    required String? userName,
+  }) {
+    final link = linkOf(game.tags);
+    if (matchLinks && link != null) {
+      if (_table.findLink(link) case final id?) return (id: id, isNew: false);
+    }
     final pgn = writePgn(game);
     final white = game.tags['White'];
     final black = game.tags['Black'];
@@ -79,10 +103,16 @@ class GameLibrary extends Notifier<List<GameRow>> {
       date: game.tags['Date'],
       result: game.result,
       moves: game.toStart().toEnd().moves.length,
-      side: _sideOfUser(white, black)?.name,
+      side: switch (userName) {
+        final name? when name == white?.toLowerCase() => 'white',
+        final name? when name == black?.toLowerCase() => 'black',
+        _ => _sideOfUser(white, black)?.name,
+      },
       isAnalysed: false,
       whiteAccuracy: null,
       blackAccuracy: null,
+      link: link,
+      timeControl: game.tags['TimeControl'],
     );
     _table.insert(row, (pgn: pgn, analysis: null), addedAt: now);
     return (id: id, isNew: true);
@@ -93,6 +123,12 @@ class GameLibrary extends Notifier<List<GameRow>> {
     final isWhite = white != null && _table.isUser(white);
     final isBlack = black != null && _table.isUser(black);
     return isWhite == isBlack ? null : (isWhite ? Side.white : Side.black);
+  }
+
+  /// The user is [name] in all games with a link that starts with [linkStart].
+  void setUser(String name, {required String linkStart}) {
+    _table.setUser(name, linkStart: linkStart);
+    state = _table.readAll();
   }
 
   /// Remembers which side the user played, or that it was neither.

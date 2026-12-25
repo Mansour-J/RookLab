@@ -9,6 +9,7 @@ import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/features/board/saved_board.dart';
 import 'package:rooklab/features/play/play_state.dart';
 import 'package:rooklab/maia/maia_player.dart';
+import 'package:rooklab/online/web.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/storage/report_storage_error.dart';
@@ -18,13 +19,14 @@ import 'package:sqlite3/sqlite3.dart';
 /// The app, with everything loaded that its first frame needs. Otherwise it would start in the wrong
 /// colours, without pieces, and with another game.
 ///
-/// Tests pass their own [openText], [openGames], [connectToEngine] and [getMaia], because files, other
-/// programs and calculating in the background take real time, which stands still in a test.
+/// Tests pass their own [openText], [openGames], [connectToEngine], [getMaia] and [getText], because files,
+/// other programs, the internet and calculating in the background take real time, which stands still in a test.
 Future<Widget> loadApp({
   Future<SavedText> Function(String name) openText = SavedText.open,
   Future<Database> Function() openGames = openDatabase,
   Future<EngineConnection> Function() connectToEngine = connectToStockfish,
   Future<ChooseLikeAPerson> Function() getMaia = loadMaia,
+  GetText? getText,
 }) async {
   final (preferences, board, play, database) = await (
     openPreferences(),
@@ -41,6 +43,7 @@ Future<Widget> loadApp({
       isDatabaseTemporaryProvider.overrideWithValue(database == null),
       engineConnectorProvider.overrideWithValue(connectToEngine),
       maiaLoaderProvider.overrideWithValue(getMaia),
+      if (getText != null) getTextProvider.overrideWithValue(getText),
       ...connections,
     ],
   );

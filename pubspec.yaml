@@ -47,9 +47,13 @@ flutter:
   # Shown on the licence page, next to the licences of the packages.
   licenses:
     - assets/fonts/LICENSE.txt
+    - assets/fonts/LICENSE-figurines.txt
     - assets/maia/LICENSE.txt
     - tool/stockfish/LICENSE.txt
   fonts:
     - family: AtkinsonHyperlegibleNext
       fonts:
         - asset: assets/fonts/AtkinsonHyperlegibleNext-Variable.ttf
+    - family: RookLabFigurines
+      fonts:
+        - asset: assets/fonts/RookLabFigurines.ttf

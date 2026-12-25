@@ -8,6 +8,7 @@ import 'package:rooklab/chessboard/open_on_board.dart';
 import 'package:rooklab/design/chess_colors.dart';
 import 'package:rooklab/exercises/exercise_layout.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/notation/figurines.dart';
 import 'package:rooklab/notation/move_words.dart';
 import 'package:rooklab/training/exercise.dart';
 
@@ -139,7 +140,7 @@ class _ExerciseViewState extends ConsumerState<ExerciseView> {
         ExerciseMessage(
           icon: icon,
           color: color,
-          text: wrong == null ? text : '${last!.numbered}: $text',
+          text: wrong == null ? text : '${last!.numberedFigurine}: $text',
           semanticLabel: [text, ?last?.inWords(l10n)].join('. '),
         ),
         ...?widget.detailsOf?.call(_exercise),
@@ -162,7 +163,9 @@ class _Moves extends StatelessWidget {
       [
         for (final (index, move) in game.moves.indexed)
           // Black's moves only need a number at the start.
-          index == 0 || move.number != game.moves[index - 1].number ? move.numbered : move.san,
+          index == 0 || move.number != game.moves[index - 1].number
+              ? move.numberedFigurine
+              : move.figurine,
       ].join(' '),
       semanticsLabel: game.moves.map((move) => move.inWords(l10n)).join(', '),
       style: Theme.of(context).textTheme.bodyLarge,

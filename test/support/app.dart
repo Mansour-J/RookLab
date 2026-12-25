@@ -17,6 +17,7 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 import 'package:sqlite3/sqlite3.dart';
 
 import 'engine.dart';
+import 'web.dart';
 
 /// Window sizes, in logical pixels, that stand for the devices RookLab is designed for.
 abstract final class Screens {
@@ -67,6 +68,9 @@ late FakeEngine engine;
 /// The Maia of the app. A new one for each test.
 late FakeMaia maia;
 
+/// The internet of the app. A new one for each test.
+late FakeWeb web;
+
 extension AppTester on WidgetTester {
   /// Starts the app like `main`. Starting it a second time is like closing and opening it.
   Future<void> startApp({
@@ -77,6 +81,7 @@ extension AppTester on WidgetTester {
     addTearDown(() => SharedPreferencesAsyncPlatform.instance = null);
     addTearDown(savedTexts.clear);
     maia = FakeMaia();
+    web = FakeWeb();
     _makeDatabase();
     // An app that is still open is closed first.
     final open = find.byType(RookLabApp).evaluate().isEmpty ? null : container();
@@ -92,6 +97,7 @@ extension AppTester on WidgetTester {
         openGames: openGames ?? () async => database,
         connectToEngine: () async => engine = FakeEngine(),
         getMaia: () async => maia.choose,
+        getText: web.getText,
       ),
     );
     await pumpWidget(app!);
@@ -126,12 +132,17 @@ extension AppTester on WidgetTester {
   }
 
   /// Opens the screen that the navigation calls [destination].
-  Future<void> openScreen(String destination) => tapAndSettle(
-    find.descendant(
-      of: find.byWidgetPredicate((widget) => widget is NavigationBar || widget is NavigationRail),
-      matching: find.text(destination),
-    ),
-  );
+  Future<void> openScreen(String destination) {
+    // The bar only shows the name of the one that is open.
+    final inBar = find.byWidgetPredicate(
+      (widget) => widget is NavigationDestination && widget.label == destination,
+    );
+    return tapAndSettle(
+      inBar.evaluate().isNotEmpty
+          ? inBar
+          : find.descendant(of: find.byType(NavigationRail), matching: find.text(destination)),
+    );
+  }
 
   /// Opens the list of licences from the end of the settings.
   Future<void> openLicences() async {

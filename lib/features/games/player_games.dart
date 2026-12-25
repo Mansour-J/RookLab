@@ -1,0 +1,95 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rooklab/online/game_source.dart';
+import 'package:rooklab/online/online_game.dart';
+import 'package:rooklab/online/players.dart';
+
+typedef PlayerId = ({GameSite site, String name});
+
+/// What has been loaded of the games of a player.
+final class PlayerGames {
+  const PlayerGames({
+    this.games = const [],
+    this.next,
+    this.isLoading = false,
+    this.hasLoaded = false,
+    this.problem,
+  });
+
+  /// The latest first.
+  final List<OnlineGame> games;
+
+  /// Where older games are, if there are any.
+  final String? next;
+
+  final bool isLoading;
+  final bool hasLoaded;
+
+  /// Why the last attempt to load something failed.
+  final OnlineProblem? problem;
+}
+
+/// The games of a player, for as long as the app is open.
+final playerGamesProvider = NotifierProvider.family<PlayerGamesController, PlayerGames, PlayerId>(
+  PlayerGamesController.new,
+);
+
+class PlayerGamesController extends Notifier<PlayerGames> {
+  PlayerGamesController(this._player);
+
+  final PlayerId _player;
+
+  @override
+  PlayerGames build() {
+    Future.microtask(refresh);
+    return const PlayerGames(isLoading: true);
+  }
+
+  /// Loads the latest games. What was there before stays until then.
+  Future<void> refresh() => _load(null);
+
+  /// Loads the games before those that are there.
+  Future<void> loadOlder() async {
+    if (state.isLoading) return;
+    if (state.next case final next?) await _load(next);
+  }
+
+  Future<void> _load(String? from) async {
+    if (!ref.mounted) return;
+    final before = state;
+    state = PlayerGames(
+      games: before.games,
+      next: before.next,
+      isLoading: true,
+      hasLoaded: before.hasLoaded,
+    );
+    try {
+      final (:games, :next) = await ref.read(loadGamesProvider)(
+        _player.site,
+        _player.name,
+        from: from,
+      );
+      if (!ref.mounted) return;
+      state = PlayerGames(
+        games: from == null ? games : [...before.games, ...games],
+        next: next,
+        hasLoaded: true,
+      );
+      if (from == null) {
+        // As the player writes it, not as it was typed.
+        final first = games.firstOrNull;
+        final side = first?.sideOf(_player.name);
+        ref
+            .read(playersProvider.notifier)
+            .see(_player.site, side == null ? _player.name : first![side].name);
+      }
+    } on OnlineException catch (error) {
+      if (!ref.mounted) return;
+      state = PlayerGames(
+        games: before.games,
+        next: before.next,
+        hasLoaded: before.hasLoaded,
+        problem: error.problem,
+      );
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import 'package:dartchess/dartchess.dart' show Board, Side;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
@@ -8,6 +9,7 @@ import 'package:rooklab/features/board/board_command.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/notation/game_status_text.dart';
+import 'package:rooklab/notation/material_balance.dart';
 import 'package:rooklab/notation/move_words.dart';
 
 /// The state of the game, and what can be done with it as a whole.
@@ -75,11 +77,36 @@ class _Status extends StatelessWidget {
               children: [
                 Text(headline, style: theme.textTheme.titleMedium),
                 for (final detail in details) _Detail(detail),
+                if (details.isEmpty) _Material(game.position.board),
               ],
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Which side has more, and of what.
+class _Material extends StatelessWidget {
+  const _Material(this.board);
+
+  final Board board;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Row(
+      children: [
+        for (final (side, name) in [(Side.white, l10n.white), (Side.black, l10n.black)])
+          if (board.surplusOf(side).isNotEmpty)
+            Flexible(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(end: 12),
+                child: MaterialBalance(board: board, side: side, name: name),
+              ),
+            ),
+      ],
     );
   }
 }

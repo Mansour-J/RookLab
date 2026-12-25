@@ -206,17 +206,17 @@ void main() {
       expect(tester.orientation, Side.black);
       await tester.tapAndSettle(find.byTooltip('Next mistake'));
       // Once in the list of key moments, and once below it.
-      expect(find.text('6… Nf6 is a mistake'), findsNWidgets(2));
+      expect(find.text('6… ♞f6 is a mistake'), findsNWidgets(2));
       await tester.tapAndSettle(find.byTooltip('Next mistake'));
       expect(find.text('9… b5 is a mistake'), findsWidgets);
       expect(find.text('White is winning'), findsOneWidget);
 
-      await tester.tapAndSettle(find.text('Best: Kd8'));
+      await tester.tapAndSettle(find.text('Best: ♚d8'));
       expect(find.text('This is what the engine would have played.'), findsOneWidget);
       await tester.tapAndSettle(find.text('Moves'));
-      expect(tester.currentMove, '9… Kd8');
+      expect(tester.currentMove, '9… ♚d8');
       await tester.tapAndSettle(find.byTooltip('Previous mistake'));
-      expect(tester.currentMove, 'Nf6?');
+      expect(tester.currentMove, '♞f6?');
     });
 
     testWidgets('has keys for going through the game', (tester) async {
@@ -226,8 +226,8 @@ void main() {
         (LogicalKeyboardKey.arrowRight, 'e4'),
         (LogicalKeyboardKey.arrowRight, 'e5'),
         (LogicalKeyboardKey.arrowLeft, 'e4'),
-        (LogicalKeyboardKey.arrowDown, 'Nf6?'),
-        (LogicalKeyboardKey.end, 'Rd8#'),
+        (LogicalKeyboardKey.arrowDown, '♞f6?'),
+        (LogicalKeyboardKey.end, '♜d8#'),
         (LogicalKeyboardKey.arrowUp, 'b5?'),
         (LogicalKeyboardKey.home, null),
       ]) {
@@ -241,7 +241,7 @@ void main() {
       final chart = tester.getRect(find.byType(EvaluationChart));
       await tester.tapAt(chart.centerRight - const Offset(1, 0));
       await tester.pumpAndSettle();
-      expect(find.text('17. Rd8# is the best move'), findsOneWidget);
+      expect(find.text('17. ♜d8# is the best move'), findsOneWidget);
       await tester.tapAt(chart.centerLeft + const Offset(1, 0));
       await tester.pumpAndSettle();
       expect(find.text('Go through the moves, or tap the chart.'), findsOneWidget);
@@ -293,15 +293,15 @@ void main() {
       expect(find.text('Find a better move for Black'), findsOneWidget);
 
       await tester.tapMoves(['g8f6']);
-      expect(find.text('6… Nf6: That is the move from the game.'), findsOneWidget);
+      expect(find.text('6… ♞f6: That is the move from the game.'), findsOneWidget);
       await tester.tapAndSettle(find.text('Try again'));
       await tester.tapMoves(['d8f6']);
-      expect(find.text('6… Qf6: That is the best move!'), findsOneWidget);
+      expect(find.text('6… ♛f6: That is the best move!'), findsOneWidget);
 
       await tester.tapAndSettle(find.text('Next'));
       expect(find.text('Mistake 2 of 2'), findsOneWidget);
       await tester.tapAndSettle(find.text('Show the answer'));
-      expect(find.text('Best: 9… Kd8'), findsOneWidget);
+      expect(find.text('Best: 9… ♚d8'), findsOneWidget);
       expect(find.text('You found 1 of 2.'), findsOneWidget);
       await tester.tapAndSettle(find.text('Finish'));
       expect(find.byType(EvaluationChart), findsOneWidget);
@@ -328,8 +328,8 @@ void main() {
       expect(find.text('6… a6: That is not good enough.'), findsOneWidget);
       await tester.tapAndSettle(find.text('Try again'));
       await attempt('d8d7', 'cp 160 pv b1c3');
-      expect(find.text('6… Qd7: That is a good move too.'), findsOneWidget);
-      expect(find.text('Best: 6… Qf6'), findsOneWidget);
+      expect(find.text('6… ♛d7: That is a good move too.'), findsOneWidget);
+      expect(find.text('Best: 6… ♛f6'), findsOneWidget);
     });
 
     testWidgets('going back leads to the report', (tester) async {

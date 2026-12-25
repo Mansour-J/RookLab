@@ -8,6 +8,7 @@ import 'package:rooklab/exercises/review_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_report.dart';
 import 'package:rooklab/library/move_judge.dart';
+import 'package:rooklab/notation/figurines.dart';
 import 'package:rooklab/notation/move_words.dart';
 
 /// A mistake for which the user looks for something better.
@@ -154,7 +155,11 @@ class _PracticeState extends ConsumerState<_Practice> {
     final faint = theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant);
     final tried = _game.moves.lastOrNull;
     final (icon, color, text) = switch (_verdict) {
-      _ when _isRevealed => (Icons.lightbulb, colors.primary, l10n.bestWas(tried!.numbered)),
+      _ when _isRevealed => (
+        Icons.lightbulb,
+        colors.primary,
+        l10n.bestWas(tried!.numberedFigurine),
+      ),
       _ when _isChecking => (Icons.hourglass_top, colors.onSurfaceVariant, l10n.checkingMove),
       Verdict.best => (Icons.star, colors.goodMove, l10n.bestMoveFound),
       Verdict.good => (Icons.check_circle, colors.goodMove, l10n.goodMoveFound),
@@ -192,8 +197,8 @@ class _PracticeState extends ConsumerState<_Practice> {
         ExerciseMessage(
           icon: icon,
           color: color,
-          text: tried == null || _isRevealed ? text : '${tried.numbered}: $text',
-          detail: best == null ? null : l10n.bestWas(best.numbered),
+          text: tried == null || _isRevealed ? text : '${tried.numberedFigurine}: $text',
+          detail: best == null ? null : l10n.bestWas(best.numberedFigurine),
           semanticLabel: [
             text,
             ?tried?.inWords(l10n),
@@ -202,7 +207,10 @@ class _PracticeState extends ConsumerState<_Practice> {
         ),
         const SizedBox(height: 12),
         Text(
-          l10n.playedInGame(_move.node.numbered, _move.explanation(l10n) ?? '').trim(),
+          l10n.playedInGame(_move.node.numberedFigurine, _move.explanation(l10n) ?? '').trim(),
+          semanticsLabel: l10n
+              .playedInGame(_move.node.inWords(l10n), _move.explanation(l10n) ?? '')
+              .trim(),
           style: faint,
         ),
         if (_isDone && widget.number == widget.count) ...[

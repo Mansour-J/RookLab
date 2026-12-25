@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/design/accents.dart';
+import 'package:rooklab/design/theme.dart';
 import 'package:rooklab/design/window_size.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/storage/training_table.dart';
@@ -46,6 +48,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
         title: l10n.puzzles,
         text: l10n.puzzlesIntro,
         status: l10n.ratingIs(state.puzzleRating),
+        accent: Accent.blue,
         path: '/training/puzzles',
       ),
       _Entry(
@@ -54,6 +57,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
         text: l10n.mistakesIntro,
         status: state.reviews(TrainingKind.mistake).isEmpty ? null : due(TrainingKind.mistake),
         isDue: state.due(TrainingKind.mistake).isNotEmpty,
+        accent: Accent.brick,
         path: '/training/mistakes',
       ),
       _Entry(
@@ -62,6 +66,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
         text: l10n.openingsIntro,
         status: state.reviews(TrainingKind.opening).isEmpty ? null : due(TrainingKind.opening),
         isDue: state.due(TrainingKind.opening).isNotEmpty,
+        accent: Accent.green,
         path: '/training/openings',
       ),
       _Entry(
@@ -72,6 +77,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
           state.reviews(TrainingKind.trap).where((it) => it.level > 0).length,
           Trap.values.length,
         ),
+        accent: Accent.amber,
         path: '/training/traps',
       ),
       _Entry(
@@ -79,6 +85,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
         title: l10n.progressTitle,
         text: l10n.progressIntro,
         status: null,
+        accent: Accent.plum,
         path: '/training/progress',
       ),
     ];
@@ -90,12 +97,12 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 960),
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            padding: const EdgeInsets.fromLTRB(4, 4, 4, 24),
             children: [
               if (hasRoom)
                 for (var i = 0; i < entries.length; i += 2)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.only(bottom: 4),
                     child: IntrinsicHeight(
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -111,7 +118,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
                   )
               else
                 for (final entry in entries)
-                  Padding(padding: const EdgeInsets.only(bottom: 12), child: entry),
+                  Padding(padding: const EdgeInsets.only(bottom: 4), child: entry),
             ],
           ),
         ),
@@ -123,6 +130,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
 class _Entry extends StatelessWidget {
   const _Entry({
     required this.icon,
+    required this.accent,
     required this.title,
     required this.text,
     required this.status,
@@ -131,6 +139,7 @@ class _Entry extends StatelessWidget {
   });
 
   final IconData icon;
+  final Accent accent;
   final String title;
   final String text;
   final String? status;
@@ -145,29 +154,29 @@ class _Entry extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return MergeSemantics(
-      child: Card(
-        clipBehavior: Clip.antiAlias,
+      child: Material(
+        type: MaterialType.transparency,
         child: InkWell(
+          borderRadius: AppTheme.cardRadius,
           onTap: () => context.go(path),
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(icon, size: 28, color: colors.primary),
+                AccentIcon(icon, accent: accent),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(title, style: theme.textTheme.titleMedium),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 2),
                       Text(
                         text,
                         style: theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
                       ),
                       if (status case final status?) ...[
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 2),
                         Text(
                           status,
                           style: theme.textTheme.labelLarge?.copyWith(

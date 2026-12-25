@@ -1,4 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Only for the games of players on Lichess and Chess.com, when the user asks for them. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+
     <application
         android:label="RookLab"
         android:name="${applicationName}"

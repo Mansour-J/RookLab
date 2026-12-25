@@ -6,6 +6,7 @@ import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/design/motion.dart';
 import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/notation/figurines.dart';
 import 'package:rooklab/notation/game_title.dart';
 import 'package:rooklab/notation/move_list_items.dart';
 import 'package:rooklab/notation/move_words.dart';
@@ -337,7 +338,7 @@ class _MoveButton extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final isCurrent = identical(list.widget.game.current, node);
-    final text = hasNumber ? node.numbered : node.san;
+    final text = hasNumber ? node.numberedFigurine : node.figurine;
     final style = (isInText ? theme.textTheme.bodyMedium : theme.textTheme.bodyLarge)?.copyWith(
       color: isCurrent ? colors.onTertiaryContainer : colors.onSurface,
       fontWeight: isInText ? null : FontWeight.w500,

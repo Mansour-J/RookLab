@@ -15,13 +15,13 @@ void main() {
   group('with a keyboard', () {
     testWidgets('moves can be typed one after the other', variant: desktops, (tester) async {
       await tester.startApp(screen: Screens.desktop);
-      for (final (text, move) in [('e4', 'e4'), ('E5', 'e5'), ('g1f3', 'Nf3'), ('nc6', 'Nc6')]) {
+      for (final (text, move) in [('e4', 'e4'), ('E5', 'e5'), ('g1f3', '♞f3'), ('nc6', '♞c6')]) {
         await tester.typeMove(text);
         expect(tester.currentMove, move);
         expect(_textIn(tester), isEmpty);
       }
       await tester.typeMove('');
-      expect(tester.currentMove, 'Nc6');
+      expect(tester.currentMove, '♞c6');
     });
 
     testWidgets('typing goes on after a click, a dialog, or a visit elsewhere', variant: windows, (
@@ -39,7 +39,7 @@ void main() {
       await tester.chooseFromMenu('Load a game or position');
       await tester.tapAndSettle(find.text('Cancel'));
       await tester.typeMove('Nf3');
-      expect(tester.currentMove, '2. Nf3');
+      expect(tester.currentMove, '2. ♞f3');
 
       await tester.openScreen('Settings');
       await tester.openScreen('Board');
@@ -139,7 +139,7 @@ void main() {
       expect(find.text(problem), findsNothing);
     }
     await tester.typeMove('a8n');
-    expect(tester.currentMove, 'a8=N');
+    expect(tester.currentMove, 'a8=♞');
 
     await tester.show(gameFrom('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1'));
     await tester.typeMove('Kh7');

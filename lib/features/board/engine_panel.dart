@@ -7,6 +7,7 @@ import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/features/board/analysis.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/notation/figurines.dart';
 import 'package:rooklab/notation/move_words.dart';
 import 'package:rooklab/notation/score_tile.dart';
 import 'package:rooklab/notation/score_words.dart';
@@ -132,7 +133,7 @@ class _LineMove extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 3),
           child: Center(
             child: Text(
-              hasNumber ? node.numbered : node.san,
+              hasNumber ? node.numberedFigurine : node.figurine,
               semanticsLabel: node.inFullWords(AppLocalizations.of(context)),
               softWrap: false,
               style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurface),

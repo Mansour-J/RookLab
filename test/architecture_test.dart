@@ -14,6 +14,7 @@ const _shared = {
   'library',
   'maia',
   'notation',
+  'online',
   'storage',
   'training',
 };
@@ -49,6 +50,13 @@ const _allowed = <String, Set<String>>{
   },
   'maia': {'package:dartchess/', 'package:flutter/', 'package:flutter_riverpod/'},
   'library': {'package:dartchess/', 'package:flutter_riverpod/', 'chess', 'engine', 'storage'},
+  'online': {
+    'package:clock/',
+    'package:dartchess/',
+    'package:flutter_riverpod/',
+    'chess',
+    'storage',
+  },
   'training': {
     'package:dartchess/',
     'package:flutter/',

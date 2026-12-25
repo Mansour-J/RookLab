@@ -14,7 +14,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show Icons, Scaffold, Scrollable;
+import 'package:material_ui/material_ui.dart' show Checkbox, Icons, Scaffold, Scrollable;
 import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chessboard/board_colors.dart';
@@ -33,6 +33,7 @@ import 'package:rooklab/training/traps.dart';
 import '../test/flutter_test_config.dart';
 import '../test/support/app.dart';
 import '../test/support/games.dart';
+import '../test/support/web.dart';
 
 /// Morphy's opera game, with notes to show what the move list can do.
 const _operaGame = r'''
@@ -55,6 +56,29 @@ const _operaLines = [
   'cp -318 pv c7c6 c1g5 e8d8 e1a1 d8c7 c4f7 b8d7 a2a4 a7a5 c1b1 h7h6 g5h4 g7g5 h4g3 d7c5 b3c4',
   'cp -393 pv e7b4 c4f7 e8d8 b3e6 b4e7 e6c4 c7c6 e1h1 b8d7 a2a3 d7b6 c4a2 d8c7 b2b4 a8d8 a1b1',
   'cp -449 pv b8d7 b3b7 e7d8 c1e3 a8b8 b7c6 f8b4 e3a7 b8a8 a7e3 b4c3 b2c3 e8h8 f2f3 d7b6 c4b3',
+];
+
+/// Short, but they look like games.
+const _otherGames = [
+  '[White "You"]\n[Black "Maia 1500"]\n[Result "0-1"]\n[Date "2025.12.20"]\n[TimeControl "600"]\n\n'
+      '1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7 Qxg2 6. Rf1 Qxe4+ 7. Be2 Nf3# 0-1',
+  '[White "Capablanca"]\n[Black "You"]\n[Result "1/2-1/2"]\n[Site "https://lichess.org/abcd1234"]\n'
+      '[Date "2025.12.18"]\n[TimeControl "180+2"]\n\n'
+      '1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. Qc2 O-O 5. a3 Bxc3+ 6. Qxc3 b6 7. Bg5 Bb7 1/2-1/2',
+];
+
+const _onlineGames = [
+  ('rookie', 'knightowl', 'white', '180+2', '1. e4 e5 2. Qh5 Nc6 3. Bc4 Nf6 4. Qxf7#'),
+  (
+    'passedpawn',
+    'rookie',
+    'white',
+    '600+0',
+    '1. d4 d5 2. Bf4 Nf6 3. e3 c5 4. c3 Nc6 5. Nd2 e6 6. Ngf3 Bd6 7. Bg3 O-O',
+  ),
+  ('rookie', 'endgamer', null, '60+0', '1. c4 e5 2. Nc3 Nf6 3. g3 d5 4. cxd5 Nxd5 5. Bg2 Nb6'),
+  ('fianchetto', 'rookie', 'black', '900+10', '1. f3 e5 2. g4 Qh4#'),
+  ('rookie', 'tempo', 'black', '180+2', '1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6'),
 ];
 
 void main() {
@@ -146,8 +170,33 @@ void main() {
         library.delete(container.read(gameLibraryProvider).single.id);
 
         final id = tester.addOperaGame();
+        tester.library
+          ..setSide(id, Side.white)
+          ..add(_otherGames.map((pgn) => readGame(pgn).game), userName: 'You');
         await tester.openScreen('Games');
         await _save(tester, '$prefix-games');
+        web.pages['https://lichess.org/api/games/user/'] = [
+          for (final (index, (white, black, winner, time, moves)) in _onlineGames.indexed)
+            lichessGame(
+              id: 'online0$index',
+              white: white,
+              black: black,
+              winner: winner,
+              timeControl: time,
+              createdAt: 1766700000000 - index * 40000000,
+              moves: moves,
+            ),
+        ].join('\n');
+        final router = container.read(routerProvider)..go('/games/players/lichess/rookie');
+        await tester.pumpAndSettle();
+        await tester.pumpAndSettle();
+        await tester.tapAndSettle(find.byType(Checkbox).at(1));
+        await _save(tester, '$prefix-player');
+        router.go('/games/players');
+        await tester.pumpAndSettle();
+        await _save(tester, '$prefix-players');
+        router.go('/games');
+        await tester.pumpAndSettle();
         await tester.tapAndSettle(find.text('Paul Morphy'));
         final report =
             ProviderScope.containerOf(tester.element(find.byType(Scaffold).first))

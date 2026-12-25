@@ -63,6 +63,31 @@ const _steps = [
   CREATE INDEX attempts_by_time ON attempts (done_at);
   ALTER TABLE games ADD COLUMN mistakes_taken INTEGER NOT NULL DEFAULT 0;
   ''',
+  // Where a game was played, and how fast, was only in its text until now.
+  '''
+  CREATE TABLE players (
+    site TEXT NOT NULL,
+    name TEXT NOT NULL COLLATE NOCASE,
+    is_user INTEGER NOT NULL,
+    seen_at INTEGER NOT NULL,
+    PRIMARY KEY (site, name)
+  ) STRICT;
+  ALTER TABLE games ADD COLUMN link TEXT;
+  ALTER TABLE games ADD COLUMN time_control TEXT;
+  UPDATE games SET time_control = substr(pgn, instr(pgn, '[TimeControl "') + 14)
+    WHERE instr(pgn, '[TimeControl "') > 0;
+  UPDATE games SET time_control = substr(time_control, 1, instr(time_control, '"') - 1)
+    WHERE time_control IS NOT NULL;
+  UPDATE games SET link = substr(pgn, instr(pgn, '[Site "https://lichess.org/') + 7, 28)
+    WHERE pgn GLOB '*[[]Site "https://lichess.org/[0-9A-Za-z][0-9A-Za-z][0-9A-Za-z][0-9A-Za-z][0-9A-Za-z][0-9A-Za-z][0-9A-Za-z][0-9A-Za-z]"*';
+  UPDATE games SET link = 'https://lichess.org/' ||
+    substr(pgn, instr(pgn, '[Site "https://lichess.org/game/') + 32, 8)
+    WHERE pgn GLOB '*[[]Site "https://lichess.org/game/[0-9A-Za-z][0-9A-Za-z][0-9A-Za-z][0-9A-Za-z][0-9A-Za-z][0-9A-Za-z][0-9A-Za-z][0-9A-Za-z]"*';
+  UPDATE games SET link = substr(pgn, instr(pgn, '[Link "https://www.chess.com/game/') + 7)
+    WHERE instr(pgn, '[Link "https://www.chess.com/game/') > 0;
+  UPDATE games SET link = substr(link, 1, instr(link, '"') - 1) WHERE instr(link, '"') > 0;
+  CREATE INDEX games_by_link ON games (link);
+  ''',
 ];
 
 /// Opens the file with the database. If it is damaged it is set aside, because an app without games is

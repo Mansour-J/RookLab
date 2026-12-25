@@ -342,7 +342,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Look at your knight on g1'), findsOneWidget);
       await tester.tapAndSettle(find.byTooltip('Hint'));
-      expect(find.text('Nf3 is a good move here'), findsOneWidget);
+      expect(find.text('♞f3 is a good move here'), findsOneWidget);
       await tester.playAndWait(['g1f3']);
       expect(find.text('Your move'), findsOneWidget);
     });

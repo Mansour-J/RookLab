@@ -48,7 +48,7 @@ void main() {
       await tester.tapAndSettle(_loadButton);
       expect(find.byType(AlertDialog), findsNothing);
       expect(tester.piecesOnBoard, _start);
-      expect(find.text('Bg4'), findsOneWidget);
+      expect(find.text('♝g4'), findsOneWidget);
       expect(find.text('1–0'), findsOneWidget);
 
       await tester.tapAndSettle(find.byTooltip('Undo'));

@@ -1,3 +1,4 @@
+import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
@@ -6,6 +7,8 @@ import 'package:rooklab/exercises/review_words.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_report.dart';
+import 'package:rooklab/notation/figurines.dart';
+import 'package:rooklab/notation/material_balance.dart';
 import 'package:rooklab/notation/score_tile.dart';
 import 'package:rooklab/notation/score_words.dart';
 
@@ -69,13 +72,19 @@ class _Review extends StatelessWidget {
             Expanded(
               child: Semantics(
                 liveRegion: true,
-                child: Text(move.headline(l10n), style: theme.textTheme.titleSmall),
+                child: Text(
+                  move.headline(l10n),
+                  semanticsLabel: move.spokenHeadline(l10n),
+                  style: theme.textTheme.titleSmall,
+                ),
               ),
             ),
             if (best != null)
               TextButton(
                 onPressed: () => onShowBest(move),
-                child: Text(l10n.bestWas(Game(move.positionBefore).play(best).moves.single.san)),
+                child: Text(
+                  l10n.bestWas(Game(move.positionBefore).play(best).moves.single.figurine),
+                ),
               )
             else
               const SizedBox(height: 48),
@@ -91,11 +100,24 @@ class _Review extends StatelessWidget {
             ScoreTile(move.after.score),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(
-                move.explanation(l10n) ?? move.after.score.inWords(l10n),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+              child: Wrap(
+                spacing: 12,
+                alignment: WrapAlignment.spaceBetween,
+                children: [
+                  Text(
+                    move.explanation(l10n) ?? move.after.score.inWords(l10n),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  for (final side in Side.values)
+                    if (move.node.position.board.leadOf(side) > 0)
+                      MaterialBalance(
+                        board: move.node.position.board,
+                        side: side,
+                        name: side == Side.white ? l10n.white : l10n.black,
+                      ),
+                ],
               ),
             ),
           ],

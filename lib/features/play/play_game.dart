@@ -1,9 +1,10 @@
 import 'dart:async';
 
-import 'package:dartchess/dartchess.dart' show Side;
+import 'package:dartchess/dartchess.dart' show Board, Side;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_status.dart';
 import 'package:rooklab/chessboard/board_layout.dart';
 import 'package:rooklab/chessboard/board_view.dart';
@@ -18,7 +19,9 @@ import 'package:rooklab/features/play/play_message.dart';
 import 'package:rooklab/features/play/play_state.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/analyse_game.dart';
+import 'package:rooklab/notation/flowing_moves.dart';
 import 'package:rooklab/notation/game_status_text.dart';
+import 'package:rooklab/notation/material_balance.dart';
 import 'package:rooklab/notation/move_field.dart';
 import 'package:rooklab/notation/move_list.dart';
 import 'package:rooklab/notation/position_words.dart';
@@ -112,6 +115,33 @@ class _PlayGameState extends ConsumerState<PlayGame> {
     final canMove = state.isUsersTurn && game.isAtEnd;
     final hasField = state.end == null && (context.hasMouse || _hasMoveField);
 
+    void open(MoveNode node) => _controller.look((game) => game.goTo(node));
+    final user = [
+      _Player(
+        name: l10n.you,
+        side: setup.side,
+        board: game.position.board,
+        hasClock: state.times.isNotEmpty,
+      ),
+      if (hasField)
+        MoveField(
+          controller: _typedMove,
+          position: state.line.position,
+          problem: state.isUsersTurn ? null : l10n.notYourTurn,
+          onMove: (move) {
+            _controller
+              ..look((game) => game.toEnd())
+              ..play(move);
+          },
+          onClose: () => setState(() => _hasMoveField = false),
+        ),
+    ];
+    final actions = state.end != null
+        ? const _AfterGame()
+        : _Controls(
+            onTypeMove: context.hasMouse ? null : () => setState(() => _hasMoveField = true),
+          );
+
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -128,6 +158,7 @@ class _PlayGameState extends ConsumerState<PlayGame> {
               header: _Player(
                 name: setup.opponent.name,
                 side: setup.side.opposite,
+                board: game.position.board,
                 hasClock: state.times.isNotEmpty,
               ),
               board: BoardView(
@@ -142,38 +173,24 @@ class _PlayGameState extends ConsumerState<PlayGame> {
                 ),
                 onMove: canMove ? _controller.play : null,
               ),
-              controls: Column(
+              controls: Column(children: [...user, actions]),
+              controlsBelow: Column(children: user),
+              // With the message, which is always there.
+              controlsHeight: context.hasMouse ? 180 : 124,
+              engine: const PlayMessage(),
+              moves: MoveList(game: game, onOpen: open),
+              movesBelow: Column(
                 children: [
-                  _Player(name: l10n.you, side: setup.side, hasClock: state.times.isNotEmpty),
-                  if (hasField)
-                    MoveField(
-                      controller: _typedMove,
-                      position: state.line.position,
-                      problem: state.isUsersTurn ? null : l10n.notYourTurn,
-                      onMove: (move) {
-                        _controller
-                          ..look((game) => game.toEnd())
-                          ..play(move);
-                      },
-                      onClose: () => setState(() => _hasMoveField = false),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: FlowingMoves(game: game, onOpen: open),
                     ),
-                  if (state.end != null)
-                    const _AfterGame()
-                  else
-                    _Controls(
-                      onTypeMove: context.hasMouse
-                          ? null
-                          : () => setState(() => _hasMoveField = true),
-                    ),
+                  ),
+                  actions,
                 ],
               ),
-              // With the message, which is always there.
-              controlsHeight: context.hasMouse ? 220 : 180,
-              engine: const PlayMessage(),
-              moves: MoveList(
-                game: game,
-                onOpen: (node) => _controller.look((game) => game.goTo(node)),
-              ),
+              minMovesHeight: 108,
             ),
           ),
         ),
@@ -183,10 +200,16 @@ class _PlayGameState extends ConsumerState<PlayGame> {
 }
 
 class _Player extends StatelessWidget {
-  const _Player({required this.name, required this.side, required this.hasClock});
+  const _Player({
+    required this.name,
+    required this.side,
+    required this.board,
+    required this.hasClock,
+  });
 
   final String name;
   final Side side;
+  final Board board;
   final bool hasClock;
 
   @override
@@ -199,12 +222,18 @@ class _Player extends StatelessWidget {
           SideTile(side: side),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(
-              name,
-              semanticsLabel: '$name, ${side == Side.white ? l10n.white : l10n.black}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.titleMedium,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  semanticsLabel: '$name, ${side == Side.white ? l10n.white : l10n.black}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(height: 1.2),
+                ),
+                MaterialBalance(board: board, side: side),
+              ],
             ),
           ),
           if (hasClock) PlayClock(key: ValueKey(side), side: side),
@@ -250,22 +279,21 @@ class _Controls extends ConsumerWidget {
         };
 
     Widget button(IconData icon, String label, {required bool isOn, required VoidCallback run}) =>
-        IconButton(onPressed: isOn ? run : null, tooltip: label, icon: Icon(icon));
+        _Action(icon, label, onPressed: isOn ? run : null);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
           button(
             Icons.chevron_left,
-            l10n.previousMove,
+            l10n.back,
             isOn: !game.isAtStart,
             run: () => controller.look((game) => game.back()),
           ),
           button(
             Icons.chevron_right,
-            l10n.nextMove,
+            l10n.forward,
             isOn: !game.isAtEnd,
             run: () => controller.look((game) => game.forward()),
           ),
@@ -276,40 +304,87 @@ class _Controls extends ConsumerWidget {
             run: () => unawaited(controller.giveHint()),
           ),
           button(Icons.undo, l10n.takeBack, isOn: state.canTakeBack, run: controller.takeBack),
-          MenuAnchor(
-            menuChildren: [
-              MenuItemButton(
-                leadingIcon: Icon(hasFeedback ? Icons.check_box : Icons.check_box_outline_blank),
-                onPressed: () =>
-                    unawaited(ref.read(playFeedbackProvider.notifier).select(!hasFeedback)),
-                child: Text(l10n.playFeedback),
-              ),
-              if (onTypeMove case final onTypeMove?)
+          Expanded(
+            child: MenuAnchor(
+              menuChildren: [
                 MenuItemButton(
-                  leadingIcon: const Icon(Icons.keyboard_outlined),
-                  onPressed: onTypeMove,
-                  child: Text(l10n.typeMove),
+                  leadingIcon: Icon(hasFeedback ? Icons.check_box : Icons.check_box_outline_blank),
+                  onPressed: () =>
+                      unawaited(ref.read(playFeedbackProvider.notifier).select(!hasFeedback)),
+                  child: Text(l10n.playFeedback),
                 ),
-              MenuItemButton(
-                leadingIcon: const Icon(Icons.balance),
-                onPressed: canClaim ? controller.claimDraw : null,
-                child: Text(l10n.claimDraw),
+                if (onTypeMove case final onTypeMove?)
+                  MenuItemButton(
+                    leadingIcon: const Icon(Icons.keyboard_outlined),
+                    onPressed: onTypeMove,
+                    child: Text(l10n.typeMove),
+                  ),
+                MenuItemButton(
+                  leadingIcon: const Icon(Icons.balance),
+                  onPressed: canClaim ? controller.claimDraw : null,
+                  child: Text(l10n.claimDraw),
+                ),
+                MenuItemButton(
+                  leadingIcon: const Icon(Icons.flag_outlined),
+                  onPressed: () => unawaited(_resign(context, ref)),
+                  child: Text(l10n.resign),
+                ),
+              ],
+              builder: (context, menu, _) => _Action(
+                Icons.more_horiz,
+                l10n.moreActions,
+                onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+                isExpanded: false,
               ),
-              MenuItemButton(
-                leadingIcon: const Icon(Icons.flag_outlined),
-                onPressed: () => unawaited(_resign(context, ref)),
-                child: Text(l10n.resign),
-              ),
-            ],
-            builder: (context, menu, _) => IconButton(
-              onPressed: () => menu.isOpen ? menu.close() : menu.open(),
-              tooltip: l10n.moreActions,
-              icon: const Icon(Icons.more_vert),
             ),
           ),
         ],
       ),
     );
+  }
+}
+
+/// A button with its name below it, as wide as the others beside it.
+class _Action extends StatelessWidget {
+  const _Action(this.icon, this.label, {required this.onPressed, this.isExpanded = true});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+
+  /// Whether it is directly in the row, and takes its part of that.
+  final bool isExpanded;
+
+  @override
+  Widget build(BuildContext context) {
+    final button = MergeSemantics(
+      child: Tooltip(
+        // Also what screen readers say.
+        message: label,
+        child: TextButton(
+          onPressed: onPressed,
+          style: TextButton.styleFrom(
+            minimumSize: const Size(48, 56),
+            padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+            foregroundColor: Theme.of(context).colorScheme.onSurface,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 24),
+              const SizedBox(height: 2),
+              ExcludeSemantics(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(label, style: Theme.of(context).textTheme.labelMedium),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return isExpanded ? Expanded(child: button) : button;
   }
 }
 

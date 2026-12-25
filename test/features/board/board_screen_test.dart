@@ -52,7 +52,7 @@ void main() {
     testWidgets('can be made by dragging', (tester) async {
       await tester.startApp();
       await tester.dragMove('g1f3');
-      expect(tester.currentMove, 'Nf3');
+      expect(tester.currentMove, '♞f3');
     });
 
     testWidgets('that are illegal are refused', (tester) async {
@@ -99,7 +99,7 @@ void main() {
       await tester.tapAt(tester.centerOf(Square.a7));
       await tester.pumpAndSettle();
       expect(tester.piecesOnBoard, 'N7/4k3/8/8/8/8/8/4K3');
-      expect(tester.currentMove, 'a8=N');
+      expect(tester.currentMove, 'a8=♞');
     });
 
     testWidgets('goes back if nothing is picked', (tester) async {
@@ -138,7 +138,7 @@ void main() {
     expect(tester.currentMove, 'e5');
     // And the next piece can be moved at once.
     await tester.tapMoves(['f1c4']);
-    expect(tester.currentMove, 'Bc4');
+    expect(tester.currentMove, '♝c4');
   });
 
   testWidgets('steps through the game', (tester) async {
@@ -159,7 +159,7 @@ void main() {
     await tester.tapAndSettle(find.byTooltip('Next move'));
     expect(tester.currentMove, 'e4');
     await tester.tapAndSettle(find.byTooltip('To the end'));
-    expect(tester.currentMove, 'Nf3');
+    expect(tester.currentMove, '♞f3');
   });
 
   testWidgets('changes can be undone and redone', (tester) async {
@@ -192,7 +192,7 @@ void main() {
       await tester.chooseFromMenu('Delete from this move on');
       expect(tester.currentMove, 'e4');
       expect(find.text('e5'), findsNothing);
-      expect(find.text('Nf3'), findsNothing);
+      expect(find.text('♞f3'), findsNothing);
     });
 
     testWidgets('makes a variation the main line', (tester) async {
@@ -239,7 +239,7 @@ void main() {
       // Earlier in the game they do.
       await tester.tapAndSettle(find.byTooltip('Previous move'));
       await tester.tapMoves(['b8c6']);
-      expect(tester.currentMove, '2… Nc6');
+      expect(tester.currentMove, '2… ♞c6');
     });
 
     for (final (ending, explanation, game) in [

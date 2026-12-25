@@ -60,7 +60,7 @@ void main() {
     await tester.startApp();
     await tester.turnEngineOn();
     await tester.report(12, _threeLines);
-    for (final text in ['+0.3', '−1.2', '1. e4', 'e5', '2. Nf3', '1. g4', 'Equal', 'Depth 12']) {
+    for (final text in ['+0.3', '−1.2', '1. e4', 'e5', '2. ♞f3', '1. g4', 'Equal', 'Depth 12']) {
       expect(find.text(text), findsWidgets, reason: text);
     }
     expect(
@@ -101,7 +101,7 @@ void main() {
     await tester.startApp();
     await tester.turnEngineOn();
     await tester.report(10, _threeLines);
-    await tester.tapAndSettle(find.text('2. Nf3'));
+    await tester.tapAndSettle(find.text('2. ♞f3'));
     expect(tester.line, 'e4 e5 Nf3');
     await tester.tapAndSettle(find.byTooltip('Undo'));
     expect(tester.line, '');

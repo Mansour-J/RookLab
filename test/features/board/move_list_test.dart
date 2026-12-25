@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/features/board/board_controller.dart';
+import 'package:rooklab/notation/figurines.dart';
 import 'package:rooklab/notation/move_list.dart';
 
 import '../../support/app.dart';
@@ -15,7 +16,7 @@ final _longGame = Game().playAll([for (var i = 0; i < 50; i++) ...knightsOutAndB
 /// The same, with comments of very different lengths after some of the moves.
 final _annotatedGame = readGame(
   writePgn(_longGame).replaceAllMapped(
-    RegExp(r'(\d+)\. Nf3'),
+    RegExp(r'(\d+)\. ♞f3'),
     (move) => '${move[0]} {${'word ' * (int.parse(move[1]!) * 37 % 120)}}',
   ),
 ).game.toEnd();
@@ -25,7 +26,7 @@ void main() {
     for (final screen in const [Size(800, 600), Size(1024, 640), Size(640, 800)]) {
       await tester.startApp(screen: screen);
       await tester.tapMoves(['e2e4', 'e7e5', 'g1f3']);
-      expect(tester.currentMove, 'Nf3', reason: '$screen');
+      expect(tester.currentMove, '♞f3', reason: '$screen');
     }
   });
 
@@ -36,8 +37,8 @@ void main() {
     for (final (move, position) in [
       ('c5', 'rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR'),
       ('2. c4', 'rnbqkb1r/pppppppp/5n2/8/2PP4/8/PP2PPPP/RNBQKBNR'),
-      ('2. Nf3', 'rnbqkb1r/pppppppp/5n2/8/3P4/5N2/PPP1PPPP/RNBQKB1R'),
-      ('Nf3', 'rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R'),
+      ('2. ♞f3', 'rnbqkb1r/pppppppp/5n2/8/3P4/5N2/PPP1PPPP/RNBQKB1R'),
+      ('♞f3', 'rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R'),
     ]) {
       await tester.tapAndSettle(find.text(move));
       expect(tester.currentMove, move);
@@ -88,17 +89,17 @@ void main() {
         await tester.startApp(screen: size);
         await tester.show(game);
         expect(game.moves.last.number, 100);
-        expect(tester.currentMove, 'Ng8');
+        expect(tester.currentMove, '♞g8');
 
         final board = tester.container().read(boardControllerProvider.notifier);
         // Near and far, up and down.
         for (final index in [198, 180, 20, 21, 60, 3, 150, 0]) {
           board.goTo(game.moves[index]);
           await tester.pumpAndSettle();
-          expect(tester.currentMove, game.moves[index].san, reason: 'move $index');
+          expect(tester.currentMove, game.moves[index].figurine, reason: 'move $index');
         }
         await tester.tapAndSettle(find.byTooltip('To the end'));
-        expect(tester.currentMove, 'Ng8');
+        expect(tester.currentMove, '♞g8');
         await tester.tapAndSettle(find.byTooltip('To the start'));
         expect(find.text('1.').first.hitTestable(), findsOneWidget);
       });
@@ -113,7 +114,7 @@ void main() {
     for (final screen in [Screens.phoneSideways, Screens.smallPhone, Screens.desktop]) {
       tester.resizeTo(screen);
       await tester.pumpAndSettle();
-      expect(tester.currentMove, 'Nf3', reason: '$screen');
+      expect(tester.currentMove, '♞f3', reason: '$screen');
     }
   });
 
@@ -123,7 +124,7 @@ void main() {
     await tester.openScreen('Settings');
     tester.container().read(boardControllerProvider.notifier).goTo(_longGame.moves[40]);
     await tester.openScreen('Board');
-    expect(tester.currentMove, 'Nf3');
+    expect(tester.currentMove, '♞f3');
   });
 
   testWidgets('can be scrolled without being pulled back', (tester) async {
@@ -133,7 +134,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.currentMove, isNull);
     await tester.tapAndSettle(find.byTooltip('Previous move'));
-    expect(tester.currentMove, 'Ng1');
+    expect(tester.currentMove, '♞g1');
   });
 
   testWidgets('says moves in words to screen readers', (tester) async {
@@ -141,7 +142,7 @@ void main() {
     await tester.startApp(screen: Screens.tabletSideways);
     await tester.show(readGame('1. Nf3! (1. b3 e5) 1... d5').game.forward());
     expect(
-      tester.getSemantics(find.text('Nf3!')),
+      tester.getSemantics(find.text('♞f3!')),
       isSemantics(
         label: '1. knight f3, good move',
         isButton: true,

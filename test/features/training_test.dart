@@ -118,7 +118,7 @@ void main() {
     await tester.openTraining('Your mistakes');
     expect(find.text('Mistake 1 of 2'), findsOneWidget);
     await tester.tapMoves(['d8f6']);
-    expect(find.text('6… Qf6: That is the best move!'), findsOneWidget);
+    expect(find.text('6… ♛f6: That is the best move!'), findsOneWidget);
     await tester.tapAndSettle(find.text('Next'));
     await tester.tapAndSettle(find.text('Show the answer'));
     await tester.tapAndSettle(find.text('Finish'));

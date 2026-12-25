@@ -84,4 +84,5 @@ licences are those recorded in
 | Font | Copyright | Licence |
 | --- | --- | --- |
 | [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) | the Atkinson Hyperlegible Next Project Authors | [OFL-1.1](assets/fonts/LICENSE.txt) |
+| RookLab Figurines, the solid chess pieces of [DejaVu Sans](https://dejavu-fonts.github.io) | Bitstream, Tavmjong Bah and the DejaVu contributors | [Bitstream Vera licence](assets/fonts/LICENSE-figurines.txt) |
 | [Material Icons](https://github.com/google/material-design-icons) | Google | Apache-2.0 |

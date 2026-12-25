@@ -4,6 +4,7 @@ import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/notation/evaluation_bar.dart';
+import 'package:rooklab/notation/figurines.dart';
 import 'package:rooklab/notation/move_words.dart';
 import 'package:rooklab/training/openings.dart';
 
@@ -95,7 +96,7 @@ class _BookMove extends StatelessWidget {
               children: [
                 SizedBox(
                   width: scaler.scale(60),
-                  child: Text(node.san, style: theme.textTheme.titleMedium),
+                  child: Text(node.figurine, style: theme.textTheme.titleMedium),
                 ),
                 SizedBox(
                   width: scaler.scale(44),

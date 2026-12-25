@@ -1,6 +1,7 @@
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/design/chess_colors.dart';
 import 'package:rooklab/design/choice_bar.dart';
 import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/exercises/review_words.dart';
@@ -84,6 +85,7 @@ class _Numbers extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final white = report[Side.white];
     final black = report[Side.black];
 
@@ -92,8 +94,16 @@ class _Numbers extends StatelessWidget {
       String Function(SideReport side) valueOf, {
       String? explanation,
       TextStyle? style,
+      IconData? icon,
+      Color? color,
     }) {
-      final text = Text(label, style: theme.textTheme.bodyMedium);
+      final text = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[Icon(icon, size: 18, color: color), const SizedBox(width: 10)],
+          Flexible(child: Text(label, style: theme.textTheme.bodyMedium)),
+        ],
+      );
       return TableRow(
         children: [
           Padding(
@@ -123,6 +133,7 @@ class _Numbers extends StatelessWidget {
               valueOf(side),
               textAlign: TextAlign.end,
               style: (style ?? theme.textTheme.bodyLarge)?.copyWith(
+                color: style == null ? null : theme.colorScheme.forAccuracy(side.accuracy ?? 100),
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
@@ -162,10 +173,30 @@ class _Numbers extends StatelessWidget {
           (side) => '${side.averageLoss ?? '–'}',
           explanation: l10n.explainAverageLoss,
         ),
-        row(l10n.bestMoves, (side) => '${side.bestMoves}'),
-        row(l10n.inaccuracies, (side) => '${side.count(Judgement.inaccuracy)}'),
-        row(l10n.mistakes, (side) => '${side.count(Judgement.mistake)}'),
-        row(l10n.blunders, (side) => '${side.count(Judgement.blunder)}'),
+        row(
+          l10n.bestMoves,
+          (side) => '${side.bestMoves}',
+          icon: Icons.star,
+          color: colors.goodMove,
+        ),
+        row(
+          l10n.inaccuracies,
+          (side) => '${side.count(Judgement.inaccuracy)}',
+          icon: Icons.help,
+          color: colors.inaccuracy,
+        ),
+        row(
+          l10n.mistakes,
+          (side) => '${side.count(Judgement.mistake)}',
+          icon: Icons.error,
+          color: colors.mistake,
+        ),
+        row(
+          l10n.blunders,
+          (side) => '${side.count(Judgement.blunder)}',
+          icon: Icons.cancel,
+          color: colors.blunder,
+        ),
         row(
           l10n.missedChances,
           (side) => '${side.missedChances}',
@@ -196,7 +227,13 @@ class _Moment extends StatelessWidget {
             children: [
               Icon(move.icon, size: 20, color: move.color(theme.colorScheme)),
               const SizedBox(width: 10),
-              Expanded(child: Text(move.headline(l10n), style: theme.textTheme.bodyLarge)),
+              Expanded(
+                child: Text(
+                  move.headline(l10n),
+                  semanticsLabel: move.spokenHeadline(l10n),
+                  style: theme.textTheme.bodyLarge,
+                ),
+              ),
               const SizedBox(width: 8),
               ScoreTile(move.after.score),
             ],

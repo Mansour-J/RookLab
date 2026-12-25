@@ -43,17 +43,17 @@ void main() {
     await tester.startApp(screen: Screens.desktop);
     await tester.show(_game);
     await tester.pressKey(_left);
-    expect(tester.currentMove, 'Nf3');
+    expect(tester.currentMove, '♞f3');
     await tester.pressKey(_left);
     expect(tester.currentMove, 'e5');
     await tester.pressKey(_right);
-    expect(tester.currentMove, 'Nf3');
+    expect(tester.currentMove, '♞f3');
 
     final isMac = defaultTargetPlatform == TargetPlatform.macOS;
     await (isMac ? tester.pressKey(_left, [_command]) : tester.pressKey(LogicalKeyboardKey.home));
     expect(tester.currentMove, isNull);
     await (isMac ? tester.pressKey(_right, [_command]) : tester.pressKey(LogicalKeyboardKey.end));
-    expect(tester.currentMove, 'Nc6');
+    expect(tester.currentMove, '♞c6');
   });
 
   testWidgets('undoes, redoes, flips and starts over', variant: desktops, (tester) async {
@@ -102,9 +102,9 @@ void main() {
     await tester.openScreen('Settings');
     await tester.pressKey(_left);
     await tester.openScreen('Board');
-    expect(tester.currentMove, 'Nc6');
+    expect(tester.currentMove, '♞c6');
     await tester.pressKey(_left);
-    expect(tester.currentMove, 'Nf3');
+    expect(tester.currentMove, '♞f3');
   });
 
   testWidgets('works after using the mouse and the menu', (tester) async {
@@ -131,7 +131,7 @@ void main() {
     await tester.show(_game);
     await tester.pressKey(LogicalKeyboardKey.tab);
     await tester.pressKey(_left);
-    expect(tester.currentMove, 'Nf3');
+    expect(tester.currentMove, '♞f3');
     // The button is still the one that the focus was on: Undo, which goes back to an empty board.
     await tester.pressKey(LogicalKeyboardKey.enter);
     expect(find.text('The moves will appear here'), findsOneWidget);
@@ -151,7 +151,7 @@ void main() {
     expect(tester.currentMove, '1… e6');
     await tester.pressKey(_up);
     await tester.pressKey(_right);
-    expect(tester.currentMove, '2. Nf3');
+    expect(tester.currentMove, '2. ♞f3');
     await tester.pressKey(_left);
     await tester.pressKey(_up);
     await tester.pressKey(_up);

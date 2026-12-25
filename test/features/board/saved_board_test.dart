@@ -102,7 +102,7 @@ void main() {
 
       await tester.startApp();
       expect(tester.currentMove, '2. f4');
-      expect(find.text('Nf3'), findsOneWidget);
+      expect(find.text('♞f3'), findsOneWidget);
       expect(tester.orientation, Side.black);
       await tester.tapAndSettle(find.byTooltip('Undo'));
       expect(tester.currentMove, '2. f4', reason: 'the history starts over');

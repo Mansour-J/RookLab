@@ -16,7 +16,7 @@ import 'package:rooklab/l10n/app_localizations.dart';
 class BoardSettings extends ConsumerWidget {
   const BoardSettings({super.key});
 
-  static const _previewSize = 264.0;
+  static const _previewSize = 208.0;
 
   /// From here on the preview is beside the settings.
   static const _minWidthForTwo = 560.0;
@@ -63,7 +63,7 @@ class BoardSettings extends ConsumerWidget {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.only(bottom: 8),
           child: LayoutBuilder(
             builder: (context, constraints) => constraints.maxWidth >= _minWidthForTwo
                 ? Row(
@@ -83,8 +83,8 @@ class BoardSettings extends ConsumerWidget {
                   ),
           ),
         ),
-        const Divider(),
         SwitchListTile(
+          contentPadding: EdgeInsets.zero,
           title: Text(l10n.coordinates),
           value: ref.watch(coordinatesProvider),
           onChanged: (isShown) => unawaited(ref.read(coordinatesProvider.notifier).select(isShown)),

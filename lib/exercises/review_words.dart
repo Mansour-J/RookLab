@@ -3,15 +3,22 @@ import 'package:rooklab/design/chess_colors.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_report.dart';
+import 'package:rooklab/notation/figurines.dart';
+import 'package:rooklab/notation/move_words.dart';
 
 extension ReviewWords on ReviewedMove {
   /// Such as "9… b5 is a mistake".
-  String headline(AppLocalizations l10n) => switch (judgement) {
-    Judgement.blunder => l10n.isBlunder(node.numbered),
-    Judgement.mistake => l10n.isMistake(node.numbered),
-    Judgement.inaccuracy => l10n.isInaccuracy(node.numbered),
-    null when isBest => l10n.isBestMove(node.numbered),
-    null => l10n.isGoodMove(node.numbered),
+  String headline(AppLocalizations l10n) => _judge(l10n, node.numberedFigurine);
+
+  /// The [headline] for screen readers.
+  String spokenHeadline(AppLocalizations l10n) => _judge(l10n, node.inWords(l10n));
+
+  String _judge(AppLocalizations l10n, String move) => switch (judgement) {
+    Judgement.blunder => l10n.isBlunder(move),
+    Judgement.mistake => l10n.isMistake(move),
+    Judgement.inaccuracy => l10n.isInaccuracy(move),
+    null when isBest => l10n.isBestMove(move),
+    null => l10n.isGoodMove(move),
   };
 
   /// What was missed, if there was something in particular.

@@ -355,14 +355,14 @@
       }
     }
   },
-  "aboutPrivacy": "Works offline, without an account, advertising or tracking.",
+  "aboutPrivacy": "Without an account, advertising or tracking. Works offline: only the games of players on Lichess and Chess.com come from the internet, when you ask for them.",
   "aboutLicence": "Free and open source, under the GNU General Public License, version 3 or later.",
   "openSourceLicences": "Open-source licences",
   "destinationGames": "Games",
   "analyseThisGame": "Analyse this game",
   "importGames": "Import games",
   "noGames": "Learn from your own games",
-  "explainNoGames": "Import games from Lichess, Chess.com or any other program. RookLab finds the moments that decided them, and lets you try again.",
+  "explainNoGames": "Take them from Lichess or Chess.com, or from files of any program. RookLab finds the moments that decided them, and lets you try again.",
   "explainImport": "Choose PGN files, or paste the text of one or more games. They stay on this device.",
   "chooseFiles": "Choose files",
   "readingGames": "Reading…",
@@ -426,6 +426,7 @@
   "backToGames": "Back to the games",
   "engineCannotJudge": "The engine does not work, so only the best move counts.",
   "back": "Back",
+  "forward": "Forward",
   "gameDepth": "Depth for whole games",
   "explainGameDepth": "More finds more, and takes longer",
   "importCount": "{count, plural, =0{Import} one{Import 1 game} other{Import {count} games}}",
@@ -619,16 +620,16 @@
   "stopTraining": "Stop training",
   "destinationTraining": "Training",
   "puzzles": "Puzzles",
-  "puzzlesIntro": "Find the winning move in positions from real games",
+  "puzzlesIntro": "Find the winning move",
   "puzzleRatingLabel": "Your puzzle rating",
   "yourMistakes": "Your mistakes",
-  "mistakesIntro": "Positions from your own games in which you went wrong. They come back until you know better.",
+  "mistakesIntro": "Moments from your own games, until you know better",
   "noMistakesYet": "Import your games, have them analysed, and say which side you played. Your mistakes then wait here for a second try.",
   "nothingDue": "Nothing to repeat today. Well done!",
   "openingsTitle": "Openings",
-  "openingsIntro": "See what people play and how it ends, and learn the lines you want to know",
+  "openingsIntro": "See what people play, and learn your lines",
   "trapsTitle": "Opening traps",
-  "trapsIntro": "Lines in which a natural move loses at once. Set them, and do not fall for them.",
+  "trapsIntro": "Lines in which a natural move loses at once",
   "progressTitle": "Progress",
   "progressIntro": "What you have done, and how it went",
   "dueToday": "To repeat today",
@@ -929,5 +930,123 @@
   "opponentTimeUp": "The time of your opponent is up",
   "timeUpDraw": "The time is up, but the other side could not give mate any more",
   "rematch": "Rematch",
-  "notYourTurn": "It is not your turn."
+  "notYourTurn": "It is not your turn.",
+  "materialEven": "material is even",
+  "materialAhead": "ahead by {points, plural, one{1 point} other{{points} points}} of material",
+  "@materialAhead": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "materialBehind": "behind by {points, plural, one{1 point} other{{points} points}} of material",
+  "@materialBehind": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      }
+    }
+  },
+  "findPlayer": "Games from Lichess or Chess.com",
+  "playerName": "Name of the player",
+  "notAName": "A name has letters, digits, - and _ only.",
+  "showGames": "Show the games",
+  "explainOnline": "RookLab asks the site you choose for the public games of this player. It sends the name and nothing else, and only when you ask for it.",
+  "knownPlayers": "Seen before",
+  "forgetPlayer": "Remove {name}",
+  "@forgetPlayer": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "backToPlayers": "Back to the players",
+  "refresh": "Look for new games",
+  "chooseNone": "Choose none",
+  "chooseGame": "Choose this game",
+  "chooseAll": "{count, plural, one{Choose 1 game} other{Choose all {count}}}",
+  "@chooseAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "analyseCount": "{count, plural, one{Analyse 1 game} other{Analyse {count} games}}",
+  "@analyseCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesBeingAnalysed": "{count, plural, one{1 game is being analysed} other{{count} games are being analysed}}",
+  "@gamesBeingAnalysed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameNotReadable": "This game cannot be read.",
+  "thisIsMe": "This is me",
+  "anySpeed": "Any speed",
+  "anyOutcome": "Any result",
+  "anySide": "Either side",
+  "loadingGames": "Asking {site}…",
+  "@loadingGames": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "noOnlineGames": "This player has no finished games yet.",
+  "loadOlder": "Load older games",
+  "inYourGames": "In your games",
+  "noSuchPlayer": "{site} has no player called {name}.",
+  "@noSuchPlayer": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "notConnected": "{site} cannot be reached. Is this device connected to the internet?",
+  "@notConnected": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "tooManyRequests": "{site} asks for a break. Try again in a minute.",
+  "@tooManyRequests": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "siteFailed": "{site} did not give an answer that makes sense. Try again later.",
+  "@siteFailed": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "outcomeWon": "Won",
+  "outcomeLost": "Lost",
+  "outcomeDrawn": "Drawn",
+  "bullet": "Bullet",
+  "blitz": "Blitz",
+  "rapid": "Rapid",
+  "classical": "Classical",
+  "correspondence": "Correspondence"
 }

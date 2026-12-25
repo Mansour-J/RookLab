@@ -1,13 +1,15 @@
-import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/chess/game_speed.dart';
 import 'package:rooklab/design/notice.dart';
+import 'package:rooklab/features/games/game_card.dart';
 import 'package:rooklab/features/games/import_dialog.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/notation/game_title.dart';
+import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/game_table.dart';
 
@@ -99,6 +101,11 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
               tooltip: l10n.analyseAll,
               icon: const Icon(Icons.query_stats),
             ),
+          IconButton(
+            onPressed: () => context.go('/games/players'),
+            tooltip: l10n.findPlayer,
+            icon: const Icon(Icons.person_search_outlined),
+          ),
           IconButton(onPressed: _import, tooltip: l10n.importGames, icon: const Icon(Icons.add)),
           const SizedBox(width: 4),
         ],
@@ -132,9 +139,8 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
                 SliverToBoxAdapter(
                   child: Padding(padding: const EdgeInsets.all(24), child: Text(l10n.nothingFound)),
                 ),
-              SliverList.separated(
+              SliverList.builder(
                 itemCount: games.length,
-                separatorBuilder: (_, _) => const Divider(indent: 16, endIndent: 16),
                 itemBuilder: (context, index) =>
                     _GameTile(games[index], onDelete: () => _delete(games[index])),
               ),
@@ -181,6 +187,12 @@ class _NoGames extends StatelessWidget {
                 if (isTemporary) Notice.error(l10n.gamesNotOpened),
                 const SizedBox(height: 24),
                 FilledButton.icon(
+                  onPressed: () => context.go('/games/players'),
+                  icon: const Icon(Icons.person_search_outlined),
+                  label: Text(l10n.findPlayer),
+                ),
+                const SizedBox(height: 8),
+                TextButton.icon(
                   onPressed: onImport,
                   icon: const Icon(Icons.add),
                   label: Text(l10n.importGames),
@@ -194,6 +206,14 @@ class _NoGames extends StatelessWidget {
   }
 }
 
+/// The last position of a game in the library, which is only read when it comes into sight.
+final _endProvider = Provider.family<GameEnd?, String>(
+  (ref, id) => switch (ref.read(gameLibraryProvider.notifier).pgnOf(id)) {
+    final pgn? => endOf(pgn),
+    null => null,
+  },
+);
+
 class _GameTile extends ConsumerWidget {
   const _GameTile(this.game, {required this.onDelete});
 
@@ -204,102 +224,55 @@ class _GameTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final faint = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final faint = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     final progress = ref.watch(gameAnalyserProvider.select((it) => it.progressOf(game.id)));
-    final occasion = {'Event': ?game.event, 'Date': ?game.date}.occasion;
+    final site = GameSite.ofLink(game.link);
+    // The sites call every game something like "Rated blitz game".
+    final occasion = {if (site == null) 'Event': ?game.event, 'Date': ?game.date}.occasion;
     // A move of each side counts as one, as players do.
     final moves = l10n.numberOfMoves((game.moves + 1) ~/ 2);
 
-    return Row(
-      children: [
-        Expanded(
-          child: MergeSemantics(
-            child: InkWell(
-              onTap: () => context.go(gameLocation(game.id)),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (final side in const [Side.white, Side.black]) _Player(game, side),
-                    const SizedBox(height: 4),
-                    Text([?occasion, moves].join(', '), style: faint),
-                    if (progress != null) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        progress == 0
-                            ? l10n.waitingForEngine
-                            : l10n.analysingGame((progress * 100).floor()),
-                        style: faint,
-                      ),
-                      const SizedBox(height: 4),
-                      ExcludeSemantics(child: LinearProgressIndicator(value: progress)),
-                    ] else if (!game.isAnalysed)
-                      Text(l10n.notAnalysed, style: faint),
-                  ],
+    return GameCard(
+      end: ref.watch(_endProvider(game.id)),
+      white: (name: game.white ?? l10n.white, rating: null, accuracy: game.whiteAccuracy),
+      black: (name: game.black ?? l10n.black, rating: null, accuracy: game.blackAccuracy),
+      result: game.result,
+      side: game.userSide,
+      speed: GameSpeed.of(game.timeControl),
+      details: [?site?.title, ?occasion, moves].join(' · '),
+      onTap: () => context.go(gameLocation(game.id)),
+      below: progress != null
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 6),
+                Text(
+                  progress == 0
+                      ? l10n.waitingForEngine
+                      : l10n.analysingGame((progress * 100).floor()),
+                  style: faint,
                 ),
-              ),
-            ),
+                const SizedBox(height: 4),
+                ExcludeSemantics(child: LinearProgressIndicator(value: progress)),
+              ],
+            )
+          : game.isAnalysed
+          ? null
+          : Text(l10n.notAnalysed, style: faint),
+      trailing: MenuAnchor(
+        menuChildren: [
+          MenuItemButton(
+            onPressed: onDelete,
+            leadingIcon: const Icon(Icons.delete_outline),
+            child: Text(l10n.deleteGame),
           ),
+        ],
+        builder: (context, menu, _) => IconButton(
+          onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+          tooltip: l10n.moreActions,
+          icon: const Icon(Icons.more_vert),
         ),
-        MenuAnchor(
-          menuChildren: [
-            MenuItemButton(
-              onPressed: onDelete,
-              leadingIcon: const Icon(Icons.delete_outline),
-              child: Text(l10n.deleteGame),
-            ),
-          ],
-          builder: (context, menu, _) => IconButton(
-            onPressed: () => menu.isOpen ? menu.close() : menu.open(),
-            tooltip: l10n.moreActions,
-            icon: const Icon(Icons.more_vert),
-          ),
-        ),
-        const SizedBox(width: 4),
-      ],
-    );
-  }
-}
-
-/// A line with the name of a player, what they scored, and how well they played.
-class _Player extends StatelessWidget {
-  const _Player(this.game, this.side);
-
-  final GameRow game;
-  final Side side;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final isWhite = side == Side.white;
-    final name = (isWhite ? game.white : game.black) ?? (isWhite ? l10n.white : l10n.black);
-    final accuracy = isWhite ? game.whiteAccuracy : game.blackAccuracy;
-    final scores = game.result.split('-');
-    final score = scores.length == 2 ? scores[isWhite ? 0 : 1].replaceAll('1/2', '½') : '';
-    final style = theme.textTheme.titleMedium?.copyWith(
-      fontWeight: score == '1' ? FontWeight.w700 : FontWeight.w400,
-    );
-    final percent = accuracy?.round().toString();
-    return Row(
-      children: [
-        SizedBox(
-          width: MediaQuery.textScalerOf(context).scale(20),
-          child: Text(score, style: style),
-        ),
-        Expanded(
-          child: Text(name, style: style, maxLines: 1, overflow: TextOverflow.ellipsis),
-        ),
-        if (percent != null)
-          Text(
-            l10n.accuracyOf(percent),
-            semanticsLabel: l10n.spokenAccuracy(percent),
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-      ],
+      ),
     );
   }
 }

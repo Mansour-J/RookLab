@@ -53,11 +53,7 @@ class PlaySetup extends ConsumerWidget {
                         children: [
                           ChoiceBar<OpponentKind>(
                             choices: const [
-                              (
-                                value: OpponentKind.maia,
-                                label: 'Maia',
-                                icon: Icons.psychology_outlined,
-                              ),
+                              (value: OpponentKind.maia, label: 'Maia', icon: Icons.face),
                               (
                                 value: OpponentKind.stockfish,
                                 label: 'Stockfish',

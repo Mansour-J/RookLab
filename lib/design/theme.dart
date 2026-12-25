@@ -3,12 +3,15 @@ import 'package:material_ui/material_ui.dart';
 /// The light and dark themes.
 ///
 /// The palette takes its petrol from the default board, so that the board looks at home in the app.
-/// Strong colours are left for chess to use: in an analysis, red, orange and green mean something.
+/// Surfaces are told apart by a slight difference in tone and by space, not by lines around them.
 ///
 /// The typeface is Atkinson Hyperlegible Next, drawn to keep similar characters apart. Chess
 /// notation is full of them: `Bb8`, `b8=B`, `O-O`.
 abstract final class AppTheme {
   static const fontFamily = 'AtkinsonHyperlegibleNext';
+
+  /// Has the chess pieces, which no two systems draw alike.
+  static const _figurines = 'RookLabFigurines';
 
   /// Corner radius of cards and other surfaces.
   static const cardRadius = BorderRadius.all(Radius.circular(12));
@@ -93,7 +96,11 @@ const _darkScheme = ColorScheme(
 );
 
 ThemeData _themeFor(ColorScheme colors) {
-  final base = ThemeData(colorScheme: colors, fontFamily: AppTheme.fontFamily);
+  final base = ThemeData(
+    colorScheme: colors,
+    fontFamily: AppTheme.fontFamily,
+    fontFamilyFallback: const [AppTheme._figurines],
+  );
   final text = base.textTheme.copyWith(
     headlineSmall: base.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
     titleLarge: base.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
@@ -121,16 +128,25 @@ ThemeData _themeFor(ColorScheme colors) {
       color: colors.brightness == Brightness.light
           ? colors.surfaceContainerLowest
           : colors.surfaceContainerLow,
-      shape: RoundedRectangleBorder(
-        borderRadius: AppTheme.cardRadius,
-        side: BorderSide(color: colors.outlineVariant),
-      ),
+      shape: const RoundedRectangleBorder(borderRadius: AppTheme.cardRadius),
     ),
     dialogTheme: const DialogThemeData(
       shape: RoundedRectangleBorder(borderRadius: AppTheme.cardRadius),
     ),
-    inputDecorationTheme: const InputDecorationThemeData(
-      border: OutlineInputBorder(borderRadius: AppTheme.controlRadius),
+    inputDecorationTheme: InputDecorationThemeData(
+      filled: true,
+      fillColor: colors.surfaceContainer,
+      border: const OutlineInputBorder(
+        borderRadius: AppTheme.controlRadius,
+        borderSide: BorderSide.none,
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: colors.surfaceContainer,
+      selectedColor: colors.primaryContainer,
+      side: BorderSide.none,
+      shape: controlShape,
+      labelStyle: text.labelLarge?.copyWith(color: colors.onSurface),
     ),
     listTileTheme: const ListTileThemeData(contentPadding: EdgeInsets.symmetric(horizontal: 16)),
     menuTheme: MenuThemeData(
@@ -143,12 +159,30 @@ ThemeData _themeFor(ColorScheme colors) {
     dividerTheme: DividerThemeData(color: colors.outlineVariant, space: 1),
     filledButtonTheme: const FilledButtonThemeData(style: buttonStyle),
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: buttonStyle.copyWith(side: WidgetStatePropertyAll(BorderSide(color: colors.outline))),
+      style: buttonStyle.copyWith(
+        side: const WidgetStatePropertyAll(BorderSide.none),
+        backgroundColor: WidgetStatePropertyAll(colors.surfaceContainer),
+      ),
     ),
-    segmentedButtonTheme: const SegmentedButtonThemeData(style: buttonStyle),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: buttonStyle.copyWith(
+        side: const WidgetStatePropertyAll(BorderSide.none),
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? colors.primaryContainer
+              : colors.surfaceContainer,
+        ),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (states) =>
+              states.contains(WidgetState.selected) ? colors.onPrimaryContainer : colors.onSurface,
+        ),
+      ),
+    ),
     navigationBarTheme: NavigationBarThemeData(
-      height: 68,
-      backgroundColor: colors.surfaceContainerLow,
+      height: 60,
+      // The board needs the room more than the names of what every icon already shows.
+      labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
+      backgroundColor: colors.surface,
       indicatorColor: colors.secondaryContainer,
     ),
     navigationRailTheme: NavigationRailThemeData(

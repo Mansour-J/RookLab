@@ -65,7 +65,7 @@ class _Section extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.only(top: 24, bottom: 8),
+          padding: const EdgeInsets.only(top: 28, bottom: 12),
           child: Semantics(
             header: true,
             child: Text(
@@ -74,7 +74,7 @@ class _Section extends StatelessWidget {
             ),
           ),
         ),
-        Card(child: child),
+        child,
       ],
     );
   }
@@ -86,28 +86,23 @@ class _ThemeSetting extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(l10n.theme, style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 12),
-          ChoiceBar(
-            choices: [
-              (
-                value: ThemeMode.system,
-                label: l10n.themeSystem,
-                icon: Icons.brightness_auto_outlined,
-              ),
-              (value: ThemeMode.light, label: l10n.themeLight, icon: Icons.light_mode_outlined),
-              (value: ThemeMode.dark, label: l10n.themeDark, icon: Icons.dark_mode_outlined),
-            ],
-            selected: ref.watch(themeModeProvider),
-            onSelected: (mode) => unawaited(ref.read(themeModeProvider.notifier).select(mode)),
-          ),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ChoiceBar(
+          choices: [
+            (
+              value: ThemeMode.system,
+              label: l10n.themeSystem,
+              icon: Icons.brightness_auto_outlined,
+            ),
+            (value: ThemeMode.light, label: l10n.themeLight, icon: Icons.light_mode_outlined),
+            (value: ThemeMode.dark, label: l10n.themeDark, icon: Icons.dark_mode_outlined),
+          ],
+          selected: ref.watch(themeModeProvider),
+          onSelected: (mode) => unawaited(ref.read(themeModeProvider.notifier).select(mode)),
+        ),
+      ],
     );
   }
 }
@@ -128,7 +123,7 @@ class _About extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.only(bottom: 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -152,8 +147,8 @@ class _About extends StatelessWidget {
             ],
           ),
         ),
-        const Divider(),
         ListTile(
+          contentPadding: EdgeInsets.zero,
           title: Text(l10n.openSourceLicences),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => showLicensePage(
