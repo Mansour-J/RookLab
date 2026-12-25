@@ -11,7 +11,12 @@ enum PreferenceKey {
   boardColors('board.colors'),
   pieceDesign('board.pieces'),
   coordinates('board.coordinates'),
-  moveSpeed('board.moveSpeed');
+  moveSpeed('board.moveSpeed'),
+  engineIsOn('engine.isOn'),
+  engineDepth('engine.depth'),
+  engineLines('engine.lines'),
+  enginePower('engine.power'),
+  bestMoveArrow('engine.bestMoveArrow');
 
   const PreferenceKey(this.storageKey);
 

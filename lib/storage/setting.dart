@@ -17,7 +17,11 @@ class Setting<T> extends Notifier<T> {
   final T fallback;
 
   @override
-  T build() => choices[ref.watch(preferencesProvider).get(_key.storageKey)] ?? fallback;
+  T build() {
+    final name = ref.watch(preferencesProvider).get(_key.storageKey);
+    // A choice can be null.
+    return choices.containsKey(name) ? choices[name] as T : fallback;
+  }
 
   Future<void> select(T choice) {
     state = choice;

@@ -1,0 +1,95 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:multistockfish/multistockfish.dart';
+
+/// A running engine that can be sent lines of text and answers with lines of text.
+abstract interface class EngineConnection {
+  /// What the engine says. Ends when the engine is gone. Can be listened to once.
+  Stream<String> get lines;
+
+  void send(String command);
+
+  /// Ends the engine, and waits until it is gone.
+  Future<void> close();
+}
+
+/// Starts Stockfish: on a phone as a part of the app, and on a desktop as a program next to it, because
+/// the library for phones does not run there.
+Future<EngineConnection> connectToStockfish() => switch (Platform.operatingSystem) {
+  'android' || 'ios' => _LibraryConnection.open(),
+  _ => ProcessConnection.open(stockfishProgram),
+};
+
+/// The program that the build puts next to the app.
+File get stockfishProgram {
+  final app = File(Platform.resolvedExecutable).parent.path;
+  return File('$app/stockfish${Platform.isWindows ? '.exe' : ''}');
+}
+
+/// An engine that runs as a program of its own. It ends by itself if the app does, because its input
+/// ends then.
+class ProcessConnection implements EngineConnection {
+  ProcessConnection._(this._process) {
+    // A program that has gone cannot be written to. That it has is noticed by the end of its output.
+    _process.stdin.done.ignore();
+    _process.stderr.drain<void>().ignore();
+  }
+
+  static Future<ProcessConnection> open(File program) async =>
+      ProcessConnection._(await Process.start(program.path, const []));
+
+  final Process _process;
+
+  @override
+  late final lines = _process.stdout
+      .transform(const Utf8Decoder(allowMalformed: true))
+      .transform(const LineSplitter());
+
+  @override
+  void send(String command) => _process.stdin.write('$command\n');
+
+  @override
+  Future<void> close() async {
+    send('quit');
+    await _process.exitCode.timeout(
+      const Duration(seconds: 2),
+      onTimeout: () {
+        _process.kill(ProcessSignal.sigkill);
+        return _process.exitCode;
+      },
+    );
+  }
+}
+
+/// An engine that runs on threads of the app. There can be only one.
+class _LibraryConnection implements EngineConnection {
+  _LibraryConnection._(this._stockfish);
+
+  /// Completes when the previous engine is gone, which has to happen before the next can start.
+  static Future<void> _previous = Future.value();
+
+  static Future<_LibraryConnection> open() async {
+    // Someone else may start waiting while this does.
+    for (Future<void>? last; last != _previous;) {
+      last = _previous;
+      await last;
+    }
+    return _LibraryConnection._(await Stockfish.create());
+  }
+
+  final Stockfish _stockfish;
+
+  @override
+  Stream<String> get lines => _stockfish.stdout;
+
+  @override
+  void send(String command) {
+    // Otherwise it is gone, which the end of its output tells.
+    if (_stockfish.state.value == StockfishState.ready) _stockfish.stdin = command;
+  }
+
+  @override
+  Future<void> close() => _previous = _stockfish.dispose();
+}

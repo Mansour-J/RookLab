@@ -41,6 +41,14 @@ android {
         }
     }
 
+    packaging {
+        // multistockfish brings three engines. These are for Lichess's variants and for a larger net.
+        jniLibs.excludes += listOf(
+            "**/libmultistockfish_chess.so",
+            "**/libmultistockfish_variant.so",
+        )
+    }
+
     buildTypes {
         release {
             // Without that key, the debug key makes `flutter run --release` work.

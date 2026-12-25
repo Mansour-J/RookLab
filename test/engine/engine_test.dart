@@ -1,0 +1,147 @@
+import 'package:dartchess/dartchess.dart';
+import 'package:flutter_test/flutter_test.dart' hide Evaluation;
+import 'package:rooklab/chess/game.dart';
+import 'package:rooklab/engine/engine.dart';
+import 'package:rooklab/engine/engine_settings.dart';
+import 'package:rooklab/engine/evaluation.dart';
+
+import '../support/chess.dart';
+import '../support/engine.dart';
+
+EngineTask _task(Game game, {int lines = 1, int? depth = 10}) => EngineTask(
+  start: game.start.position,
+  moves: game.moves.map((node) => node.move),
+  position: game.position,
+  lines: lines,
+  depth: depth,
+);
+
+final _throwsEngineException = throwsA(isA<EngineException>());
+
+void main() {
+  late FakeEngine fake;
+  late Engine engine;
+
+  setUp(() async {
+    fake = FakeEngine();
+    engine = await Engine.start(() async => fake, threads: 2, memory: 64);
+  });
+
+  test('gets its settings before anything else', () {
+    expect(fake.commands, [
+      'uci',
+      'setoption name Threads value 2',
+      'setoption name Hash value 64',
+      'setoption name UCI_Chess960 value true',
+      'isready',
+    ]);
+  });
+
+  test('is told the position, how it came about, and how far to look', () async {
+    final game = Game().playAll(['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5', 'e1g1']);
+    fake.commands.clear();
+    engine.analyse(_task(game, lines: 3, depth: 18)).listen(null);
+    expect(fake.commands, [
+      'setoption name MultiPV value 3',
+      'position fen rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1 '
+          'moves e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 e1h1',
+      'go depth 18',
+    ]);
+  });
+
+  test('reports a depth once all its lines are there', () async {
+    final results = <Evaluation>[];
+    engine.analyse(_task(Game(), lines: 2)).listen(results.add);
+    fake.say('info depth 5 multipv 1 score cp 30 pv e2e4');
+    await pumpEventQueue();
+    expect(results, isEmpty);
+    fake.say('info depth 5 multipv 2 score cp 20 pv d2d4');
+    fake.say('info depth 6 multipv 1 score cp 35 upperbound pv e2e4');
+    await pumpEventQueue();
+    expect(results.single.depth, 5);
+    expect(results.single.lines.map((line) => line.score), const [PawnScore(30), PawnScore(20)]);
+  });
+
+  test('does not wait for more lines than there are moves', () async {
+    // The king has a single square to go to.
+    final game = gameFrom('7k/8/8/8/8/8/1r6/K7 w - - 0 1');
+    expect(game.position.legalMoves.values.expand((squares) => squares.squares), hasLength(1));
+    final results = engine.analyse(_task(game, lines: 3)).toList();
+    fake
+      ..report(1, ['cp -500 pv a1b2'])
+      ..finish();
+    expect(await results, hasLength(1));
+  });
+
+  test('looks at the next position when it has stopped with the last', () async {
+    final first = <Evaluation>[];
+    final second = <Evaluation>[];
+    fake.isObedient = false;
+    var firstIsDone = false;
+    engine.analyse(_task(Game())).listen(first.add, onDone: () => firstIsDone = true);
+    engine.analyse(_task(Game().playAll(['e2e4']))).listen(second.add);
+    expect(fake.commands.last, 'stop');
+
+    // This is still about the first position.
+    fake.report(9, ['cp 30 pv e2e4']);
+    await pumpEventQueue();
+    expect([...first, ...second], isEmpty);
+
+    fake.finish();
+    await pumpEventQueue();
+    expect(firstIsDone, isTrue);
+    expect(fake.position, endsWith('moves e2e4'));
+    fake.report(4, ['cp 30 pv e7e5']);
+    await pumpEventQueue();
+    expect(second.single.best.score, const PawnScore(-30));
+  });
+
+  test('skips positions that nobody waits for any more', () async {
+    fake.isObedient = false;
+    engine.analyse(_task(Game())).listen(null);
+    engine.analyse(_task(Game().playAll(['e2e4']))).listen(null);
+    final last = engine.analyse(_task(Game().playAll(['d2d4']))).listen(null);
+    expect(fake.commands.where((command) => command == 'stop'), hasLength(1));
+    fake.finish();
+    await pumpEventQueue();
+    expect(fake.position, endsWith('moves d2d4'));
+
+    fake.isObedient = true;
+    await last.cancel();
+    await pumpEventQueue();
+    expect(fake.commands.last, 'stop');
+    expect(fake.isSearching, isFalse);
+  });
+
+  test('tells when the engine breaks down', () async {
+    final results = engine.analyse(_task(Game())).toList();
+    final expectation = expectLater(results, _throwsEngineException);
+    fake.die();
+    await expectation;
+    await expectLater(engine.analyse(_task(Game())).toList(), _throwsEngineException);
+  });
+
+  test('tells when the engine does not start', () async {
+    final broken = FakeEngine()..die();
+    await expectLater(
+      Engine.start(() async => broken, threads: 1, memory: 16),
+      _throwsEngineException,
+    );
+    expect(broken.isClosed, isTrue);
+  });
+
+  test('ends quietly when it is closed', () async {
+    final results = engine.analyse(_task(Game())).toList();
+    await engine.close();
+    expect(await results, isEmpty);
+    expect(fake.isClosed, isTrue);
+  });
+
+  test('leaves something of the processor for the app', () {
+    expect(EnginePower.values.map((power) => power.threads(8)), [1, 4, 7]);
+    expect(EnginePower.values.map((power) => power.threads(1)), [1, 1, 1]);
+    expect(EnginePower.memory(4, isPhone: false), 128);
+    expect(EnginePower.memory(64, isPhone: false), 512);
+    expect(EnginePower.memory(4, isPhone: true), 64);
+  });
+}

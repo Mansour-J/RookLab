@@ -25,10 +25,16 @@ const _allowed = <String, Set<String>>{
     'package:path_provider/',
     'package:shared_preferences/',
   },
+  'engine': {
+    'package:dartchess/',
+    'package:flutter_riverpod/',
+    'package:multistockfish/',
+    'storage',
+  },
   // Features build on everything above, but never on each other or on the app.
-  'features/*': {'package:', 'chess', 'chessboard', 'design', 'l10n', 'storage'},
+  'features/*': {'package:', 'chess', 'chessboard', 'design', 'engine', 'l10n', 'storage'},
   // This is where everything comes together.
-  'app': {'package:', 'chess', 'chessboard', 'design', 'features', 'l10n', 'storage'},
+  'app': {'package:', 'chess', 'chessboard', 'design', 'engine', 'features', 'l10n', 'storage'},
   '': {'package:flutter/', 'app'},
 };
 
