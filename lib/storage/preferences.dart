@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:rooklab/storage/report_storage_error.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Everything RookLab keeps in the platform's preferences store.
@@ -21,10 +21,10 @@ enum PreferenceKey {
 
 /// The opened preferences store. Reads are synchronous.
 ///
-/// Overridden in `main`, because the store has to be opened before the first frame: the theme
+/// Overridden in `loadApp`, because the store has to be opened before the first frame: the theme
 /// depends on it.
 final preferencesProvider = Provider<SharedPreferencesWithCache>(
-  (ref) => throw StateError('preferencesProvider has no value until main() overrides it.'),
+  (ref) => throw StateError('preferencesProvider has no value until loadApp() overrides it.'),
 );
 
 /// Opens the preferences store.
@@ -36,14 +36,7 @@ Future<SharedPreferencesWithCache> openPreferences() async {
   try {
     return await _open();
   } on Exception catch (error, stackTrace) {
-    FlutterError.reportError(
-      FlutterErrorDetails(
-        exception: error,
-        stack: stackTrace,
-        library: 'RookLab',
-        context: ErrorDescription('while opening the preferences, which are now reset'),
-      ),
-    );
+    reportStorageError(error, stackTrace, 'while opening the preferences, which are now reset');
     await _setAsideStore();
     return _open();
   }

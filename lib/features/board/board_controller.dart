@@ -1,10 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:dartchess/dartchess.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/features/board/saved_board.dart';
+import 'package:rooklab/storage/report_storage_error.dart';
 
 /// What the Board screen shows.
 final class BoardState {
@@ -78,14 +78,7 @@ class BoardController extends Notifier<BoardState> {
       }
     } on Exception catch (error, stackTrace) {
       // Better a new game than an app that does not start.
-      FlutterError.reportError(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stackTrace,
-          library: 'RookLab',
-          context: ErrorDescription('while reading the saved board'),
-        ),
-      );
+      reportStorageError(error, stackTrace, 'while reading the saved board');
     }
     return BoardState(game: Game());
   }

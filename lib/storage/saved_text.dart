@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:rooklab/storage/report_storage_error.dart';
 
 /// A text that is still there the next time the app is started.
 class SavedText {
@@ -17,7 +17,7 @@ class SavedText {
       final file = File(path);
       if (file.existsSync()) initial = await file.readAsString();
     } on FileSystemException catch (error, stackTrace) {
-      _report(error, stackTrace, 'while reading $name');
+      reportStorageError(error, stackTrace, 'while reading $name');
     }
     return SavedText(
       initial: initial,
@@ -67,18 +67,8 @@ class SavedText {
         await _write(text());
       } on Object catch (error, stackTrace) {
         // The app can go on without. The next change is a new attempt.
-        _report(error, stackTrace, 'while saving a text');
+        reportStorageError(error, stackTrace, 'while saving a text');
       }
     }
   }
-
-  static void _report(Object error, StackTrace stackTrace, String context) =>
-      FlutterError.reportError(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stackTrace,
-          library: 'RookLab',
-          context: ErrorDescription(context),
-        ),
-      );
 }
