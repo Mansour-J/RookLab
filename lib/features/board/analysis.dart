@@ -68,11 +68,15 @@ class AnalysisController extends Notifier<Analysis> {
     if (task == null) return const Analysis();
     final engine = ref.watch(engineProvider);
     final evaluation = _recall(task);
-    if (engine.hasError) return Analysis(task: task, evaluation: evaluation, hasFailed: true);
+    // While it starts, this still has the previous engine or its failure.
+    final isStarting = engine.isLoading;
+    if (engine.hasError && !isStarting) {
+      return Analysis(task: task, evaluation: evaluation, hasFailed: true);
+    }
 
     final limit = task == _unlimited ? null : task.depth;
     final isDone = evaluation != null && limit != null && evaluation.depth >= limit;
-    if (!isDone && engine.hasValue) _start(task, limit);
+    if (!isDone && !isStarting) _start(task, limit);
     return Analysis(task: task, evaluation: evaluation, isThinking: !isDone);
   }
 

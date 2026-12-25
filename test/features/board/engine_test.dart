@@ -4,7 +4,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/engine/evaluation.dart' show MateScore, PawnScore;
+import 'package:rooklab/features/board/analysis.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/engine_panel.dart';
 import 'package:rooklab/features/board/evaluation_bar.dart';
@@ -194,6 +196,21 @@ void main() {
     await tester.report(5, _threeLines.take(1).toList());
     expect(find.text('1. e4'), findsOneWidget);
     expect(tester.arrow, isNull);
+  });
+
+  testWidgets('starts again with another share of the processor', (tester) async {
+    await tester.startApp();
+    await tester.turnEngineOn();
+    final first = engine;
+    final seen = <bool>[];
+    final container = tester.container();
+    container.listen(analysisProvider, (_, analysis) => seen.add(analysis.hasFailed));
+    await container.read(enginePowerProvider.notifier).select(EnginePower.low);
+    await tester.pumpAndSettle();
+    expect(first.isClosed, isTrue);
+    expect(engine.commands, contains('setoption name Threads value 1'));
+    expect(engine.isSearching, isTrue);
+    expect(seen, isNot(contains(true)));
   });
 
   testWidgets('works with the keyboard', variant: windows, (tester) async {
