@@ -13,6 +13,7 @@ import 'package:rooklab/features/board/board_header.dart';
 import 'package:rooklab/features/board/game_status_text.dart';
 import 'package:rooklab/features/board/move_field.dart';
 import 'package:rooklab/features/board/move_list.dart';
+import 'package:rooklab/features/board/position_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 
 /// A board for playing through a game, for both sides.
@@ -92,7 +93,10 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
                 lastMove: game.moves.lastOrNull?.onBoard,
                 orientation: orientation,
                 borderRadius: BorderRadius.circular(fillsWidth ? 0 : 4),
-                semanticLabel: l10n.boardDescription(game.status.headline(l10n)),
+                semanticLabel: l10n.boardDescription(
+                  game.status.headline(l10n),
+                  game.position.board.inWords(l10n),
+                ),
                 onMove: game.status is GameOngoing
                     ? ref.read(boardControllerProvider.notifier).play
                     : null,

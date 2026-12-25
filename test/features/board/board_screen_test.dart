@@ -276,7 +276,12 @@ void main() {
   testWidgets('screen readers are told what is on the screen', (tester) async {
     final semantics = tester.ensureSemantics();
     await tester.startApp();
-    expect(find.bySemanticsLabel('Chessboard. White to move'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(
+        RegExp(r'^Chessboard\. White to move\. White: king e1, .*knights b1 g1'),
+      ),
+      findsOneWidget,
+    );
 
     // A live region is read out when its label changes.
     void expectNews(String label) => expect(
@@ -285,7 +290,12 @@ void main() {
     );
     expectNews('White to move');
     await tester.tapMoves(['g1f3']);
-    expect(find.bySemanticsLabel('Chessboard. Black to move'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(
+        RegExp(r'^Chessboard\. Black to move\. White: king e1, .*knights b1 f3'),
+      ),
+      findsOneWidget,
+    );
     expectNews('knight f3. Black to move');
 
     await tester.show(Game().playAll(['f2f3', 'e7e5', 'g2g4', 'd8h4']));

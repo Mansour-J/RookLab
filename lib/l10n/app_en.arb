@@ -21,13 +21,89 @@
   "claimFiftyMoveRule": "50-move rule",
   "explainThreefoldRepetition": "The same position occurred three times, so the player to move can claim a draw",
   "explainFiftyMoveRule": "Both sides made 50 moves without a capture or a pawn move, so the player to move can claim a draw",
-  "boardDescription": "Chessboard. {status}",
+  "boardDescription": "Chessboard. {status}. {pieces}",
   "@boardDescription": {
     "description": "Read out by screen readers.",
     "placeholders": {
       "status": {
         "type": "String",
         "example": "White to move"
+      },
+      "pieces": {
+        "type": "String",
+        "example": "White: king g1, rooks a1 f1. Black: king e8"
+      }
+    }
+  },
+  "whitePieces": "White: {pieces}",
+  "@whitePieces": {
+    "placeholders": {
+      "pieces": {
+        "type": "String",
+        "example": "king g1, rooks a1 f1"
+      }
+    }
+  },
+  "blackPieces": "Black: {pieces}",
+  "@blackPieces": {
+    "placeholders": {
+      "pieces": {
+        "type": "String",
+        "example": "king g1, rooks a1 f1"
+      }
+    }
+  },
+  "kings": "{count, plural, =1{king} other{kings}}",
+  "@kings": {
+    "description": "Followed by the squares they are on.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queens": "{count, plural, =1{queen} other{queens}}",
+  "@queens": {
+    "description": "Followed by the squares they are on.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rooks": "{count, plural, =1{rook} other{rooks}}",
+  "@rooks": {
+    "description": "Followed by the squares they are on.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "bishops": "{count, plural, =1{bishop} other{bishops}}",
+  "@bishops": {
+    "description": "Followed by the squares they are on.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "knights": "{count, plural, =1{knight} other{knights}}",
+  "@knights": {
+    "description": "Followed by the squares they are on.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pawns": "{count, plural, =1{pawn} other{pawns}}",
+  "@pawns": {
+    "description": "Followed by the squares they are on.",
+    "placeholders": {
+      "count": {
+        "type": "int"
       }
     }
   },
