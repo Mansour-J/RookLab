@@ -28,11 +28,23 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        // The key of the published app, which CI has. Android installs an update only if it is signed
+        // with the same key as the app that is there.
+        System.getenv("ROOKLAB_KEYSTORE")?.let { keystore ->
+            create("release") {
+                storeFile = file(keystore)
+                storePassword = System.getenv("ROOKLAB_KEYSTORE_PASSWORD")
+                keyAlias = "rooklab"
+                keyPassword = storePassword
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // Debug keys, so that `flutter run --release` works. A build signed with them cannot be
-            // published: release signing is part of Release 7, see ROADMAP.md.
-            signingConfig = signingConfigs.getByName("debug")
+            // Without that key, the debug key makes `flutter run --release` work.
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 }

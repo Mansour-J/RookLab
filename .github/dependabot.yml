@@ -1,0 +1,10 @@
+# The actions in our workflows are pinned to a commit, so somebody has to tell us about newer ones.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]

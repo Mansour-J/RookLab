@@ -1,8 +1,11 @@
+# Checks every change, builds the app for every platform, and runs it there. The builds can be
+# downloaded from the page of the run. A tag such as v0.2.1 publishes them as a release.
 name: CI
 
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
 
 permissions:
@@ -24,7 +27,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      - if: github.ref_type == 'tag'
+        name: Check that the tag is the version
+        run: |
+          grep --extended-regexp "^version: ${GITHUB_REF_NAME#v}\+[0-9]+$" pubspec.yaml
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
@@ -40,7 +47,6 @@ jobs:
 
   build:
     name: ${{ matrix.platform }}
-    needs: check
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     strategy:
@@ -50,18 +56,42 @@ jobs:
           - platform: Android
             runner: ubuntu-latest
             build: flutter build apk
+            package: cp build/app/outputs/flutter-apk/app-release.apk packages/RookLab-android.apk
           - platform: iOS
             runner: macos-latest
             build: flutter build ios --no-codesign
+            # Nobody can install this before signing it, so it is not part of a release.
+            package: |
+              mkdir build/Payload
+              cp -R build/ios/iphoneos/Runner.app build/Payload
+              cd build
+              zip --quiet --recurse-paths --symlinks ../packages/RookLab-ios-unsigned.ipa Payload
           - platform: Linux
-            runner: ubuntu-latest
+            # The oldest there is: the app does not run on a system older than the one it was built on.
+            runner: ubuntu-22.04
             build: flutter build linux
+            package: >
+              tar --create --gzip --file packages/RookLab-linux-x64.tar.gz
+              --directory build/linux/x64/release --transform 's/^bundle/RookLab/' bundle
+            test: xvfb-run --auto-servernum flutter test integration_test -d linux
           - platform: macOS
             runner: macos-latest
             build: flutter build macos
+            package: >
+              ditto -c -k --keepParent build/macos/Build/Products/Release/RookLab.app
+              packages/RookLab-macos.zip
+            test: flutter test integration_test -d macos
           - platform: Windows
             runner: windows-latest
             build: flutter build windows
+            package: |
+              cp -r build/windows/x64/runner/Release build/RookLab
+              cd build
+              7z a ../packages/RookLab-windows-x64.zip RookLab
+            test: flutter test integration_test -d windows
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -74,14 +104,95 @@ jobs:
       - if: matrix.platform == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install --yes clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+          sudo apt-get install --yes clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev xvfb
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - run: flutter pub get --enforce-lockfile
-      # Without --no-pub: it is the pub step that leaves test plugins out of a release build.
-      - run: ${{ matrix.build }}
-      - if: matrix.platform == 'Windows'
+
+      - if: matrix.platform == 'Android' && github.ref_type == 'tag'
+        name: Get the key of the published app
+        env:
+          KEYSTORE: ${{ secrets.ROOKLAB_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ROOKLAB_KEYSTORE_PASSWORD }}
+        run: |
+          base64 --decode <<< "${KEYSTORE:?is missing in the secrets of the repository}" > "$RUNNER_TEMP/release.jks"
+          echo "ROOKLAB_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          echo "ROOKLAB_KEYSTORE_PASSWORD=$PASSWORD" >> "$GITHUB_ENV"
+
+      # Before the tests: a debug build leaves files behind that would end up in the release.
+      - name: Build
+        run: ${{ matrix.build }}
+      - run: mkdir packages
+      - name: Pack
+        run: ${{ matrix.package }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: RookLab for ${{ matrix.platform }}
+          path: packages/*
+          if-no-files-found: error
+
+      - if: matrix.test
         name: Run the app
-        run: flutter test --no-pub integration_test -d windows
+        run: ${{ matrix.test }}
+      - if: matrix.platform == 'iOS'
+        name: Run the app in a simulator
+        run: |
+          device=$(xcrun simctl list devices available iPhone --json | jq --raw-output '[.devices[][]][-1].udid')
+          xcrun simctl boot "$device"
+          flutter test integration_test -d "$device"
+      - if: matrix.platform == 'Android'
+        name: Let the emulator use the processor
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - if: matrix.platform == 'Android'
+        name: Run the app in an emulator
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          script: flutter test integration_test -d emulator-5554
+
+  release:
+    name: Release
+    if: github.ref_type == 'tag'
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      attestations: write
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: packages
+          merge-multiple: true
+      - name: Prepare the files and the description
+        run: |
+          rm packages/*.ipa
+          (cd packages && sha256sum RookLab-* | tee SHA256SUMS)
+          awk --assign heading="## [${GITHUB_REF_NAME#v}]" '
+            /^## \[/ { found = index($0, heading) == 1; next }
+            found
+          ' CHANGELOG.md |
+            sed "s#](\([A-Z_]*\.md\))#]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/\1)#g" |
+            tee notes.md
+          grep --quiet . notes.md
+      # Proves that the files were built here, from this source: gh attestation verify <file> --owner …
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: packages/RookLab-*
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" packages/* --verify-tag \
+            --title "RookLab ${GITHUB_REF_NAME#v}" --notes-file notes.md
