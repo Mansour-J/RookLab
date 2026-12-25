@@ -14,11 +14,11 @@ import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/board_controls.dart';
 import 'package:rooklab/features/board/board_header.dart';
 import 'package:rooklab/features/board/engine_panel.dart';
-import 'package:rooklab/features/board/move_field.dart';
 import 'package:rooklab/features/board/no_moves.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/notation/evaluation_bar.dart';
 import 'package:rooklab/notation/game_status_text.dart';
+import 'package:rooklab/notation/move_field.dart';
 import 'package:rooklab/notation/move_list.dart';
 import 'package:rooklab/notation/position_words.dart';
 
@@ -87,6 +87,15 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
     // Held upright, a phone has no width to spare.
     final fillsWidth = WindowSize.forWidth(width) == WindowSize.compact;
 
+    final controller = ref.read(boardControllerProvider.notifier);
+    Widget moveField() => MoveField(
+      controller: _typedMove,
+      position: game.position,
+      problem: game.status is GameOver ? l10n.gameIsOver : null,
+      onMove: controller.play,
+      onClose: controller.hideMoveField,
+    );
+
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -118,14 +127,9 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
                     : null,
               ),
               controls: switch (null) {
-                _ when context.hasMouse => Column(
-                  children: [
-                    MoveField(controller: _typedMove),
-                    const BoardControls(),
-                  ],
-                ),
+                _ when context.hasMouse => Column(children: [moveField(), const BoardControls()]),
                 // There is little room on a phone, where the keyboard of the system comes up as well.
-                _ when hasMoveField => MoveField(controller: _typedMove),
+                _ when hasMoveField => moveField(),
                 _ => const BoardControls(),
               },
               // The field and the buttons. The two never are together on a phone.

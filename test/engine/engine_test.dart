@@ -48,6 +48,38 @@ void main() {
     ]);
   });
 
+  test('chooses a move with the skill it is given, and forgets about it afterwards', () async {
+    fake.commands.clear();
+    EngineTask task({required int skill}) => EngineTask(
+      start: Game().start.position,
+      moves: const [],
+      position: Game().position,
+      lines: 1,
+      depth: 5,
+      time: const Duration(milliseconds: 300),
+      skill: skill,
+    );
+    final choice = engine.choose(task(skill: 3));
+    expect(fake.commands.last, 'go depth 5 movetime 300');
+    fake
+      ..report(5, ['cp 30 pv e2e4'])
+      ..finish('d2d4 ponder d7d5');
+    expect(await choice, move('d2d4'));
+    engine.analyse(_task(Game())).listen(null);
+    expect(fake.commands.where((command) => command.contains('Skill')), [
+      'setoption name Skill Level value 3',
+      'setoption name Skill Level value 20',
+    ]);
+  });
+
+  test('chooses nothing if something else comes in between, or if it breaks down', () async {
+    final choice = engine.choose(_task(Game()));
+    final next = engine.choose(_task(Game().playAll(['e2e4'])));
+    expect(await choice, isNull);
+    fake.die();
+    await expectLater(next, _throwsEngineException);
+  });
+
   test('reports a depth once all its lines are there', () async {
     final results = <Evaluation>[];
     engine.analyse(_task(Game(), lines: 2)).listen(results.add);

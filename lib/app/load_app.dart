@@ -7,6 +7,8 @@ import 'package:rooklab/chessboard/board_appearance.dart';
 import 'package:rooklab/engine/engine_connection.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/features/board/saved_board.dart';
+import 'package:rooklab/features/play/play_state.dart';
+import 'package:rooklab/maia/maia_player.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/storage/report_storage_error.dart';
@@ -16,25 +18,29 @@ import 'package:sqlite3/sqlite3.dart';
 /// The app, with everything loaded that its first frame needs. Otherwise it would start in the wrong
 /// colours, without pieces, and with another game.
 ///
-/// Tests pass their own [openText], [openGames] and [connectToEngine], because files and other programs
-/// take real time, which stands still in a test.
+/// Tests pass their own [openText], [openGames], [connectToEngine] and [getMaia], because files, other
+/// programs and calculating in the background take real time, which stands still in a test.
 Future<Widget> loadApp({
   Future<SavedText> Function(String name) openText = SavedText.open,
   Future<Database> Function() openGames = openDatabase,
   Future<EngineConnection> Function() connectToEngine = connectToStockfish,
+  Future<ChooseLikeAPerson> Function() getMaia = loadMaia,
 }) async {
-  final (preferences, board, database) = await (
+  final (preferences, board, play, database) = await (
     openPreferences(),
     openText('board.json'),
+    openText('play.json'),
     _open(openGames),
   ).wait;
   final container = ProviderContainer(
     overrides: [
       preferencesProvider.overrideWithValue(preferences),
       savedBoardProvider.overrideWithValue(board),
+      savedPlayProvider.overrideWithValue(play),
       databaseProvider.overrideWithValue(database ?? openTemporaryDatabase()),
       isDatabaseTemporaryProvider.overrideWithValue(database == null),
       engineConnectorProvider.overrideWithValue(connectToEngine),
+      maiaLoaderProvider.overrideWithValue(getMaia),
       ...connections,
     ],
   );

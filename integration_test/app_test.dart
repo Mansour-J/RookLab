@@ -26,6 +26,7 @@ import 'package:rooklab/features/board/saved_board.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/library/game_report.dart';
+import 'package:rooklab/maia/maia_player.dart';
 import 'package:rooklab/main.dart' as rooklab;
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/preferences.dart';
@@ -108,6 +109,39 @@ void main() {
       expect(evaluation.best.moves.single, Move.parse('d1d8'));
       watching.close();
       await container.pump();
+    }
+  });
+
+  testWidgets('Maia is in the build, and moves', (tester) async {
+    final choose = await loadMaia();
+    // Whoever has played chess for a while takes the queen back.
+    final before = Chess.fromSetup(
+      Setup.parseFen('rnb1kbnr/ppp1pppp/8/3q4/8/2N5/PPPP1PPP/R1BQKBNR b KQkq - 1 3'),
+    );
+    final positions = [before, before.play(Move.parse('d5e4')!)];
+    expect(await choose(positions, rating: 1900), Move.parse('c3e4'));
+  });
+
+  testWidgets('Stockfish plays weaker when it has to', (tester) async {
+    final container = ProviderContainer(
+      overrides: [preferencesProvider.overrideWithValue(await openPreferences())],
+    );
+    addTearDown(container.dispose);
+    container.listen(engineProvider, (_, _) {});
+    final engine = await container.read(engineProvider.future);
+    for (final skill in [0, EngineTask.fullSkill]) {
+      final move = await engine.choose(
+        EngineTask(
+          start: Chess.initial,
+          moves: [],
+          position: Chess.initial,
+          lines: 1,
+          depth: 5,
+          time: const Duration(seconds: 1),
+          skill: skill,
+        ),
+      );
+      expect(Chess.initial.isLegal(move!), isTrue);
     }
   });
 

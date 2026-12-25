@@ -11,6 +11,7 @@ is distributed under version 3 of the GPL.
 | Package | Licence | Copyright | Used for |
 | --- | --- | --- | --- |
 | `chessground` | GPL-3.0 | the Lichess contributors | the board. Modified: see [ROOKLAB_CHANGES.md](third_party/chessground/ROOKLAB_CHANGES.md) |
+| `clock` | Apache-2.0 | the Dart project authors | measuring time on the chess clock |
 | `dartchess` | GPL-3.0 | the Lichess contributors | the rules of chess, FEN and move notation |
 | `file_selector` | BSD-3-Clause | the Flutter Authors | choosing files to import |
 | `flutter`, `flutter_localizations` | BSD-3-Clause | the Flutter Authors | the app framework |
@@ -37,6 +38,21 @@ developers, under GPL-3.0. That link is also its complete source code.
 
 The neural networks were trained on data of the [Leela Chess Zero](https://lczero.org) project, which is
 available under the Open Database License.
+
+## Maia
+
+[Maia-3](https://github.com/CSSLab/maia3) is by Daniel Monroe, George Eilender, Philip Chalmers, Zhenwei
+Tang and Ashton Anderson of the CSSLab, University of Toronto, under the GNU Affero General Public License,
+version 3 (AGPL-3.0).
+
+- `assets/maia/maia3-5m.bin` is the network
+  [Maia3-5M](https://huggingface.co/UofTCSSLab/Maia3-5M), with its numbers in half precision.
+  `tool/convert_maia.py` makes it from the original.
+- `lib/maia/network.dart` runs it. It is a translation of the authors' program into Dart, and stays under
+  the AGPL-3.0.
+
+Section 13 of the GPL-3.0 allows combining the two. The AGPL-3.0 keeps applying to the part that is Maia. Its
+extra condition is about programs that people use over a network, which RookLab is not.
 
 ## Training material
 

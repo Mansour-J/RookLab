@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dartchess/dartchess.dart' show Move;
 import 'package:rooklab/engine/engine_connection.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/engine/uci.dart';
@@ -61,6 +62,7 @@ class Engine {
   _Search? _background;
 
   int? _lines;
+  int _skill = EngineTask.fullSkill;
   bool _isGone = false;
 
   /// Thinks about [task], and reports every time it has looked further ahead.
@@ -70,8 +72,21 @@ class Engine {
   ///
   /// A task [inBackground] waits until there is nothing else to do. If something comes in between, it
   /// starts again after that. Only another background task takes its place.
-  Stream<Evaluation> analyse(EngineTask task, {bool inBackground = false}) {
+  Stream<Evaluation> analyse(EngineTask task, {bool inBackground = false}) =>
+      _begin(_Search(task), inBackground: inBackground);
+
+  /// Thinks about [task], and returns the move that the engine would play. With less than its full skill,
+  /// that is not always the best it has found.
+  ///
+  /// Returns null if there was another task before it was finished. Throws an [EngineException] if the
+  /// engine breaks down.
+  Future<Move?> choose(EngineTask task) async {
     final search = _Search(task);
+    await _begin(search).drain<void>();
+    return search.choice;
+  }
+
+  Stream<Evaluation> _begin(_Search search, {bool inBackground = false}) {
     search.results.onCancel = () => _drop(search);
     if (_isGone) {
       search.fail();
@@ -116,11 +131,19 @@ class Engine {
     final search = _current = _next ?? _background;
     _next = null;
     if (search == null) return;
-    final EngineTask(:command, :lines, :depth) = search.task;
+    final EngineTask(:command, :lines, :depth, :time, :skill) = search.task;
     if (_lines != lines) _connection.send('setoption name MultiPV value ${_lines = lines}');
+    if (_skill != skill) _connection.send('setoption name Skill Level value ${_skill = skill}');
     _connection
       ..send(command)
-      ..send(depth == null ? 'go infinite' : 'go depth $depth');
+      ..send(
+        [
+          'go',
+          if (depth == null && time == null) 'infinite',
+          if (depth != null) 'depth $depth',
+          if (time != null) 'movetime ${time.inMilliseconds}',
+        ].join(' '),
+      );
   }
 
   void _stopCurrent() {
@@ -141,6 +164,9 @@ class Engine {
       _expected = null;
       completer.complete();
     } else if (line.startsWith('bestmove')) {
+      if (_current case final current? when !current.isStopped) {
+        current.choice = Move.parse(line.split(' ').elementAtOrNull(1) ?? '');
+      }
       _endCurrent();
       _startNext();
     } else if (_current case final current? when !current.isStopped) {
@@ -177,6 +203,9 @@ class _Search {
   final EngineTask task;
   final results = StreamController<Evaluation>();
   bool isStopped = false;
+
+  /// What the engine would play, once it has finished.
+  Move? choice;
 
   /// The lines of the depth that the engine is at, the best first.
   final _lines = <EngineLine>[];

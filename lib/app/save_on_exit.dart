@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/features/board/saved_board.dart';
+import 'package:rooklab/features/play/play_state.dart';
 import 'package:rooklab/storage/saved_text.dart';
 
 /// Saves what is not saved yet when the app is left. It may not come back from the background.
@@ -20,27 +21,29 @@ class SaveOnExit extends ConsumerStatefulWidget {
 }
 
 class _SaveOnExitState extends ConsumerState<SaveOnExit> {
-  late final SavedText _board;
+  late final List<SavedText> _texts;
   late final AppLifecycleListener _listener;
 
   @override
   void initState() {
     super.initState();
-    _board = ref.read(savedBoardProvider);
+    _texts = [ref.read(savedBoardProvider), ref.read(savedPlayProvider)];
     _listener = AppLifecycleListener(
-      onHide: () => unawaited(_board.flush()),
+      onHide: () => unawaited(_flush()),
       // The window waits for the answer before it closes.
       onExitRequested: () async {
-        await _board.flush();
+        await _flush();
         return AppExitResponse.exit;
       },
     );
   }
 
+  Future<void> _flush() => [for (final text in _texts) text.flush()].wait;
+
   @override
   void dispose() {
     _listener.dispose();
-    unawaited(_board.flush());
+    unawaited(_flush());
     super.dispose();
   }
 

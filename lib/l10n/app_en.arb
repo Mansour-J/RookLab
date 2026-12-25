@@ -837,5 +837,97 @@
         "type": "int"
       }
     }
-  }
+  },
+  "destinationPlay": "Play",
+  "you": "You",
+  "opponent": "Opponent",
+  "aboutMaia": "Plays like people do, with their mistakes. The rating is that of players on Lichess.",
+  "aboutStockfish": "Calculates like a machine, and is one of the strongest there are. Even level 1 is hard for beginners, who learn more from Maia.",
+  "levelOf": "Level {level} of {count}",
+  "@levelOf": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "yourSide": "Your side",
+  "randomSide": "Random",
+  "clock": "Clock",
+  "explainClock": "Minutes for the game, and seconds that each move adds. It stands still while you are elsewhere.",
+  "noClock": "No clock",
+  "spokenTimeControl": "{minutes, plural, one{1 minute} other{{minutes} minutes}}, plus {seconds} seconds per move",
+  "@spokenTimeControl": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "spokenTimeLeft": "Time left: {minutes} minutes {seconds} seconds",
+  "@spokenTimeLeft": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "playFeedback": "Comment on my moves",
+  "explainPlayFeedback": "Stockfish says after each of your moves how good it was.",
+  "startGame": "Play",
+  "yourTurn": "Your move",
+  "opponentThinks": "{name} is thinking",
+  "@opponentThinks": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "lookingBack": "This is an earlier position",
+  "backToGame": "Back to the game",
+  "hint": "Hint",
+  "hintPiece": "Look at your {piece} on {square}",
+  "@hintPiece": {
+    "placeholders": {
+      "piece": {
+        "type": "String"
+      },
+      "square": {
+        "type": "String"
+      }
+    }
+  },
+  "hintForMore": "Ask again to see the move",
+  "hintMove": "{move} is a good move here",
+  "@hintMove": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "takeBack": "Take back",
+  "claimDraw": "Claim a draw",
+  "canClaimDraw": "You can claim a draw",
+  "resign": "Resign",
+  "resignQuestion": "Do you want to resign?",
+  "keepPlaying": "Keep playing",
+  "youWon": "You won!",
+  "youLost": "You lost",
+  "youResigned": "You resigned",
+  "yourTimeUp": "Your time is up",
+  "opponentTimeUp": "The time of your opponent is up",
+  "timeUpDraw": "The time is up, but the other side could not give mate any more",
+  "rematch": "Rematch",
+  "notYourTurn": "It is not your turn."
 }

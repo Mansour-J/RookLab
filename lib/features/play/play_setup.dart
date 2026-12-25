@@ -1,0 +1,224 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/design/choice_bar.dart';
+import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/play_controller.dart';
+import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/storage/setting.dart';
+
+/// Lets the user choose an opponent, a side and a clock.
+class PlaySetup extends ConsumerWidget {
+  const PlaySetup({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final kind = ref.watch(opponentKindProvider);
+    final isMaia = kind == OpponentKind.maia;
+
+    void start() {
+      ref
+          .read(playProvider.notifier)
+          .start(
+            GameSetup(
+              opponent: isMaia
+                  ? MaiaOpponent(ref.read(maiaRatingProvider))
+                  : StockfishOpponent(ref.read(stockfishLevelProvider)),
+              side: ref.read(sideChoiceProvider).choose(math.Random()),
+              timeControl: ref.read(timeControlProvider),
+            ),
+            userName: l10n.you,
+          );
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.destinationPlay)),
+      body: SafeArea(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: Column(
+              children: [
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    children: [
+                      _Section(
+                        title: l10n.opponent,
+                        children: [
+                          ChoiceBar<OpponentKind>(
+                            choices: const [
+                              (
+                                value: OpponentKind.maia,
+                                label: 'Maia',
+                                icon: Icons.psychology_outlined,
+                              ),
+                              (
+                                value: OpponentKind.stockfish,
+                                label: 'Stockfish',
+                                icon: Icons.memory,
+                              ),
+                            ],
+                            selected: kind,
+                            onSelected: (kind) =>
+                                unawaited(ref.read(opponentKindProvider.notifier).select(kind)),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            isMaia ? l10n.aboutMaia : l10n.aboutStockfish,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          if (isMaia)
+                            _Strength(provider: maiaRatingProvider, labelOf: l10n.ratingIs)
+                          else
+                            _Strength(
+                              provider: stockfishLevelProvider,
+                              labelOf: (level) => l10n.levelOf(level, StockfishOpponent.levels),
+                            ),
+                        ],
+                      ),
+                      _Section(
+                        title: l10n.yourSide,
+                        children: [
+                          ChoiceBar<SideChoice>(
+                            choices: [
+                              (value: SideChoice.white, label: l10n.white, icon: null),
+                              (value: SideChoice.random, label: l10n.randomSide, icon: null),
+                              (value: SideChoice.black, label: l10n.black, icon: null),
+                            ],
+                            selected: ref.watch(sideChoiceProvider),
+                            onSelected: (side) =>
+                                unawaited(ref.read(sideChoiceProvider.notifier).select(side)),
+                          ),
+                        ],
+                      ),
+                      _Section(
+                        title: l10n.clock,
+                        children: [
+                          Text(
+                            l10n.explainClock,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          const _Clocks(),
+                        ],
+                      ),
+                      SwitchListTile(
+                        title: Text(l10n.playFeedback),
+                        subtitle: Text(l10n.explainPlayFeedback),
+                        value: ref.watch(playFeedbackProvider),
+                        onChanged: (isOn) =>
+                            unawaited(ref.read(playFeedbackProvider.notifier).select(isOn)),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: start,
+                      icon: const Icon(Icons.play_arrow),
+                      label: Text(l10n.startGame),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Section extends StatelessWidget {
+  const _Section({required this.title, required this.children});
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(title, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 8),
+        ...children,
+      ],
+    ),
+  );
+}
+
+/// A choice from numbers that go up in equal steps.
+class _Strength extends ConsumerWidget {
+  const _Strength({required this.provider, required this.labelOf});
+
+  final SettingProvider<int> provider;
+  final String Function(int value) labelOf;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final setting = ref.read(provider.notifier);
+    final choices = setting.choices.values.toList();
+    final selected = ref.watch(provider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // The slider says the same to a screen reader.
+        ExcludeSemantics(
+          child: Text(labelOf(selected), style: Theme.of(context).textTheme.titleLarge),
+        ),
+        Slider(
+          value: choices.indexOf(selected).toDouble(),
+          max: choices.length - 1,
+          divisions: choices.length - 1,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+          semanticFormatterCallback: (index) => labelOf(choices[index.round()]),
+          onChanged: (index) => unawaited(setting.select(choices[index.round()])),
+        ),
+      ],
+    );
+  }
+}
+
+class _Clocks extends ConsumerWidget {
+  const _Clocks();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final setting = ref.read(timeControlProvider.notifier);
+    final selected = ref.watch(timeControlProvider);
+    return Wrap(
+      spacing: 8,
+      children: [
+        for (final control in setting.choices.values)
+          ChoiceChip(
+            showCheckmark: false,
+            label: Text(
+              control?.name ?? l10n.noClock,
+              semanticsLabel: control == null
+                  ? null
+                  : l10n.spokenTimeControl(control.minutes, control.increment),
+            ),
+            selected: control == selected,
+            onSelected: (_) => unawaited(setting.select(control)),
+          ),
+      ],
+    );
+  }
+}

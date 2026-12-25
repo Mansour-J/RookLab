@@ -17,7 +17,13 @@ enum PreferenceKey {
   engineLines('engine.lines'),
   enginePower('engine.power'),
   bestMoveArrow('engine.bestMoveArrow'),
-  gameDepth('engine.gameDepth');
+  gameDepth('engine.gameDepth'),
+  playOpponent('play.opponent'),
+  playRating('play.rating'),
+  playLevel('play.level'),
+  playSide('play.side'),
+  playTime('play.time'),
+  playFeedback('play.feedback');
 
   const PreferenceKey(this.storageKey);
 

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/app/app.dart';
 import 'package:rooklab/app/load_app.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/features/board/board_controller.dart';
@@ -63,6 +64,9 @@ void _makeDatabase() {
 /// The engine that the app started last.
 late FakeEngine engine;
 
+/// The Maia of the app. A new one for each test.
+late FakeMaia maia;
+
 extension AppTester on WidgetTester {
   /// Starts the app like `main`. Starting it a second time is like closing and opening it.
   Future<void> startApp({
@@ -72,9 +76,12 @@ extension AppTester on WidgetTester {
     if (SharedPreferencesAsyncPlatform.instance == null) storePreferences({});
     addTearDown(() => SharedPreferencesAsyncPlatform.instance = null);
     addTearDown(savedTexts.clear);
+    maia = FakeMaia();
     _makeDatabase();
     // An app that is still open is closed first.
+    final open = find.byType(RookLabApp).evaluate().isEmpty ? null : container();
     await pumpWidget(const SizedBox());
+    open?.dispose();
     resizeTo(screen);
     addTearDown(view.reset);
 
@@ -84,6 +91,7 @@ extension AppTester on WidgetTester {
         openText: _openText,
         openGames: openGames ?? () async => database,
         connectToEngine: () async => engine = FakeEngine(),
+        getMaia: () async => maia.choose,
       ),
     );
     await pumpWidget(app!);

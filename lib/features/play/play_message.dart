@@ -1,0 +1,150 @@
+import 'package:dartchess/dartchess.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/chess/game.dart';
+import 'package:rooklab/chess/game_status.dart';
+import 'package:rooklab/design/chess_colors.dart';
+import 'package:rooklab/exercises/exercise_layout.dart';
+import 'package:rooklab/exercises/review_words.dart';
+import 'package:rooklab/features/play/play_controller.dart';
+import 'package:rooklab/features/play/play_state.dart';
+import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/library/game_report.dart';
+import 'package:rooklab/notation/game_status_text.dart';
+import 'package:rooklab/notation/move_words.dart';
+
+/// Says how the game stands: whose turn it is, a hint, what a move was worth, or how it ended.
+class PlayMessage extends ConsumerWidget {
+  const PlayMessage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final colors = Theme.of(context).colorScheme;
+    // The screen changes when the game is put away.
+    final state = ref.watch(playProvider);
+    if (state == null) return const SizedBox();
+    final controller = ref.read(playProvider.notifier);
+    final PlayState(:end, :hint, :review, :line, :setup) = state;
+
+    final turn = state.isUsersTurn ? l10n.yourTurn : l10n.opponentThinks(setup.opponent.name);
+    final (icon, color, text, detail) = switch (null) {
+      _ when end != null => (
+        end.winner == null
+            ? Icons.balance
+            : end.winner == setup.side
+            ? Icons.emoji_events
+            : Icons.flag,
+        end.winner == setup.side ? colors.goodMove : colors.primary,
+        _result(l10n, end, setup.side),
+        _reason(l10n, end, line.status, setup.side),
+      ),
+      _ when state.hasFailed => (Icons.error, colors.error, l10n.engineFailed, null),
+      _ when !state.game.isAtEnd => (Icons.history, colors.primary, l10n.lookingBack, null),
+      _ when state.hintStep == HintStep.waiting => (
+        Icons.lightbulb,
+        colors.primary,
+        l10n.engineIsThinking,
+        null,
+      ),
+      _ when state.hintStep == HintStep.piece => (
+        Icons.lightbulb,
+        colors.primary,
+        _pieceHint(l10n, line.position, hint!),
+        l10n.hintForMore,
+      ),
+      _ when hint != null => (
+        Icons.lightbulb,
+        colors.primary,
+        l10n.hintMove(line.play(hint).moves.last.san),
+        null,
+      ),
+      _ when review != null => (
+        review.icon,
+        review.color(colors),
+        review.headline(l10n),
+        [
+          if (review.judgement != null)
+            if (_bestOf(review) case final best?) l10n.bestWas(best.san),
+          turn,
+        ].join(' · '),
+      ),
+      _ => (
+        state.isUsersTurn ? Icons.touch_app : Icons.hourglass_empty,
+        colors.primary,
+        turn,
+        switch (line.status) {
+          GameOngoing(:final drawClaims) when state.isUsersTurn && drawClaims.isNotEmpty =>
+            l10n.canClaimDraw,
+          GameOngoing(isCheck: true) => l10n.check,
+          _ => null,
+        },
+      ),
+    };
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+      child: ConstrainedBox(
+        // As high as with a second line, so that nothing moves when there is one.
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Row(
+          children: [
+            Expanded(
+              child: ExerciseMessage(
+                icon: icon,
+                color: color,
+                text: text,
+                detail: detail,
+                semanticLabel: [
+                  // A game can be followed without looking.
+                  if (state.game.isAtEnd) ?line.moves.lastOrNull?.inWords(l10n),
+                  text,
+                  ?detail,
+                ].join('. '),
+              ),
+            ),
+            if (end != null)
+              const SizedBox()
+            else if (state.hasFailed)
+              TextButton(onPressed: controller.tryAgain, child: Text(l10n.tryAgain))
+            else if (!state.game.isAtEnd)
+              TextButton(
+                onPressed: () => controller.look((game) => game.toEnd()),
+                child: Text(l10n.backToGame),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static MoveNode? _bestOf(ReviewedMove review) {
+    final best = review.before.line.firstOrNull;
+    return best == null ? null : Game(review.positionBefore).play(best).moves.single;
+  }
+
+  static String _pieceHint(AppLocalizations l10n, Position position, Move hint) {
+    final from = (hint as NormalMove).from;
+    final piece = switch (position.board.roleAt(from)!) {
+      Role.king => l10n.king,
+      Role.queen => l10n.queen,
+      Role.rook => l10n.rook,
+      Role.bishop => l10n.bishop,
+      Role.knight => l10n.knight,
+      Role.pawn => l10n.pawn,
+    };
+    return l10n.hintPiece(piece, from.name);
+  }
+
+  static String _result(AppLocalizations l10n, GameEnd end, Side side) =>
+      end.winner == null ? l10n.draw : (end.winner == side ? l10n.youWon : l10n.youLost);
+
+  static String? _reason(AppLocalizations l10n, GameEnd end, GameStatus status, Side side) =>
+      switch (end.reason) {
+        EndReason.board => status.details(l10n).firstOrNull?.text,
+        EndReason.resignation => l10n.youResigned,
+        EndReason.claim => status.details(l10n).lastOrNull?.text,
+        EndReason.time when end.winner == null => l10n.timeUpDraw,
+        EndReason.time => end.winner == side ? l10n.opponentTimeUp : l10n.yourTimeUp,
+      };
+}

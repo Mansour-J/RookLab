@@ -1,26 +1,42 @@
+import 'package:dartchess/dartchess.dart' show Move, Position;
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:rooklab/chess/game_status.dart';
 import 'package:rooklab/chess/move_text.dart';
 import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/design/theme.dart';
-import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 
 /// Plays the moves that are typed in it.
 ///
 /// Where there is a keyboard this is always at hand, and has the focus unless something else needs it.
-class MoveField extends ConsumerStatefulWidget {
-  const MoveField({super.key, required this.controller});
+class MoveField extends StatefulWidget {
+  const MoveField({
+    super.key,
+    required this.controller,
+    required this.position,
+    this.problem,
+    required this.onMove,
+    required this.onClose,
+  });
 
   final TextEditingController controller;
 
+  /// The position in which the moves are played.
+  final Position position;
+
+  /// Why no move can be played now, or null if one can.
+  final String? problem;
+
+  final ValueChanged<Move> onMove;
+
+  /// Called when the user no longer wants to type, on a device where the field is not always there.
+  final VoidCallback onClose;
+
   @override
-  ConsumerState<MoveField> createState() => _MoveFieldState();
+  State<MoveField> createState() => _MoveFieldState();
 }
 
-class _MoveFieldState extends ConsumerState<MoveField> {
+class _MoveFieldState extends State<MoveField> {
   /// Why the text in the field was not played.
   String? _problem;
 
@@ -29,17 +45,16 @@ class _MoveFieldState extends ConsumerState<MoveField> {
     if (text.isEmpty) return;
 
     final l10n = AppLocalizations.of(context);
-    final game = ref.read(boardControllerProvider).game;
-    if (game.status is GameOver) return setState(() => _problem = l10n.gameIsOver);
+    if (widget.problem case final problem?) return setState(() => _problem = problem);
 
-    switch (readMove(text, game.position)) {
+    switch (readMove(text, widget.position)) {
       case []:
         setState(() => _problem = l10n.noSuchMove(text));
       case [final move]:
-        ref.read(boardControllerProvider.notifier).play(move);
+        widget.onMove(move);
         _clear();
       case final moves:
-        final names = [for (final move in moves) game.position.makeSan(move).$2];
+        final names = [for (final move in moves) widget.position.makeSan(move).$2];
         setState(() => _problem = l10n.severalMoves(names.join(', ')));
     }
   }
@@ -85,7 +100,7 @@ class _MoveFieldState extends ConsumerState<MoveField> {
                 : IconButton(
                     onPressed: () {
                       _clear();
-                      ref.read(boardControllerProvider.notifier).hideMoveField();
+                      widget.onClose();
                     },
                     tooltip: l10n.close,
                     // Otherwise it would turn red as well when the move is wrong.

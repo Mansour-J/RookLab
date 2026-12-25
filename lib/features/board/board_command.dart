@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/engine/engine_settings.dart';
@@ -10,11 +9,7 @@ import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/load_dialog.dart';
 import 'package:rooklab/features/board/shortcuts_dialog.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
-
-/// Keeps a game, and shows a report on it. The Board screen does not know who does that. The app says.
-final analyseGameProvider = Provider<void Function(Game game)>(
-  (ref) => throw StateError('analyseGameProvider has no value until the app overrides it.'),
-);
+import 'package:rooklab/library/analyse_game.dart';
 
 /// Everything that can be done on the Board screen, besides moving pieces. The buttons, the menu and
 /// the keyboard all go through here.

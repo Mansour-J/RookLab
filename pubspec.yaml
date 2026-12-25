@@ -11,6 +11,7 @@ environment:
 dependencies:
   chessground:
     path: third_party/chessground
+  clock: ^1.1.2
   dartchess: ^0.15.1
   file_selector: ^1.1.0
   flutter:
@@ -41,10 +42,12 @@ flutter:
   # Generates lib/l10n/app_localizations.dart from the .arb files.
   generate: true
   assets:
+    - assets/maia/
     - assets/training/
   # Shown on the licence page, next to the licences of the packages.
   licenses:
     - assets/fonts/LICENSE.txt
+    - assets/maia/LICENSE.txt
     - tool/stockfish/LICENSE.txt
   fonts:
     - family: AtkinsonHyperlegibleNext

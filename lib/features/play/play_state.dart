@@ -1,0 +1,206 @@
+import 'dart:convert';
+
+import 'package:dartchess/dartchess.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rooklab/chess/game.dart';
+import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/library/game_report.dart';
+import 'package:rooklab/storage/saved_text.dart';
+
+/// Where the game against the computer is kept while the app is closed.
+///
+/// Overridden in `loadApp`, because it has to be read before the first frame.
+final savedPlayProvider = Provider<SavedText>(
+  (ref) => throw StateError('savedPlayProvider has no value until loadApp() overrides it.'),
+);
+
+/// The time that is left.
+typedef Times = ({Duration white, Duration black});
+
+extension TimeOfSide on Times {
+  Duration of(Side side) => side == Side.white ? white : black;
+
+  Times withSide(Side side, Duration time) =>
+      side == Side.white ? (white: time, black: black) : (white: white, black: time);
+}
+
+/// What ended a game.
+enum EndReason {
+  /// Mate, or one of the draws that need nobody to claim them.
+  board,
+  resignation,
+  time,
+
+  /// The user claimed a draw that the rules allow.
+  claim,
+}
+
+/// The [winner] is null for a draw.
+typedef GameEnd = ({EndReason reason, Side? winner});
+
+enum HintStep {
+  /// The engine is still looking.
+  waiting,
+
+  /// Which piece to look at.
+  piece,
+
+  /// The move itself.
+  move,
+}
+
+/// A game against the computer.
+final class PlayState {
+  PlayState({
+    required this.setup,
+    required this.game,
+    required this.times,
+    this.end,
+    this.review,
+    this.hintStep,
+    this.hint,
+    this.hasFailed = false,
+  });
+
+  final GameSetup setup;
+
+  /// Opened at the position that the user looks at, which is not always the last one.
+  final Game game;
+
+  /// What was left before the first move, and after each move. Empty in a game without a clock.
+  final List<Times> times;
+
+  /// Null while the game goes on.
+  final GameEnd? end;
+
+  /// What the engine thinks of the user's last move, if it was asked.
+  final ReviewedMove? review;
+
+  /// How much of a hint the user has asked for in this position.
+  final HintStep? hintStep;
+  final Move? hint;
+
+  /// Whether the opponent, or the engine that helps, has stopped working.
+  final bool hasFailed;
+
+  /// The game, opened at its last position.
+  late final Game line = game.toEnd();
+
+  bool get isUsersTurn => end == null && line.position.turn == setup.side;
+
+  /// Whether the user has made a move that can be taken back.
+  bool get canTakeBack => end == null && line.moves.any((move) => move.side == setup.side);
+
+  PlayState copyWith({Game? game, List<Times>? times, GameEnd? end, bool? hasFailed}) => PlayState(
+    setup: setup,
+    game: game ?? this.game,
+    times: times ?? this.times,
+    end: end ?? this.end,
+    review: review,
+    hintStep: hintStep,
+    hint: hint,
+    hasFailed: hasFailed ?? this.hasFailed,
+  );
+
+  PlayState withReview(ReviewedMove? review) => PlayState(
+    setup: setup,
+    game: game,
+    times: times,
+    end: end,
+    review: review,
+    hintStep: hintStep,
+    hint: hint,
+    hasFailed: hasFailed,
+  );
+
+  PlayState withHint(HintStep? step, [Move? hint]) => PlayState(
+    setup: setup,
+    game: game,
+    times: times,
+    end: end,
+    review: review,
+    hintStep: step,
+    hint: hint,
+    hasFailed: hasFailed,
+  );
+}
+
+/// The text that keeps a game. What the engine said about it is not kept.
+String writePlay(PlayState? state) => jsonEncode({
+  'version': 1,
+  if (state != null) ...{
+    'opponent': switch (state.setup.opponent) {
+      MaiaOpponent(:final rating) => {'maia': rating},
+      StockfishOpponent(:final level) => {'stockfish': level},
+    },
+    'side': state.setup.side.name,
+    if (state.setup.timeControl case TimeControl(:final minutes, :final increment))
+      'time': [minutes, increment],
+    'moves': [for (final node in state.line.moves) node.move.uci],
+    'tags': state.game.tags,
+    'left': [
+      for (final (:white, :black) in state.times) [white.inMilliseconds, black.inMilliseconds],
+    ],
+    if (state.end case (:final reason, :final winner)?)
+      'end': {'reason': reason.name, 'winner': winner?.name},
+  },
+});
+
+/// Understands what [writePlay] writes. Throws a [FormatException] or a [PlayException] for anything
+/// else.
+PlayState? readPlay(String text) {
+  final json = jsonDecode(text);
+  if (json case {'version': 1, 'moves': final List<Object?> moves}) {
+    final opponent = switch (json['opponent']) {
+      {'maia': final int rating} => MaiaOpponent(rating),
+      {'stockfish': final int level} when level >= 1 && level <= StockfishOpponent.levels =>
+        StockfishOpponent(level),
+      _ => throw FormatException('Not a saved opponent', text),
+    };
+    var game = Game.from(
+      Game().start,
+      tags: {
+        if (json['tags'] case final Map<String, Object?> tags)
+          for (final MapEntry(:key, :value) in tags.entries) key: '$value',
+      },
+    );
+    for (final uci in moves) {
+      final move = Move.parse('$uci');
+      if (move == null) throw FormatException('Not a move', uci);
+      game = game.play(move);
+    }
+    final state = PlayState(
+      setup: GameSetup(
+        opponent: opponent,
+        side: _side(json['side']) ?? Side.white,
+        timeControl: switch (json['time']) {
+          [final int minutes, final int increment] => TimeControl(minutes, increment),
+          _ => null,
+        },
+      ),
+      game: game,
+      times: [
+        if (json['left'] case final List<Object?> times)
+          for (final time in times)
+            if (time case [final int white, final int black])
+              (white: Duration(milliseconds: white), black: Duration(milliseconds: black)),
+      ],
+      end: switch (json['end']) {
+        {'reason': final String reason, 'winner': final winner} => (
+          reason: EndReason.values.byName(reason),
+          winner: _side(winner),
+        ),
+        _ => null,
+      },
+    );
+    final hasClock = state.setup.timeControl != null;
+    if (state.times.length != (hasClock ? moves.length + 1 : 0)) {
+      throw FormatException('The clock does not fit the moves', text);
+    }
+    return state;
+  }
+  if (json case {'version': 1}) return null;
+  throw FormatException('Not a saved game', text);
+}
+
+Side? _side(Object? name) => Side.values.where((side) => side.name == name).firstOrNull;

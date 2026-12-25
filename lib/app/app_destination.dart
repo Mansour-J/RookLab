@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/features/board/board_screen.dart';
 import 'package:rooklab/features/games/games_screen.dart';
 import 'package:rooklab/features/games/report_screen.dart';
+import 'package:rooklab/features/play/play_screen.dart';
 import 'package:rooklab/features/settings/settings_screen.dart';
 import 'package:rooklab/features/training/mistakes_screen.dart';
 import 'package:rooklab/features/training/openings_screen.dart';
@@ -18,6 +19,7 @@ import 'package:rooklab/l10n/app_localizations.dart';
 /// Add one when its feature is ready to use, not before.
 enum AppDestination {
   board(path: '/board', icon: Icons.grid_on_outlined, selectedIcon: Icons.grid_on),
+  play(path: '/play', icon: Icons.play_circle_outline, selectedIcon: Icons.play_circle),
   games(path: '/games', icon: Icons.query_stats_outlined, selectedIcon: Icons.query_stats),
   training(path: '/training', icon: Icons.school_outlined, selectedIcon: Icons.school),
   settings(path: '/settings', icon: Icons.settings_outlined, selectedIcon: Icons.settings);
@@ -30,6 +32,7 @@ enum AppDestination {
 
   String label(AppLocalizations l10n) => switch (this) {
     board => l10n.destinationBoard,
+    play => l10n.destinationPlay,
     games => l10n.destinationGames,
     training => l10n.destinationTraining,
     settings => l10n.destinationSettings,
@@ -37,6 +40,7 @@ enum AppDestination {
 
   Widget get screen => switch (this) {
     board => const BoardScreen(),
+    play => const PlayScreen(),
     games => const GamesScreen(),
     training => const TrainingScreen(),
     settings => const SettingsScreen(),

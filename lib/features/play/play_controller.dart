@@ -1,0 +1,461 @@
+import 'dart:async';
+
+import 'package:clock/clock.dart';
+import 'package:dartchess/dartchess.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rooklab/chess/game.dart';
+import 'package:rooklab/chess/game_status.dart';
+import 'package:rooklab/engine/engine_settings.dart';
+import 'package:rooklab/engine/evaluation.dart';
+import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/play_state.dart';
+import 'package:rooklab/library/game_analysis.dart';
+import 'package:rooklab/library/game_library.dart';
+import 'package:rooklab/library/game_report.dart';
+import 'package:rooklab/maia/maia_player.dart';
+import 'package:rooklab/storage/report_storage_error.dart';
+
+/// The game against the computer, or null if there is none.
+final playProvider = NotifierProvider<PlayController, PlayState?>(PlayController.new);
+
+/// Lives as long as the app. A game goes on where it was, but only while [isWatched]: the clock stands
+/// still and nobody thinks while the user is elsewhere.
+class PlayController extends Notifier<PlayState?> {
+  /// An answer that comes at once does not feel like one of an opponent.
+  static const _shortestAnswer = Duration(milliseconds: 600);
+
+  /// A game that hardly began does not go to the library.
+  static const minMovesToKeep = 2;
+
+  /// How far the engine looks to give hints and feedback. It has to be done in a moment.
+  static const _helpDepth = 14;
+  static const _helpTime = Duration(seconds: 1);
+
+  bool _isWatched = false;
+
+  /// Runs while the side to move uses its time.
+  Stopwatch? _used;
+  Timer? _flag;
+
+  /// Goes up whenever what the opponent is thinking about is no longer needed.
+  int _turn = 0;
+
+  /// What the engine thinks of the position in which the user has to move, once it is known.
+  ({Position position, Future<AnalysedPosition?> result})? _help;
+
+  /// Whether a hint was asked for in this game, which needs the engine.
+  bool _needsEngine = false;
+
+  // As long as these are there, the engine and Maia are kept ready.
+  ProviderSubscription<Object?>? _engine;
+  ProviderSubscription<Object?>? _maia;
+
+  @override
+  PlayState? build() {
+    final saved = ref.watch(savedPlayProvider);
+    ref.onDispose(() {
+      _turn++;
+      _flag?.cancel();
+    });
+    listenSelf((previous, next) {
+      // Looking back, and hints, are not worth writing.
+      final isSame =
+          previous?.setup == next?.setup &&
+          identical(previous?.line.position, next?.line.position) &&
+          previous?.times == next?.times &&
+          previous?.end == next?.end;
+      if (isSame) return;
+      saved.save(() => writePlay(next));
+    });
+    ref.listen(playFeedbackProvider, (_, _) => _keepReady());
+    try {
+      if (saved.initial case final text?) return readPlay(text);
+    } on Object catch (error, stackTrace) {
+      // Better no game than an app that does not start.
+      reportStorageError(error, stackTrace, 'while reading the game against the computer');
+    }
+    return null;
+  }
+
+  /// What [side] has left now. Only for a game with a clock.
+  Duration timeLeft(Side side) {
+    final state = this.state!;
+    final left = state.times.last.of(side);
+    if (_used == null || state.line.position.turn != side) return left;
+    final now = left - _used!.elapsed;
+    return now.isNegative ? Duration.zero : now;
+  }
+
+  /// Starts a game. [userName] is what the user is called in it.
+  void start(GameSetup setup, {required String userName}) {
+    _stop();
+    _needsEngine = false;
+    final control = setup.timeControl;
+    final time = control == null ? null : Duration(minutes: control.minutes);
+    final isWhite = setup.side == Side.white;
+    final now = clock.now();
+    String two(int number) => '$number'.padLeft(2, '0');
+    state = PlayState(
+      setup: setup,
+      game: Game.from(
+        Game().start,
+        tags: {
+          'Event': 'RookLab',
+          'Date': '${now.year}.${two(now.month)}.${two(now.day)}',
+          'White': isWhite ? userName : setup.opponent.name,
+          'Black': isWhite ? setup.opponent.name : userName,
+          'TimeControl': control == null ? '-' : '${control.minutes * 60}+${control.increment}',
+        },
+      ),
+      times: [if (time != null) (white: time, black: time)],
+    );
+    _goOn();
+  }
+
+  /// Puts the game away, so that another can begin.
+  void close() {
+    _stop();
+    // The screen goes with the game.
+    _isWatched = false;
+    state = null;
+    _keepReady();
+  }
+
+  /// Tells whether the user can see the game.
+  void watch({required bool isWatched}) {
+    if (!ref.mounted || isWatched == _isWatched) return;
+    _isWatched = isWatched;
+    if (state == null) return;
+    _stop();
+    isWatched ? _goOn() : _keepReady();
+  }
+
+  /// Plays a move of the user.
+  void play(Move move) {
+    final state = this.state;
+    if (state == null || !state.isUsersTurn || !state.game.isAtEnd) return;
+    _play(move);
+  }
+
+  /// Shows an earlier position, or the last one. The game itself goes on.
+  void look(Game Function(Game game) at) {
+    final state = this.state;
+    if (state != null) this.state = state.copyWith(game: at(state.game));
+  }
+
+  /// Takes back the last move of the user, and the answer if there was one. The clocks go back too.
+  void takeBack() {
+    final state = this.state;
+    if (state == null || !state.canTakeBack) return;
+    _stop();
+    var game = state.line;
+    while (game.moves.last.side != state.setup.side) {
+      game = game.delete();
+    }
+    game = game.delete();
+    final times = state.times.isEmpty
+        ? const <Times>[]
+        : state.times.sublist(0, game.moves.length + 1);
+    this.state = PlayState(setup: state.setup, game: game, times: times);
+    _goOn();
+  }
+
+  void resign() {
+    if (state case PlayState(end: null, :final setup)) {
+      _finish((reason: EndReason.resignation, winner: setup.side.opposite));
+    }
+  }
+
+  /// Ends the game in a draw, if the rules give the user the right to that.
+  void claimDraw() {
+    if (state case final state? when state.isUsersTurn) {
+      if (state.line.status case GameOngoing(:final drawClaims) when drawClaims.isNotEmpty) {
+        _finish((reason: EndReason.claim, winner: null));
+      }
+    }
+  }
+
+  /// First says which piece to look at, and the next time what to do with it.
+  Future<void> giveHint() async {
+    final state = this.state;
+    if (state == null || !state.isUsersTurn) return;
+    if (state.hintStep == HintStep.piece) {
+      this.state = state.copyWith(game: state.line).withHint(HintStep.move, state.hint);
+      return;
+    }
+    if (state.hintStep != null) return;
+    _needsEngine = true;
+    _keepReady();
+    this.state = state.copyWith(game: state.line).withHint(HintStep.waiting);
+    final asked = state.line.position;
+    final help = await _helpWith(state.line);
+    if (!ref.mounted) return;
+    final now = this.state;
+    if (now == null || !identical(now.line.position, asked) || !now.isUsersTurn) return;
+    final move = help?.line.firstOrNull;
+    this.state = move == null
+        ? now.withHint(null).copyWith(hasFailed: true)
+        : now.withHint(HintStep.piece, move);
+  }
+
+  /// Goes on after something stopped working.
+  void tryAgain() {
+    final state = this.state;
+    if (state == null) return;
+    _stop();
+    this.state = state.copyWith(hasFailed: false);
+    _engine?.close();
+    _maia?.close();
+    _engine = _maia = null;
+    ref
+      ..invalidate(engineProvider)
+      ..invalidate(maiaProvider);
+    _goOn();
+  }
+
+  void _play(Move move) {
+    final state = this.state!;
+    final side = state.line.position.turn;
+    final increment = Duration(seconds: state.setup.timeControl?.increment ?? 0);
+    final times = [
+      ...state.times,
+      if (state.times.isNotEmpty) state.times.last.withSide(side, timeLeft(side) + increment),
+    ];
+    _stopClock();
+    _turn++;
+    final game = state.line.play(move);
+    this.state = PlayState(
+      setup: state.setup,
+      game: game,
+      times: times,
+      // What was said about the user's move stays until the next one.
+      review: side == state.setup.side ? null : state.review,
+    );
+    if (game.status case GameOver(:final winner)) {
+      _finish((reason: EndReason.board, winner: winner));
+    } else {
+      _goOn();
+    }
+  }
+
+  void _goOn() {
+    _keepReady();
+    final state = this.state;
+    if (!_isWatched || state == null || state.end != null || state.hasFailed) return;
+    _startClock();
+    if (!state.isUsersTurn) {
+      unawaited(_letOpponentPlay());
+    } else if (ref.read(playFeedbackProvider)) {
+      // By the time the user has moved, there is something to compare the move with.
+      unawaited(_helpWith(state.line));
+    }
+  }
+
+  void _stop() {
+    _turn++;
+    _help = null;
+    // What was used of the time does not come back.
+    if (state case final state? when _used != null && state.times.isNotEmpty) {
+      final side = state.line.position.turn;
+      this.state = state.copyWith(
+        times: [
+          ...state.times.take(state.times.length - 1),
+          state.times.last.withSide(side, timeLeft(side)),
+        ],
+      );
+    }
+    _stopClock();
+  }
+
+  void _startClock() {
+    final state = this.state!;
+    // Nobody has to hurry before the first move.
+    if (state.times.isEmpty || state.line.isAtStart) return;
+    _used = clock.stopwatch()..start();
+    _flag = Timer(timeLeft(state.line.position.turn), _onFlag);
+  }
+
+  void _stopClock() {
+    _used = null;
+    _flag?.cancel();
+    _flag = null;
+  }
+
+  void _onFlag() {
+    final position = state!.line.position;
+    final other = position.turn.opposite;
+    // Article 6.9: it is a draw if the other side could not give mate anyway.
+    final winner = position.hasInsufficientMaterial(other) ? null : other;
+    _finish((reason: EndReason.time, winner: winner));
+  }
+
+  void _finish(GameEnd end) {
+    _stop();
+    final state = this.state!;
+    final game = Game.from(
+      state.line.start,
+      tags: {
+        ...state.game.tags,
+        'Result': Outcome.toPgnString(Outcome(winner: end.winner)),
+        'Termination': end.reason == EndReason.time ? 'time forfeit' : 'normal',
+      },
+    ).toEnd();
+    this.state = state.withHint(null).copyWith(game: game, end: end);
+    _keepReady();
+    if (game.moves.length < minMovesToKeep) return;
+    final library = ref.read(gameLibraryProvider.notifier);
+    final [(:id, isNew: _)] = library.add([game.toStart()]);
+    library.setSide(id, state.setup.side);
+  }
+
+  Future<void> _letOpponentPlay() async {
+    final turn = ++_turn;
+    bool isNeeded() => ref.mounted && turn == _turn;
+    final state = this.state!;
+    final shortest = Future<void>.delayed(_shortestAnswer);
+    try {
+      await _reviewLastMove(isNeeded);
+      if (!isNeeded()) return;
+      final move = switch (state.setup.opponent) {
+        MaiaOpponent(:final rating) => await _askMaia(state.line, rating),
+        final StockfishOpponent stockfish => await _askStockfish(state.line, stockfish, isNeeded),
+      };
+      await shortest;
+      if (isNeeded() && move != null) _play(move);
+    } on Object {
+      if (!isNeeded()) return;
+      _stop();
+      this.state = this.state!.copyWith(hasFailed: true);
+    }
+  }
+
+  Future<Move> _askMaia(Game game, int rating) async {
+    final choose = await ref.read(maiaProvider.future);
+    return choose([
+      game.start.position,
+      for (final node in game.moves) node.position,
+    ], rating: rating);
+  }
+
+  /// Returns null if the answer is no longer needed.
+  Future<Move?> _askStockfish(
+    Game game,
+    StockfishOpponent stockfish,
+    bool Function() isNeeded,
+  ) async {
+    while (isNeeded()) {
+      final engine = await ref.read(engineProvider.future);
+      if (!isNeeded()) return null;
+      final left = state!.times.isEmpty ? null : timeLeft(game.position.turn);
+      final move = await engine.choose(
+        _taskFor(
+          game,
+          depth: stockfish.depth,
+          time: stockfish.thinkingTime(left),
+          skill: stockfish.skill,
+        ),
+      );
+      if (move != null) return move;
+      // Something came in between. This lets a new engine take the place of the old one.
+      await Future<void>.delayed(Duration.zero);
+    }
+    return null;
+  }
+
+  static EngineTask _taskFor(
+    Game game, {
+    required int? depth,
+    required Duration time,
+    int skill = EngineTask.fullSkill,
+  }) => EngineTask(
+    start: game.start.position,
+    moves: game.moves.map((node) => node.move),
+    position: game.position,
+    lines: 1,
+    depth: depth,
+    time: time,
+    skill: skill,
+  );
+
+  /// Says what the engine thinks of the last move, if that is what the user wants.
+  Future<void> _reviewLastMove(bool Function() isNeeded) async {
+    final state = this.state!;
+    final line = state.line;
+    if (!ref.read(playFeedbackProvider) || line.isAtStart) return;
+    final previous = line.back();
+    final before = await _helpWith(previous);
+    if (before == null || !isNeeded()) return;
+    final after = before.line.firstOrNull == line.moves.last.move
+        ? before
+        : await _analyse(line, isNeeded);
+    if (after == null || !isNeeded()) return;
+    this.state = this.state!.withReview(
+      ReviewedMove(
+        line.moves.last,
+        positionBefore: previous.position,
+        before: before,
+        after: after,
+      ),
+    );
+  }
+
+  /// What the engine thinks of the last position of [game]. Asked only once. Null if the engine does not
+  /// work, because the game can go on without.
+  Future<AnalysedPosition?> _helpWith(Game game) {
+    // The nodes of a game are replaced when it goes on, but the positions in them stay the same.
+    final position = game.position;
+    if (_help case (position: final known, :final result) when identical(known, position)) {
+      return result;
+    }
+    Future<AnalysedPosition?> ask() async {
+      try {
+        return await _analyse(game, () => ref.mounted && identical(_help?.position, position));
+      } on Object {
+        return null;
+      }
+    }
+
+    // The first question is asked after this is set, because it looks at it.
+    final result = Future.microtask(ask);
+    _help = (position: position, result: result);
+    return result;
+  }
+
+  Future<AnalysedPosition?> _analyse(Game game, bool Function() isNeeded) async {
+    while (isNeeded()) {
+      final engine = await ref.read(engineProvider.future);
+      if (!isNeeded()) return null;
+      Evaluation? evaluation;
+      final task = _taskFor(game, depth: _helpDepth, time: _helpTime);
+      await for (final result in engine.analyse(task)) {
+        evaluation = result;
+      }
+      if (evaluation != null) {
+        return AnalysedPosition(evaluation.best.score, evaluation.best.moves);
+      }
+      await Future<void>.delayed(Duration.zero);
+    }
+    return null;
+  }
+
+  /// Lets the engine and Maia run while they are needed, and not any longer.
+  void _keepReady() {
+    final state = this.state;
+    final isOn = _isWatched && state != null && state.end == null;
+    final opponent = state?.setup.opponent;
+    final needsEngine =
+        opponent is StockfishOpponent || _needsEngine || ref.read(playFeedbackProvider);
+    if (isOn && needsEngine) {
+      _engine ??= ref.listen(engineProvider, (_, _) {});
+    } else {
+      _engine?.close();
+      _engine = null;
+    }
+    if (isOn && opponent is MaiaOpponent) {
+      _maia ??= ref.listen(maiaProvider, (_, _) {});
+    } else {
+      _maia?.close();
+      _maia = null;
+    }
+  }
+}

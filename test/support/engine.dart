@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dartchess/dartchess.dart';
 import 'package:rooklab/engine/engine_connection.dart';
 
 /// An engine that says what a test tells it to say. It does answer the questions that every engine has
@@ -43,9 +44,9 @@ class FakeEngine implements EngineConnection {
     }
   }
 
-  void finish() {
+  void finish([String move = 'e2e4']) {
     isSearching = false;
-    say('bestmove e2e4');
+    say('bestmove $move');
   }
 
   /// As if it had crashed.
@@ -55,5 +56,26 @@ class FakeEngine implements EngineConnection {
   Future<void> close() async {
     isClosed = true;
     unawaited(_lines.close());
+  }
+}
+
+/// Plays the [moves] that a test gives it, and otherwise the first that is legal.
+class FakeMaia {
+  final moves = <String>[];
+
+  /// The ratings it was asked to play with.
+  final ratings = <int>[];
+
+  /// Whether it does not work.
+  bool isBroken = false;
+
+  Future<Move> choose(List<Position> positions, {required int rating}) async {
+    if (isBroken) throw StateError('Maia is broken');
+    ratings.add(rating);
+    if (moves.isNotEmpty) return Move.parse(moves.removeAt(0))!;
+    final MapEntry(key: from, value: targets) = positions.last.legalMoves.entries.firstWhere(
+      (entry) => entry.value.isNotEmpty,
+    );
+    return NormalMove(from: from, to: targets.squares.first);
   }
 }

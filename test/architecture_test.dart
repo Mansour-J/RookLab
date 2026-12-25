@@ -12,6 +12,7 @@ const _shared = {
   'exercises',
   'l10n',
   'library',
+  'maia',
   'notation',
   'storage',
   'training',
@@ -46,6 +47,7 @@ const _allowed = <String, Set<String>>{
     'package:multistockfish/',
     'storage',
   },
+  'maia': {'package:dartchess/', 'package:flutter/', 'package:flutter_riverpod/'},
   'library': {'package:dartchess/', 'package:flutter_riverpod/', 'chess', 'engine', 'storage'},
   'training': {
     'package:dartchess/',

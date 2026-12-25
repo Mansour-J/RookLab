@@ -20,7 +20,10 @@ import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chessboard/board_colors.dart';
 import 'package:rooklab/chessboard/piece_design.dart';
 import 'package:rooklab/features/games/report_controller.dart';
+import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/training/openings_screen.dart';
+import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/puzzles.dart';
@@ -91,6 +94,56 @@ void main() {
         await tester.show(game);
         await _save(tester, '$prefix-mate');
 
+        await tester.openScreen('Play');
+        await _save(tester, '$prefix-play-setup');
+        final play =
+            ProviderScope.containerOf(tester.element(find.byType(Scaffold).first))
+                .read(playProvider.notifier)
+              ..start(
+                const GameSetup(
+                  opponent: MaiaOpponent(1500),
+                  side: Side.white,
+                  timeControl: TimeControl(10, 0),
+                ),
+                userName: 'You',
+              );
+        await tester.pumpAndSettle();
+        maia.moves.addAll(['e7e5', 'b8c6', 'g8f6', 'f6d5', 'e8f7']);
+        Future<void> moveInGame(
+          String move, {
+          required String best,
+          String scores = '30 -30',
+        }) async {
+          final [before, after] = scores.split(' ');
+          engine
+            ..report(14, ['cp $before pv $best'])
+            ..finish(best);
+          await tester.pumpAndSettle();
+          await tester.tapMoves([move]);
+          if (move != best) {
+            engine
+              ..report(14, ['cp $after pv a7a6'])
+              ..finish('a7a6');
+          }
+          await tester.pump(const Duration(seconds: 1));
+          await tester.pumpAndSettle();
+        }
+
+        await moveInGame('e2e4', best: 'e2e4');
+        await moveInGame('g1f3', best: 'g1f3');
+        await moveInGame('f1c4', best: 'f1c4');
+        await _save(tester, '$prefix-play');
+        await moveInGame('b1c3', best: 'f3g5', scores: '60 180');
+        await _save(tester, '$prefix-play-mistake');
+        play.resign();
+        await tester.pumpAndSettle();
+        await _save(tester, '$prefix-play-over');
+        play.close();
+        await tester.pumpAndSettle();
+        final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+        final library = container.read(gameLibraryProvider.notifier);
+        library.delete(container.read(gameLibraryProvider).single.id);
+
         final id = tester.addOperaGame();
         await tester.openScreen('Games');
         await _save(tester, '$prefix-games');
@@ -110,7 +163,6 @@ void main() {
         report.stopPractice();
         await tester.pumpAndSettle();
 
-        final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
         final training = container.read(trainingProvider.notifier);
         final puzzles = await container.read(puzzlesProvider.future);
         for (var i = 0; i < 60; i++) {

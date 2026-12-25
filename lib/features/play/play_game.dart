@@ -1,0 +1,369 @@
+import 'dart:async';
+
+import 'package:dartchess/dartchess.dart' show Side;
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/chess/game_status.dart';
+import 'package:rooklab/chessboard/board_layout.dart';
+import 'package:rooklab/chessboard/board_view.dart';
+import 'package:rooklab/chessboard/open_on_board.dart';
+import 'package:rooklab/chessboard/side_tile.dart';
+import 'package:rooklab/design/pointer.dart';
+import 'package:rooklab/design/window_size.dart';
+import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/play_clock.dart';
+import 'package:rooklab/features/play/play_controller.dart';
+import 'package:rooklab/features/play/play_message.dart';
+import 'package:rooklab/features/play/play_state.dart';
+import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/library/analyse_game.dart';
+import 'package:rooklab/notation/game_status_text.dart';
+import 'package:rooklab/notation/move_field.dart';
+import 'package:rooklab/notation/move_list.dart';
+import 'package:rooklab/notation/position_words.dart';
+
+/// The game against the computer: the opponent above the board and the user below it, as at a table.
+class PlayGame extends ConsumerStatefulWidget {
+  const PlayGame({super.key});
+
+  @override
+  ConsumerState<PlayGame> createState() => _PlayGameState();
+}
+
+class _PlayGameState extends ConsumerState<PlayGame> {
+  late final PlayController _controller = ref.read(playProvider.notifier);
+  late final AppLifecycleListener _lifecycle;
+  final _focus = FocusScopeNode(
+    debugLabel: 'Play',
+    // The Tab key leads on to the navigation, instead of going round in circles here.
+    traversalEdgeBehavior: TraversalEdgeBehavior.parentScope,
+  );
+  final _typedMove = TextEditingController();
+
+  /// Whether this is the screen that the user is on.
+  bool _isOpen = false;
+  bool _isAppVisible = true;
+
+  /// Whether moves can be typed on a device that has no keyboard of its own.
+  bool _hasMoveField = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onHide: () => _tellWatched(isAppVisible: false),
+      onShow: () => _tellWatched(isAppVisible: true),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _isOpen = TickerMode.valuesOf(context).enabled;
+    // The navigation takes the focus away from a screen that it hides, and does not give it back.
+    if (_isOpen) _focus.requestFocus();
+    _tellWatched();
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    _focus.dispose();
+    _typedMove.dispose();
+    super.dispose();
+  }
+
+  void _tellWatched({bool? isAppVisible}) {
+    _isAppVisible = isAppVisible ?? _isAppVisible;
+    // Not while widgets are being built, because it changes the state.
+    scheduleMicrotask(() {
+      if (mounted) _controller.watch(isWatched: _isOpen && _isAppVisible);
+    });
+  }
+
+  KeyEventResult _onKeyEvent(FocusNode _, KeyEvent event) {
+    // The keys work on the text if there is any.
+    if (event is KeyUpEvent || _typedMove.text.isNotEmpty) return KeyEventResult.ignored;
+    switch (event.logicalKey) {
+      case LogicalKeyboardKey.arrowLeft:
+        _controller.look((game) => game.back());
+      case LogicalKeyboardKey.arrowRight:
+        _controller.look((game) => game.forward());
+      case LogicalKeyboardKey.home:
+        _controller.look((game) => game.toStart());
+      case LogicalKeyboardKey.end:
+        _controller.look((game) => game.toEnd());
+      case _:
+        return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final state = ref.watch(playProvider);
+    // Only until the setup takes the place of this.
+    if (state == null) return const SizedBox();
+    final PlayState(:game, :setup) = state;
+    final Size(:width, :shortestSide) = MediaQuery.sizeOf(context);
+    final fillsWidth = WindowSize.forWidth(width) == WindowSize.compact;
+    final canMove = state.isUsersTurn && game.isAtEnd;
+    final hasField = state.end == null && (context.hasMouse || _hasMoveField);
+
+    return Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: switch (WindowSize.forWidth(shortestSide)) {
+            _ when fillsWidth => EdgeInsets.zero,
+            WindowSize.compact => const EdgeInsets.all(8),
+            _ => const EdgeInsets.all(24),
+          },
+          child: FocusScope(
+            node: _focus,
+            autofocus: true,
+            onKeyEvent: _onKeyEvent,
+            child: BoardLayout(
+              header: _Player(
+                name: setup.opponent.name,
+                side: setup.side.opposite,
+                hasClock: state.times.isNotEmpty,
+              ),
+              board: BoardView(
+                position: game.position,
+                lastMove: game.moves.lastOrNull?.onBoard,
+                arrow: state.hintStep == HintStep.move && game.isAtEnd ? state.hint : null,
+                orientation: setup.side,
+                borderRadius: BorderRadius.circular(fillsWidth ? 0 : 4),
+                semanticLabel: l10n.boardDescription(
+                  game.status.headline(l10n),
+                  game.position.board.inWords(l10n),
+                ),
+                onMove: canMove ? _controller.play : null,
+              ),
+              controls: Column(
+                children: [
+                  _Player(name: l10n.you, side: setup.side, hasClock: state.times.isNotEmpty),
+                  if (hasField)
+                    MoveField(
+                      controller: _typedMove,
+                      position: state.line.position,
+                      problem: state.isUsersTurn ? null : l10n.notYourTurn,
+                      onMove: (move) {
+                        _controller
+                          ..look((game) => game.toEnd())
+                          ..play(move);
+                      },
+                      onClose: () => setState(() => _hasMoveField = false),
+                    ),
+                  if (state.end != null)
+                    const _AfterGame()
+                  else
+                    _Controls(
+                      onTypeMove: context.hasMouse
+                          ? null
+                          : () => setState(() => _hasMoveField = true),
+                    ),
+                ],
+              ),
+              // With the message, which is always there.
+              controlsHeight: context.hasMouse ? 220 : 180,
+              engine: const PlayMessage(),
+              moves: MoveList(
+                game: game,
+                onOpen: (node) => _controller.look((game) => game.goTo(node)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Player extends StatelessWidget {
+  const _Player({required this.name, required this.side, required this.hasClock});
+
+  final String name;
+  final Side side;
+  final bool hasClock;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      child: Row(
+        children: [
+          SideTile(side: side),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              name,
+              semanticsLabel: '$name, ${side == Side.white ? l10n.white : l10n.black}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ),
+          if (hasClock) PlayClock(key: ValueKey(side), side: side),
+        ],
+      ),
+    );
+  }
+}
+
+class _Controls extends ConsumerWidget {
+  const _Controls({required this.onTypeMove});
+
+  /// Null where there is always a field for that.
+  final VoidCallback? onTypeMove;
+
+  Future<void> _resign(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final isSure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.resignQuestion),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.keepPlaying)),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l10n.resign)),
+        ],
+      ),
+    );
+    if (isSure ?? false) ref.read(playProvider.notifier).resign();
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final state = ref.watch(playProvider)!;
+    final controller = ref.read(playProvider.notifier);
+    final PlayState(:game, :line) = state;
+    final hasFeedback = ref.watch(playFeedbackProvider);
+    final canClaim =
+        state.isUsersTurn &&
+        switch (line.status) {
+          GameOngoing(:final drawClaims) => drawClaims.isNotEmpty,
+          GameOver() => false,
+        };
+
+    Widget button(IconData icon, String label, {required bool isOn, required VoidCallback run}) =>
+        IconButton(onPressed: isOn ? run : null, tooltip: label, icon: Icon(icon));
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        children: [
+          button(
+            Icons.chevron_left,
+            l10n.previousMove,
+            isOn: !game.isAtStart,
+            run: () => controller.look((game) => game.back()),
+          ),
+          button(
+            Icons.chevron_right,
+            l10n.nextMove,
+            isOn: !game.isAtEnd,
+            run: () => controller.look((game) => game.forward()),
+          ),
+          button(
+            Icons.lightbulb_outline,
+            l10n.hint,
+            isOn: state.isUsersTurn && state.hintStep != HintStep.move,
+            run: () => unawaited(controller.giveHint()),
+          ),
+          button(Icons.undo, l10n.takeBack, isOn: state.canTakeBack, run: controller.takeBack),
+          MenuAnchor(
+            menuChildren: [
+              MenuItemButton(
+                leadingIcon: Icon(hasFeedback ? Icons.check_box : Icons.check_box_outline_blank),
+                onPressed: () =>
+                    unawaited(ref.read(playFeedbackProvider.notifier).select(!hasFeedback)),
+                child: Text(l10n.playFeedback),
+              ),
+              if (onTypeMove case final onTypeMove?)
+                MenuItemButton(
+                  leadingIcon: const Icon(Icons.keyboard_outlined),
+                  onPressed: onTypeMove,
+                  child: Text(l10n.typeMove),
+                ),
+              MenuItemButton(
+                leadingIcon: const Icon(Icons.balance),
+                onPressed: canClaim ? controller.claimDraw : null,
+                child: Text(l10n.claimDraw),
+              ),
+              MenuItemButton(
+                leadingIcon: const Icon(Icons.flag_outlined),
+                onPressed: () => unawaited(_resign(context, ref)),
+                child: Text(l10n.resign),
+              ),
+            ],
+            builder: (context, menu, _) => IconButton(
+              onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+              tooltip: l10n.moreActions,
+              icon: const Icon(Icons.more_vert),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// What to do when the game is over.
+class _AfterGame extends ConsumerWidget {
+  const _AfterGame();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final PlayState(:line, :setup) = ref.watch(playProvider)!;
+    final controller = ref.read(playProvider.notifier);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 0, 12, 8),
+      child: Row(
+        children: [
+          IconButton(
+            onPressed: controller.close,
+            tooltip: l10n.newGame,
+            icon: const Icon(Icons.add),
+          ),
+          if (line.moves.isNotEmpty)
+            IconButton(
+              onPressed: () => ref.read(openOnBoardProvider)(line, setup.side),
+              tooltip: l10n.openOnBoard,
+              icon: const Icon(Icons.grid_on_outlined),
+            ),
+          Expanded(
+            child: OverflowBar(
+              alignment: MainAxisAlignment.end,
+              overflowAlignment: OverflowBarAlignment.end,
+              spacing: 8,
+              children: [
+                TextButton(
+                  onPressed: () => controller.start(
+                    GameSetup(
+                      opponent: setup.opponent,
+                      side: setup.side.opposite,
+                      timeControl: setup.timeControl,
+                    ),
+                    userName: l10n.you,
+                  ),
+                  child: Text(l10n.rematch),
+                ),
+                if (line.moves.length >= PlayController.minMovesToKeep)
+                  FilledButton(
+                    onPressed: () => ref.read(analyseGameProvider)(line.toStart()),
+                    child: Text(l10n.analyse),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

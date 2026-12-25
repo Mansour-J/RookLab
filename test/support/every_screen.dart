@@ -7,6 +7,8 @@ import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/features/games/games_screen.dart';
 import 'package:rooklab/features/games/report_controller.dart';
+import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/training/openings_screen.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/training/openings.dart';
@@ -91,6 +93,9 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
     await tester.show(game);
     await check(name);
   }
+
+  await _playAgainstTheComputer(tester, check);
+  await tester.openScreen('Board');
 
   final hasLabel = find.text('Engine').evaluate().isNotEmpty;
   await tester.tapAndSettle(hasLabel ? find.text('Engine') : find.byIcon(Icons.memory));
@@ -211,4 +216,69 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await tester.drag(find.byType(Scrollable).last, const Offset(0, -700));
   await tester.pumpAndSettle();
   await check('settings, further down');
+}
+
+Future<void> _playAgainstTheComputer(
+  WidgetTester tester,
+  Future<void> Function(String name) check,
+) async {
+  await tester.openScreen('Play');
+  await check('choose an opponent');
+  await tester.tapAndSettle(find.text('Stockfish'));
+  await check('choose a level');
+  await tester.drag(find.byType(Scrollable).last, const Offset(0, -500));
+  await tester.pumpAndSettle();
+  await check('choose a clock');
+
+  final play = tester.container().read(playProvider.notifier)
+    ..start(
+      const GameSetup(
+        opponent: MaiaOpponent(1500),
+        side: Side.white,
+        timeControl: TimeControl(15, 10),
+      ),
+      userName: 'You',
+    );
+  await tester.pumpAndSettle();
+  await check('play');
+  engine
+    ..report(14, ['cp 30 pv e2e4 e7e5'])
+    ..finish();
+  await tester.pumpAndSettle();
+  maia.moves.addAll(['e7e5', 'd8h4']);
+  await tester.tapMoves(['f2f3']);
+  await check('play, the opponent is thinking');
+  engine
+    ..report(14, ['cp 250 pv e7e5'])
+    ..finish('e7e5');
+  await tester.pump(const Duration(seconds: 1));
+  await tester.pumpAndSettle();
+  await check('play, a comment');
+  engine
+    ..report(14, ['cp -30 pv g1h3'])
+    ..finish('g1h3');
+  for (final step in ['piece', 'move']) {
+    await tester.tapAndSettle(find.byTooltip('Hint'));
+    await check('play, a hint for the $step');
+  }
+  await tester.tapAndSettle(find.byTooltip('Previous move'));
+  await check('play, an earlier position');
+  await tester.tapAndSettle(find.byTooltip('More'));
+  await check('play, menu');
+  await tester.tapAndSettle(find.text('Resign'));
+  await check('play, resign');
+  await tester.tapAndSettle(find.text('Keep playing'));
+  await tester.ensureVisible(find.text('Back to the game'));
+  await tester.pumpAndSettle();
+  await tester.tapAndSettle(find.text('Back to the game'));
+  await tester.tapMoves(['g2g4']);
+  engine
+    ..report(14, ['mate 1 pv d8h4'])
+    ..finish('d8h4');
+  await tester.pump(const Duration(seconds: 1));
+  await tester.pumpAndSettle();
+  await check('play, over');
+  tester.library.delete(tester.library.state.single.id);
+  play.close();
+  await tester.pumpAndSettle();
 }

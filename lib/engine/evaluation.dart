@@ -84,6 +84,8 @@ final class EngineTask {
     required Position position,
     required int lines,
     required int? depth,
+    Duration? time,
+    int skill = fullSkill,
   }) : this._(
          command: [
            'position fen ${start.fen}',
@@ -93,6 +95,8 @@ final class EngineTask {
          position: position,
          lines: lines,
          depth: depth,
+         time: time,
+         skill: skill,
        );
 
   EngineTask._({
@@ -100,7 +104,12 @@ final class EngineTask {
     required this.position,
     required this.lines,
     required this.depth,
+    required this.time,
+    required this.skill,
   });
+
+  /// The [skill] of an engine that does its best.
+  static const fullSkill = 20;
 
   /// Tells the engine about the position, and how it came about. It has to know that to see when a
   /// position is repeated.
@@ -115,6 +124,12 @@ final class EngineTask {
   /// Where to stop, or null to go on until the engine is told to stop.
   final int? depth;
 
+  /// When to stop, even if the [depth] is not reached yet.
+  final Duration? time;
+
+  /// From 0 to [fullSkill]. With less, the engine sometimes chooses a move that it knows is not the best.
+  final int skill;
+
   /// How many lines the engine will report: there are no more than legal moves.
   late final expectedLines = math.min(
     lines,
@@ -122,16 +137,24 @@ final class EngineTask {
   );
 
   /// The same with another [depth].
-  EngineTask to(int? depth) =>
-      EngineTask._(command: command, position: position, lines: lines, depth: depth);
+  EngineTask to(int? depth) => EngineTask._(
+    command: command,
+    position: position,
+    lines: lines,
+    depth: depth,
+    time: time,
+    skill: skill,
+  );
 
   @override
   bool operator ==(Object other) =>
       other is EngineTask &&
       other.command == command &&
       other.lines == lines &&
-      other.depth == depth;
+      other.depth == depth &&
+      other.time == time &&
+      other.skill == skill;
 
   @override
-  int get hashCode => Object.hash(command, lines, depth);
+  int get hashCode => Object.hash(command, lines, depth, time, skill);
 }
