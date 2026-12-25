@@ -32,7 +32,14 @@ class SoundPlayer {
     return _sounds[asset] ??= SoLoud.instance.loadAsset(asset);
   }
 
-  /// A device without a loudspeaker is no reason to bother the user. It may get one, so the next sound
+  /// Whether [error] says that there is nothing to play sounds with, such as a computer without a sound
+  /// card. That is no fault of the app.
+  static bool _isWithoutDevice(Object error) =>
+      error is SoLoudBackendNotInitedException ||
+      error is SoLoudNoPlaybackDevicesFoundCppException ||
+      error is SoLoudAudioDeviceFailedToStartCppException;
+
+  /// A sound that does not play is no reason to stop. There may be a loudspeaker later, so the next sound
   /// tries again.
   Future<void> _try(Future<void> Function() action) async {
     try {
@@ -40,7 +47,7 @@ class SoundPlayer {
     } on Object catch (error, stackTrace) {
       _start = null;
       _sounds.clear();
-      if (_hasFailed) return;
+      if (_hasFailed || _isWithoutDevice(error)) return;
       _hasFailed = true;
       FlutterError.reportError(
         FlutterErrorDetails(
