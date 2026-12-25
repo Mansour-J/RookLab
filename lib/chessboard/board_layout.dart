@@ -10,10 +10,12 @@ import 'package:material_ui/material_ui.dart';
 /// │        │ │ header   │        │ header   │
 /// │        │ ├──────────┤        ├──────────┤
 /// │ board  │ │ moves    │        │ board    │
-/// │        │ │          │        │          │
-/// │        │ ├──────────┤        ├──────────┤
-/// │        │ │ controls │        │ controls │
-/// └────────┘ └──────────┘        ├──────────┤
+/// │        │ ├──────────┤        │          │
+/// │        │ │ engine   │        ├──────────┤
+/// │        │ ├──────────┤        │ controls │
+/// │        │ │ controls │        ├──────────┤
+/// └────────┘ └──────────┘        │ engine   │
+///                                ├──────────┤
 ///                                │ moves    │
 ///                                └──────────┘
 /// ```
@@ -29,6 +31,8 @@ class BoardLayout extends StatelessWidget {
     required this.controls,
     this.controlsHeight = _barHeight,
     required this.moves,
+    this.engine,
+    this.evaluationBar,
   });
 
   /// Laid out as a square.
@@ -47,12 +51,28 @@ class BoardLayout extends StatelessWidget {
   /// Gets the height that is left, so it should scroll.
   final Widget moves;
 
+  /// As high as it wants to be, if there is room for it and a move or two. Always next to the controls,
+  /// so that nothing else moves when it comes and goes.
+  final Widget? engine;
+
+  /// Drawn into the space beside the board, or along its upper edge. Takes no room of its own.
+  final Widget? evaluationBar;
+
   static const _gap = 24.0;
   static const _minPanelWidth = 320.0;
   static const _maxPanelWidth = 420.0;
 
   /// Room for one or two moves.
   static const _minMovesHeight = 56.0;
+
+  /// Room for the best line of the engine.
+  static const _minEngineHeight = 44.0;
+
+  /// How wide the bar is beside the board.
+  static const _barWidth = 12.0;
+
+  /// How high the bar is above the board.
+  static const _flatBarHeight = 6.0;
 
   /// About how high a row of buttons is, such as the header.
   static const _barHeight = 56.0;
@@ -121,6 +141,12 @@ class BoardLayout extends StatelessWidget {
             id: _Part.controls,
             child: _Bar(child: controls),
           ),
+          if (engine case final engine?)
+            LayoutId(
+              id: _Part.engine,
+              child: _Bar(child: engine),
+            ),
+          if (evaluationBar case final bar?) LayoutId(id: _Part.evaluationBar, child: bar),
           LayoutId(
             id: _Part.moves,
             child: ClipRect(
@@ -152,7 +178,7 @@ class _Bar extends StatelessWidget {
   );
 }
 
-enum _Part { panel, header, board, controls, moves }
+enum _Part { panel, header, board, evaluationBar, controls, engine, moves }
 
 class _BoardLayoutDelegate extends MultiChildLayoutDelegate {
   _BoardLayoutDelegate({
@@ -181,10 +207,21 @@ class _BoardLayoutDelegate extends MultiChildLayoutDelegate {
     final header = _layOutBar(_Part.header, panelWidth, panel.height - controls);
     positionChild(_Part.header, panel.topLeft);
     positionChild(_Part.controls, Offset(panel.left, panel.bottom - controls));
+
+    final bottom = panel.bottom - controls;
+    final engine = _layOutEngine(panelWidth, bottom - panel.top - header);
+    if (engine != null) positionChild(_Part.engine, Offset(panel.left, bottom - engine));
     _place(
       _Part.moves,
-      Rect.fromLTRB(panel.left, panel.top + header, panel.right, panel.bottom - controls),
+      Rect.fromLTRB(panel.left, panel.top + header, panel.right, bottom - (engine ?? 0)),
     );
+    if (hasChild(_Part.evaluationBar)) {
+      const width = BoardLayout._barWidth;
+      _place(
+        _Part.evaluationBar,
+        Rect.fromLTWH(left + board + (gap - width) / 2, top, width, board),
+      );
+    }
   }
 
   void _layOutBelow(Size size) {
@@ -198,8 +235,29 @@ class _BoardLayoutDelegate extends MultiChildLayoutDelegate {
     positionChild(_Part.header, Offset.zero);
     final placed = _place(_Part.board, Rect.fromLTWH((width - board) / 2, header, board, board));
     positionChild(_Part.controls, Offset(0, placed.bottom));
-    final end = placed.bottom + controls;
+    if (hasChild(_Part.evaluationBar)) {
+      final barHeight = math.min(BoardLayout._flatBarHeight, placed.top);
+      _place(
+        _Part.evaluationBar,
+        Rect.fromLTWH(placed.left, placed.top - barHeight, board, barHeight),
+      );
+    }
+    var end = placed.bottom + controls;
+    final engine = _layOutEngine(width, height - end);
+    if (engine != null) positionChild(_Part.engine, Offset(0, end));
+    end += engine ?? 0;
     _place(_Part.moves, Rect.fromLTRB(0, end, width, math.max(end, height)));
+  }
+
+  /// Returns how high the engine's part is, or null if there is none. The moves get what is left of
+  /// [room], which should be enough for one or two.
+  double? _layOutEngine(double width, double room) {
+    if (!hasChild(_Part.engine)) return null;
+    final maxHeight = math.max(
+      math.min(room, BoardLayout._minEngineHeight),
+      room - BoardLayout._minMovesHeight,
+    );
+    return _layOutBar(_Part.engine, width, maxHeight);
   }
 
   /// Returns how high the bar is: what it wants to be, or [maxHeight] if that is less.

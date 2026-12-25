@@ -85,8 +85,24 @@ Future<void> _onEveryScreen(WidgetTester tester, Future<void> Function(String na
     await tester.show(game);
     await check(name);
   }
+
+  final hasLabel = find.text('Engine').evaluate().isNotEmpty;
+  await tester.tapAndSettle(hasLabel ? find.text('Engine') : find.byIcon(Icons.memory));
+  await tester.show(gameFrom('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1'));
+  await check('engine, thinking');
+  const line = 'pv a1a8 e8d7 a8h8 d7e6 h1h6 e6d5 h8d8 d5c4 d8d1 c4c3 h6h3 c3c2';
+  engine.report(31, ['mate 12 $line', 'cp 1520 $line', 'cp -60 $line']);
+  await tester.pumpAndSettle();
+  await check('engine, with lines');
+  engine.die();
+  await tester.pumpAndSettle();
+  await check('engine, broken');
+
   await tester.openScreen('Settings');
   await check('settings');
+  await tester.drag(find.byType(Scrollable).last, const Offset(0, -700));
+  await tester.pumpAndSettle();
+  await check('settings, further down');
 }
 
 void main() {

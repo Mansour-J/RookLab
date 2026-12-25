@@ -23,6 +23,7 @@ final _iconNames = {
   Icons.chevron_right: 'forward',
   Icons.last_page: 'end',
   Icons.swap_vert: 'flip',
+  Icons.memory: 'engine',
   Icons.grid_on: 'Board',
   Icons.settings_outlined: 'Settings',
 };
@@ -208,11 +209,11 @@ void main() {
       'forward',
       'end',
       'flip',
+      'engine',
       'Board',
       'Settings',
       'undo',
       'more',
-      'start',
     ]);
   });
 }

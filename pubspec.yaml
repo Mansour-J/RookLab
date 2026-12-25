@@ -40,6 +40,7 @@ flutter:
   # Shown on the licence page, next to the licences of the packages.
   licenses:
     - assets/fonts/LICENSE.txt
+    - tool/stockfish/LICENSE.txt
   fonts:
     - family: AtkinsonHyperlegibleNext
       fonts:

@@ -1,3 +1,4 @@
+import 'package:dartchess/dartchess.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,10 +7,14 @@ import 'package:rooklab/chessboard/board_layout.dart';
 import 'package:rooklab/chessboard/board_view.dart';
 import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/design/window_size.dart';
+import 'package:rooklab/engine/engine_settings.dart';
+import 'package:rooklab/features/board/analysis.dart';
 import 'package:rooklab/features/board/board_command.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/board_controls.dart';
 import 'package:rooklab/features/board/board_header.dart';
+import 'package:rooklab/features/board/engine_panel.dart';
+import 'package:rooklab/features/board/evaluation_bar.dart';
 import 'package:rooklab/features/board/game_status_text.dart';
 import 'package:rooklab/features/board/move_field.dart';
 import 'package:rooklab/features/board/move_list.dart';
@@ -62,6 +67,12 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
     return KeyEventResult.ignored;
   }
 
+  /// The move to show with an arrow. Changes much less often than what the engine thinks.
+  Move? get _bestMove {
+    if (!ref.watch(engineIsOnProvider) || !ref.watch(bestMoveArrowProvider)) return null;
+    return ref.watch(analysisProvider.select((it) => it.evaluation?.best.moves.first));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -70,6 +81,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
         (state) => (state.game, state.orientation, state.hasMoveField),
       ),
     );
+    final hasEngine = ref.watch(engineIsOnProvider);
     final Size(:width, :shortestSide) = MediaQuery.sizeOf(context);
     // Held upright, a phone has no width to spare.
     final fillsWidth = WindowSize.forWidth(width) == WindowSize.compact;
@@ -88,7 +100,10 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
             onKeyEvent: _onKeyEvent,
             child: BoardLayout(
               header: const BoardHeader(),
+              evaluationBar: hasEngine ? const EvaluationBar() : null,
+              engine: hasEngine ? const EnginePanel() : null,
               board: BoardView(
+                arrow: _bestMove,
                 position: game.position,
                 lastMove: game.moves.lastOrNull?.onBoard,
                 orientation: orientation,

@@ -85,6 +85,10 @@ class BoardController extends Notifier<BoardState> {
 
   void play(Move move) => _open(state.game.play(move));
 
+  /// Plays several moves, which is undone in one step.
+  void playAll(Iterable<Move> moves) =>
+      _open(moves.fold(state.game, (game, move) => game.play(move)));
+
   void goTo(GameNode node) => _open(state.game.goTo(node));
 
   void back() => _open(state.game.back());

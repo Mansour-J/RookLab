@@ -178,6 +178,38 @@
   "positionCopied": "The position was copied",
   "copyFailed": "Copying did not work. Another program may be using the clipboard.",
   "moreActions": "More",
+  "engine": "Engine",
+  "playBestMove": "Play the best move",
+  "engineIsThinking": "Thinking…",
+  "engineFailed": "The engine has stopped working.",
+  "tryAgain": "Try again",
+  "depthNumber": "Depth {depth}",
+  "@depthNumber": {
+    "placeholders": {
+      "depth": {
+        "type": "int"
+      }
+    }
+  },
+  "lookFurther": "Look further ahead",
+  "stopThinking": "Stop thinking",
+  "positionIsEqual": "Equal",
+  "whiteMates": "White mates in {moves}",
+  "@whiteMates": {
+    "placeholders": {
+      "moves": {
+        "type": "int"
+      }
+    }
+  },
+  "blackMates": "Black mates in {moves}",
+  "@blackMates": {
+    "placeholders": {
+      "moves": {
+        "type": "int"
+      }
+    }
+  },
   "undo": "Undo",
   "redo": "Redo",
   "firstPosition": "To the start",
@@ -303,6 +335,16 @@
   "speedNormal": "Normal",
   "speedSlow": "Slow",
   "coordinates": "Coordinates",
+  "engineDepth": "Depth",
+  "explainEngineDepth": "How many half-moves the engine looks ahead before it stops",
+  "unlimited": "No limit",
+  "engineLines": "Lines",
+  "explainEngineLines": "How many moves it compares. With fewer it looks ahead faster",
+  "enginePower": "Use of the processor",
+  "powerLow": "Low",
+  "powerHalf": "Half",
+  "powerFull": "Full",
+  "bestMoveArrow": "Arrow for the best move",
   "about": "About",
   "versionNumber": "Version {version}",
   "@versionNumber": {

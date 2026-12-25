@@ -8,6 +8,7 @@ import 'package:rooklab/design/choice_bar.dart';
 import 'package:rooklab/design/window_size.dart';
 import 'package:rooklab/features/settings/app_version.dart';
 import 'package:rooklab/features/settings/board_settings.dart';
+import 'package:rooklab/features/settings/engine_settings_section.dart';
 import 'package:rooklab/features/settings/theme_mode.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 
@@ -40,6 +41,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 _Section(title: l10n.appearance, child: const _ThemeSetting()),
                 _Section(title: l10n.destinationBoard, child: const BoardSettings()),
+                _Section(title: l10n.engine, child: const EngineSettingsSection()),
                 _Section(title: l10n.about, child: const _About()),
               ],
             );

@@ -1,0 +1,30 @@
+import 'package:dartchess/dartchess.dart';
+import 'package:rooklab/engine/evaluation.dart';
+import 'package:rooklab/l10n/app_localizations.dart';
+
+extension ScoreWords on Score {
+  /// As players write it: `+0.4` in pawns, or `#−3` when Black mates in three moves.
+  String get notation {
+    switch (this) {
+      case PawnScore(:final centipawns):
+        final pawns = (centipawns.abs() / 100).toStringAsFixed(1);
+        if (pawns == '0.0') return pawns;
+        return '${centipawns > 0 ? '+' : '−'}$pawns';
+      case MateScore(:final winner, :final moves):
+        return '#${winner == Side.white ? '' : '−'}$moves';
+    }
+  }
+
+  /// What it means, for those who do not think in numbers.
+  String inWords(AppLocalizations l10n) => switch (this) {
+    MateScore(winner: Side.white, :final moves) => l10n.whiteMates(moves),
+    MateScore(winner: Side.black, :final moves) => l10n.blackMates(moves),
+    PawnScore(centipawns: > -40 && < 40) => l10n.positionIsEqual,
+    PawnScore(centipawns: >= 250) => l10n.whiteWinning,
+    PawnScore(centipawns: >= 100) => l10n.whiteBetter,
+    PawnScore(centipawns: > 0) => l10n.whiteSlightlyBetter,
+    PawnScore(centipawns: <= -250) => l10n.blackWinning,
+    PawnScore(centipawns: <= -100) => l10n.blackBetter,
+    PawnScore() => l10n.blackSlightlyBetter,
+  };
+}

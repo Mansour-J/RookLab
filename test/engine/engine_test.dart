@@ -1,4 +1,3 @@
-import 'package:dartchess/dartchess.dart';
 import 'package:flutter_test/flutter_test.dart' hide Evaluation;
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/engine/engine.dart';

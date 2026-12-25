@@ -21,6 +21,7 @@ class BoardView extends ConsumerStatefulWidget {
     required this.position,
     required this.semanticLabel,
     this.lastMove,
+    this.arrow,
     this.orientation = Side.white,
     this.borderRadius = const BorderRadius.all(Radius.circular(4)),
     this.onMove,
@@ -33,6 +34,9 @@ class BoardView extends ConsumerStatefulWidget {
 
   /// The move that led to [position], to highlight.
   final Move? lastMove;
+
+  /// A move to suggest, shown as an arrow.
+  final Move? arrow;
 
   /// The side at the bottom of the board.
   final Side orientation;
@@ -49,6 +53,8 @@ class BoardView extends ConsumerStatefulWidget {
 }
 
 class _BoardViewState extends ConsumerState<BoardView> {
+  static const _arrowColor = Color(0xB01F6F8B);
+
   late final _controller = ChessboardController(game: _gameData());
 
   GameData _gameData({bool canMove = true}) {
@@ -124,6 +130,10 @@ class _BoardViewState extends ConsumerState<BoardView> {
                   orientation: widget.orientation,
                   onMove: (move, {viaDragAndDrop}) => widget.onMove?.call(move),
                   settings: settings,
+                  shapes: {
+                    if (widget.arrow case NormalMove(:final from, :final to))
+                      Arrow(color: _arrowColor, orig: from, dest: to),
+                  },
                 ),
               ),
             );

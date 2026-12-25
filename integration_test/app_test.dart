@@ -86,6 +86,8 @@ void main() {
       'rooklab',
       'chessground',
       'dartchess',
+      'multistockfish_light',
+      'Stockfish 19',
       for (final design in PieceDesign.values) '${design.name} chess pieces',
       'Atkinson Hyperlegible Next',
     ]) {

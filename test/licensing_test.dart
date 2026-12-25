@@ -21,6 +21,18 @@ void main() {
     }
   });
 
+  test('Stockfish is credited, and the same version everywhere', () {
+    final version = RegExp(r'STOCKFISH_VERSION "(\d+)"')
+        .firstMatch(File('tool/stockfish/stockfish.cmake').readAsStringSync())![1]!;
+    for (final (file, text) in [
+      ('tool/stockfish/bundle_macos.sh', '\nversion=$version\n'),
+      ('tool/stockfish/LICENSE.txt', 'Stockfish/tree/sf_$version\n'),
+      ('THIRD_PARTY_NOTICES.md', '[Stockfish $version]('),
+    ]) {
+      expect(File(file).readAsStringSync(), contains(text), reason: file);
+    }
+  });
+
   test('every piece set we ship is documented, credited in the app, and can be chosen', () {
     const package = 'third_party/chessground';
     final credits = File('$package/NOTICES').readAsStringSync();

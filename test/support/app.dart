@@ -12,6 +12,8 @@ import 'package:rooklab/storage/saved_text.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
+import 'engine.dart';
+
 /// Window sizes, in logical pixels, that stand for the devices RookLab is designed for.
 abstract final class Screens {
   static const smallPhone = Size(360, 640);
@@ -41,6 +43,9 @@ final savedTexts = <String, String>{};
 Future<SavedText> _openText(String name) async =>
     SavedText(initial: savedTexts[name], write: (text) async => savedTexts[name] = text);
 
+/// The engine that the app started last.
+late FakeEngine engine;
+
 extension AppTester on WidgetTester {
   /// Starts the app like `main`. Starting it a second time is like closing and opening it.
   Future<void> startApp({Size screen = Screens.phone}) async {
@@ -53,7 +58,9 @@ extension AppTester on WidgetTester {
     addTearDown(view.reset);
 
     // Loading images takes real time, which stands still in a test.
-    final app = await runAsync(() => loadApp(openText: _openText));
+    final app = await runAsync(
+      () => loadApp(openText: _openText, connectToEngine: () async => engine = FakeEngine()),
+    );
     await pumpWidget(app!);
     addTearDown(container().dispose);
     await pumpAndSettle();

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:rooklab/engine/engine_connection.dart';
 import 'package:rooklab/engine/evaluation.dart';
@@ -152,12 +151,6 @@ class _Search {
   /// The lines of the depth that the engine is at, the best first.
   final _lines = <EngineLine>[];
 
-  /// The engine has no more lines than there are moves.
-  late final _expected = math.min(
-    task.lines,
-    task.position.legalMoves.values.fold(0, (count, squares) => count + squares.size),
-  );
-
   void read(String text) {
     final info = readInfo(text, task.position.turn);
     if (info == null) return;
@@ -165,7 +158,7 @@ class _Search {
     // Otherwise the lines before this one were only bounds, and have been left out.
     if (info.rank != _lines.length + 1) return;
     _lines.add(info.line);
-    if (_lines.length == _expected) {
+    if (_lines.length == task.expectedLines) {
       results.add(Evaluation(depth: info.depth, lines: List.unmodifiable(_lines)));
     }
   }

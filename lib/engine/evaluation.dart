@@ -81,14 +81,26 @@ final class EngineTask {
   EngineTask({
     required Position start,
     required Iterable<Move> moves,
+    required Position position,
+    required int lines,
+    required int? depth,
+  }) : this._(
+         command: [
+           'position fen ${start.fen}',
+           if (moves.isNotEmpty) 'moves',
+           for (final move in moves) move.uci,
+         ].join(' '),
+         position: position,
+         lines: lines,
+         depth: depth,
+       );
+
+  EngineTask._({
+    required this.command,
     required this.position,
     required this.lines,
     required this.depth,
-  }) : command = [
-         'position fen ${start.fen}',
-         if (moves.isNotEmpty) 'moves',
-         for (final move in moves) move.uci,
-       ].join(' ');
+  });
 
   /// Tells the engine about the position, and how it came about. It has to know that to see when a
   /// position is repeated.
@@ -102,4 +114,24 @@ final class EngineTask {
 
   /// Where to stop, or null to go on until the engine is told to stop.
   final int? depth;
+
+  /// How many lines the engine will report: there are no more than legal moves.
+  late final expectedLines = math.min(
+    lines,
+    position.legalMoves.values.fold(0, (count, squares) => count + squares.size),
+  );
+
+  /// The same with another [depth].
+  EngineTask to(int? depth) =>
+      EngineTask._(command: command, position: position, lines: lines, depth: depth);
+
+  @override
+  bool operator ==(Object other) =>
+      other is EngineTask &&
+      other.command == command &&
+      other.lines == lines &&
+      other.depth == depth;
+
+  @override
+  int get hashCode => Object.hash(command, lines, depth);
 }

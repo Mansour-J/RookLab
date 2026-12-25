@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/design/pointer.dart';
+import 'package:rooklab/engine/engine_settings.dart';
+import 'package:rooklab/features/board/analysis.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/load_dialog.dart';
 import 'package:rooklab/features/board/shortcuts_dialog.dart';
@@ -18,6 +20,8 @@ enum BoardCommand {
   toStart([SingleActivator(LogicalKeyboardKey.home)], isForEditing: true),
   toEnd([SingleActivator(LogicalKeyboardKey.end)], isForEditing: true),
   flip([SingleActivator(LogicalKeyboardKey.keyF, control: true, includeRepeats: false)]),
+  engine([SingleActivator(LogicalKeyboardKey.keyE, control: true, includeRepeats: false)]),
+  playBestMove([SingleActivator(LogicalKeyboardKey.keyB, control: true, includeRepeats: false)]),
   undo([SingleActivator(LogicalKeyboardKey.keyZ, control: true)], isForEditing: true),
   redo([
     SingleActivator(LogicalKeyboardKey.keyY, control: true),
@@ -82,6 +86,7 @@ enum BoardCommand {
     toStart => Icons.first_page,
     toEnd => Icons.last_page,
     flip => Icons.swap_vert,
+    engine => Icons.memory,
     undo => Icons.undo,
     redo => Icons.redo,
     newGame => Icons.restart_alt,
@@ -91,7 +96,7 @@ enum BoardCommand {
     delete => Icons.delete_outline,
     typeMove || showKeys => Icons.keyboard_outlined,
     // Only for the keyboard.
-    previousVariation || nextVariation || paste => null,
+    previousVariation || nextVariation || paste || playBestMove => null,
   };
 
   String label(AppLocalizations l10n) => switch (this) {
@@ -102,6 +107,8 @@ enum BoardCommand {
     toStart => l10n.firstPosition,
     toEnd => l10n.lastPosition,
     flip => l10n.flipBoard,
+    engine => l10n.engine,
+    playBestMove => l10n.playBestMove,
     undo => l10n.undo,
     redo => l10n.redo,
     newGame => l10n.newGame,
@@ -167,6 +174,13 @@ enum BoardCommand {
         controller.toEnd();
       case flip:
         controller.flip();
+      case engine:
+        final isOn = ref.read(engineIsOnProvider);
+        await ref.read(engineIsOnProvider.notifier).select(!isOn);
+      case playBestMove:
+        if (!ref.read(engineIsOnProvider)) return;
+        final best = ref.read(analysisProvider).evaluation?.best;
+        if (best != null) controller.play(best.moves.first);
       case undo:
         controller.undo();
       case redo:
