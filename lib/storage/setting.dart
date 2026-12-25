@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rooklab/storage/backup.dart';
 import 'package:rooklab/storage/preferences.dart';
 
 typedef SettingProvider<T> = NotifierProvider<Setting<T>, T>;
@@ -18,6 +19,7 @@ class Setting<T> extends Notifier<T> {
 
   @override
   T build() {
+    ref.watch(restoredProvider);
     final name = ref.watch(preferencesProvider).get(_key.storageKey);
     // A choice can be null.
     return choices.containsKey(name) ? choices[name] as T : fallback;

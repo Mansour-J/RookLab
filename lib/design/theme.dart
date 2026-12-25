@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/design/app_colors.dart';
 
 /// The light and dark themes.
 ///
@@ -19,8 +20,10 @@ abstract final class AppTheme {
   /// Corner radius of buttons and other controls.
   static const controlRadius = BorderRadius.all(Radius.circular(10));
 
-  static ThemeData get light => _themeFor(_lightScheme);
-  static ThemeData get dark => _themeFor(_darkScheme);
+  static ThemeData light([AppColors colors = AppColors.petrol]) =>
+      _themeFor(colors.applyTo(_lightScheme));
+  static ThemeData dark([AppColors colors = AppColors.petrol]) =>
+      _themeFor(colors.applyTo(_darkScheme));
 }
 
 const _lightScheme = ColorScheme(

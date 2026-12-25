@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:rooklab/app/app.dart';
 import 'package:rooklab/app/connections.dart';
 import 'package:rooklab/app/save_on_exit.dart';
@@ -22,7 +23,7 @@ import 'package:sqlite3/sqlite3.dart';
 /// colours, without pieces, and with another game.
 ///
 /// Tests pass their own [openText], [openGames], [connectToEngine], [getMaia], [getText], [soundPlayer]
-/// and [findFacts], because files, other programs, the internet, the loudspeaker and calculating in the
+/// [findFacts] and [overrides], because files, other programs, the internet, the loudspeaker and calculating in the
 /// background take real time, which stands still in a test.
 Future<Widget> loadApp({
   Future<SavedText> Function(String name) openText = SavedText.open,
@@ -32,6 +33,7 @@ Future<Widget> loadApp({
   GetText? getText,
   SoundPlayer? soundPlayer,
   FactsFinder? findFacts,
+  List<Override> overrides = const [],
 }) async {
   final (preferences, board, play, database) = await (
     openPreferences(),
@@ -52,6 +54,7 @@ Future<Widget> loadApp({
       if (soundPlayer != null) soundPlayerProvider.overrideWithValue(soundPlayer),
       if (findFacts != null) factsFinderProvider.overrideWithValue(findFacts),
       ...connections,
+      ...overrides,
     ],
   );
   await container.read(pieceDesignProvider).load();

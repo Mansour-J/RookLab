@@ -3,12 +3,16 @@ import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/design/app_colors.dart';
 import 'package:rooklab/design/brand_mark.dart';
 import 'package:rooklab/design/choice_bar.dart';
+import 'package:rooklab/design/theme.dart';
 import 'package:rooklab/design/window_size.dart';
 import 'package:rooklab/features/settings/app_version.dart';
+import 'package:rooklab/features/settings/backup_section.dart';
 import 'package:rooklab/features/settings/board_settings.dart';
 import 'package:rooklab/features/settings/engine_settings_section.dart';
+import 'package:rooklab/features/settings/picture_choice.dart';
 import 'package:rooklab/features/settings/signal_settings.dart';
 import 'package:rooklab/features/settings/theme_mode.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -48,6 +52,7 @@ class SettingsScreen extends StatelessWidget {
                   child: const SignalSettings(),
                 ),
                 _Section(title: l10n.engine, child: const EngineSettingsSection()),
+                _Section(title: l10n.backup, child: const BackupSection()),
                 _Section(title: l10n.about, child: const _About()),
               ],
             );
@@ -92,6 +97,7 @@ class _ThemeSetting extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final colors = ref.watch(appColorsProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -107,6 +113,22 @@ class _ThemeSetting extends ConsumerWidget {
           ],
           selected: ref.watch(themeModeProvider),
           onSelected: (mode) => unawaited(ref.read(themeModeProvider.notifier).select(mode)),
+        ),
+        const SizedBox(height: 16),
+        SettingTitle(l10n.appColors, value: colors.label(l10n)),
+        PictureChoice(
+          choices: AppColors.values,
+          selected: colors,
+          labelOf: (choice) => choice.label(l10n),
+          onSelected: ref.read(appColorsProvider.notifier).select,
+          builder: (choice) => ColoredBox(
+            color:
+                (Theme.of(context).brightness == Brightness.light
+                        ? AppTheme.light(choice)
+                        : AppTheme.dark(choice))
+                    .colorScheme
+                    .primary,
+          ),
         ),
       ],
     );
@@ -167,4 +189,14 @@ class _About extends StatelessWidget {
       ],
     );
   }
+}
+
+extension on AppColors {
+  String label(AppLocalizations l10n) => switch (this) {
+    AppColors.petrol => l10n.colorPetrol,
+    AppColors.blue => l10n.colorBlue,
+    AppColors.violet => l10n.colorViolet,
+    AppColors.green => l10n.colorGreen,
+    AppColors.brown => l10n.colorBrown,
+  };
 }

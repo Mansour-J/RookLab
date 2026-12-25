@@ -2,6 +2,7 @@ import 'package:dartchess/dartchess.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/chess/annotations.dart';
 import 'package:rooklab/chess/game_status.dart';
 import 'package:rooklab/chessboard/board_layout.dart';
 import 'package:rooklab/chessboard/board_view.dart';
@@ -13,6 +14,7 @@ import 'package:rooklab/features/board/board_command.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/board_controls.dart';
 import 'package:rooklab/features/board/board_header.dart';
+import 'package:rooklab/features/board/drawing_controls.dart';
 import 'package:rooklab/features/board/engine_panel.dart';
 import 'package:rooklab/features/board/no_moves.dart';
 import 'package:rooklab/features/board/threat.dart';
@@ -78,9 +80,9 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final (game, orientation, hasMoveField) = ref.watch(
+    final (game, orientation, hasMoveField, pen) = ref.watch(
       boardControllerProvider.select(
-        (state) => (state.game, state.orientation, state.hasMoveField),
+        (state) => (state.game, state.orientation, state.hasMoveField, state.pen),
       ),
     );
     final hasEngine = ref.watch(engineIsOnProvider);
@@ -118,6 +120,9 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
                 warning: ref.watch(threatIsShownProvider)
                     ? ref.watch(threatProvider).move?.onBoard
                     : null,
+                drawings: game.current.drawings,
+                isDrawing: pen != null,
+                onDraw: controller.draw,
                 position: game.position,
                 lastMove: game.moves.lastOrNull?.onBoard,
                 orientation: orientation,
@@ -131,6 +136,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
                     : null,
               ),
               controls: switch (null) {
+                _ when pen != null => DrawingControls(pen),
                 _ when context.hasMouse => Column(children: [moveField(), const BoardControls()]),
                 // There is little room on a phone, where the keyboard of the system comes up as well.
                 _ when hasMoveField => moveField(),

@@ -15,8 +15,8 @@ class RookLabApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => MaterialApp.router(
     title: 'RookLab',
     debugShowCheckedModeBanner: false,
-    theme: AppTheme.light,
-    darkTheme: AppTheme.dark,
+    theme: AppTheme.light(ref.watch(appColorsProvider)),
+    darkTheme: AppTheme.dark(ref.watch(appColorsProvider)),
     themeMode: ref.watch(themeModeProvider),
     themeAnimationDuration: Motion.of(context, Motion.standard),
     builder: (context, child) => SelectionFeedback(

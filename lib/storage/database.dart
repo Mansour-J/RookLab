@@ -92,6 +92,9 @@ const _steps = [
   'ALTER TABLE games ADD COLUMN facts TEXT;',
 ];
 
+/// The version that this app makes.
+int get databaseVersion => _steps.length;
+
 /// Opens the file with the database. If it is damaged it is set aside, because an app without games is
 /// better than an app that does not start.
 Future<Database> openDatabase() async {

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:dartchess/dartchess.dart';
+import 'package:rooklab/chess/annotations.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/library/game_analysis.dart';
@@ -181,7 +182,10 @@ final class GameReport {
   ];
 
   /// [game] with a sign behind each move that is not good, and the best moves as a variation on it.
-  Game annotate(Game game) {
+  ///
+  /// With [writeScores] the comments also have what the engine thinks of each position, in the way that
+  /// Lichess and other programs understand.
+  Game annotate(Game game, {bool writeScores = false}) {
     var next = const <MoveNode>[];
     for (final (index, review) in moves.indexed.toList().reversed) {
       final MoveNode(:position, :move, :san, :startingComments, :comments, :glyphs) = review.node;
@@ -195,7 +199,9 @@ final class GameReport {
           san: san,
           position: position,
           startingComments: startingComments,
-          comments: comments,
+          comments: writeScores
+              ? review.node.commentsWith(evaluation: _written(review.after.score))
+              : comments,
           glyphs: judgement == null
               ? glyphs
               : [judgement.glyph, ...glyphs.where((glyph) => glyph > 6)],
@@ -207,6 +213,14 @@ final class GameReport {
     }
     return Game.from(game.start.withChildren(next), tags: game.tags);
   }
+
+  PgnEvaluation _written(Score score) => switch (score) {
+    PawnScore(:final centipawns) => PgnEvaluation.pawns(pawns: centipawns / 100, depth: depth),
+    MateScore(:final winner, :final moves) => PgnEvaluation.mate(
+      mate: winner == Side.white ? moves : -moves,
+      depth: depth,
+    ),
+  };
 
   /// Longer lines say more about the engine than about the game.
   static const _maxBestMoves = 8;

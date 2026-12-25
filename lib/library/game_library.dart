@@ -5,6 +5,7 @@ import 'package:rooklab/chess/game_link.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/library/game_analysis.dart';
 import 'package:rooklab/library/game_report.dart';
+import 'package:rooklab/storage/backup.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/game_table.dart';
 import 'package:rooklab/storage/new_id.dart';
@@ -29,7 +30,10 @@ class GameLibrary extends Notifier<List<GameRow>> {
   GameTable get _table => GameTable(ref.read(databaseProvider));
 
   @override
-  List<GameRow> build() => GameTable(ref.watch(databaseProvider)).readAll();
+  List<GameRow> build() {
+    ref.watch(restoredProvider);
+    return GameTable(ref.watch(databaseProvider)).readAll();
+  }
 
   String? pgnOf(String id) => _table.readTexts(id)?.pgn;
 

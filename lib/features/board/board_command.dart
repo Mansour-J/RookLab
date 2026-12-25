@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/chess/annotations.dart';
 import 'package:rooklab/chess/chess960.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
@@ -13,9 +14,11 @@ import 'package:rooklab/features/board/analysis.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/editor_screen.dart';
 import 'package:rooklab/features/board/load_dialog.dart';
+import 'package:rooklab/features/board/note_dialog.dart';
 import 'package:rooklab/features/board/shortcuts_dialog.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/analyse_game.dart';
+import 'package:rooklab/notation/copy_text.dart';
 
 /// Everything that can be done on the Board screen, besides moving pieces. The buttons, the menu and
 /// the keyboard all go through here.
@@ -49,6 +52,8 @@ enum BoardCommand {
   copyPosition([
     SingleActivator(LogicalKeyboardKey.keyC, control: true, shift: true, includeRepeats: false),
   ]),
+  annotate([SingleActivator(LogicalKeyboardKey.keyM, control: true, includeRepeats: false)]),
+  draw([SingleActivator(LogicalKeyboardKey.keyD, control: true, includeRepeats: false)]),
   makeMainLine([]),
   delete([]),
   typeMove([]),
@@ -107,6 +112,8 @@ enum BoardCommand {
     newGame => Icons.restart_alt,
     load => Icons.file_open_outlined,
     copyGame || copyPosition => Icons.copy,
+    annotate => Icons.edit_note,
+    draw => Icons.draw_outlined,
     makeMainLine => Icons.vertical_align_top,
     delete => Icons.delete_outline,
     typeMove || showKeys => Icons.keyboard_outlined,
@@ -135,6 +142,8 @@ enum BoardCommand {
     paste => l10n.pasteGame,
     copyGame => l10n.copyGame,
     copyPosition => l10n.copyPosition,
+    annotate => l10n.annotate,
+    draw => l10n.drawOnBoard,
     makeMainLine => l10n.makeMainLine,
     delete => l10n.deleteMoves,
     typeMove => l10n.typeMove,
@@ -220,10 +229,18 @@ enum BoardCommand {
         final game = await showLoadDialog(context, paste: this == paste);
         if (game != null) controller.load(game);
       case copyGame:
-        await _copy(context, writePgn(ref.read(boardControllerProvider).game), l10n.gameCopied);
+        await copyText(context, writePgn(ref.read(boardControllerProvider).game), l10n.gameCopied);
       case copyPosition:
         final position = ref.read(boardControllerProvider).game.position;
-        await _copy(context, position.fen, l10n.positionCopied);
+        await copyText(context, position.fen, l10n.positionCopied);
+      case annotate:
+        final annotation = await showNoteDialog(context, ref.read(boardControllerProvider).game);
+        if (annotation != null) {
+          controller.annotate(note: annotation.note, glyphs: annotation.glyphs);
+        }
+      case draw:
+        final isDrawing = ref.read(boardControllerProvider).pen != null;
+        controller.take(isDrawing ? null : CommentShapeColor.green);
       case makeMainLine:
         controller.makeMainLine();
       case delete:
@@ -234,21 +251,6 @@ enum BoardCommand {
         await showShortcutsDialog(context);
     }
   }
-}
-
-Future<void> _copy(BuildContext context, String text, String confirmation) async {
-  final failure = AppLocalizations.of(context).copyFailed;
-  final messenger = ScaffoldMessenger.of(context);
-  var message = confirmation;
-  try {
-    await Clipboard.setData(ClipboardData(text: text));
-  } on PlatformException {
-    // On Windows, only one program at a time can use the clipboard.
-    message = failure;
-  }
-  messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
 }
 
 /// A button with the icon of a [BoardCommand]. It can be pressed if that would change anything.

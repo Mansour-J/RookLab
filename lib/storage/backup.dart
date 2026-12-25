@@ -1,0 +1,200 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rooklab/storage/database.dart';
+import 'package:rooklab/storage/preferences.dart';
+import 'package:sqlite3/sqlite3.dart';
+
+/// How often the user has taken over a backup. Everything that shows what is stored watches this, and
+/// reads it again.
+final restoredProvider = NotifierProvider<_Restored, int>(_Restored.new);
+
+class _Restored extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void add() => state++;
+}
+
+/// A file is not a backup, or only a part of one.
+class NotABackup implements Exception {
+  const NotABackup();
+}
+
+/// A backup is from a newer version of the app, which keeps things that this one does not know.
+class NewerBackup implements Exception {
+  const NewerBackup();
+}
+
+final backupProvider = Provider<Backup>(Backup.new);
+
+/// Puts everything that the user has into one file, and takes it from there.
+///
+/// The file is a compressed copy of the database, with the settings in a table of its own. It leaves out
+/// what is on the board at the moment.
+class Backup {
+  Backup(this._ref);
+
+  final Ref _ref;
+
+  Uint8List make() => _inFolder((path) {
+    _ref.read(databaseProvider).execute('VACUUM INTO ?', [path]);
+    final copy = sqlite3.open(path);
+    try {
+      final preferences = _ref.read(preferencesProvider);
+      copy.execute(
+        'CREATE TABLE settings (name TEXT NOT NULL PRIMARY KEY, value TEXT NOT NULL) STRICT',
+      );
+      for (final key in PreferenceKey.values) {
+        if (preferences.get(key.storageKey) case final String value) {
+          copy.execute('INSERT INTO settings VALUES (?, ?)', [key.storageKey, value]);
+        }
+      }
+    } finally {
+      copy.close();
+    }
+    return Uint8List.fromList(gzip.encode(File(path).readAsBytesSync()));
+  });
+
+  /// Adds what is in the backup to what is here, and returns the number of games that are new. Where both
+  /// have the same thing, the one that was changed last is kept. The settings become those of the backup.
+  ///
+  /// Throws [NotABackup] or [NewerBackup], and then changes nothing.
+  Future<int> restore(Uint8List bytes) async {
+    final settings = <String, String>{};
+    final added = _inFolder((path) {
+      try {
+        File(path).writeAsBytesSync(gzip.decode(bytes));
+      } on FormatException {
+        throw const NotABackup();
+      }
+      _check(path, settings);
+      return _merge(path);
+    });
+    final preferences = _ref.read(preferencesProvider);
+    for (final MapEntry(:key, :value) in settings.entries) {
+      await preferences.setString(key, value);
+    }
+    _ref.read(restoredProvider.notifier).add();
+    return added;
+  }
+
+  /// Makes sure that the file at [path] can be used, brings it up to date, and reads its [settings].
+  void _check(String path, Map<String, String> settings) {
+    Database? file;
+    try {
+      file = sqlite3.open(path);
+      // Functions in it could do more than hold data.
+      file.execute('PRAGMA trusted_schema = OFF');
+      final isWhole = file.select('PRAGMA quick_check').singleOrNull?.values.single == 'ok';
+      final names = {
+        for (final row in file.select("SELECT name FROM sqlite_schema WHERE type = 'table'"))
+          row['name'],
+      };
+      final others = file.select("SELECT 1 FROM sqlite_schema WHERE type IN ('view', 'trigger')");
+      if (!isWhole || !names.containsAll({'games', 'settings'}) || others.isNotEmpty) {
+        throw const NotABackup();
+      }
+      if (file.userVersion > databaseVersion) throw const NewerBackup();
+      final known = {for (final key in PreferenceKey.values) key.storageKey};
+      for (final row in file.select('SELECT name, value FROM settings')) {
+        if (known.contains(row['name'])) settings[row['name'] as String] = row['value'] as String;
+      }
+      prepareDatabase(file);
+    } on SqliteException {
+      throw const NotABackup();
+    } finally {
+      file?.close();
+    }
+  }
+
+  int _merge(String path) {
+    final database = _ref.read(databaseProvider)
+      // Android has no folder for the temporary files of SQLite.
+      ..execute('PRAGMA temp_store = MEMORY')
+      ..execute('ATTACH DATABASE ? AS backup', [path]);
+    try {
+      return database.inTransaction(() {
+        final before = _count(database);
+        _merges.forEach(database.execute);
+        return _count(database) - before;
+      });
+    } on SqliteException {
+      // It has the right tables, but something else in them.
+      throw const NotABackup();
+    } finally {
+      database.execute('DETACH DATABASE backup');
+    }
+  }
+
+  static int _count(Database database) =>
+      database.select('SELECT count(*) AS count FROM main.games').single['count'] as int;
+
+  static T _inFolder<T>(T Function(String path) action) {
+    final folder = Directory.systemTemp.createTempSync('rooklab');
+    try {
+      return action('${folder.path}${Platform.pathSeparator}backup.db');
+    } finally {
+      folder.deleteSync(recursive: true);
+    }
+  }
+}
+
+const _merges = [
+  // The same game has another identifier if it was added on both devices.
+  '''
+  CREATE TEMP TABLE same_games AS
+    SELECT theirs.id AS theirs, min(ours.id) AS ours
+    FROM backup.games AS theirs JOIN main.games AS ours
+      ON ours.link = theirs.link
+      OR (ours.white IS theirs.white AND ours.black IS theirs.black AND ours.pgn = theirs.pgn)
+    WHERE theirs.id NOT IN (SELECT id FROM main.games)
+    GROUP BY theirs.id
+  ''',
+  '''
+  UPDATE OR IGNORE backup.games SET id = (SELECT ours FROM same_games WHERE theirs = id)
+    WHERE id IN (SELECT theirs FROM same_games)
+  ''',
+  '''
+  UPDATE OR IGNORE backup.reviews
+    SET game_id = (SELECT ours FROM same_games WHERE theirs = game_id)
+    WHERE game_id IN (SELECT theirs FROM same_games)
+  ''',
+  'DROP TABLE same_games',
+  '''
+  INSERT INTO main.games (id, pgn, white, black, event, date, result, moves, side, analysis,
+      white_accuracy, black_accuracy, added_at, changed_at, mistakes_taken, link, time_control, facts)
+    SELECT id, pgn, white, black, event, date, result, moves, side, analysis,
+      white_accuracy, black_accuracy, added_at, changed_at, mistakes_taken, link, time_control, facts
+    FROM backup.games WHERE true ORDER BY rowid
+    ON CONFLICT (id) DO UPDATE SET pgn = excluded.pgn, white = excluded.white,
+      black = excluded.black, event = excluded.event, date = excluded.date, result = excluded.result,
+      moves = excluded.moves, side = excluded.side, analysis = excluded.analysis,
+      white_accuracy = excluded.white_accuracy, black_accuracy = excluded.black_accuracy,
+      changed_at = excluded.changed_at, mistakes_taken = excluded.mistakes_taken,
+      link = excluded.link, time_control = excluded.time_control, facts = excluded.facts
+      WHERE excluded.changed_at > changed_at
+  ''',
+  '''
+  DELETE FROM main.reviews WHERE EXISTS (
+    SELECT 1 FROM backup.reviews AS theirs
+    WHERE theirs.kind = reviews.kind AND theirs.item = reviews.item
+      AND theirs.game_id IS reviews.game_id AND theirs.changed_at > reviews.changed_at)
+  ''',
+  '''
+  INSERT OR IGNORE INTO main.reviews (id, kind, item, game_id, level, due_at, added_at, changed_at)
+    SELECT id, kind, item, game_id, level, due_at, added_at, changed_at
+    FROM backup.reviews ORDER BY rowid
+  ''',
+  '''
+  INSERT OR IGNORE INTO main.attempts (id, kind, item, is_solved, rating, done_at)
+    SELECT id, kind, item, is_solved, rating, done_at FROM backup.attempts ORDER BY rowid
+  ''',
+  '''
+  INSERT INTO main.players (site, name, is_user, seen_at)
+    SELECT site, name, is_user, seen_at FROM backup.players WHERE true
+    ON CONFLICT (site, name) DO UPDATE SET is_user = max(is_user, excluded.is_user),
+      seen_at = max(seen_at, excluded.seen_at)
+  ''',
+];

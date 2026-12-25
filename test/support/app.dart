@@ -2,6 +2,7 @@ import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/app.dart';
@@ -102,6 +103,7 @@ extension AppTester on WidgetTester {
   Future<void> startApp({
     Size screen = Screens.phone,
     Future<Database> Function()? openGames,
+    List<Override> overrides = const [],
   }) async {
     if (SharedPreferencesAsyncPlatform.instance == null) storePreferences({});
     addTearDown(() => SharedPreferencesAsyncPlatform.instance = null);
@@ -127,6 +129,7 @@ extension AppTester on WidgetTester {
         getText: web.getText,
         soundPlayer: sounds,
         findFacts: (jobs, openings) async => findFacts(jobs, openings),
+        overrides: overrides,
       ),
     );
     await pumpWidget(app!);

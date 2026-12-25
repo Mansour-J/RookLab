@@ -9,7 +9,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:dartchess/dartchess.dart' show Side, Square;
+import 'package:dartchess/dartchess.dart' show CommentShapeColor, Side, Square;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,10 +19,13 @@ import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chessboard/board_colors.dart';
 import 'package:rooklab/chessboard/piece_design.dart';
+import 'package:rooklab/design/app_colors.dart';
 import 'package:rooklab/engine/engine_settings.dart';
+import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
+import 'package:rooklab/features/settings/theme_mode.dart';
 import 'package:rooklab/features/training/openings_screen.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/online/online_game.dart';
@@ -125,11 +128,23 @@ void main() {
         await tools.read(threatIsShownProvider.notifier).select(true);
         await tester.show(game.goTo(game.moves[13]));
         engine
-          ..report(14, ['cp -300 pv b3b7'])
+          ..report(14, ['cp -300 pv e7b4'])
           ..finish();
         await tester.pumpAndSettle();
         await _save(tester, '$prefix-threat');
         await tools.read(threatIsShownProvider.notifier).select(false);
+        final board = tools.read(boardControllerProvider.notifier);
+        board
+          ..draw(Square.b3, Square.f7)
+          ..take(CommentShapeColor.red)
+          ..draw(Square.f7, Square.f7)
+          ..annotate(note: 'Both pieces look at f7.', glyphs: [5]);
+        await tester.pumpAndSettle();
+        await _save(tester, '$prefix-drawing');
+        board.take(null);
+        await tester.chooseFromMenu('Write a note');
+        await _save(tester, '$prefix-note');
+        await tester.tapAndSettle(find.text('Cancel'));
         tools.read(routerProvider).go('/board/editor');
         await tester.pumpAndSettle();
         await _save(tester, '$prefix-editor');
@@ -288,6 +303,18 @@ void main() {
         await tester.drag(find.byType(Scrollable).last, const Offset(0, -900));
         await tester.pumpAndSettle();
         await _save(tester, '$prefix-settings-engine');
+        await tester.drag(find.byType(Scrollable).last, const Offset(0, -2000));
+        await tester.pumpAndSettle();
+        await _save(tester, '$prefix-settings-backup');
+        await tester.drag(find.byType(Scrollable).last, const Offset(0, 4000));
+        await tester.pumpAndSettle();
+        for (final colors in [AppColors.blue, AppColors.violet, AppColors.green, AppColors.brown]) {
+          await container.read(appColorsProvider.notifier).select(colors);
+          await tester.pumpAndSettle();
+          await _save(tester, '$prefix-settings-${colors.name}');
+        }
+        await container.read(appColorsProvider.notifier).select(AppColors.petrol);
+        await tester.pumpAndSettle();
         debugDefaultTargetPlatformOverride = null;
         debugDisableShadows = true;
       });

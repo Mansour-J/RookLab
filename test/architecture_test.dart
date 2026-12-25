@@ -45,6 +45,7 @@ const _allowed = <String, Set<String>>{
     'storage',
   },
   'storage': {
+    'package:file_selector/',
     'package:flutter/',
     'package:flutter_riverpod/',
     'package:path_provider/',

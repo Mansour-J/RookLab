@@ -50,6 +50,22 @@ enum _Judgement {
   };
 }
 
+/// The judgements on a move that people can choose, by their number in PGN: from `!!` to `??`.
+final moveGlyphs = {
+  for (final judgement in const [
+    _Judgement.brilliantMove,
+    _Judgement.goodMove,
+    _Judgement.interestingMove,
+    _Judgement.dubiousMove,
+    _Judgement.mistake,
+    _Judgement.blunder,
+  ])
+    judgement.glyph: judgement.sign,
+};
+
+String glyphName(int glyph, AppLocalizations l10n) =>
+    _Judgement.values.firstWhere((judgement) => judgement.glyph == glyph).inWords(l10n);
+
 /// Moves as a player would say them, for screen readers, which make little of `Nxe5+!?`.
 extension MoveWords on MoveNode {
   /// Such as "knight takes e5, check".

@@ -1,8 +1,13 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/chess/annotations.dart';
 import 'package:rooklab/chess/game.dart';
+import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chessboard/board_layout.dart';
 import 'package:rooklab/chessboard/board_view.dart';
 import 'package:rooklab/chessboard/open_on_board.dart';
@@ -16,11 +21,15 @@ import 'package:rooklab/features/games/report_summary.dart';
 import 'package:rooklab/features/games/review_panel.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_analyser.dart';
+import 'package:rooklab/library/game_library.dart';
+import 'package:rooklab/notation/copy_text.dart';
 import 'package:rooklab/notation/evaluation_bar.dart';
 import 'package:rooklab/notation/game_status_text.dart';
 import 'package:rooklab/notation/game_title.dart';
 import 'package:rooklab/notation/move_list.dart';
 import 'package:rooklab/notation/position_words.dart';
+import 'package:rooklab/storage/files.dart';
+import 'package:rooklab/storage/report_storage_error.dart';
 
 /// One game, with a report on how it went.
 class ReportScreen extends ConsumerStatefulWidget {
@@ -108,6 +117,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
               lastMove: game.moves.lastOrNull?.onBoard,
               arrow: state.arrows.best,
               warning: state.arrows.bad,
+              drawings: game.current.drawings,
               orientation: state.orientation,
               borderRadius: BorderRadius.circular(fillsWidth ? 0 : 4),
               semanticLabel: l10n.boardDescription(
@@ -161,6 +171,37 @@ class _Header extends ConsumerWidget {
 
   final String id;
   final ReportState state;
+
+  /// The whole game as text, with what the engine found.
+  String _pgn(WidgetRef ref) {
+    final source = ref.read(gameLibraryProvider.notifier).read(id)!;
+    return writePgn(state.report?.annotate(source.game, writeScores: true) ?? source.game);
+  }
+
+  Future<void> _save(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final tags = state.game.tags;
+    final name = [
+      for (final tag in ['White', 'Black', 'Date'])
+        if (tags[tag] case final value? when value.isNotEmpty && !value.contains('?')) value,
+    ].join(' - ').replaceAll(RegExp(r'[^\p{L}\p{N} _-]', unicode: true), '_');
+    String? message;
+    try {
+      final isSaved = await ref.read(saveFileProvider)(
+        '${name.isEmpty ? l10n.game : name}.pgn',
+        utf8.encode(_pgn(ref)),
+      );
+      if (isSaved) message = l10n.gameSaved;
+    } on Object catch (error, stackTrace) {
+      reportStorageError(error, stackTrace, 'while saving a game as a file');
+      message = l10n.saveFailed;
+    }
+    if (message == null) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -231,6 +272,9 @@ class _Header extends ConsumerWidget {
                       l10n.analyseAgain,
                       () => ref.read(gameAnalyserProvider.notifier).analyse([id]),
                     ),
+                  (Icons.copy, l10n.copyGame, () => copyText(context, _pgn(ref), l10n.gameCopied)),
+                  if (canSaveFiles)
+                    (Icons.save_alt, l10n.saveGame, () => unawaited(_save(context, ref))),
                 ])
                   Directionality(
                     textDirection: direction,

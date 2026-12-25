@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rooklab/chess/annotations.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/features/board/saved_board.dart';
 import 'package:rooklab/storage/report_storage_error.dart';
@@ -12,6 +13,7 @@ final class BoardState {
     required this.game,
     this.orientation = Side.white,
     this.hasMoveField = false,
+    this.pen,
     this.earlier = const [],
     this.later = const [],
   });
@@ -23,6 +25,9 @@ final class BoardState {
 
   /// Whether moves can be typed on a device that has no keyboard of its own.
   final bool hasMoveField;
+
+  /// The colour in which touching the board draws, or null while it moves the pieces.
+  final CommentShapeColor? pen;
 
   /// The games to go back to with [BoardController.undo], the most recent one last.
   final List<Game> earlier;
@@ -42,12 +47,14 @@ final class BoardState {
     Game? game,
     Side? orientation,
     bool? hasMoveField,
+    CommentShapeColor? Function()? pen,
     List<Game>? earlier,
     List<Game>? later,
   }) => BoardState(
     game: game ?? this.game,
     orientation: orientation ?? this.orientation,
     hasMoveField: hasMoveField ?? this.hasMoveField,
+    pen: pen == null ? this.pen : pen(),
     earlier: earlier ?? this.earlier,
     later: later ?? this.later,
   );
@@ -105,6 +112,38 @@ class BoardController extends Notifier<BoardState> {
 
   /// Removes the current move and all that follow it.
   void delete() => _open(state.game.delete());
+
+  /// Changes what is written about the current position, and what is thought of the move to it.
+  void annotate({required String note, required List<int> glyphs}) {
+    final node = state.game.current;
+    _open(
+      state.game.annotate(
+        comments: note == node.note ? null : node.commentsWith(note: note),
+        glyphs: glyphs,
+      ),
+    );
+  }
+
+  /// Draws an arrow, or a circle if both squares are the same. Doing it again takes it away.
+  void draw(Square from, Square to) {
+    final color = state.pen ?? CommentShapeColor.green;
+    final node = state.game.current;
+    final shape = PgnCommentShape(color: color, from: from, to: to);
+    _open(
+      state.game.annotate(
+        comments: node.commentsWith(drawings: toggleDrawing(node.drawings, shape)),
+      ),
+    );
+  }
+
+  void clearDrawings() {
+    final node = state.game.current;
+    if (node.drawings.isEmpty) return;
+    _open(state.game.annotate(comments: node.commentsWith(drawings: const [])));
+  }
+
+  /// Lets every touch of the board draw in this colour, or move the pieces again if it is null.
+  void take(CommentShapeColor? pen) => state = state.copyWith(pen: () => pen);
 
   void makeMainLine() => _open(state.game.makeMainLine());
 

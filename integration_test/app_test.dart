@@ -28,6 +28,7 @@ import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/library/game_report.dart';
 import 'package:rooklab/maia/maia_player.dart';
 import 'package:rooklab/main.dart' as rooklab;
+import 'package:rooklab/storage/backup.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/training/openings.dart';
@@ -185,6 +186,34 @@ void main() {
     expect(report.moves.last.isBest, isTrue);
     await close(container);
     file.deleteSync();
+  });
+
+  testWidgets('saves everything in a backup, and restores it', (tester) async {
+    final folder = Directory.systemTemp.createTempSync('rooklab-test');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final preferences = await openPreferences();
+    ProviderContainer device(String name) {
+      final database = openDatabaseFile('${folder.path}/$name.db');
+      final container = ProviderContainer(
+        overrides: [
+          databaseProvider.overrideWithValue(database),
+          preferencesProvider.overrideWithValue(preferences),
+        ],
+      );
+      addTearDown(database.close);
+      addTearDown(container.dispose);
+      return container;
+    }
+
+    final here = device('here');
+    here.read(gameLibraryProvider.notifier).add([
+      readGame('1. e4 e5 *').game,
+      readGame('1. d4 d5 *').game,
+    ]);
+    final bytes = here.read(backupProvider).make();
+    final there = device('there');
+    expect(await there.read(backupProvider).restore(bytes), 2);
+    expect(there.read(gameLibraryProvider), hasLength(2));
   });
 
   testWidgets('the training material is in the build', (tester) async {

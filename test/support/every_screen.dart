@@ -98,15 +98,26 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
     await check(name);
   }
 
+  await tester.chooseFromMenu('Write a note');
+  await check('note');
+  await tester.tapAndSettle(find.text('Cancel'));
+  await tester.chooseFromMenu('Draw on the board');
+  await check('drawing');
+  await tester.tapAndSettle(find.byTooltip('Stop drawing'));
+
   tester.container().read(routerProvider).go('/board/editor');
   await tester.pumpAndSettle();
   await check('board editor');
+  await tester.ensureVisible(find.text('Starting position'));
+  await tester.pumpAndSettle();
   await tester.tapAndSettle(find.text('Starting position'));
   await tester.ensureVisible(find.text('Empty board'));
   await tester.pumpAndSettle();
   await check('board editor, starting position');
   await tester.tapAndSettle(find.text('Empty board'));
   await check('board editor, empty');
+  await tester.binding.handlePopRoute();
+  await tester.pumpAndSettle();
 
   await _playAgainstTheComputer(tester, check);
   await tester.openScreen('Board');

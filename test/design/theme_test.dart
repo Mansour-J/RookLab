@@ -1,17 +1,23 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rooklab/design/app_colors.dart';
 import 'package:rooklab/design/theme.dart';
 
 import '../support/contrast.dart';
 
 void main() {
   test('the dark theme is black', () {
-    expect(AppTheme.dark.scaffoldBackgroundColor, const Color(0xFF000000));
-    expect(AppTheme.dark.navigationBarTheme.backgroundColor, const Color(0xFF000000));
+    expect(AppTheme.dark().scaffoldBackgroundColor, const Color(0xFF000000));
+    expect(AppTheme.dark().navigationBarTheme.backgroundColor, const Color(0xFF000000));
   });
 
-  for (final (name, theme) in [('light', AppTheme.light), ('dark', AppTheme.dark)]) {
+  for (final (name, theme) in [
+    for (final colors in AppColors.values) ...[
+      ('light ${colors.name}', AppTheme.light(colors)),
+      ('dark ${colors.name}', AppTheme.dark(colors)),
+    ],
+  ]) {
     final colors = theme.colorScheme;
 
     test('text has enough contrast in the $name theme', () {

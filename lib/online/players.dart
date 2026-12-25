@@ -1,6 +1,7 @@
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/online/online_game.dart';
+import 'package:rooklab/storage/backup.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/player_table.dart';
 
@@ -11,7 +12,10 @@ class Players extends Notifier<List<PlayerRow>> {
   PlayerTable get _table => PlayerTable(ref.read(databaseProvider));
 
   @override
-  List<PlayerRow> build() => PlayerTable(ref.watch(databaseProvider)).readAll();
+  List<PlayerRow> build() {
+    ref.watch(restoredProvider);
+    return PlayerTable(ref.watch(databaseProvider)).readAll();
+  }
 
   void see(GameSite site, String name) {
     _table.see(site.name, name, at: clock.now());

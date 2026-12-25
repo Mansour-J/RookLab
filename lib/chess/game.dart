@@ -16,6 +16,10 @@ class GameNode {
   /// The moves that were played from here. The first continues the line, the others are variations.
   final List<MoveNode> children;
 
+  /// This node with other comments.
+  GameNode withComments(List<String> comments) =>
+      GameNode(position: position, comments: List.unmodifiable(comments), children: children);
+
   /// This node with other moves after it.
   GameNode withChildren(List<MoveNode> children) =>
       GameNode(position: position, comments: comments, children: List.unmodifiable(children));
@@ -61,6 +65,21 @@ final class MoveNode extends GameNode {
     final file = san.startsWith('O-O-O') ? File.c : File.g;
     return NormalMove(from: from, to: Square.fromCoords(file, from.rank));
   }
+
+  @override
+  MoveNode withComments(List<String> comments) => _copy(comments: comments);
+
+  MoveNode withGlyphs(List<int> glyphs) => _copy(glyphs: glyphs);
+
+  MoveNode _copy({List<String>? comments, List<int>? glyphs}) => MoveNode(
+    move: move,
+    san: san,
+    position: position,
+    startingComments: startingComments,
+    comments: List.unmodifiable(comments ?? this.comments),
+    glyphs: List.unmodifiable(glyphs ?? this.glyphs),
+    children: children,
+  );
 
   @override
   MoveNode withChildren(List<MoveNode> children) => MoveNode(
@@ -240,11 +259,23 @@ final class Game {
 
   Game _step(MoveNode child) => _openedAt([...moves, child]);
 
-  /// This game with other moves after the current position.
-  Game _withChildren(List<MoveNode> children) {
-    if (isAtStart) return Game._(start.withChildren(children), const [], tags);
+  /// This game with other [comments] at the current position and other [glyphs] on the move that led
+  /// there.
+  Game annotate({List<String>? comments, List<int>? glyphs}) {
+    var node = current;
+    if (comments != null) node = node.withComments(comments);
+    if (glyphs != null && node is MoveNode) node = node.withGlyphs(glyphs);
+    return identical(node, current) ? this : _withCurrent(node);
+  }
 
-    var changed = moves.last.withChildren(children);
+  /// This game with other moves after the current position.
+  Game _withChildren(List<MoveNode> children) => _withCurrent(current.withChildren(children));
+
+  /// This game with [node] in place of the one at which it is opened.
+  Game _withCurrent(GameNode node) {
+    if (isAtStart) return Game._(node, const [], tags);
+
+    var changed = node as MoveNode;
     final path = [changed];
     for (var i = moves.length - 1; i > 0; i--) {
       changed = moves[i - 1].withChildren(_replace(moves[i - 1].children, moves[i], changed));

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/library/game_report.dart';
+import 'package:rooklab/storage/backup.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/new_id.dart';
 import 'package:rooklab/storage/training_table.dart';
@@ -77,7 +78,9 @@ class Training extends Notifier<TrainingState> {
 
   @override
   TrainingState build() {
-    ref.watch(gameLibraryProvider);
+    ref
+      ..watch(gameLibraryProvider)
+      ..watch(restoredProvider);
     ref.read(databaseProvider).inTransaction(() => _table.readNewGames().forEach(_takeMistakes));
     return _read();
   }

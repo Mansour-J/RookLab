@@ -4,7 +4,23 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [0.8.0] - 2026-12-27
+## [0.9.0] - 2026-12-26
+
+### Added
+
+- Threats: an arrow and a move that show what the other side would do if it were their turn
+- A board editor: set up any position with the pieces, who is to move and castling, then look at it or play
+  it against the computer. RookLab says what is wrong with an impossible one
+- Chess960, on the board and against Stockfish
+- Notes and signs such as !? at any move, and arrows and circles on the board: with the right mouse button, or
+  in four colours with a finger. All of it stays with the game when you copy it
+- The menu of a report copies or saves the game with its analysis: the scores, the signs, and what would have
+  been better. Lichess and other programs understand it
+- A backup: one file with your games, analyses, training, players and settings. Restoring it adds to what is
+  there, so it also brings two devices together
+- Five colours for the app
+
+## [0.8.0] - 2026-12-26
 
 ### Added
 

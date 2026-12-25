@@ -24,15 +24,18 @@ RookLab is being built one [release](ROADMAP.md) at a time. **This is what it do
 - play through a game for both sides, by dragging, tapping or typing moves
 - all the rules, including draws by repetition and the 50 and 75-move rules
 - a move list with variations and comments, the pieces that each side is ahead, and undo for every change
+- notes, signs and drawings in your games, and any game as a PGN file with its analysis
+- the threat in any position, a board editor, and Chess960
 - load and copy games as PGN and positions as FEN
+- a backup of everything in one file, which can also be added to what is on another device
 - six board colours and six designs of the pieces
-- light and black themes, and layouts for phones, tablets and desktops
+- light and black themes in five colours, and layouts for phones, tablets and desktops
 - four sets of sounds from Lichess, and vibration on phones and tablets
 - works with a mouse, with fingers or with only a keyboard (press F1 to see the keys), and tells screen
   readers the moves and the position in words
 
 It runs on Android, iOS, Windows, macOS and Linux, and every change is tested on all of them. There is
-no download for iOS yet: the [roadmap](ROADMAP.md) says why, under Release 8.
+no download for iOS yet: the [roadmap](ROADMAP.md) says why, under Release 9.
 
 ## Building it yourself
 

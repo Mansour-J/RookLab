@@ -1767,5 +1767,35 @@
     }
   },
   "ordinaryStart": "Ordinary",
-  "aboutChess960": "In Chess960 the pieces behind the pawns start in a random order."
+  "aboutChess960": "In Chess960 the pieces behind the pawns start in a random order.",
+  "annotate": "Write a note",
+  "noteHint": "What do you think of it?",
+  "save": "Save",
+  "colorRed": "Red",
+  "colorYellow": "Yellow",
+  "clearDrawings": "Remove the drawings",
+  "stopDrawing": "Stop drawing",
+  "drawOnBoard": "Draw on the board",
+  "backup": "Backup",
+  "aboutBackup": "One file with your games, analyses, training, players and settings. Restoring it adds to what is here. Nothing newer is replaced, except the settings.",
+  "saveBackup": "Save a backup",
+  "restoreBackup": "Restore a backup",
+  "backupSaved": "Backup saved",
+  "backupRestored": "{count, plural, =0{Backup restored. No new games.} =1{Backup restored. 1 new game.} other{Backup restored. {count} new games.}}",
+  "@backupRestored": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "saveFailed": "The file could not be saved.",
+  "restoreFailed": "The backup could not be restored.",
+  "notABackup": "This file is not a RookLab backup, or it is damaged.",
+  "newerBackup": "This backup is from a newer version of RookLab. Update the app first.",
+  "appColors": "Colours",
+  "colorViolet": "Violet",
+  "colorBrown": "Brown",
+  "saveGame": "Save as a file",
+  "gameSaved": "Game saved"
 }

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/chess960.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
+import 'package:rooklab/chessboard/board_appearance.dart';
 import 'package:rooklab/chessboard/editor_board.dart';
 import 'package:rooklab/chessboard/play_from.dart';
 import 'package:rooklab/design/choice_bar.dart';
@@ -302,7 +303,7 @@ class _Panel extends StatelessWidget {
   }
 }
 
-class _ToolButton extends StatelessWidget {
+class _ToolButton extends ConsumerWidget {
   const _ToolButton(this.tool, {required this.isChosen, required this.onTool});
 
   final _Tool tool;
@@ -310,9 +311,10 @@ class _ToolButton extends StatelessWidget {
   final ValueChanged<_Tool> onTool;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = Theme.of(context).colorScheme;
+    final square = ref.watch(boardColorsProvider).scheme.lightSquare;
     final tool = this.tool;
     final name = switch (tool) {
       _Hand() => l10n.movePieces,
@@ -327,21 +329,29 @@ class _ToolButton extends StatelessWidget {
       onTap: () => onTool(tool),
       child: Tooltip(
         message: name,
-        child: InkWell(
-          borderRadius: const BorderRadius.all(Radius.circular(8)),
-          onTap: () => onTool(tool),
-          child: Ink(
-            height: 48,
-            decoration: BoxDecoration(
-              color: isChosen ? colors.secondaryContainer : null,
-              borderRadius: const BorderRadius.all(Radius.circular(8)),
-            ),
-            child: Center(
-              child: switch (tool) {
-                _Hand() => const Icon(Icons.pan_tool_outlined),
-                _Eraser() => const Icon(Icons.backspace_outlined),
-                _Put(:final piece) => EditorPiece(piece, size: 36),
-              },
+        child: Padding(
+          padding: const EdgeInsets.all(1),
+          child: InkWell(
+            borderRadius: const BorderRadius.all(Radius.circular(8)),
+            onTap: () => onTool(tool),
+            child: Ink(
+              height: 48,
+              decoration: BoxDecoration(
+                // Black pieces cannot be seen on a black screen, so they lie on a square of the board.
+                color: switch (tool) {
+                  _Put() => square,
+                  _ => isChosen ? colors.secondaryContainer : null,
+                },
+                border: isChosen ? Border.all(color: colors.primary, width: 3) : null,
+                borderRadius: const BorderRadius.all(Radius.circular(8)),
+              ),
+              child: Center(
+                child: switch (tool) {
+                  _Hand() => const Icon(Icons.pan_tool_outlined),
+                  _Eraser() => const Icon(Icons.backspace_outlined),
+                  _Put(:final piece) => EditorPiece(piece, size: 36),
+                },
+              ),
             ),
           ),
         ),

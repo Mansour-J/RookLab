@@ -23,8 +23,8 @@ screens.
 | 5. Play against the computer | 0.6.0 | done |
 | 6. Games from Lichess and Chess.com, and a calmer look | 0.7.0 | done |
 | 7. What your games tell you | 0.8.0 | done |
-| 8. Advanced features | 0.9.0 | next |
-| 9. Production readiness | 1.0.0 | |
+| 8. Advanced features | 0.9.0 | done |
+| 9. Production readiness | 1.0.0 | next |
 
 ## Release 7: What your games tell you
 
@@ -43,10 +43,13 @@ wrong suspicion does harm.
 - Annotations, and exporting a game with its analysis
 - A file with everything the user has, to keep it safe or move it to another device
 
+Maia does not play Chess960, because it has only seen ordinary games.
+
 ## Release 9: Production readiness
 
 - Builds that Windows and macOS open without a warning, and an app for iOS. This needs paid accounts
 - Measured performance, and an accessibility review with screen readers
+- Saving files on iOS, where neither Flutter nor its plugins have a dialog for that
 - Remembering the size and place of the window on desktops
 - An iOS launch screen that is dark when the system is. It is always white now
 
