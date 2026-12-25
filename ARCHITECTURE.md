@@ -10,6 +10,7 @@ lib/
   features/
     board/         the Board screen: the game on it, the move list, the commands
     games/         the list of games, importing, the report on a game, practising mistakes
+    play/          games against the computer: the choices, the clock, the opponent, hints
     training/      puzzles, repeating mistakes, the opening explorer, traps, progress
     settings/      the Settings screen
   exercises/       pages on which the user has to find a move, shared by games and training
@@ -18,10 +19,12 @@ lib/
   notation/        chess in words and signs: the move list, scores, titles, the evaluation bar
   chessboard/      the board, how it looks, and the layout of a board with a panel
   engine/          Stockfish: the connection to it, its answers, the settings
+  maia/            Maia, which plays like people do: the network, and choosing a move with it
   chess/           games, their status, and games and moves as text, on top of dartchess
   design/          themes, motion, window sizes, the logo
   storage/         what is kept on the device
   l10n/            the texts, in .arb files
+assets/maia/       the network
 assets/training/   puzzles and the opening book
 test/              follows the structure of lib
 integration_test/  the real app on a real device
@@ -45,6 +48,7 @@ Stockfish.
 | `storage` | Flutter, Riverpod, the plugins it wraps |
 | `chessboard` | `chess`, `design`, `storage`, chessground, Riverpod |
 | `engine` | dartchess, multistockfish, Riverpod, `storage` |
+| `maia` | dartchess, Flutter, Riverpod |
 | `library` | dartchess, Riverpod, `chess`, `engine`, `storage` |
 | `training` | dartchess, Flutter, Riverpod, `chess`, `library`, `storage` |
 | `notation` | dartchess, Flutter, Material, `chess`, `design`, `engine`, `l10n` |
@@ -144,6 +148,28 @@ the engine would have played is never wrong, even if the score gets worse one mo
 When practising, any move counts as good that would not get a sign in the report. The engine looks at
 it with the same depth as at the game.
 
+## Playing against the computer
+
+`PlayController` holds the game and decides who does what. Two very different opponents answer the same
+question, which move to play:
+
+- **Maia** gives every legal move a chance: how often people with that rating would play it. `pickMove` draws
+  one by those chances, and leaves out the least likely, so that the same position does not always
+  get the same move, but also never an absurd one. It runs in an isolate, away from the screen.
+- **Stockfish** gets a *skill*, with which it now and then prefers a weaker move, and a depth and a time. So
+  its choice is not always its best line, and `Engine.choose` returns what it says at the end.
+
+There is one engine, and it also comments and gives hints, always with its full skill. These tasks run one
+after the other: while the user thinks, the engine looks at the position. When the user has moved, it judges the
+move, and only then may the opponent think. If the engine fails, a game with Maia goes on without comments.
+
+Anything that is being thought about when the game changes, by taking back a move or by leaving the
+screen, belongs to an old `_turn`, and its answer is ignored.
+
+The clock keeps what was left after every move, and measures the current one with a stopwatch. So taking back a
+move is only cutting off the end of two lists. It runs while the user can see the game, and not before White's
+first move. When it runs out and the other side could not give mate with what it has, it is a draw.
+
 ## Training
 
 Two kinds of exercise look the same to the user, but are judged in different ways:
@@ -182,7 +208,7 @@ those directly. Hashes could collide.
 Riverpod providers hold state that has to outlive a widget. Each is a `Notifier` with an immutable
 state. Anything that only matters to one widget stays in that widget.
 
-`preferencesProvider` and `savedBoardProvider` have no value of their own. `loadApp` opens the files and
+`preferencesProvider`, `savedBoardProvider` and `savedPlayProvider` have no value of their own. `loadApp` opens the files and
 passes them in, because the first frame needs them. Tests start the app with the same function, and with
 files in memory.
 
@@ -210,6 +236,8 @@ include it too.
   at every change, but only a few times a second, and when the app is left. That moment alone would not
   do: on Windows an app is not always told that its window closes. The file is replaced as a whole, so it
   is never half written. What could be undone is not kept.
+- **The game against the computer** is in `play.json` in the same way, with its clock. Once it is over, it is also
+  in the library.
 - **Games, reviews and training results** are in `rooklab.db`, an SQLite database. A game is
   its PGN, what the list shows of it, and the analysis.
   `database.dart` has the steps that bring an older file up to date. A damaged file is set aside. If it
@@ -275,6 +303,17 @@ from the Lichess developers is the one that is maintained. It does not support d
 Stockfish for those, but the official program is tested by many more people, and chooses the fastest code
 for the processor by itself. The price is a download that is 80 MB larger. *Reconsider* if
 `multistockfish` supports desktops.
+
+### Maia-3, run by our own code
+
+Maia-3 covers all ratings with one network, and is the closest to how people play. We ship the version with 5
+million parameters: 10 MB in half precision, and a move takes about a tenth of a second on a PC. The larger ones
+are more accurate, but five and sixteen times the size.
+
+A runtime such as ONNX would add tens of megabytes and native code for five platforms, to run one small
+network. Its few kinds of layers are fewer than 400 lines of Dart. `test/maia` checks them against the numbers that the
+authors' program gives. The code is under the AGPL-3.0, which the GPL-3.0 allows combining with. *Reconsider* if
+we want a second or a much larger network.
 
 ### One package
 

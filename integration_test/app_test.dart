@@ -205,6 +205,7 @@ void main() {
       'dartchess',
       'multistockfish_light',
       'Stockfish 19',
+      'Maia-3',
       for (final design in PieceDesign.values) '${design.name} chess pieces',
       'Atkinson Hyperlegible Next',
     ]) {

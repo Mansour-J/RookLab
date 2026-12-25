@@ -8,10 +8,12 @@ tracking, and it works offline.
 **[Download RookLab](https://rooklab.netlify.app/#download)** for Android, Windows, macOS or Linux. The
 page also says how to install it.
 
-RookLab is being built one [release](ROADMAP.md) at a time. Games against the computer come next. **This is
-what it does today:**
+RookLab is being built one [release](ROADMAP.md) at a time. Your games on Lichess and Chess.com come next.
+**This is what it does today:**
 
 - reports on your own games: where they turned, how accurately you played, and what would have been better
+- games against [Maia](https://www.maiachess.com), which plays like people rated 600 to 2600 do, and against
+  Stockfish on eight levels, with clocks, hints, and comments on your moves
 - your own mistakes as exercises, which come back until you know better
 - 12,000 puzzles that adapt to your level
 - an opening explorer, opening lines to learn by heart, and 22 traps
@@ -57,6 +59,9 @@ Copyright © 2026 the RookLab contributors.
 RookLab is free software: you can redistribute it and/or modify it under the terms of the GNU General
 Public License as published by the Free Software Foundation, either version 3 of the
 [licence](LICENSE), or (at your option) any later version. It comes without any warranty.
+
+Maia, in `assets/maia` and `lib/maia/network.dart`, is under the GNU Affero General Public License, version 3,
+which the GPL allows us to combine with.
 
 It builds on the work of others, above all [Lichess](https://github.com/lichess-org). See
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). RookLab is not affiliated with Lichess or Chessis.

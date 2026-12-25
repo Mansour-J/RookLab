@@ -37,7 +37,7 @@ class PlayController extends Notifier<PlayState?> {
   Stopwatch? _used;
   Timer? _flag;
 
-  /// Goes up whenever what the opponent is thinking about is no longer needed.
+  /// Goes up whenever what somebody is thinking about is no longer needed.
   int _turn = 0;
 
   /// What the engine thinks of the position in which the user has to move, once it is known.
@@ -187,15 +187,13 @@ class PlayController extends Notifier<PlayState?> {
     _needsEngine = true;
     _keepReady();
     this.state = state.copyWith(game: state.line).withHint(HintStep.waiting);
-    final asked = state.line.position;
+    final turn = _turn;
     final help = await _helpWith(state.line);
-    if (!ref.mounted) return;
-    final now = this.state;
-    if (now == null || !identical(now.line.position, asked) || !now.isUsersTurn) return;
+    if (!ref.mounted || turn != _turn) return;
     final move = help?.line.firstOrNull;
     this.state = move == null
-        ? now.withHint(null).copyWith(hasFailed: true)
-        : now.withHint(HintStep.piece, move);
+        ? this.state!.withHint(null).copyWith(hasFailed: true)
+        : this.state!.withHint(HintStep.piece, move);
   }
 
   /// Goes on after something stopped working.
@@ -254,6 +252,9 @@ class PlayController extends Notifier<PlayState?> {
   void _stop() {
     _turn++;
     _help = null;
+    if (state case final state? when state.hintStep == HintStep.waiting) {
+      this.state = state.withHint(null);
+    }
     // What was used of the time does not come back.
     if (state case final state? when _used != null && state.times.isNotEmpty) {
       final side = state.line.position.turn;

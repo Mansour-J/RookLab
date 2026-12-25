@@ -4,6 +4,19 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.6.0] - 2026-12-26
+
+### Added
+
+- Playing against the computer, on your own device. Choose your side, and a clock if you want one
+- Maia-3 as an opponent. It plays the way people do, with their mistakes, at any rating from 600 to 2600
+- Stockfish as an opponent, on eight levels up to its full strength
+- Comments on your moves during the game: how good each one was, and what would have been better
+- Hints in two steps: first which piece to look at, then the move
+- Taking back moves, which gives you the time back too
+- A game that is over goes to your games, where you can analyse it and practise its mistakes. One that is
+  not over waits for you, with its clock stopped, also when you close the app
+
 ## [0.5.0] - 2026-12-26
 
 ### Added

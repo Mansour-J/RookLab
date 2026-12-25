@@ -20,25 +20,10 @@ screens.
 | 2. Engine | 0.3.0 | done |
 | 3. Game analysis | 0.4.0 | done |
 | 4. Training | 0.5.0 | done |
-| 5. Play against the computer | 0.6.0 | next |
-| 6. Games from Lichess and Chess.com | 0.7.0 | |
+| 5. Play against the computer | 0.6.0 | done |
+| 6. Games from Lichess and Chess.com | 0.7.0 | next |
 | 7. Advanced features | 0.8.0 | |
 | 8. Production readiness | 1.0.0 | |
-
-## Release 5: Play against the computer
-
-- Two kinds of opponent, both running on the device:
-  - **Maia**, which plays like people of a certain rating do, mistakes included. All its levels
-  - **Stockfish**, from very weak to full strength
-- Time controls, choice of side
-- Hints, taking back moves, and feedback on them
-- A finished game goes to the library, and can be analysed and trained like any other
-
-*To decide first:* which Maia. The [first one](https://github.com/CSSLab/maia-chess) has nine networks, for
-ratings from 1100 to 1900, of 1.3 MB each, under the GPL-3.0. [Maia-3](https://github.com/CSSLab/maia3) covers
-600 to 2600 with one network, whose smallest recommended version is 21 MB. Its code is under the AGPL-3.0, but
-the page of the network names no licence, so we have to ask. Either needs something that runs neural networks
-on all our platforms.
 
 ## Release 6: Games from Lichess and Chess.com
 

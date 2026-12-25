@@ -108,7 +108,7 @@ void main() {
                 userName: 'You',
               );
         await tester.pumpAndSettle();
-        maia.moves.addAll(['e7e5', 'b8c6', 'g8f6', 'f6d5', 'e8f7']);
+        maia.moves.addAll(['e7e5', 'b8c6', 'c6d4', 'd8g5']);
         Future<void> moveInGame(
           String move, {
           required String best,
@@ -129,11 +129,12 @@ void main() {
           await tester.pumpAndSettle();
         }
 
+        // The scores are those of Stockfish at depth 20.
         await moveInGame('e2e4', best: 'e2e4');
         await moveInGame('g1f3', best: 'g1f3');
-        await moveInGame('f1c4', best: 'f1c4');
+        await moveInGame('f1c4', best: 'f1b5', scores: '18 14');
         await _save(tester, '$prefix-play');
-        await moveInGame('b1c3', best: 'f3g5', scores: '60 180');
+        await moveInGame('f3e5', best: 'f3d4', scores: '129 54');
         await _save(tester, '$prefix-play-mistake');
         play.resign();
         await tester.pumpAndSettle();

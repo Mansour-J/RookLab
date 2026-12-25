@@ -347,6 +347,20 @@ void main() {
       expect(find.text('Your move'), findsOneWidget);
     });
 
+    testWidgets('a hint that nobody waits for is forgotten', (tester) async {
+      await tester.startGame();
+      await tester.tapAndSettle(find.byTooltip('Hint'));
+      await tester.openScreen('Settings');
+      await tester.openScreen('Play');
+      expect(find.text('Your move'), findsOneWidget);
+      await tester.tapAndSettle(find.byTooltip('Hint'));
+      engine
+        ..report(14, ['cp 30 pv e2e4 e7e5'])
+        ..finish();
+      await tester.pumpAndSettle();
+      expect(find.text('Look at your pawn on e2'), findsOneWidget);
+    });
+
     testWidgets('comments on a bad move, with a better one', (tester) async {
       await tester.startGame(hasFeedback: true);
       engine
