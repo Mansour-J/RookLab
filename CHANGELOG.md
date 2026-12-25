@@ -4,6 +4,35 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-25
+
+The chessboard: Release 1 of the [roadmap](ROADMAP.md).
+
+### Added
+
+- A list of the moves, with variations, comments and signs such as `!?`. Tapping a move goes there
+- Stepping through the game, with buttons or the arrow keys
+- Playing another move in an earlier position, which starts a variation. A variation can be deleted or made
+  the main line
+- Undo and redo, for everything that changes the game
+- Loading a game (PGN) or a position (FEN), by pasting or typing it. RookLab shows what it found, and
+  explains what is wrong if it cannot read it
+- Copying the game as PGN, and the position as FEN
+- Typing moves, such as `Nf3`, `nf3`, `g1f3` or `0-0`
+- Keyboard shortcuts, with a list that opens with F1
+- Six board colours, six designs of the pieces, and a choice whether to show coordinates and how fast the
+  pieces move
+- The game is still there after closing the app
+- Screen readers are told the moves and the position in words
+
+### Changed
+
+- "New game" is now in the menu ⋮
+
+### Fixed
+
+- On Android, dragging a piece from the edge of the screen could leave the app
+
 ## [0.1.0] - 2026-12-25
 
 The foundation: Release 0 of the [roadmap](ROADMAP.md).

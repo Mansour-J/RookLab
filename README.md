@@ -7,12 +7,16 @@ tracking, and it works offline.
 
 RookLab is being built one [release](ROADMAP.md) at a time. Analysis with Stockfish, game reports,
 retrying your own mistakes, puzzles, opening training and games against the computer are planned.
-**Version 0.1.0 is the foundation:**
+**Version 0.2.0 is a complete chessboard:**
 
-- a board on which you can play through moves for both sides, by dragging or tapping
+- play through a game for both sides, by dragging, tapping or typing moves
 - all the rules, including draws by repetition and the 50 and 75-move rules
-- light and dark themes that follow the system or your choice
-- layouts for phones, tablets and desktops
+- a move list with variations and comments, and undo for every change
+- load and copy games as PGN and positions as FEN
+- six board colours and six designs of the pieces
+- light and dark themes, and layouts for phones, tablets and desktops
+- works with a mouse, with fingers or with only a keyboard (press F1 to see the keys), and tells screen
+  readers the moves and the position in words
 
 It is made for Android, iOS, Windows, macOS and Linux. So far it has been run on Windows and Android.
 

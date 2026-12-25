@@ -5,13 +5,13 @@ nothing of each other at the bottom and the app that ties them together at the t
 
 ```
 lib/
-  main.dart        opens the settings, loads the pieces and starts the app
-  app/             navigation: the shell around the screens, the routes, the destinations
+  main.dart        starts the app
+  app/             loading what the first frame needs, the shell around the screens, the routes
   features/
-    board/         the Board screen
-    settings/      the Settings screen, and the choice of theme
-  chessboard/      the board, its looks, and the layout of a board with a panel
-  chess/           games and their status, on top of dartchess
+    board/         the Board screen: the game on it, the move list, the commands
+    settings/      the Settings screen
+  chessboard/      the board, how it looks, and the layout of a board with a panel
+  chess/           games, their status, and games and moves as text, on top of dartchess
   design/          themes, motion, window sizes, the logo
   storage/         what is kept on the device
   l10n/            the texts, in .arb files
@@ -22,8 +22,7 @@ tool/              vendoring chessground, drawing the app icons, taking screensh
 ```
 
 `android`, `ios`, `linux`, `macos` and `windows` are Flutter's own projects. We changed only what Dart
-cannot reach: names, icons, launch screens, the smallest size of a window, and what Android does when
-there is nothing left to go back to.
+cannot reach: names, icons, launch screens, the smallest size of a window, and how Android goes back.
 
 ## Who may use what
 
@@ -31,10 +30,11 @@ there is nothing left to go back to.
 | --- | --- |
 | `chess` | dartchess. No Flutter |
 | `design` | Flutter, Material |
-| `chessboard` | `chess`, `design`, chessground |
-| `storage` | the plugins it wraps |
+| `storage` | Flutter, Riverpod, the plugins it wraps |
+| `chessboard` | `chess`, `design`, `storage`, chessground, Riverpod |
 | `features/*` | all of the above and `l10n`, but **not another feature** |
 | `app` | everything |
+| `main.dart` | `app` |
 
 `test/architecture_test.dart` enforces this table. When two features need the same thing, it moves
 down: to `chess`, `chessboard` or `design`, or to a new folder at that level. The engine will get one
@@ -51,6 +51,9 @@ in Release 2.
 
 The board never changes position by itself, so what is on the screen is always what is in the state.
 
+A typed move takes the same way. `readMove` finds the legal move that the text stands for, and hands it
+to the controller.
+
 ## Games
 
 A `Game` is a tree of positions with a place in it: the position on the board. The first move after a
@@ -59,6 +62,16 @@ position continues the line, the others are variations. This is also how PGN see
 The nodes of the tree never change either. A change makes new nodes for the changed position and those
 that lead to it, and shares the rest with the game it was made from. So an earlier version of a game
 costs next to nothing to keep, which is all that undo needs.
+
+## Games and moves as text
+
+`readGame` takes what people paste: a position in FEN, or a PGN file, of which it reads the first game.
+dartchess takes the PGN apart, but it skips what it does not know, and so makes the pawn move `f3` of
+the German `Sf3`. That is why we check the text first. The rule is that **nothing gets lost in silence**:
+whatever could not be read is reported, before the game replaces the one on the board.
+
+`readMove` compares a text with all the ways to write each legal move. So it needs no rules of its own,
+and it knows when a text can mean more than one move.
 
 ## The rules of chess
 
@@ -75,18 +88,35 @@ those directly. Hashes could collide.
 Riverpod providers hold state that has to outlive a widget. Each is a `Notifier` with an immutable
 state. Anything that only matters to one widget stays in that widget.
 
-`preferencesProvider` has no value of its own. `main` opens the store and passes it in, because the
-theme must be known before the first frame. Tests pass in a store in memory the same way.
+`preferencesProvider` and `savedBoardProvider` have no value of their own. `loadApp` opens the files and
+passes them in, because the first frame needs them. Tests start the app with the same function, and with
+files in memory.
+
+Every board in the app looks the way the user chose: `BoardView` follows the settings in
+`board_appearance.dart` by itself.
+
+## Commands
+
+Everything that can be done on the Board screen is a `BoardCommand`, which knows its name, its icon, its
+keys, and whether it would change anything. The buttons, the menu, the keyboard and the overview of the
+keys are all made from these, so they always agree.
+
+On a desktop the field for typing moves has the focus. While there is text in it, keys that are used for
+editing work on the text, and otherwise on the board.
 
 ## Storage
 
-Everything stays on the device.
+Everything stays on the device. Only the backups that Android and iOS make, if the user has them on,
+include it too.
 
 - **Settings** are in the platform's preferences, under the names in `PreferenceKey`. An unknown or
   damaged value counts as not set. A settings file that cannot be read is set aside rather than keeping
   the app from starting.
-- **Games and training progress** will go into SQLite, through [drift](https://pub.dev/packages/drift),
-  when the first feature needs them.
+- **The game on the board** is in `board.json`: as PGN, with the move at which it is open. It is written
+  a moment after a change, and at once when the app is left. The file is replaced as a whole, so it is
+  never half written. What could be undone is not kept.
+- **Analysed games and training progress** will go into SQLite, through
+  [drift](https://pub.dev/packages/drift), when the first feature needs them.
 
 Synchronising is not planned, but must not require a rewrite. So when the database arrives, features
 will reach it only through classes in `storage`, and records will get identifiers that are unique across
@@ -97,7 +127,8 @@ devices and the time they were last changed.
 Navigation depends on the width of the window (`WindowSize`): a bar at the bottom below 600, a rail at
 the side from 600, and a wide rail with labels from 1200. Within a screen, widgets go by the room
 they are given. `BoardLayout` tries the panel beside and below the board, and picks whichever
-leaves the larger board.
+leaves the larger board. If there is not room for everything, the board comes first, and the move list
+gives way before the buttons do.
 
 Changing the size of the window never loses anything: the navigation state moves along when the shell
 changes shape.
@@ -105,12 +136,21 @@ changes shape.
 Going back leads from the other destinations to the board. From the board it leaves the app, which stays
 in the background with the game as it was.
 
+On a phone the board reaches the edges of the screen, where a swipe means "back" on Android. `EdgePieces`
+asks Android for the squares with a piece that can be dragged. It cannot ask for the whole board: an app
+gets 200 dp of each edge. Lichess Mobile hides the system bars during a game to get more, but we want
+people to be able to leave a board as easily as any other screen.
+
 ## Accessibility
 
 `test/app/usability_test.dart` visits every screen at every size, in both themes, and checks contrast,
 the size and labels of controls, and that nothing overflows with text at twice its size. Animations are
-left out when the system asks to reduce motion (`Motion`). What is still missing is making moves with a
-screen reader or the keyboard, which is part of Release 1.
+left out when the system asks to reduce motion (`Motion`).
+
+A game can be played and followed without a pointer, and without seeing it: moves can be typed, every
+move is read out in words (`MoveWords`), and the board describes its position (`PositionWords`). Tests
+check what the app tells a screen reader. How it sounds in TalkBack, VoiceOver or Narrator has not been
+checked yet.
 
 ## Decisions
 
@@ -175,7 +215,7 @@ similar characters apart, which helps with notation such as `Bb8`.
 | What | How |
 | --- | --- |
 | Rules of chess | published node counts ([perft](https://www.chessprogramming.org/Perft_Results)), and an example for each rule and exception |
-| Features | through the real app with taps and drags, with only the storage replaced |
+| Features | through the real app with taps, drags and keys, with only the platform replaced |
 | Layout and accessibility | every screen, at six sizes, in both themes and with three text sizes |
 | Architecture, licences, versions | tests that read the source |
 | The platform | `integration_test`, on a device |
