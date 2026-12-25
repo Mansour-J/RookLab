@@ -1,0 +1,45 @@
+name: rooklab
+description: An open-source chess improvement app. No accounts, no ads, works offline.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+# Every dependency needs a reason, recorded in ARCHITECTURE.md, and a GPL-compatible licence.
+dependencies:
+  chessground:
+    path: third_party/chessground
+  dartchess: ^0.15.1
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_riverpod: ^3.5.0
+  go_router: ^18.2.1
+  intl: ^0.20.2
+  material_ui: ^1.14.0
+  path_provider: ^2.1.6
+  shared_preferences: ^2.5.6
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  path_provider_platform_interface: ^2.1.3
+  shared_preferences_platform_interface: ^2.4.1
+
+flutter:
+  uses-material-design: true
+  # Generates lib/l10n/app_localizations.dart from the .arb files.
+  generate: true
+  # Shown on the licence page, next to the licences of the packages.
+  licenses:
+    - assets/fonts/LICENSE.txt
+  fonts:
+    - family: AtkinsonHyperlegibleNext
+      fonts:
+        - asset: assets/fonts/AtkinsonHyperlegibleNext-Variable.ttf

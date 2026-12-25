@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The surface colour of the theme, see lib/design/theme.dart. -->
+    <color name="launch_background">#F4F7F5</color>
+    <color name="ic_launcher_background">#1F4A4A</color>
+</resources>
