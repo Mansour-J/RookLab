@@ -112,7 +112,10 @@ class BoardController extends Notifier<BoardState> {
     if (!state.isNewGame) _open(Game());
   }
 
-  void load(Game game) => _open(game);
+  void load(Game game, {Side? orientation}) {
+    _open(game);
+    if (orientation != null) state = state.copyWith(orientation: orientation);
+  }
 
   void undo() {
     if (state.earlier.isEmpty) return;

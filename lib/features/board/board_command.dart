@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/engine/engine_settings.dart';
@@ -9,6 +10,11 @@ import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/load_dialog.dart';
 import 'package:rooklab/features/board/shortcuts_dialog.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+
+/// Keeps a game, and shows a report on it. The Board screen does not know who does that. The app says.
+final analyseGameProvider = Provider<void Function(Game game)>(
+  (ref) => throw StateError('analyseGameProvider has no value until the app overrides it.'),
+);
 
 /// Everything that can be done on the Board screen, besides moving pieces. The buttons, the menu and
 /// the keyboard all go through here.
@@ -21,6 +27,7 @@ enum BoardCommand {
   toEnd([SingleActivator(LogicalKeyboardKey.end)], isForEditing: true),
   flip([SingleActivator(LogicalKeyboardKey.keyF, control: true, includeRepeats: false)]),
   engine([SingleActivator(LogicalKeyboardKey.keyE, control: true, includeRepeats: false)]),
+  analyse([SingleActivator(LogicalKeyboardKey.keyR, control: true, includeRepeats: false)]),
   playBestMove([SingleActivator(LogicalKeyboardKey.keyB, control: true, includeRepeats: false)]),
   undo([SingleActivator(LogicalKeyboardKey.keyZ, control: true)], isForEditing: true),
   redo([
@@ -87,6 +94,7 @@ enum BoardCommand {
     toEnd => Icons.last_page,
     flip => Icons.swap_vert,
     engine => Icons.memory,
+    analyse => Icons.query_stats,
     undo => Icons.undo,
     redo => Icons.redo,
     newGame => Icons.restart_alt,
@@ -108,6 +116,7 @@ enum BoardCommand {
     toEnd => l10n.lastPosition,
     flip => l10n.flipBoard,
     engine => l10n.engine,
+    analyse => l10n.analyseThisGame,
     playBestMove => l10n.playBestMove,
     undo => l10n.undo,
     redo => l10n.redo,
@@ -153,6 +162,7 @@ enum BoardCommand {
     redo => state.later.isNotEmpty,
     newGame => !state.isNewGame,
     makeMainLine => !state.game.isMainLine,
+    analyse => state.game.start.children.isNotEmpty,
     _ => true,
   };
 
@@ -177,6 +187,8 @@ enum BoardCommand {
       case engine:
         final isOn = ref.read(engineIsOnProvider);
         await ref.read(engineIsOnProvider.notifier).select(!isOn);
+      case analyse:
+        ref.read(analyseGameProvider)(ref.read(boardControllerProvider).game.toStart());
       case playBestMove:
         if (!ref.read(engineIsOnProvider)) return;
         final best = ref.read(analysisProvider).evaluation?.best;

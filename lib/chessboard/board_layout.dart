@@ -31,6 +31,7 @@ class BoardLayout extends StatelessWidget {
     required this.controls,
     this.controlsHeight = _barHeight,
     required this.moves,
+    this.minMovesHeight = _minMovesHeight,
     this.engine,
     this.evaluationBar,
   });
@@ -50,6 +51,9 @@ class BoardLayout extends StatelessWidget {
 
   /// Gets the height that is left, so it should scroll.
   final Widget moves;
+
+  /// The board gets smaller to leave this much below it, though not smaller than is comfortable.
+  final double minMovesHeight;
 
   /// As high as it wants to be, if there is room for it and a move or two. Always next to the controls,
   /// so that nothing else moves when it comes and goes.
@@ -84,9 +88,10 @@ class BoardLayout extends StatelessWidget {
   static const _minBoard = 160.0;
 
   /// Whether the board gets larger with everything else beside it than above and below it.
-  static bool _isLargerBeside(Size size, double controls) {
+  static bool _isLargerBeside(Size size, double controls, double moves) {
     final header = _hasHeader(size, controls) ? _barHeight : 0.0;
-    return _boardBeside(size) > _boardBelow(header, size, controls, usualControls: controls);
+    return _boardBeside(size) >
+        _boardBelow(header, size, controls, usualControls: controls, moves: moves);
   }
 
   /// How large the board is with a panel beside it.
@@ -99,13 +104,11 @@ class BoardLayout extends StatelessWidget {
     Size size,
     double controls, {
     required double usualControls,
+    required double moves,
   }) {
     final room = size.height - header;
     // Controls that are higher than usual take that from the moves.
-    final below = math.max(
-      controls,
-      (room - _comfortableBoard).clamp(0, usualControls + _minMovesHeight),
-    );
+    final below = math.max(controls, (room - _comfortableBoard).clamp(0, usualControls + moves));
     return math.min(size.width, room - below);
   }
 
@@ -117,13 +120,14 @@ class BoardLayout extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final size = constraints.biggest;
-      final isBeside = _isLargerBeside(size, controlsHeight);
+      final isBeside = _isLargerBeside(size, controlsHeight, minMovesHeight);
 
       final line = BorderSide(color: Theme.of(context).colorScheme.outlineVariant);
       return CustomMultiChildLayout(
         delegate: _BoardLayoutDelegate(
           isBeside: isBeside,
           controlsHeight: controlsHeight,
+          minMovesHeight: minMovesHeight,
           pixelRatio: MediaQuery.devicePixelRatioOf(context),
         ),
         children: [
@@ -184,11 +188,13 @@ class _BoardLayoutDelegate extends MultiChildLayoutDelegate {
   _BoardLayoutDelegate({
     required this.isBeside,
     required this.controlsHeight,
+    required this.minMovesHeight,
     required this.pixelRatio,
   });
 
   final bool isBeside;
   final double controlsHeight;
+  final double minMovesHeight;
   final double pixelRatio;
 
   @override
@@ -231,7 +237,13 @@ class _BoardLayoutDelegate extends MultiChildLayoutDelegate {
     final controls = _layOutBar(_Part.controls, width, isNarrow ? 0 : height / 2);
     final hasHeader = !isNarrow && BoardLayout._hasHeader(size, controls);
     final header = _layOutBar(_Part.header, width, hasHeader ? height / 3 : 0);
-    final board = BoardLayout._boardBelow(header, size, controls, usualControls: controlsHeight);
+    final board = BoardLayout._boardBelow(
+      header,
+      size,
+      controls,
+      usualControls: controlsHeight,
+      moves: minMovesHeight,
+    );
     positionChild(_Part.header, Offset.zero);
     final placed = _place(_Part.board, Rect.fromLTWH((width - board) / 2, header, board, board));
     positionChild(_Part.controls, Offset(0, placed.bottom));
@@ -250,13 +262,10 @@ class _BoardLayoutDelegate extends MultiChildLayoutDelegate {
   }
 
   /// Returns how high the engine's part is, or null if there is none. The moves get what is left of
-  /// [room], which should be enough for one or two.
+  /// [room], which should be enough for what they need.
   double? _layOutEngine(double width, double room) {
     if (!hasChild(_Part.engine)) return null;
-    final maxHeight = math.max(
-      math.min(room, BoardLayout._minEngineHeight),
-      room - BoardLayout._minMovesHeight,
-    );
+    final maxHeight = math.max(math.min(room, BoardLayout._minEngineHeight), room - minMovesHeight);
     return _layOutBar(_Part.engine, width, maxHeight);
   }
 
@@ -284,5 +293,6 @@ class _BoardLayoutDelegate extends MultiChildLayoutDelegate {
   bool shouldRelayout(_BoardLayoutDelegate old) =>
       old.isBeside != isBeside ||
       old.controlsHeight != controlsHeight ||
+      old.minMovesHeight != minMovesHeight ||
       old.pixelRatio != pixelRatio;
 }

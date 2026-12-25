@@ -29,15 +29,23 @@ enum Judgement {
 
 /// A move of the main line, with what the engine thinks of it.
 final class ReviewedMove {
-  ReviewedMove(this.node, {required this.before, required this.after, ReviewedMove? previous})
-    : isMissedChance = _isMissedChance(node, before, after, previous);
+  ReviewedMove(
+    this.node, {
+    required this.positionBefore,
+    required this.before,
+    required this.after,
+    ReviewedMove? previous,
+  }) : isMissedChance = _isMissedChance(node, before, after, previous);
 
   final MoveNode node;
 
   /// The position in which it was played.
+  final Position positionBefore;
+
+  /// What the engine thinks of that.
   final AnalysedPosition before;
 
-  /// The position it led to.
+  /// What the engine thinks of the position it led to.
   final AnalysedPosition after;
 
   /// Whether the other side had just gone wrong, and this move lets that pass.
@@ -125,6 +133,7 @@ final class GameReport {
       moves.add(
         ReviewedMove(
           node,
+          positionBefore: moves.lastOrNull?.node.position ?? game.start.position,
           before: positions[index],
           after: positions[index + 1],
           previous: moves.lastOrNull,
@@ -179,7 +188,7 @@ final class GameReport {
       final judgement = review.judgement;
       final parent = index == 0 ? game.start : moves[index - 1].node;
       final variations = parent.children.skip(1).toList();
-      final best = judgement == null ? null : _bestLine(parent.position, review.before.line);
+      final best = judgement == null ? null : _bestLine(review.positionBefore, review.before.line);
       next = [
         MoveNode(
           move: move,

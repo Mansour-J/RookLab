@@ -37,6 +37,13 @@ class EngineSettingsSection extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
               _Choice(
+                title: l10n.gameDepth,
+                explanation: l10n.explainGameDepth,
+                provider: gameDepthProvider,
+                labelOf: (depth) => '$depth',
+              ),
+              const SizedBox(height: 16),
+              _Choice(
                 title: l10n.enginePower,
                 provider: enginePowerProvider,
                 labelOf: (power) => switch (power) {

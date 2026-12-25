@@ -54,6 +54,7 @@ void main() {
         'engineLines': 'engine.lines',
         'enginePower': 'engine.power',
         'bestMoveArrow': 'engine.bestMoveArrow',
+        'gameDepth': 'engine.gameDepth',
       },
     );
   });

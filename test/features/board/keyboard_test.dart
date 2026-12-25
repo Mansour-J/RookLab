@@ -25,6 +25,7 @@ final _iconNames = {
   Icons.swap_vert: 'flip',
   Icons.memory: 'engine',
   Icons.grid_on: 'Board',
+  Icons.query_stats_outlined: 'Games',
   Icons.settings_outlined: 'Settings',
 };
 
@@ -193,7 +194,7 @@ void main() {
     await tester.startApp(screen: Screens.desktop);
     await tester.show(_game.back());
     final stops = <String>[];
-    for (var i = 0; i < 12; i++) {
+    for (var i = 0; i < 13; i++) {
       await tester.pressKey(LogicalKeyboardKey.tab);
       final focused = find.byElementPredicate(
         (element) => element == FocusManager.instance.primaryFocus!.context,
@@ -211,6 +212,7 @@ void main() {
       'flip',
       'engine',
       'Board',
+      'Games',
       'Settings',
       'undo',
       'more',

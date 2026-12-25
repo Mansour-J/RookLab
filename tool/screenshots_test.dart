@@ -9,18 +9,21 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:dartchess/dartchess.dart' show Square;
+import 'package:dartchess/dartchess.dart' show Side, Square;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show Icons, Scrollable;
+import 'package:material_ui/material_ui.dart' show Icons, Scaffold, Scrollable;
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chessboard/board_colors.dart';
 import 'package:rooklab/chessboard/piece_design.dart';
+import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/storage/preferences.dart';
 
 import '../test/flutter_test_config.dart';
 import '../test/support/app.dart';
+import '../test/support/games.dart';
 
 /// Morphy's opera game, with notes to show what the move list can do.
 const _operaGame = r'''
@@ -81,6 +84,25 @@ void main() {
         await saveWithEngine('$prefix-game-engine', _operaLines);
         await tester.show(game);
         await _save(tester, '$prefix-mate');
+
+        final id = tester.addOperaGame();
+        await tester.openScreen('Games');
+        await _save(tester, '$prefix-games');
+        await tester.tapAndSettle(find.text('Paul Morphy'));
+        final report =
+            ProviderScope.containerOf(tester.element(find.byType(Scaffold).first))
+                .read(reportProvider(id).notifier)
+              ..setSide(Side.black)
+              ..goToMove(18);
+        await tester.pumpAndSettle();
+        await _save(tester, '$prefix-report');
+        await tester.chooseTab('Moves');
+        await _save(tester, '$prefix-report-moves');
+        report.startPractice();
+        await tester.pumpAndSettle();
+        await _save(tester, '$prefix-practice');
+        report.stopPractice();
+        await tester.pumpAndSettle();
 
         await tester.openScreen('Settings');
         await _save(tester, '$prefix-settings');

@@ -136,6 +136,7 @@ class _Menu extends ConsumerWidget {
     final items = [
       item(BoardCommand.newGame),
       item(BoardCommand.load),
+      item(BoardCommand.analyse),
       const Divider(),
       item(BoardCommand.copyGame),
       item(BoardCommand.copyPosition),

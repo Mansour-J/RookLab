@@ -18,7 +18,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           for (final destination in AppDestination.values)
             StatefulShellBranch(
               routes: [
-                GoRoute(path: destination.path, builder: (context, state) => destination.screen),
+                GoRoute(
+                  path: destination.path,
+                  builder: (context, state) => destination.screen,
+                  routes: destination.pages,
+                ),
               ],
             ),
         ],

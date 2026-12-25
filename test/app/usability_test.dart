@@ -1,14 +1,21 @@
 // Checks that hold for every screen, at every size: nothing overflows, text is readable, controls
 // are large enough to tap and have a label.
+import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chess/game_text.dart';
+import 'package:rooklab/features/games/games_screen.dart';
+import 'package:rooklab/features/games/report_controller.dart';
+import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/storage/preferences.dart';
 
 import '../support/app.dart';
 import '../support/chess.dart';
 import '../support/contrast.dart';
+import '../support/games.dart';
 
 /// A game with everything that the move list can show.
 const _annotatedPgn = r'''
@@ -44,6 +51,7 @@ Future<void> _onEveryScreen(WidgetTester tester, Future<void> Function(String na
     await tester.pumpAndSettle();
   }
 
+  final clipboard = FakeClipboard(tester.binding.defaultBinaryMessenger);
   await check('new game');
 
   await tester.tapAndSettle(find.byTooltip('More'));
@@ -97,6 +105,61 @@ Future<void> _onEveryScreen(WidgetTester tester, Future<void> Function(String na
   engine.die();
   await tester.pumpAndSettle();
   await check('engine, broken');
+
+  await tester.openScreen('Games');
+  await check('no games');
+  await tester.ensureVisible(find.text('Import games'));
+  await tester.pumpAndSettle();
+  await tester.tapAndSettle(find.text('Import games'));
+  clipboard.text = '$_annotatedPgn\n\n1. e4 e4 *\n\n1. e4 e5 2. Ke3 *\n\n[White "Nobody"]\n\n*';
+  await tester.ensureVisible(find.text('Paste'));
+  await tester.pumpAndSettle();
+  await tester.tapAndSettle(find.text('Paste'));
+  await check('import');
+  await tester.tapAndSettle(find.text('Cancel'));
+
+  final id = tester.addOperaGame();
+  final others = tester.library.add([
+    for (var i = 0; i < 9; i++)
+      readGame('[White "Somebody with quite a long name $i"]\n\n1. e4 e5 1/2-1/2').game,
+  ]);
+  await tester.pumpAndSettle();
+  await check('games');
+  tester.container().read(routerProvider).go(gameLocation(id));
+  await tester.pumpAndSettle();
+  await check('report');
+  await tester.chooseTab('Moves');
+  await check('moves of the report');
+  final report = tester.container().read(reportProvider(id).notifier);
+  for (final index in [17, 18, 33]) {
+    report.goToMove(index);
+    await tester.pumpAndSettle();
+    await check('report, move $index');
+  }
+  report
+    ..setSide(Side.black)
+    ..startPractice();
+  await tester.pumpAndSettle();
+  await check('practice');
+  report.showAnswer();
+  await tester.pumpAndSettle();
+  await check('practice, with the answer');
+  report.stopPractice();
+  await tester.pumpAndSettle();
+  await tester.tapAndSettle(find.byTooltip('Back to the games'));
+
+  tester.container().read(routerProvider).go(gameLocation(others.last.id));
+  await tester.pumpAndSettle();
+  await check('no report');
+  tester.container().read(gameAnalyserProvider.notifier).analyse([others.last.id]);
+  await tester.pump(const Duration(seconds: 1));
+  await check('analysing');
+  engine.die();
+  await tester.pumpAndSettle();
+  await check('analysis failed');
+  tester.container().read(routerProvider).go(gameLocation('gone'));
+  await tester.pumpAndSettle();
+  await check('no such game');
 
   await tester.openScreen('Settings');
   await check('settings');

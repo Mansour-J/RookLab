@@ -357,5 +357,251 @@
   },
   "aboutPrivacy": "Works offline, without an account, advertising or tracking.",
   "aboutLicence": "Free and open source, under the GNU General Public License, version 3 or later.",
-  "openSourceLicences": "Open-source licences"
+  "openSourceLicences": "Open-source licences",
+  "destinationGames": "Games",
+  "analyseThisGame": "Analyse this game",
+  "importGames": "Import games",
+  "noGames": "Learn from your own games",
+  "explainNoGames": "Import games from Lichess, Chess.com or any other program. RookLab finds the moments that decided them, and lets you try again.",
+  "explainImport": "Choose PGN files, or paste the text of one or more games. They stay on this device.",
+  "chooseFiles": "Choose files",
+  "readingGames": "Reading…",
+  "analyseAll": "Analyse all games",
+  "searchPlayers": "Search for a player or event",
+  "nothingFound": "No game matches.",
+  "notAnalysed": "Not analysed yet",
+  "waitingForEngine": "Waiting for the engine",
+  "deleteGame": "Delete",
+  "gameDeleted": "The game was deleted",
+  "openOnBoard": "Open on the board",
+  "analyseAgain": "Analyse again",
+  "analysisFailed": "The engine stopped working, so the analysis is not complete.",
+  "explainAnalysis": "The engine goes through every move, and shows where the game turned.",
+  "analyse": "Analyse",
+  "unknownPlayer": "Unknown",
+  "reportTab": "Report",
+  "movesTab": "Moves",
+  "accuracy": "Accuracy",
+  "averageLoss": "Average centipawn loss",
+  "explainAverageLoss": "How much a move gave away on average, in hundredths of a pawn. Lower is better.",
+  "explainAccuracy": "How close the moves were to those of the engine, from 0 to 100. Worked out as Lichess does it.",
+  "bestMoves": "Best moves",
+  "inaccuracies": "Inaccuracies",
+  "mistakes": "Mistakes",
+  "blunders": "Blunders",
+  "missedChances": "Missed chances",
+  "explainMissedChances": "Moves that let a mistake of the other side pass, or missed a mate.",
+  "iPlayed": "I played",
+  "white": "White",
+  "black": "Black",
+  "neither": "Neither",
+  "keyMoments": "Key moments",
+  "noMistakes": "No mistakes here. Well played!",
+  "previousMistake": "Previous mistake",
+  "nextMistake": "Next mistake",
+  "chartDescription": "Chart of who was better during the game",
+  "goThroughGame": "Go through the moves, or tap the chart.",
+  "engineLine": "This is what the engine would have played.",
+  "letItPass": "The other side had just gone wrong.",
+  "findBetterMove": "Find a better move for {side, select, white{White} other{Black}}",
+  "@findBetterMove": {"placeholders": {"side": {"type": "String"}}},
+  "checkingMove": "Looking at your move…",
+  "bestMoveFound": "That is the best move!",
+  "goodMoveFound": "That is a good move too.",
+  "sameMistake": "That is the move from the game.",
+  "notGoodEnough": "That is not good enough.",
+  "showAnswer": "Show the answer",
+  "retry": "Try again",
+  "nextOne": "Next",
+  "finish": "Finish",
+  "stopPractising": "Stop practising",
+  "reportGone": "This game is no longer there.",
+  "backToGames": "Back to the games",
+  "engineCannotJudge": "The engine does not work, so only the best move counts.",
+  "back": "Back",
+  "gameDepth": "Depth for whole games",
+  "explainGameDepth": "More finds more, and takes longer",
+  "importCount": "{count, plural, =0{Import} one{Import 1 game} other{Import {count} games}}",
+  "@importCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesFound": "{count, plural, one{1 game found} other{{count} games found}}",
+  "@gamesFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesImported": "{count, plural, =0{No new games} one{1 game imported} other{{count} games imported}}",
+  "@gamesImported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "alreadyThere": "{count, plural, one{1 was there already} other{{count} were there already}}",
+  "@alreadyThere": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesNotRead": "{count, plural, one{1 game cannot be read.} other{{count} games cannot be read. The first problem:}} {problem}",
+  "@gamesNotRead": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "problem": {
+        "type": "String"
+      }
+    }
+  },
+  "gamesWithoutMoves": "{count, plural, one{1 game has no moves, and is left out.} other{{count} games have no moves, and are left out.}}",
+  "@gamesWithoutMoves": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gamesCutShort": "{count, plural, one{1 game has a move that is not legal, and stops before it.} other{{count} games have a move that is not legal, and stop before it.}}",
+  "@gamesCutShort": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "analysingGame": "Analysing: {percent}%",
+  "@analysingGame": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "accuracyOf": "{percent}%",
+  "@accuracyOf": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "spokenAccuracy": "accuracy {percent} percent",
+  "@spokenAccuracy": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "isInaccuracy": "{move} is an inaccuracy",
+  "@isInaccuracy": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "isMistake": "{move} is a mistake",
+  "@isMistake": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "isBlunder": "{move} is a blunder",
+  "@isBlunder": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "isBestMove": "{move} is the best move",
+  "@isBestMove": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "isGoodMove": "{move} is a good move",
+  "@isGoodMove": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "missedMate": "{side, select, white{White} other{Black}} could have mated in {moves}.",
+  "@missedMate": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      },
+      "moves": {
+        "type": "int"
+      }
+    }
+  },
+  "bestWas": "Best: {move}",
+  "@bestWas": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "practiseMistakes": "{count, plural, one{Practise 1 mistake} other{Practise {count} mistakes}}",
+  "@practiseMistakes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mistakeNumber": "Mistake {number} of {count}",
+  "@mistakeNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "playedInGame": "In the game, {move} was played. {judgement}",
+  "@playedInGame": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      },
+      "judgement": {
+        "type": "String"
+      }
+    }
+  },
+  "solvedCount": "You found {solved} of {count}.",
+  "@solvedCount": {
+    "placeholders": {
+      "solved": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

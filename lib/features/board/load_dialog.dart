@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/design/motion.dart';
+import 'package:rooklab/design/notice.dart';
 import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/notation/game_status_text.dart';
+import 'package:rooklab/notation/game_text_words.dart';
 import 'package:rooklab/notation/game_title.dart';
 
 /// Asks for a game or a position as text. Returns null if there is none after all.
@@ -131,15 +133,15 @@ class _LoadDialogState extends State<_LoadDialog> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (_problem case final problem?) _Message.error(problem),
+                      if (_problem case final problem?) Notice.error(problem),
                       if (_reading case final reading?) ...[
                         _Summary(reading.game),
                         if (reading.gamesInText > 1)
-                          _Message.warning(l10n.onlyFirstGame(reading.gamesInText)),
+                          Notice.warning(l10n.onlyFirstGame(reading.gamesInText)),
                         if (reading.firstIllegalMove case final move?)
-                          _Message.warning(l10n.gameStopsBefore(move)),
+                          Notice.warning(l10n.gameStopsBefore(move)),
                         if (reading.shortenedVariations case final count when count > 0)
-                          _Message.warning(l10n.shortenedVariations(count)),
+                          Notice.warning(l10n.shortenedVariations(count)),
                       ],
                     ],
                   ),
@@ -188,53 +190,4 @@ class _Summary extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Message extends StatelessWidget {
-  const _Message.error(this.text) : isError = true;
-  const _Message.warning(this.text) : isError = false;
-
-  final String text;
-  final bool isError;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final color = isError ? theme.colorScheme.error : theme.colorScheme.tertiary;
-    return Padding(
-      padding: const EdgeInsets.only(top: 16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(isError ? Icons.error_outline : Icons.info_outline, size: 20, color: color),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              text,
-              style: theme.textTheme.bodyMedium?.copyWith(color: isError ? color : null),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-extension on GameTextException {
-  String explain(AppLocalizations l10n) => switch (this) {
-    NoGameInText() => l10n.noGameInText,
-    UnsupportedVariant(:final name) => l10n.unsupportedVariant(name),
-    UnknownNotation(:final word) => l10n.unknownNotation(word),
-    InvalidPosition(:final problem) => switch (problem) {
-      PositionProblem.format => l10n.invalidFenFormat,
-      PositionProblem.board => l10n.invalidFenBoard,
-      PositionProblem.sideToMove => l10n.invalidFenSideToMove,
-      PositionProblem.castlingRights => l10n.invalidFenCastlingRights,
-      PositionProblem.enPassantSquare => l10n.invalidFenEnPassantSquare,
-      PositionProblem.moveCounters => l10n.invalidFenMoveCounters,
-      PositionProblem.kings => l10n.invalidPositionKings,
-      PositionProblem.oppositeCheck => l10n.invalidPositionOppositeCheck,
-      PositionProblem.pawnsOnLastRank => l10n.invalidPositionPawns,
-    },
-  };
 }

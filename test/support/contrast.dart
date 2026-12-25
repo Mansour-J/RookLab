@@ -32,7 +32,10 @@ Future<void> expectEnoughContrast(WidgetTester tester, {required String reason})
       if (semantics.flagsCollection.isEnabled == Tristate.isFalse) continue;
 
       final box = element.renderObject! as RenderBox;
-      final behind = picture.mainColor(box.localToGlobal(Offset.zero) & box.size);
+      // A filled icon can cover most of its own area, so a little around it counts too.
+      final isIcon = find.ancestor(of: self, matching: find.byType(Icon)).evaluate().isNotEmpty;
+      final area = box.localToGlobal(Offset.zero) & box.size;
+      final behind = picture.mainColor(isIcon ? area.inflate(3) : area);
       for (final (text, style) in switch (element.widget) {
         RichText(:final text) => _parts(text),
         EditableText(:final controller, :final style) => [(controller.text, style)],

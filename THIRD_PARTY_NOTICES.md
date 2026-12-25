@@ -12,6 +12,7 @@ is distributed under version 3 of the GPL.
 | --- | --- | --- | --- |
 | `chessground` | GPL-3.0 | the Lichess contributors | the board. Modified: see [ROOKLAB_CHANGES.md](third_party/chessground/ROOKLAB_CHANGES.md) |
 | `dartchess` | GPL-3.0 | the Lichess contributors | the rules of chess, FEN and move notation |
+| `file_selector` | BSD-3-Clause | the Flutter Authors | choosing files to import |
 | `flutter`, `flutter_localizations` | BSD-3-Clause | the Flutter Authors | the app framework |
 | `flutter_riverpod` | MIT | Remi Rousselet | state management |
 | `go_router` | BSD-3-Clause | the Flutter Authors | navigation |
@@ -20,6 +21,7 @@ is distributed under version 3 of the GPL.
 | `multistockfish` | GPL-3.0 | the Lichess contributors | running Stockfish on Android and iOS |
 | `path_provider` | BSD-3-Clause | the Flutter Authors | finding the settings folder |
 | `shared_preferences` | BSD-3-Clause | the Flutter Authors | storing settings |
+| `sqlite3` | MIT | Simon Binder | storing games. Comes with [SQLite](https://sqlite.org/copyright.html), which is in the public domain |
 
 The packages that these depend on are all under the MIT, BSD-3-Clause or Apache-2.0 licence.
 

@@ -171,7 +171,11 @@ final windows = TargetPlatformVariant.only(TargetPlatform.windows);
 extension BoardTester on WidgetTester {
   Future<void> chooseFromMenu(String label) async {
     await tapAndSettle(find.byTooltip('More'));
-    await tapAndSettle(find.widgetWithText(MenuItemButton, label));
+    final item = find.widgetWithText(MenuItemButton, label);
+    // In a small window the menu scrolls.
+    await ensureVisible(item);
+    await pumpAndSettle();
+    await tapAndSettle(item);
   }
 
   /// Puts [game] on the board, as if it had been played there.

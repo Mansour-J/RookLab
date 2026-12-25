@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/app/app.dart';
+import 'package:rooklab/app/connections.dart';
 import 'package:rooklab/app/save_on_exit.dart';
 import 'package:rooklab/chessboard/board_appearance.dart';
 import 'package:rooklab/engine/engine_connection.dart';
@@ -32,6 +33,7 @@ Future<Widget> loadApp({
       savedBoardProvider.overrideWithValue(board),
       databaseProvider.overrideWithValue(database),
       engineConnectorProvider.overrideWithValue(connectToEngine),
+      ...connections,
     ],
   );
   await container.read(pieceDesignProvider).load();

@@ -1,0 +1,248 @@
+import 'package:dartchess/dartchess.dart' show Side;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/design/choice_bar.dart';
+import 'package:rooklab/design/pointer.dart';
+import 'package:rooklab/features/games/evaluation_chart.dart';
+import 'package:rooklab/features/games/report_controller.dart';
+import 'package:rooklab/features/games/review_words.dart';
+import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/library/game_analyser.dart';
+import 'package:rooklab/library/game_report.dart';
+import 'package:rooklab/notation/score_tile.dart';
+
+/// How the game went as a whole.
+class ReportSummary extends ConsumerWidget {
+  const ReportSummary(this.id, {super.key});
+
+  final String id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final state = ref.watch(reportProvider(id));
+    final report = state?.report;
+    if (state == null) return const SizedBox();
+    if (report == null) return _NoReport(id);
+
+    final controller = ref.read(reportProvider(id).notifier);
+    final moments = state.keyMoments;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      children: [
+        EvaluationChart(report: report, index: state.index, onSelected: controller.goToMove),
+        const SizedBox(height: 12),
+        _Numbers(report),
+        const SizedBox(height: 16),
+        Text(l10n.iPlayed, style: theme.textTheme.titleSmall),
+        const SizedBox(height: 8),
+        ChoiceBar<Side?>(
+          choices: [
+            (value: Side.white, label: l10n.white, icon: null),
+            (value: Side.black, label: l10n.black, icon: null),
+            (value: null, label: l10n.neither, icon: null),
+          ],
+          selected: state.side,
+          onSelected: controller.setSide,
+        ),
+        const SizedBox(height: 16),
+        if (moments.isEmpty)
+          Text(l10n.noMistakes)
+        else ...[
+          FilledButton.icon(
+            onPressed: controller.startPractice,
+            icon: const Icon(Icons.fitness_center),
+            label: Text(l10n.practiseMistakes(moments.length)),
+          ),
+          const SizedBox(height: 16),
+          Text(l10n.keyMoments, style: theme.textTheme.titleSmall),
+          for (final moment in moments)
+            _Moment(moment, onTap: () => controller.goToReviewed(moment)),
+        ],
+      ],
+    );
+  }
+}
+
+/// The numbers of both sides next to each other.
+class _Numbers extends StatelessWidget {
+  const _Numbers(this.report);
+
+  final GameReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final white = report[Side.white];
+    final black = report[Side.black];
+
+    TableRow row(
+      String label,
+      String Function(SideReport side) valueOf, {
+      String? explanation,
+      TextStyle? style,
+    }) {
+      final text = Text(label, style: theme.textTheme.bodyMedium);
+      return TableRow(
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            child: explanation == null
+                ? text
+                : Tooltip(
+                    message: explanation,
+                    triggerMode: TooltipTriggerMode.tap,
+                    showDuration: const Duration(seconds: 6),
+                    margin: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(
+                      children: [
+                        Flexible(child: text),
+                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.info_outline,
+                          size: 16,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ],
+                    ),
+                  ),
+          ),
+          for (final side in [white, black])
+            Text(
+              valueOf(side),
+              textAlign: TextAlign.end,
+              style: (style ?? theme.textTheme.bodyLarge)?.copyWith(
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+        ],
+      );
+    }
+
+    return Table(
+      columnWidths: const {
+        0: FlexColumnWidth(),
+        1: IntrinsicColumnWidth(),
+        2: IntrinsicColumnWidth(),
+      },
+      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+      children: [
+        TableRow(
+          children: [
+            const SizedBox(),
+            for (final name in [l10n.white, l10n.black])
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 24),
+                child: Text(name, textAlign: TextAlign.end, style: theme.textTheme.labelLarge),
+              ),
+          ],
+        ),
+        row(
+          l10n.accuracy,
+          (side) => switch (side.accuracy) {
+            final accuracy? => l10n.accuracyOf('${accuracy.round()}'),
+            null => '–',
+          },
+          explanation: l10n.explainAccuracy,
+          style: theme.textTheme.titleLarge,
+        ),
+        row(
+          l10n.averageLoss,
+          (side) => '${side.averageLoss ?? '–'}',
+          explanation: l10n.explainAverageLoss,
+        ),
+        row(l10n.bestMoves, (side) => '${side.bestMoves}'),
+        row(l10n.inaccuracies, (side) => '${side.count(Judgement.inaccuracy)}'),
+        row(l10n.mistakes, (side) => '${side.count(Judgement.mistake)}'),
+        row(l10n.blunders, (side) => '${side.count(Judgement.blunder)}'),
+        row(
+          l10n.missedChances,
+          (side) => '${side.missedChances}',
+          explanation: l10n.explainMissedChances,
+        ),
+      ],
+    );
+  }
+}
+
+class _Moment extends StatelessWidget {
+  const _Moment(this.move, {required this.onTap});
+
+  final ReviewedMove move;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return MergeSemantics(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: const BorderRadius.all(Radius.circular(8)),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: context.hasMouse ? 40 : 48),
+          child: Row(
+            children: [
+              Icon(move.icon, size: 20, color: move.color(theme.colorScheme)),
+              const SizedBox(width: 10),
+              Expanded(child: Text(move.headline(l10n), style: theme.textTheme.bodyLarge)),
+              const SizedBox(width: 8),
+              ScoreTile(move.after.score),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Offers to analyse the game, or tells how far that is.
+class _NoReport extends ConsumerWidget {
+  const _NoReport(this.id);
+
+  final String id;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final state = ref.watch(gameAnalyserProvider);
+    final analyser = ref.read(gameAnalyserProvider.notifier);
+    final progress = state.progressOf(id);
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 360),
+          child: Column(
+            children: [
+              if (progress != null) ...[
+                Text(
+                  progress == 0
+                      ? l10n.waitingForEngine
+                      : l10n.analysingGame((progress * 100).floor()),
+                ),
+                const SizedBox(height: 12),
+                ExcludeSemantics(child: LinearProgressIndicator(value: progress)),
+                const SizedBox(height: 8),
+                TextButton(onPressed: () => analyser.cancel(id), child: Text(l10n.cancel)),
+              ] else ...[
+                Text(
+                  state.failed == id ? l10n.analysisFailed : l10n.explainAnalysis,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: () => analyser.analyse([id]),
+                  icon: const Icon(Icons.query_stats),
+                  label: Text(state.failed == id ? l10n.tryAgain : l10n.analyse),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
