@@ -63,7 +63,7 @@ void main() {
 
     await tester.tapMoves(['e2e4', 'e7e5']);
     await tester.dragMove('g1f3');
-    expect(tester.currentMove, 'Nf3');
+    expect(tester.currentMove, '♞f3');
 
     await tester.openScreen('Settings');
     for (final (label, brightness) in [('Dark', Brightness.dark), ('Light', Brightness.light)]) {
@@ -78,7 +78,7 @@ void main() {
     }
 
     await tester.openScreen('Board');
-    expect(tester.currentMove, 'Nf3');
+    expect(tester.currentMove, '♞f3');
 
     await tester.tapAndSettle(find.byTooltip(RegExp('^Previous move')));
     await tester.container().read(savedBoardProvider).flush();
@@ -87,7 +87,7 @@ void main() {
     await rooklab.main();
     await tester.pumpAndSettle();
     expect(tester.currentMove, 'e5');
-    expect(find.text('Nf3'), findsOneWidget);
+    expect(find.text('♞f3'), findsOneWidget);
   });
 
   testWidgets('Stockfish is in the build, and finds a mate', (tester) async {
@@ -208,6 +208,7 @@ void main() {
       'Maia-3',
       for (final design in PieceDesign.values) '${design.name} chess pieces',
       'Atkinson Hyperlegible Next',
+      'RookLab Figurines',
     ]) {
       expect(notices, contains('$name\n'));
     }

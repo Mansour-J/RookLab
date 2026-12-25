@@ -1,15 +1,14 @@
 # RookLab
 
 A chess app for getting better at chess. Free and open source, without accounts, advertising or
-tracking, and it works offline.
+tracking. It works offline, and goes online only to load games from Lichess or Chess.com when you ask it to.
 
 ![The board on a desktop](site/img/desktop-2000.webp)
 
 **[Download RookLab](https://rooklab.netlify.app/#download)** for Android, Windows, macOS or Linux. The
 page also says how to install it.
 
-RookLab is being built one [release](ROADMAP.md) at a time. Your games on Lichess and Chess.com come next.
-**This is what it does today:**
+RookLab is being built one [release](ROADMAP.md) at a time. **This is what it does today:**
 
 - reports on your own games: where they turned, how accurately you played, and what would have been better
 - games against [Maia](https://www.maiachess.com), which plays like people rated 600 to 2600 do, and against
@@ -17,12 +16,13 @@ RookLab is being built one [release](ROADMAP.md) at a time. Your games on Liches
 - your own mistakes as exercises, which come back until you know better
 - 12,000 puzzles that adapt to your level
 - an opening explorer, opening lines to learn by heart, and 22 traps
-- importing any number of games from PGN files
+- the games of any player on Lichess and Chess.com, to look through and analyse, and any number of games from PGN
+  files
 - analysis with [Stockfish](https://stockfishchess.org) on your own device: who is better, the best move,
   and up to five lines that you can play on the board
 - play through a game for both sides, by dragging, tapping or typing moves
 - all the rules, including draws by repetition and the 50 and 75-move rules
-- a move list with variations and comments, and undo for every change
+- a move list with variations and comments, the pieces that each side is ahead, and undo for every change
 - load and copy games as PGN and positions as FEN
 - six board colours and six designs of the pieces
 - light and dark themes, and layouts for phones, tablets and desktops
@@ -30,7 +30,7 @@ RookLab is being built one [release](ROADMAP.md) at a time. Your games on Liches
   readers the moves and the position in words
 
 It runs on Android, iOS, Windows, macOS and Linux, and every change is tested on all of them. There is
-no download for iOS yet: the [roadmap](ROADMAP.md) says why, under Release 7.
+no download for iOS yet: the [roadmap](ROADMAP.md) says why, under Release 8.
 
 ## Building it yourself
 

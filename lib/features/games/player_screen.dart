@@ -45,9 +45,17 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   }
 
   /// Puts [games] into the library and analyses them. Returns their identifiers there.
-  List<String> _add(List<OnlineGame> games) {
+  ///
+  /// A month can have a thousand games, so this lets the app draw a frame now and then.
+  Future<List<String>> _add(List<OnlineGame> games) async {
     final readable = <Game>[];
+    final watch = Stopwatch()..start();
     for (final game in games) {
+      if (watch.elapsedMilliseconds >= 12) {
+        await Future<void>.delayed(Duration.zero);
+        if (!mounted) return const [];
+        watch.reset();
+      }
       try {
         readable.add(readGame(game.pgn).game);
       } on GameTextException {
@@ -69,20 +77,24 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     return ids;
   }
 
-  void _open(OnlineGame game) {
-    if (_add([game]) case [final id]) {
+  Future<void> _open(OnlineGame game) async {
+    final ids = await _add([game]);
+    if (!mounted) return;
+    if (ids case [final id]) {
       context.go(gameLocation(id));
     } else {
       _tell(AppLocalizations.of(context).gameNotReadable);
     }
   }
 
-  void _addChosen(List<OnlineGame> games) {
-    final ids = _add([
+  Future<void> _addChosen(List<OnlineGame> games) async {
+    final chosen = [
       for (final game in games)
         if (_chosen.contains(game.link)) game,
-    ]);
+    ];
     setState(_chosen.clear);
+    final ids = await _add(chosen);
+    if (!mounted) return;
     final l10n = AppLocalizations.of(context);
     final router = GoRouter.of(context);
     _tell(

@@ -21,29 +21,9 @@ screens.
 | 3. Game analysis | 0.4.0 | done |
 | 4. Training | 0.5.0 | done |
 | 5. Play against the computer | 0.6.0 | done |
-| 6. Games from Lichess and Chess.com | 0.7.0 | next |
-| 7. Advanced features | 0.8.0 | |
+| 6. Games from Lichess and Chess.com, and a calmer look | 0.7.0 | done |
+| 7. Advanced features | 0.8.0 | next |
 | 8. Production readiness | 1.0.0 | |
-
-## Release 6: Games from Lichess and Chess.com
-
-- Add a player by their name on Lichess or Chess.com, whether that is you or somebody else
-- See the list of their games, newest first, with filters for speed, result and side
-- Choose games, or all of a period, and analyse them on the device like imported ones
-- Fetch only what is new the next time, and never have a game twice
-- For your own name, your side is known at once, so your mistakes go straight to training
-
-Both sites offer the games of every player publicly, without a key or signing in:
-
-- Lichess: `/api/games/user/{name}` sends one game per line while it reads them, and `since` leaves out
-  the older ones
-- Chess.com: `/pub/player/{name}/games/archives` lists the months, and each month is one file. An `ETag` tells
-  whether a month has changed. The file of the current month can be an hour behind, but its PGN version is not
-- Both: one request at a time, and wait as long as `Retry-After` says when they answer 429
-
-*This changes a promise:* RookLab does not use the internet at all today, and the Android app has no
-permission to. From this release it will, but only for this, only when asked, and only to these two sites.
-Everything else keeps working offline. The page and the README have to say so in the same release.
 
 ## Release 7: Advanced features
 

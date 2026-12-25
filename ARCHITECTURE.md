@@ -9,7 +9,7 @@ lib/
   app/             loading what the first frame needs, the shell around the screens, the routes
   features/
     board/         the Board screen: the game on it, the move list, the commands
-    games/         the list of games, importing, the report on a game, practising mistakes
+    games/         the list of games, importing, players online, the report on a game, practising mistakes
     play/          games against the computer: the choices, the clock, the opponent, hints
     training/      puzzles, repeating mistakes, the opening explorer, traps, progress
     settings/      the Settings screen
@@ -19,6 +19,7 @@ lib/
   notation/        chess in words and signs: the move list, scores, titles, the evaluation bar
   chessboard/      the board, how it looks, and the layout of a board with a panel
   engine/          Stockfish: the connection to it, its answers, the settings
+  online/          players on Lichess and Chess.com, and their games. Only this uses the internet
   maia/            Maia, which plays like people do: the network, and choosing a move with it
   chess/           games, their status, and games and moves as text, on top of dartchess
   design/          themes, motion, window sizes, the logo
@@ -49,6 +50,7 @@ Stockfish.
 | `chessboard` | `chess`, `design`, `storage`, chessground, Riverpod |
 | `engine` | dartchess, multistockfish, Riverpod, `storage` |
 | `maia` | dartchess, Flutter, Riverpod |
+| `online` | dartchess, clock, Riverpod, `chess`, `storage` |
 | `library` | dartchess, Riverpod, `chess`, `engine`, `storage` |
 | `training` | dartchess, Flutter, Riverpod, `chess`, `library`, `storage` |
 | `notation` | dartchess, Flutter, Material, `chess`, `design`, `engine`, `l10n` |
@@ -169,6 +171,23 @@ screen, belongs to an old `_turn`, and its answer is ignored.
 The clock keeps what was left after every move, and measures the current one with a stopwatch. So taking back a
 move is only cutting off the end of two lists. It runs while the user can see the game, and not before White's
 first move. When it runs out and the other side could not give mate with what it has, it is a draw.
+
+## Games from Lichess and Chess.com
+
+```
+PlayerGamesController   what has been loaded, and what went wrong          features/games
+loadGames               one page of games, the same for both sites         online
+Web                     one request at a time, waiting when told to        online
+```
+
+- **Nothing is loaded unless the user asks.** `Web` is the only code that connects to anything, and a test goes
+  through the app and checks that it was not used.
+- **A page** is fifty games on Lichess and a month on Chess.com. The list of a player is kept until the app
+  closes. Only games that the user chooses go into the library.
+- **The link of a game** says whether it is in the library already. It is read from the PGN by `linkOf`, because
+  the lists of both sites write it in another way.
+- What the sites send is not trusted: an answer in another form is an error that the user sees, and an address
+  in an answer is only followed to the same site.
 
 ## Training
 
@@ -314,6 +333,17 @@ A runtime such as ONNX would add tens of megabytes and native code for five plat
 network. Its few kinds of layers are fewer than 400 lines of Dart. `test/maia` checks them against the numbers that the
 authors' program gives. The code is under the AGPL-3.0, which the GPL-3.0 allows combining with. *Reconsider* if
 we want a second or a much larger network.
+
+### dart:io for the web
+
+There are two addresses to ask, one after the other. `HttpClient` does that without another package.
+*Reconsider* if the app is to run in a browser.
+
+### A font for the pieces in moves
+
+Systems draw the chess characters of Unicode in different ways, or as emoji. Six characters of DejaVu Sans are
+13 KB and look the same everywhere. They are always the solid ones: outlined pieces are hard to tell apart
+when they are small. Copied PGN has letters, as the standard asks. `tool/make_figurine_font.py` makes the font.
 
 ### One package
 
