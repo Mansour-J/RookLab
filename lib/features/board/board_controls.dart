@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/features/board/board_command.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -18,15 +19,12 @@ class BoardControls extends StatelessWidget {
     BoardCommand.flip,
   ];
 
-  /// The least width of a button with an icon.
-  static const _iconWidth = 48.0;
-
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(horizontal: 4),
     child: LayoutBuilder(
       builder: (context, constraints) {
-        final room = constraints.maxWidth - _icons.length * _iconWidth;
+        final room = constraints.maxWidth - _icons.length * (context.hasMouse ? 40 : 48);
         return Row(
           children: [
             for (final command in _icons) Expanded(child: BoardCommandButton(command)),

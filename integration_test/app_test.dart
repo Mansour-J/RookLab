@@ -3,20 +3,23 @@
 //     flutter test integration_test -d windows
 //
 // The other tests put stand-ins in the place of the platform. This one checks what they cannot:
-// that the app starts through `main`, that the pieces and the licences are in the build, and that
-// settings and the game reach the disk.
+// that the app starts through `main`, that the pieces, the engine and the licences are in the build, and
+// that settings and the game reach the disk.
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:chessground/chessground.dart';
+import 'package:dartchess/dartchess.dart' hide File;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_test/flutter_test.dart' hide Evaluation;
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:rooklab/chessboard/board_appearance.dart';
 import 'package:rooklab/chessboard/piece_design.dart';
+import 'package:rooklab/engine/engine_settings.dart';
+import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/features/board/saved_board.dart';
 import 'package:rooklab/main.dart' as rooklab;
 import 'package:rooklab/storage/preferences.dart';
@@ -76,6 +79,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.currentMove, 'e5');
     expect(find.text('Nf3'), findsOneWidget);
+  });
+
+  testWidgets('Stockfish is in the build, and finds a mate', (tester) async {
+    final container = ProviderContainer(
+      overrides: [preferencesProvider.overrideWithValue(await openPreferences())],
+    );
+    addTearDown(container.dispose);
+    // Twice, because it has to be possible to start it again.
+    for (var i = 0; i < 2; i++) {
+      final watching = container.listen(engineProvider, (_, _) {});
+      final engine = await container.read(engineProvider.future);
+      final position = Chess.fromSetup(Setup.parseFen('6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1'));
+      final evaluation = await engine
+          .analyse(EngineTask(start: position, moves: [], position: position, lines: 2, depth: 8))
+          .last;
+      expect(evaluation.depth, 8);
+      expect(evaluation.lines, hasLength(2));
+      expect(evaluation.best.score, const MateScore(Side.white, 1));
+      expect(evaluation.best.moves.single, Move.parse('d1d8'));
+      watching.close();
+      await container.pump();
+    }
   });
 
   testWidgets('the build credits everybody whose work is in it', (tester) async {

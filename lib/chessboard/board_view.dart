@@ -53,7 +53,8 @@ class BoardView extends ConsumerStatefulWidget {
 }
 
 class _BoardViewState extends ConsumerState<BoardView> {
-  static const _arrowColor = Color(0xB01F6F8B);
+  /// Stands out on every board, and is not a colour that says how good a move is.
+  static const _arrowColor = Color(0xCC1B3FA6);
 
   late final _controller = ChessboardController(game: _gameData());
 

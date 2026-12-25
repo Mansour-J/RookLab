@@ -185,7 +185,7 @@ void main() {
       await tester.tapAndSettle(find.text(text));
     }
 
-    await choose('No limit');
+    await choose('∞');
     await choose('1');
     await choose('Arrow for the best move');
     await tester.openScreen('Board');

@@ -13,6 +13,7 @@ import 'package:dartchess/dartchess.dart' show Square;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart' show Icons, Scrollable;
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chessboard/board_colors.dart';
 import 'package:rooklab/chessboard/piece_design.dart';
@@ -32,6 +33,18 @@ const _operaGame = r'''
 1. e4 e5 2. Nf3 d6 3. d4 Bg4?! {This gives up the bishop for a knight.} (3... exd4 4. Nxd4 (4. Qxd4 Nc6 5. Bb5) 4... Nf6 $14) 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 (8. Qxb7 {wins a pawn} Qb4+ {but the queens come off.}) 8... c6 9. Bg5 b5? 10. Nxb5! cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+!! Nxb8 17. Rd8# 1-0
 ''';
 
+/// What Stockfish 19 says about the pictured positions, at depth 22.
+const _spanishLines = [
+  'cp -23 pv g8f6 e1h1 f6e4 f1e1 e4d6 f3e5 f8e7 b5f1 c6e5 e1e5 e8h8 d2d4 e7f6 e5e1 d6f5 d4d5',
+  'cp -28 pv a7a6 b5a4 g8f6 e1h1 f6e4 d2d4 b7b5 a4b3 d7d5 d4e5 c8e6 b1d2 e4c5 c2c3 f8e7 b3c2',
+  'cp -29 pv f8e7 e1h1 a7a6 b5a4 g8f6 f1e1 b7b5 a4b3 e8h8 c2c3 d7d5 e4d5 f6d5 f3e5 c6e5 e1e5',
+];
+const _operaLines = [
+  'cp -318 pv c7c6 c1g5 e8d8 e1a1 d8c7 c4f7 b8d7 a2a4 a7a5 c1b1 h7h6 g5h4 g7g5 h4g3 d7c5 b3c4',
+  'cp -393 pv e7b4 c4f7 e8d8 b3e6 b4e7 e6c4 c7c6 e1h1 b8d7 a2a3 d7b6 c4a2 d8c7 b2b4 a8d8 a1b1',
+  'cp -449 pv b8d7 b3b7 e7d8 c1e3 a8b8 b7c6 f8b4 e3a7 b8a8 a7e3 b4c3 b2c3 e8h8 f2f3 d7b6 c4b3',
+];
+
 void main() {
   setUpAll(() => testExecutable(() {}));
 
@@ -47,6 +60,17 @@ void main() {
 
         await _save(tester, '$prefix-new');
         await tester.tapMoves(['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5']);
+        Future<void> saveWithEngine(String name, List<String> lines) async {
+          await tester.tapAndSettle(find.byIcon(Icons.memory));
+          engine
+            ..report(22, lines)
+            ..finish();
+          await tester.pumpAndSettle();
+          await _save(tester, name);
+          await tester.tapAndSettle(find.byIcon(Icons.memory));
+        }
+
+        await saveWithEngine('$prefix-engine', _spanishLines);
         await tester.tapAt(tester.centerOf(Square.d7));
         await tester.pumpAndSettle();
         await _save(tester, '$prefix-board');
@@ -54,11 +78,15 @@ void main() {
         final game = readGame(_operaGame).game.toEnd();
         await tester.show(game.goTo(game.moves[14]));
         await _save(tester, '$prefix-game');
+        await saveWithEngine('$prefix-game-engine', _operaLines);
         await tester.show(game);
         await _save(tester, '$prefix-mate');
 
         await tester.openScreen('Settings');
         await _save(tester, '$prefix-settings');
+        await tester.drag(find.byType(Scrollable).last, const Offset(0, -900));
+        await tester.pumpAndSettle();
+        await _save(tester, '$prefix-settings-engine');
         debugDefaultTargetPlatformOverride = null;
         debugDisableShadows = true;
       });
