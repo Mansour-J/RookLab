@@ -8,6 +8,7 @@ import 'package:rooklab/storage/preferences.dart';
 
 import '../support/app.dart';
 import '../support/chess.dart';
+import '../support/contrast.dart';
 
 /// A game with everything that the move list can show.
 const _annotatedPgn = r'''
@@ -120,11 +121,7 @@ void main() {
               await expectLater(tester, meetsGuideline(androidTapTargetGuideline), reason: name);
             }
             await expectLater(tester, meetsGuideline(labeledTapTargetGuideline), reason: name);
-            // Flutter measures this in a small picture of the screen, in which the lines of a short move
-            // are too thin to show their colour. The test of the theme looks at the colours themselves.
-            if (const {'new game', 'settings'}.contains(name)) {
-              await expectLater(tester, meetsGuideline(textContrastGuideline), reason: name);
-            }
+            await expectEnoughContrast(tester, reason: name);
           });
           semantics.dispose();
         },

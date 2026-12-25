@@ -26,7 +26,8 @@ class SideTile extends ConsumerWidget {
       ),
       null => Text(
         '½',
-        style: Theme.of(context).textTheme.titleLarge?.copyWith(color: colors.light),
+        // Large, because its digits are only half as high as others.
+        style: Theme.of(context).textTheme.titleLarge?.copyWith(color: colors.light, fontSize: 28),
         textScaler: TextScaler.noScaling,
       ),
     };
