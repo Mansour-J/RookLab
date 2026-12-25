@@ -11,6 +11,7 @@ lib/
     board/         the Board screen: the game on it, the move list, the commands
     settings/      the Settings screen
   chessboard/      the board, how it looks, and the layout of a board with a panel
+  engine/          Stockfish: the connection to it, its answers, the settings
   chess/           games, their status, and games and moves as text, on top of dartchess
   design/          themes, motion, window sizes, the logo
   storage/         what is kept on the device
@@ -18,13 +19,15 @@ lib/
 test/              follows the structure of lib
 integration_test/  the real app on a real device
 third_party/       chessground, with only freely licensed artwork
-tool/              vendoring chessground, drawing the app icons, taking screenshots
+tool/              vendoring chessground, downloading Stockfish, drawing the app icons, taking
+                   screenshots
 site/              the web page
 ```
 
 `android`, `ios`, `linux`, `macos` and `windows` are Flutter's own projects. We changed only what Dart
 cannot reach: names, icons, launch screens, the smallest size of a window, how Android goes back, how the
-Android app is signed, and that the Windows app brings its C++ runtime along.
+Android app is signed, that the Windows app brings its C++ runtime along, and that the desktop apps contain
+Stockfish.
 
 ## Who may use what
 
@@ -34,13 +37,13 @@ Android app is signed, and that the Windows app brings its C++ runtime along.
 | `design` | Flutter, Material |
 | `storage` | Flutter, Riverpod, the plugins it wraps |
 | `chessboard` | `chess`, `design`, `storage`, chessground, Riverpod |
+| `engine` | dartchess, multistockfish, Riverpod, `storage` |
 | `features/*` | all of the above and `l10n`, but **not another feature** |
 | `app` | everything |
 | `main.dart` | `app` |
 
 `test/architecture_test.dart` enforces this table. When two features need the same thing, it moves
-down: to `chess`, `chessboard` or `design`, or to a new folder at that level. The engine will get one
-in Release 2.
+down: to one of the folders below `features`, or to a new one at that level.
 
 ## What happens when a piece is moved
 
@@ -74,6 +77,27 @@ whatever could not be read is reported, before the game replaces the one on the 
 
 `readMove` compares a text with all the ways to write each legal move. So it needs no rules of its own,
 and it knows when a text can mean more than one move.
+
+## The engine
+
+```
+AnalysisController   what to ask, what to remember, when to rest       features/board
+Engine               one search at a time, and what comes out of it    engine
+EngineConnection     lines of text to and from Stockfish               engine
+```
+
+- **`EngineConnection`** hides that Stockfish is a library inside the app on phones, and a program of its
+  own on desktops. A program ends by itself when the app does, even if the app crashes, because its
+  input ends. Tests put a stand-in here, so everything above is tested without an engine.
+- **`Engine`** makes sure that an answer belongs to the question. An engine that is told to stop goes on
+  talking for a moment, so the next search waits until it has confirmed.
+- **`AnalysisController`** asks about the position on the board. It remembers what the engine said, by the
+  moves that led to a position, so that going back in a game shows it at once.
+
+Scores are turned around as soon as they are read: in the app they are always seen from White's side.
+
+The engine runs only while someone watches `engineProvider`. While another screen is open or the app is
+hidden, it rests. It leaves half of the processor alone unless the user decides otherwise.
 
 ## The rules of chess
 
@@ -130,7 +154,8 @@ devices and the time they were last changed.
 Navigation depends on the width of the window (`WindowSize`): a bar at the bottom below 600, a rail at
 the side from 600, and a wide rail with labels from 1200. Within a screen, widgets go by the room
 they are given. `BoardLayout` tries the panel beside and below the board, and picks whichever
-leaves the larger board. If there is not room for everything, the board comes first, and the move list
+leaves the larger board. The engine's lines are next to the controls in both cases, so that nothing else
+moves when they appear. If there is not room for everything, the board comes first, and the move list
 gives way before the buttons do.
 
 Changing the size of the window never loses anything: the navigation state moves along when the shell
@@ -173,6 +198,14 @@ The published package contains every Lichess piece set, and Flutter puts all of 
 half are not free: licensed for non-commercial use only, or without a clear licence.
 `tool/vendor_chessground.dart` copies the package without them, and leaves the code as it is.
 *Reconsider* if chessground publishes its artwork separately.
+
+### The official Stockfish on desktops, multistockfish on phones
+
+Phones do not let an app start programs, so there the engine has to be a library, and `multistockfish`
+from the Lichess developers is the one that is maintained. It does not support desktops. We could compile
+Stockfish for those, but the official program is tested by many more people, and chooses the fastest code
+for the processor by itself. The price is a download that is 80 MB larger. *Reconsider* if
+`multistockfish` supports desktops.
 
 ### One package
 

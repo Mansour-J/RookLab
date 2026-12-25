@@ -17,25 +17,12 @@ screens.
 | --- | --- | --- |
 | 0. Foundation | 0.1.0 | done |
 | 1. Chessboard | 0.2.0 | done |
-| 2. Engine | 0.3.0 | next |
-| 3. Game analysis | 0.4.0 | |
+| 2. Engine | 0.3.0 | done |
+| 3. Game analysis | 0.4.0 | next |
 | 4. Training | 0.5.0 | |
 | 5. Play against the computer | 0.6.0 | |
 | 6. Advanced features | 0.7.0 | |
 | 7. Production readiness | 1.0.0 | |
-
-## Release 2: Engine
-
-- Stockfish analysis of the position on the board: evaluation, best move, several lines
-- Adjustable strength: depth or time, number of lines, threads and memory
-
-*Known:* games have variations already, so a line of the engine can be added to the game as one.
-
-*Known:* `multistockfish` 0.7.1 runs Stockfish 19 inside the app on Android and iOS, with a small network
-built in, so nothing has to be downloaded. It does not support desktops. There the official Stockfish
-program can run as a separate process. Both speak UCI, so one interface covers them.
-
-*Risk:* the official desktop binaries are around 77 MB each.
 
 ## Release 3: Game analysis
 

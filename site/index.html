@@ -43,13 +43,30 @@
   </div>
 
   <div class="wrap devices">
-    <img class="desktop" src="/img/desktop-1200.webp" srcset="/img/desktop-1200.webp 1200w, /img/desktop-2000.webp 2000w" sizes="(min-width: 1240px) 1080px, 88vw" width="1200" height="750" alt="RookLab on a desktop. On the board is a game by Paul Morphy from 1858. The list beside it shows the moves with comments and variations.">
+    <img class="desktop" src="/img/desktop-1200.webp" srcset="/img/desktop-1200.webp 1200w, /img/desktop-2000.webp 2000w" sizes="(min-width: 1240px) 1080px, 88vw" width="1200" height="750" alt="RookLab on a desktop. On the board is a game by Paul Morphy from 1858. The list beside it shows the moves with comments and variations, and below it three lines from Stockfish.">
     <img class="phone" src="/img/phone-412.webp" srcset="/img/phone-412.webp 412w, /img/phone-824.webp 824w" sizes="(min-width: 720px) 250px, 78vw" width="412" height="915" alt="RookLab on a phone, with a selected pawn and dots on the squares it can move to.">
   </div>
 </div>
 
 <main id="main">
-  <section id="features" class="wrap game">
+  <section id="features" class="wrap game engine">
+    <div>
+      <h2>See what Stockfish thinks</h2>
+      <dl>
+        <dt>One of the strongest engines there is</dt>
+        <dd>Stockfish 19 comes with RookLab and runs on your own device. There is nothing to set up, and no limit on how often you ask.</dd>
+        <dt>In words, not only in numbers</dt>
+        <dd>“White is slightly better”, next to the +0.6. A bar beside the board shows it at a glance, and an arrow shows the best move.</dd>
+        <dt>Follow a line as far as you like</dt>
+        <dd>Tap any move of a line, and it is on the board as a variation of your game.</dd>
+        <dt>Off until you want it</dt>
+        <dd>Think first, then compare. The engine starts with a button and rests when you look at something else.</dd>
+      </dl>
+    </div>
+    <img src="/img/engine-412.webp" srcset="/img/engine-412.webp 412w, /img/engine-824.webp 824w" sizes="(min-width: 720px) 380px, 88vw" width="412" height="915" loading="lazy" alt="RookLab on a phone. Below the board are three lines from Stockfish, each with a score. An arrow shows the best move.">
+  </section>
+
+  <section class="wrap game">
     <img src="/img/moves-650.webp" width="650" height="1680" loading="lazy" alt="The list of moves. A comment and a variation stand below the move they belong to.">
     <div>
       <h2>Take a game apart, and try your own ideas</h2>
@@ -109,8 +126,8 @@
     </div>
     <ol>
       <li class="done"><strong>Chessboard</strong> Playing through games, variations, PGN and FEN<em>Ready</em></li>
-      <li><strong>Engine</strong> Analysis with Stockfish, on your own device<em>Next</em></li>
-      <li><strong>Game analysis</strong> Reports on your games, and a second try at your mistakes</li>
+      <li class="done"><strong>Engine</strong> Analysis with Stockfish, on your own device<em>Ready</em></li>
+      <li><strong>Game analysis</strong> Reports on your games, and a second try at your mistakes<em>Next</em></li>
       <li><strong>Training</strong> Puzzles, openings, and the mistakes you keep making</li>
       <li><strong>Playing</strong> Games against the computer, at your level</li>
     </ol>

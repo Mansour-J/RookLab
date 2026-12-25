@@ -47,7 +47,7 @@ def social() -> Image.Image:
                 corner = (column * 240, row * 240)
                 draw.rectangle((*corner, corner[0] + 239, corner[1] + 239), PETROL_LIGHTER)
 
-    app = screenshot("desktop-dark-game").resize((1024, 640), Image.LANCZOS)
+    app = screenshot("desktop-dark-game-engine").resize((1024, 640), Image.LANCZOS)
     app = rounded(app, 14)
     picture.paste(app, (560, 95), app)
 
@@ -67,8 +67,9 @@ def social() -> Image.Image:
 
 def main() -> None:
     IMAGES.mkdir(parents=True, exist_ok=True)
-    save("desktop", screenshot("desktop-dark-game"), 1200, 2000)
+    save("desktop", screenshot("desktop-dark-game-engine"), 1200, 2000)
     save("phone", screenshot("phone-light-board"), 412, 824)
+    save("engine", screenshot("phone-dark-game-engine"), 412, 824)
     # The panel with the moves, beside the board.
     save("moves", screenshot("desktop-light-game").crop((2186, 60, 2836, 1740)), 650)
     for number in range(1, 7):

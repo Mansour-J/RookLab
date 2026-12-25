@@ -21,7 +21,7 @@ const _threeLines = [
 ];
 
 extension on WidgetTester {
-  Future<void> turnEngineOn() => tapAndSettle(find.text('Engine'));
+  Future<void> turnEngineOn() => tapAndSettle(find.byIcon(Icons.memory));
 
   Future<void> report(int depth, List<String> lines) async {
     engine.report(depth, lines);
@@ -205,6 +205,29 @@ void main() {
     await tester.pressKey(LogicalKeyboardKey.keyB, [LogicalKeyboardKey.control]);
     expect(tester.line, 'e4');
   });
+
+  for (final MapEntry(key: name, value: screen) in Screens.all.entries) {
+    testWidgets('moves neither the board nor the buttons on a $name', (tester) async {
+      await tester.startApp(screen: screen);
+      await tester.tapMoves(['e2e4']);
+      List<Rect> places() => [
+        tester.getRect(find.byType(Chessboard)),
+        tester.getRect(find.byTooltip('Next move')),
+        tester.getRect(find.byIcon(Icons.memory)),
+      ];
+      final before = places();
+      await tester.turnEngineOn();
+      await tester.report(9, ['cp -30 pv e7e5', 'cp -20 pv c7c5', 'cp -10 pv e7e6']);
+      expect(places(), before);
+      // The best line is in sight, and so is the bar.
+      final panel = tester.getRect(
+        find.ancestor(of: find.byType(EnginePanel), matching: find.byType(SingleChildScrollView)),
+      );
+      expect(tester.getRect(find.text('1… e5')).bottom, lessThanOrEqualTo(panel.bottom));
+      expect(tester.getSize(find.byType(EvaluationBar)).shortestSide, greaterThan(4));
+      expect(tester.currentMove, 'e4');
+    });
+  }
 
   test('scores are written and explained', () {
     final l10n = AppLocalizationsEn();

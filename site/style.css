@@ -236,6 +236,14 @@ section {
   object-position: top;
 }
 
+.engine {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+}
+
+.engine img {
+  height: auto;
+}
+
 dl {
   margin: 28px 0 0;
 }
@@ -476,6 +484,7 @@ footer nav a {
   }
 
   .game,
+  .engine,
   .legible,
   .plans {
     grid-template-columns: minmax(0, 1fr);
@@ -484,6 +493,12 @@ footer nav a {
   .game img {
     order: 1;
     height: 440px;
+  }
+
+  .engine img {
+    height: auto;
+    max-width: 340px;
+    justify-self: center;
   }
 
   .designs ul {

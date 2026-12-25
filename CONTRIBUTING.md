@@ -58,6 +58,12 @@ Never edit `third_party/chessground` by hand. CI checks that it is exactly what 
 After changing the logo in `lib/design/brand_mark.dart`, run `flutter test tool/icons_test.dart` to draw
 the app icons again.
 
+## Stockfish
+
+The builds for desktops download the official program (`tool/stockfish`), those for phones build it as
+part of the package `multistockfish`. Update both together, so that every platform has the same version.
+The integration test starts it.
+
 ## The web page
 
 [rooklab.netlify.app](https://rooklab.netlify.app) is the folder `site`: plain HTML and CSS, without

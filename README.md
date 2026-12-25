@@ -8,10 +8,12 @@ tracking, and it works offline.
 **[Download RookLab](https://rooklab.netlify.app/#download)** for Android, Windows, macOS or Linux. The
 page also says how to install it.
 
-RookLab is being built one [release](ROADMAP.md) at a time. Analysis with Stockfish, game reports,
-retrying your own mistakes, puzzles, opening training and games against the computer are planned.
-**Today it is a complete chessboard:**
+RookLab is being built one [release](ROADMAP.md) at a time. Game reports, retrying your own mistakes,
+puzzles, opening training and games against the computer are planned.
+**Today it is a complete chessboard with an engine:**
 
+- analysis with [Stockfish](https://stockfishchess.org) on your own device: who is better, the best move,
+  and up to five lines that you can play on the board
 - play through a game for both sides, by dragging, tapping or typing moves
 - all the rules, including draws by repetition and the 50 and 75-move rules
 - a move list with variations and comments, and undo for every change
@@ -33,6 +35,8 @@ you what else your platform needs.
 flutter pub get
 flutter run -d windows    # or macos, linux, or a device from `flutter devices`
 ```
+
+The first build downloads Stockfish, and checks that it is the right file.
 
 ## Documentation
 

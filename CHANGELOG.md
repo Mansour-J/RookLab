@@ -4,6 +4,23 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-25
+
+### Added
+
+- Analysis with Stockfish 19, which comes with the app and runs on your own device: who is better, in
+  numbers and in words, the best move as an arrow on the board, and up to five lines
+- Playing a line of the engine up to any of its moves, which adds it to the game as a variation
+- A bar next to the board that shows who is better at a glance
+- Settings for how far the engine looks ahead, how many lines it shows, and how much of the processor it
+  may use. One button lets it look further at a single position
+- Keys: Ctrl+E for the engine, Ctrl+B to play its best move
+
+### Changed
+
+- The apps for Windows, macOS and Linux are about 80 MB larger, because they contain Stockfish with its
+  full neural network. Phones get a smaller network
+
 ## [0.2.1] - 2026-12-25
 
 ### Added
