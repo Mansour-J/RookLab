@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/app_destination.dart';
 import 'package:rooklab/design/brand_mark.dart';
+import 'package:rooklab/design/in_front.dart';
 import 'package:rooklab/design/window_size.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 
@@ -20,6 +21,7 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final size = WindowSize.of(context);
+    final screen = InFront(isInFront: ModalRoute.isCurrentOf(context) ?? true, child: shell);
 
     // Going back leaves the app from the first destination only. From the others it leads there.
     return PopScope(
@@ -31,7 +33,7 @@ class AppShell extends StatelessWidget {
         value: _systemBarsFor(Theme.of(context).brightness),
         child: size == WindowSize.compact
             ? Scaffold(
-                body: shell,
+                body: screen,
                 bottomNavigationBar: NavigationBar(
                   selectedIndex: shell.currentIndex,
                   onDestinationSelected: _open,
@@ -53,7 +55,7 @@ class AppShell extends StatelessWidget {
                       selectedIndex: shell.currentIndex,
                       onSelected: _open,
                     ),
-                    Expanded(child: _BesideRail(child: shell)),
+                    Expanded(child: _BesideRail(child: screen)),
                   ],
                 ),
               ),

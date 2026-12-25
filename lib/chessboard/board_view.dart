@@ -3,6 +3,7 @@ import 'package:dartchess/dartchess.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chessboard/board_appearance.dart';
+import 'package:rooklab/chessboard/edge_pieces.dart';
 import 'package:rooklab/design/device_pixels.dart';
 import 'package:rooklab/design/motion.dart';
 import 'package:rooklab/design/pointer.dart';
@@ -112,12 +113,18 @@ class _BoardViewState extends ConsumerState<BoardView> {
             return Container(
               alignment: Alignment.topLeft,
               padding: EdgeInsets.only(left: margin, top: margin),
-              child: Chessboard(
-                size: size,
-                controller: _controller,
+              child: EdgePieces(
+                pieces: widget.onMove == null
+                    ? SquareSet.empty
+                    : widget.position.board.bySide(widget.position.turn),
                 orientation: widget.orientation,
-                onMove: (move, {viaDragAndDrop}) => widget.onMove?.call(move),
-                settings: settings,
+                child: Chessboard(
+                  size: size,
+                  controller: _controller,
+                  orientation: widget.orientation,
+                  onMove: (move, {viaDragAndDrop}) => widget.onMove?.call(move),
+                  settings: settings,
+                ),
               ),
             );
           },
