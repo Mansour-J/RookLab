@@ -9,6 +9,7 @@ Future<_Rects> _layOut(
   Size room, {
   double header = 56,
   double controls = 48,
+  double controlsHeight = 56,
 }) async {
   tester.view
     ..devicePixelRatio = 1
@@ -27,6 +28,7 @@ Future<_Rects> _layOut(
             header: SizedBox(key: headerKey, height: header),
             board: const SizedBox.expand(key: boardKey),
             controls: SizedBox(key: controlsKey, height: controls),
+            controlsHeight: controlsHeight,
             moves: const SizedBox.expand(key: movesKey),
           ),
         ),
@@ -84,6 +86,13 @@ void main() {
     final beside = await _layOut(tester, const Size(700, 380));
     expect(beside.board.width, 356);
     expect(beside.header.width, 320);
+  });
+
+  testWidgets('keeps the same room for the moves when the controls are high', (tester) async {
+    final low = await _layOut(tester, const Size(500, 600));
+    final high = await _layOut(tester, const Size(500, 600), controls: 88, controlsHeight: 96);
+    expect(high.moves.height, low.moves.height);
+    expect(high.board.height, low.board.height - 40);
   });
 
   testWidgets('leaves the board alone when the controls have more to show', (tester) async {

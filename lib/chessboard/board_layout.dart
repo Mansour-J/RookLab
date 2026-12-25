@@ -27,6 +27,7 @@ class BoardLayout extends StatelessWidget {
     required this.board,
     required this.header,
     required this.controls,
+    this.controlsHeight = _barHeight,
     required this.moves,
   });
 
@@ -39,6 +40,10 @@ class BoardLayout extends StatelessWidget {
   /// As high as they want to be.
   final Widget controls;
 
+  /// About how high the [controls] usually are, to give the board the right size. The board does not
+  /// change when they get higher for a while, for example to explain something.
+  final double controlsHeight;
+
   /// Gets the height that is left, so it should scroll.
   final Widget moves;
 
@@ -49,7 +54,7 @@ class BoardLayout extends StatelessWidget {
   /// Room for one or two moves.
   static const _minMovesHeight = 56.0;
 
-  /// About how high the header and the controls are.
+  /// About how high a row of buttons is, such as the header.
   static const _barHeight = 56.0;
 
   /// The board does not get smaller than this to make room for the moves.
@@ -58,18 +63,47 @@ class BoardLayout extends StatelessWidget {
   /// The board does not get smaller than this to make room for the header.
   static const _minBoard = 160.0;
 
+  /// Whether the board gets larger with everything else beside it than above and below it.
+  static bool _isLargerBeside(Size size, double controls) {
+    final header = _hasHeader(size, controls) ? _barHeight : 0.0;
+    return _boardBeside(size) > _boardBelow(header, size, controls, usualControls: controls);
+  }
+
+  /// How large the board is with a panel beside it.
+  static double _boardBeside(Size size) =>
+      math.min(size.height, size.width - _gap - _minPanelWidth);
+
+  /// How large the board is below a [header], and above the [controls] and the moves.
+  static double _boardBelow(
+    double header,
+    Size size,
+    double controls, {
+    required double usualControls,
+  }) {
+    final room = size.height - header;
+    // Controls that are higher than usual take that from the moves.
+    final below = math.max(
+      controls,
+      (room - _comfortableBoard).clamp(0, usualControls + _minMovesHeight),
+    );
+    return math.min(size.width, room - below);
+  }
+
+  /// Whether there is room for a header above the board.
+  static bool _hasHeader(Size size, double controls) =>
+      size.height - controls - _barHeight >= _minBoard;
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final size = constraints.biggest;
-      final boardBeside = math.min(size.height, size.width - _gap - _minPanelWidth);
-      final boardBelow = math.min(size.width, size.height - 2 * _barHeight - _minMovesHeight);
-      final isBeside = boardBeside > boardBelow;
+      final isBeside = _isLargerBeside(size, controlsHeight);
 
       final line = BorderSide(color: Theme.of(context).colorScheme.outlineVariant);
       return CustomMultiChildLayout(
         delegate: _BoardLayoutDelegate(
           isBeside: isBeside,
+          controlsHeight: controlsHeight,
           pixelRatio: MediaQuery.devicePixelRatioOf(context),
         ),
         children: [
@@ -121,9 +155,14 @@ class _Bar extends StatelessWidget {
 enum _Part { panel, header, board, controls, moves }
 
 class _BoardLayoutDelegate extends MultiChildLayoutDelegate {
-  _BoardLayoutDelegate({required this.isBeside, required this.pixelRatio});
+  _BoardLayoutDelegate({
+    required this.isBeside,
+    required this.controlsHeight,
+    required this.pixelRatio,
+  });
 
   final bool isBeside;
+  final double controlsHeight;
   final double pixelRatio;
 
   @override
@@ -131,7 +170,7 @@ class _BoardLayoutDelegate extends MultiChildLayoutDelegate {
 
   void _layOutBeside(Size size) {
     const gap = BoardLayout._gap;
-    final board = math.min(size.height, size.width - gap - BoardLayout._minPanelWidth);
+    final board = BoardLayout._boardBeside(size);
     final panelWidth = math.min(size.width - gap - board, BoardLayout._maxPanelWidth);
     final left = (size.width - board - gap - panelWidth) / 2;
     final top = (size.height - board) / 2;
@@ -153,20 +192,9 @@ class _BoardLayoutDelegate extends MultiChildLayoutDelegate {
     // Side by side, the buttons would not fit in a window that is narrower than a board should be.
     final isNarrow = width < BoardLayout._comfortableBoard;
     final controls = _layOutBar(_Part.controls, width, isNarrow ? 0 : height / 2);
-    final hasHeader = height - controls - BoardLayout._barHeight >= BoardLayout._minBoard;
-    final header = _layOutBar(_Part.header, width, isNarrow || !hasHeader ? 0 : height / 3);
-
-    final room = height - header;
-    // Controls that get higher, for example to explain something, take that from the moves. The board
-    // stays as it is.
-    final below = math.max(
-      controls,
-      (room - BoardLayout._comfortableBoard).clamp(
-        0,
-        BoardLayout._barHeight + BoardLayout._minMovesHeight,
-      ),
-    );
-    final board = math.min(width, room - below);
+    final hasHeader = !isNarrow && BoardLayout._hasHeader(size, controls);
+    final header = _layOutBar(_Part.header, width, hasHeader ? height / 3 : 0);
+    final board = BoardLayout._boardBelow(header, size, controls, usualControls: controlsHeight);
     positionChild(_Part.header, Offset.zero);
     final placed = _place(_Part.board, Rect.fromLTWH((width - board) / 2, header, board, board));
     positionChild(_Part.controls, Offset(0, placed.bottom));
@@ -196,5 +224,7 @@ class _BoardLayoutDelegate extends MultiChildLayoutDelegate {
 
   @override
   bool shouldRelayout(_BoardLayoutDelegate old) =>
-      old.isBeside != isBeside || old.pixelRatio != pixelRatio;
+      old.isBeside != isBeside ||
+      old.controlsHeight != controlsHeight ||
+      old.pixelRatio != pixelRatio;
 }

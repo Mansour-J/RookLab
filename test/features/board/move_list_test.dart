@@ -21,6 +21,14 @@ final _annotatedGame = readGame(
 ).game.toEnd();
 
 void main() {
+  testWidgets('has room for the current move in a small window', variant: windows, (tester) async {
+    for (final screen in const [Size(800, 600), Size(1024, 640), Size(640, 800)]) {
+      await tester.startApp(screen: screen);
+      await tester.tapMoves(['e2e4', 'e7e5', 'g1f3']);
+      expect(tester.currentMove, 'Nf3', reason: '$screen');
+    }
+  });
+
   testWidgets('goes to the move that is tapped, also in a variation', (tester) async {
     await tester.startApp(screen: Screens.tabletSideways);
     await tester.show(readGame('1. e4 (1. d4 Nf6 2. c4 (2. Nf3 g6) 2... g6) 1... c5 2. Nf3').game);

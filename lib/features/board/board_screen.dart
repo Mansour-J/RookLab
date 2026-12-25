@@ -112,6 +112,8 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
                 _ when hasMoveField => MoveField(controller: _typedMove),
                 _ => const BoardControls(),
               },
+              // The field and the buttons. The two never are together on a phone.
+              controlsHeight: context.hasMouse ? 96 : 56,
               moves: const MoveList(),
             ),
           ),

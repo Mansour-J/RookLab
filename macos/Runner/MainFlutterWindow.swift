@@ -4,11 +4,18 @@ import FlutterMacOS
 class MainFlutterWindow: NSWindow {
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
-    let windowFrame = self.frame
     self.contentViewController = flutterViewController
-    self.setFrame(windowFrame, display: true)
     // Any smaller and there is no room for a usable board.
     self.contentMinSize = NSSize(width: 360, height: 480)
+
+    // The size that it has on Windows and Linux, unless the screen is smaller.
+    var size = NSSize(width: 1280, height: 720)
+    if let screen = NSScreen.main {
+      let room = self.contentRect(forFrameRect: screen.visibleFrame).size
+      size = NSSize(width: min(size.width, room.width), height: min(size.height, room.height))
+    }
+    self.setContentSize(size)
+    self.center()
 
     RegisterGeneratedPlugins(registry: flutterViewController)
 
