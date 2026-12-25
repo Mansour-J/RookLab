@@ -405,7 +405,13 @@
   "engineLine": "This is what the engine would have played.",
   "letItPass": "The other side had just gone wrong.",
   "findBetterMove": "Find a better move for {side, select, white{White} other{Black}}",
-  "@findBetterMove": {"placeholders": {"side": {"type": "String"}}},
+  "@findBetterMove": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
   "checkingMove": "Looking at your move…",
   "bestMoveFound": "That is the best move!",
   "goodMoveFound": "That is a good move too.",
@@ -598,6 +604,233 @@
   "@solvedCount": {
     "placeholders": {
       "solved": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notTheMove": "That is not the move here.",
+  "exerciseSeen": "That is how it goes. It comes back, so that you can try again.",
+  "exerciseSolved": "Well done!",
+  "goOn": "Right! Go on.",
+  "showMove": "Show the move",
+  "stopTraining": "Stop training",
+  "destinationTraining": "Training",
+  "puzzles": "Puzzles",
+  "puzzlesIntro": "Find the winning move in positions from real games",
+  "puzzleRatingLabel": "Your puzzle rating",
+  "yourMistakes": "Your mistakes",
+  "mistakesIntro": "Positions from your own games in which you went wrong. They come back until you know better.",
+  "noMistakesYet": "Import your games, have them analysed, and say which side you played. Your mistakes then wait here for a second try.",
+  "nothingDue": "Nothing to repeat today. Well done!",
+  "openingsTitle": "Openings",
+  "openingsIntro": "See what people play and how it ends, and learn the lines you want to know",
+  "trapsTitle": "Opening traps",
+  "trapsIntro": "Lines in which a natural move loses at once. Set them, and do not fall for them.",
+  "progressTitle": "Progress",
+  "progressIntro": "What you have done, and how it went",
+  "dueToday": "To repeat today",
+  "allThemes": "All themes",
+  "chooseTheme": "Choose a theme",
+  "noPuzzles": "The puzzles could not be read.",
+  "nextPuzzle": "Next puzzle",
+  "explorer": "Opening explorer",
+  "practiseOpenings": "Repeat",
+  "searchOpenings": "Search for an opening",
+  "noOpeningFound": "No opening has that name.",
+  "trainAsWhite": "Learn it as White",
+  "trainAsBlack": "Learn it as Black",
+  "stopLearning": "Stop learning this line",
+  "openingAdded": "Added to the openings that you are learning",
+  "outOfBook": "The book ends here.",
+  "rarelyPlayed": "Rarely played",
+  "playAlong": "Play the moves that the arrow shows",
+  "nowAlone": "Now without help",
+  "guidedDone": "That was the whole line. Can you play it by heart?",
+  "startPosition": "Starting position",
+  "bookSource": "From games on Lichess between players rated 1800 or higher.",
+  "drawn": "Draws",
+  "move": "Move",
+  "games": "Games",
+  "openingQuestion": "Play the opening",
+  "learningLines": "The lines you are learning",
+  "noLinesYet": "Go to a position in the explorer, and choose “Learn it as White” or “Learn it as Black”. The line up to there comes back until you know it.",
+  "dueNow": "due",
+  "lineKnown": "known",
+  "trapWhereWrong": "This is where it goes wrong.",
+  "backToTraining": "Back to the training",
+  "nextTrap": "Next trap",
+  "setTrap": "Set the trap",
+  "noProgressYet": "Solve your first puzzle, and this page begins to fill.",
+  "solvedPuzzles": "Puzzles solved",
+  "daysInARow": "Days in a row",
+  "doneToday": "Done today",
+  "ratingChart": "Puzzle rating",
+  "ratingChartDescription": "Chart of your puzzle rating",
+  "byTheme": "Your puzzles by theme",
+  "knownItems": "What you know",
+  "gamesAccuracy": "Your accuracy in games",
+  "accuracyChartDescription": "Chart of your accuracy in your analysed games",
+  "oldestFirst": "The oldest is on the left.",
+  "themeMateIn1": "Mate in 1",
+  "themeMateIn2": "Mate in 2",
+  "themeMateIn3": "Mate in 3",
+  "themeBackRankMate": "Back-rank mate",
+  "themeFork": "Fork",
+  "themePin": "Pin",
+  "themeSkewer": "Skewer",
+  "themeDiscoveredAttack": "Discovered attack",
+  "themeDoubleCheck": "Double check",
+  "themeDeflection": "Deflection",
+  "themeAttraction": "Attraction",
+  "themeHangingPiece": "Hanging piece",
+  "themeTrappedPiece": "Trapped piece",
+  "themeSacrifice": "Sacrifice",
+  "themeDefensiveMove": "Defensive move",
+  "themeQuietMove": "Quiet move",
+  "themePromotion": "Promotion",
+  "themeOpening": "Opening",
+  "themeMiddlegame": "Middlegame",
+  "themeEndgame": "Endgame",
+  "themeRookEndgame": "Rook endgame",
+  "themePawnEndgame": "Pawn endgame",
+  "trapLegal": "White gives up the queen. Whoever takes it is mated by three minor pieces.",
+  "trapFriedLiver": "White gives a knight to drag the king into the middle. Taking on d5 with the knight invites it: 5… Na5 is better.",
+  "trapPetrov": "Black takes back on e4 too early. When the knight moves away, a check on the open file costs the queen. First 3… d6, then take.",
+  "trapDamiano": "The pawn on f6 only seems to protect the one on e5. When it takes the knight, the queen comes in with check.",
+  "trapPhilidor": "The queen on d5 threatens mate on f7, and Black has no good way to stop it.",
+  "trapCaroKann": "The queen on e2 pins the pawn on e7. It cannot take the knight that gives mate.",
+  "trapMagnusSmith": "The bishop lures the king away, and the black queen has lost its protector.",
+  "trapFrenchAdvance": "Black counts the attackers of d4, and forgets the check. Then the queen on d4 is alone. 7… Bd7 comes first.",
+  "trapGreco": "White leaves the rook to the bishop, and goes for the king.",
+  "trapDutch": "Black chases the bishop, and opens the way to the own king.",
+  "trapAcceptedGambit": "Black holds on to the pawn on c4. When the lines open, the queen attacks the rook in the corner, and a piece is lost.",
+  "trapBlackburne": "The knight on d4 seems to leave the pawn on e5 alone. Taking the second gift on f7 ends in a smothered mate. Simply taking on d4 is good for White.",
+  "trapNoahsArk": "The black pawns shut in the bishop on b3.",
+  "trapMortimer": "The knight on e5 has no protector. When the bishop on b5 must move, a check wins it.",
+  "trapFishingPole": "The knight on g4 is the bait. Whoever takes it opens the h-file for the rook.",
+  "trapStafford": "Black gives the queen for a mate with two bishops and a knight.",
+  "trapKingsGambit": "The queen checks on h4, takes the pawn on e4 with another check, and attacks king and rook at once.",
+  "trapSiberian": "White chases the knight on g4, but the other one attacks the queen, and mate on h2 is in the air.",
+  "trapLasker": "The pawn goes on all the way, and becomes a knight, because that gives check.",
+  "trapElephant": "The knight on f6 seems to be pinned. It moves all the same, and a check wins the queen back.",
+  "trapKieninger": "The pawn on e2 is pinned by the queen on e7. It cannot take the knight that gives mate.",
+  "trapEnglund": "The bishop on c3 protects the rook, but it is pinned in its turn. White loses it, or is mated on c1.",
+  "puzzleQuestion": "Find the best move for {side, select, white{White} other{Black}}",
+  "@puzzleQuestion": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "dueCount": "{count, plural, =0{Nothing to repeat today} one{1 to repeat today} other{{count} to repeat today}}",
+  "@dueCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ratingIs": "Rating {rating}",
+  "@ratingIs": {
+    "placeholders": {
+      "rating": {
+        "type": "int"
+      }
+    }
+  },
+  "ratingChange": "Your rating: {rating} ({change})",
+  "@ratingChange": {
+    "placeholders": {
+      "rating": {
+        "type": "int"
+      },
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "puzzleWas": "This puzzle: {rating}. {themes}",
+  "@puzzleWas": {
+    "placeholders": {
+      "rating": {
+        "type": "int"
+      },
+      "themes": {
+        "type": "String"
+      }
+    }
+  },
+  "trapsKnown": "{count, plural, =0{None learnt yet} other{{count} of {total} learnt}}",
+  "@trapsKnown": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "exerciseNumber": "{number} of {count}",
+  "@exerciseNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "learningAsWhite": "As White",
+  "learningAsBlack": "As Black",
+  "spokenBookMove": "{move}, {games, plural, one{1 game} other{{games} games}}, White won {white} percent, {draws} percent draws, Black won {black} percent",
+  "@spokenBookMove": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      },
+      "games": {
+        "type": "int"
+      },
+      "white": {
+        "type": "int"
+      },
+      "draws": {
+        "type": "int"
+      },
+      "black": {
+        "type": "int"
+      }
+    }
+  },
+  "spokenNamedMove": "{move}, rarely played",
+  "@spokenNamedMove": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "solvedOf": "{solved} of {count}",
+  "@solvedOf": {
+    "placeholders": {
+      "solved": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "knownOf": "{known} of {count} known",
+  "@knownOf": {
+    "placeholders": {
+      "known": {
         "type": "int"
       },
       "count": {

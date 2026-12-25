@@ -1,0 +1,171 @@
+import 'package:dartchess/dartchess.dart' show Move, Position;
+import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/chess/game.dart';
+import 'package:rooklab/design/pointer.dart';
+import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/notation/evaluation_bar.dart';
+import 'package:rooklab/notation/move_words.dart';
+import 'package:rooklab/training/openings.dart';
+
+/// The moves that people played in a position, how often, and how those games ended.
+class BookMoves extends StatelessWidget {
+  const BookMoves({
+    super.key,
+    required this.position,
+    required this.moves,
+    required this.onSelected,
+  });
+
+  final Position position;
+  final List<BookMove> moves;
+  final ValueChanged<Move> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final faint = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    if (moves.isEmpty) {
+      return Padding(padding: const EdgeInsets.all(16), child: Text(l10n.outOfBook));
+    }
+    final total = moves.fold(0, (sum, move) => sum + move.games);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 4),
+        for (final move in moves)
+          _BookMove(
+            move,
+            node: Game(position).play(position.parseSan(move.san)!).moves.single,
+            share: total == 0 ? 0 : move.games / total,
+            onTap: onSelected,
+          ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: Text(l10n.bookSource, style: faint),
+        ),
+      ],
+    );
+  }
+}
+
+class _BookMove extends StatelessWidget {
+  const _BookMove(this.move, {required this.node, required this.share, required this.onTap});
+
+  final BookMove move;
+  final MoveNode node;
+
+  /// The part of all games in which it was played.
+  final double share;
+
+  final ValueChanged<Move> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final faint = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+      fontFeatures: const [FontFeature.tabularFigures()],
+    );
+    final games = move.games;
+    int percent(int part) => (100 * part / games).round();
+    final scaler = MediaQuery.textScalerOf(context);
+
+    return Semantics(
+      button: true,
+      label: games == 0
+          ? l10n.spokenNamedMove(node.inWords(l10n))
+          : l10n.spokenBookMove(
+              node.inWords(l10n),
+              games,
+              percent(move.white),
+              percent(move.draws),
+              percent(move.black),
+            ),
+      excludeSemantics: true,
+      onTap: () => onTap(node.move),
+      child: InkWell(
+        onTap: () => onTap(node.move),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: context.hasMouse ? 34 : 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: scaler.scale(60),
+                  child: Text(node.san, style: theme.textTheme.titleMedium),
+                ),
+                SizedBox(
+                  width: scaler.scale(44),
+                  child: Text(
+                    games == 0 ? '' : (share < 0.01 ? '<1%' : '${(share * 100).round()}%'),
+                    style: faint,
+                  ),
+                ),
+                Expanded(
+                  child: games == 0 ? Text(l10n.rarelyPlayed, style: faint) : _Results(move),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// How the games ended: White's part, the draws, and Black's part.
+class _Results extends StatelessWidget {
+  const _Results(this.move);
+
+  final BookMove move;
+
+  static const _draws = Color(0xFF6E7775);
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.labelMedium;
+    return DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
+        borderRadius: const BorderRadius.all(Radius.circular(4)),
+      ),
+      child: ClipRRect(
+        borderRadius: const BorderRadius.all(Radius.circular(4)),
+        child: Row(
+          children: [
+            for (final (part, background, color) in [
+              (move.white, EvaluationBar.white, EvaluationBar.black),
+              (move.draws, _draws, Colors.white),
+              (move.black, EvaluationBar.black, EvaluationBar.white),
+            ])
+              if (part > 0)
+                Expanded(
+                  flex: part,
+                  child: ColoredBox(
+                    color: background,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final percent = '${(100 * part / move.games).round()}%';
+                        // The number only if there is room for it.
+                        final fits =
+                            constraints.maxWidth >= MediaQuery.textScalerOf(context).scale(38);
+                        return Text(
+                          fits ? percent : '',
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          style: style?.copyWith(color: color, height: 1.6),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+          ],
+        ),
+      ),
+    );
+  }
+}

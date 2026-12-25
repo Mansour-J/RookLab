@@ -1,6 +1,8 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_status.dart';
 import 'package:rooklab/engine/engine.dart';
+import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/library/game_analysis.dart';
 import 'package:rooklab/library/game_report.dart';
@@ -51,4 +53,48 @@ Future<Verdict?> judgeMove(
     after: AnalysedPosition(score),
   );
   return review.judgement == null ? Verdict.good : Verdict.wrong;
+}
+
+/// Judges moves with whatever engine there is.
+final moveJudgeProvider = Provider<MoveJudge>(MoveJudge._);
+
+class MoveJudge {
+  MoveJudge._(this._ref);
+
+  final Ref _ref;
+
+  /// Like [judgeMove]. Starts the engine for as long as it takes, asks again if something else came in
+  /// between, and does without the engine if that does not work. Returns null once the answer is no
+  /// longer needed.
+  Future<Verdict?> judge(
+    Game game, {
+    required AnalysedPosition before,
+    required int depth,
+    required bool Function() isNeeded,
+  }) async {
+    final listening = _ref.listen(engineProvider, (_, _) {});
+    try {
+      while (isNeeded()) {
+        Engine? engine;
+        try {
+          engine = await _ref.read(engineProvider.future);
+        } on Exception {
+          engine = null;
+        }
+        if (!isNeeded()) return null;
+        Verdict? verdict;
+        try {
+          verdict = await judgeMove(game, before: before, depth: depth, engine: engine);
+        } on EngineException {
+          verdict = await judgeMove(game, before: before, depth: depth, engine: null);
+        }
+        if (verdict != null) return verdict;
+        // Lets a new engine take the place of the old one.
+        await Future<void>.delayed(Duration.zero);
+      }
+      return null;
+    } finally {
+      listening.close();
+    }
+  }
 }

@@ -19,22 +19,10 @@ screens.
 | 1. Chessboard | 0.2.0 | done |
 | 2. Engine | 0.3.0 | done |
 | 3. Game analysis | 0.4.0 | done |
-| 4. Training | 0.5.0 | next |
-| 5. Play against the computer | 0.6.0 | |
+| 4. Training | 0.5.0 | done |
+| 5. Play against the computer | 0.6.0 | next |
 | 6. Advanced features | 0.7.0 | |
 | 7. Production readiness | 1.0.0 | |
-
-## Release 4: Training
-
-- Puzzles, an opening explorer, opening and trap training
-- Mistakes from your own games that come back until you know the answer
-- Progress over time
-
-*Known:* the Lichess puzzle database (over 6 million puzzles) and the Lichess list of openings are in
-the public domain (CC0). The full puzzle database is too large to ship, so we need a selection.
-
-*Risk:* the Lichess explorer for games of its players needs an account (it answers 401 without one), so
-the explorer must work from data that ships with the app.
 
 ## Release 5: Play against the computer
 
@@ -44,6 +32,7 @@ the explorer must work from data that ships with the app.
 ## Release 6: Advanced features
 
 - Threats, a board editor, Chess960, more themes
+- Training positions of your own choice against the engine
 - Annotations, and exporting a game with its analysis
 
 ## Release 7: Production readiness

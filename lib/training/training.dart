@@ -1,0 +1,189 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rooklab/library/game_library.dart';
+import 'package:rooklab/library/game_report.dart';
+import 'package:rooklab/storage/database.dart';
+import 'package:rooklab/storage/new_id.dart';
+import 'package:rooklab/storage/training_table.dart';
+import 'package:rooklab/training/openings.dart';
+import 'package:rooklab/training/puzzles.dart';
+import 'package:rooklab/training/traps.dart';
+
+/// The time. Tests have their own.
+final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+/// After how many days something comes back that went well for the first, second, third and fourth time.
+/// After the fifth time, the user knows it.
+const _daysUntilNext = [1, 3, 7, 21];
+
+/// Everything that the user trains, and how it went.
+final class TrainingState {
+  TrainingState({required this._reviews, required this.attempts, required DateTime now})
+    : today = _dayOf(now);
+
+  final Map<TrainingKind, List<ReviewRow>> _reviews;
+
+  /// The oldest first.
+  final List<AttemptRow> attempts;
+
+  /// The start of the current day.
+  final DateTime today;
+
+  List<ReviewRow> reviews(TrainingKind kind) => _reviews[kind] ?? const [];
+
+  /// What should be done today, that which has been waiting the longest first.
+  List<ReviewRow> due(TrainingKind kind) => [
+    for (final review in reviews(kind))
+      if (review.dueAt case final dueAt? when dueAt.isBefore(_after(today, 1))) review,
+  ];
+
+  int known(TrainingKind kind) => reviews(kind).where((review) => review.dueAt == null).length;
+
+  late final List<AttemptRow> puzzles = [
+    for (final attempt in attempts)
+      if (attempt.kind == TrainingKind.puzzle) attempt,
+  ];
+
+  late final int puzzleRating = puzzles.lastOrNull?.rating ?? initialPuzzleRating;
+
+  late final int doneToday = attempts.where((it) => !it.doneAt.isBefore(today)).length;
+
+  /// How many days in a row the user has trained, up to today or yesterday.
+  late final int daysInARow = () {
+    final days = {for (final attempt in attempts) _dayOf(attempt.doneAt)};
+    var day = days.contains(today) ? today : _after(today, -1);
+    var count = 0;
+    while (days.contains(day)) {
+      count++;
+      day = _after(day, -1);
+    }
+    return count;
+  }();
+}
+
+DateTime _dayOf(DateTime time) => DateTime(time.year, time.month, time.day);
+
+/// Not a number of hours, because some days have 23 or 25.
+DateTime _after(DateTime day, int days) => DateTime(day.year, day.month, day.day + days);
+
+/// A mistake from one of the games of the user.
+typedef Mistake = ({ReviewRow review, LibraryGame source, ReviewedMove move, int depth});
+
+final trainingProvider = NotifierProvider<Training, TrainingState>(Training.new);
+
+class Training extends Notifier<TrainingState> {
+  TrainingTable get _table => TrainingTable(ref.read(databaseProvider));
+
+  DateTime get _now => ref.read(clockProvider)();
+
+  @override
+  TrainingState build() {
+    ref.watch(gameLibraryProvider);
+    ref.read(databaseProvider).inTransaction(() => _table.readNewGames().forEach(_takeMistakes));
+    return _read();
+  }
+
+  TrainingState _read() => TrainingState(
+    reviews: {for (final kind in TrainingKind.values) kind: _table.readReviews(kind)},
+    attempts: _table.readAttempts(),
+    now: _now,
+  );
+
+  /// Reads everything again. A new day may have begun.
+  void refresh() => state = _read();
+
+  /// The mistakes of the user in a game are to be trained. If nobody knows which side that was, it has
+  /// none.
+  void _takeMistakes(String id) {
+    final source = ref.read(gameLibraryProvider.notifier).read(id);
+    final analysis = source?.analysis;
+    final side = source?.row.userSide;
+    final report = analysis == null ? null : GameReport(source!.game, analysis);
+    final items = {
+      if (report != null && side != null)
+        for (final move in report.keyMoments(side))
+          // Without a better move there is nothing to find.
+          if (move.before.line.isNotEmpty) '${report.moves.indexOf(move)}',
+    };
+    for (final item in _table.readMistakesOf(id)) {
+      if (!items.contains(item)) _table.removeReview(TrainingKind.mistake, item, gameId: id);
+    }
+    for (final item in items) {
+      _table.addReview(TrainingKind.mistake, item, gameId: id, id: newId(), now: _now);
+    }
+    _table.markGame(id);
+  }
+
+  /// Null if its game has no analysis any more.
+  Mistake? readMistake(ReviewRow review) {
+    final source = ref.read(gameLibraryProvider.notifier).read(review.gameId!);
+    final analysis = source?.analysis;
+    final index = int.parse(review.item);
+    if (analysis == null || index + 1 >= analysis.positions.length) return null;
+    final report = GameReport(source!.game, analysis);
+    return (review: review, source: source, move: report.moves[index], depth: report.depth);
+  }
+
+  /// Remembers how it went, and decides when it comes back.
+  void finishReview(TrainingKind kind, ReviewRow review, {required bool isSolved}) {
+    final level = isSolved ? review.level + 1 : 0;
+    final now = _now;
+    ref.read(databaseProvider).inTransaction(() {
+      _table
+        ..updateReview(kind, (
+          item: review.item,
+          gameId: review.gameId,
+          level: level,
+          dueAt: level > _daysUntilNext.length
+              ? null
+              // Something that went wrong comes back tomorrow, like something new.
+              : _after(_dayOf(now), level == 0 ? 1 : _daysUntilNext[level - 1]),
+        ), now: now)
+        ..addAttempt((
+          kind: kind,
+          item: [?review.gameId, review.item].join(' '),
+          isSolved: isSolved,
+          rating: null,
+          doneAt: now,
+        ), id: newId());
+    });
+    refresh();
+  }
+
+  /// Does nothing if the user trains it already.
+  void addOpening(OpeningLine line) {
+    _table.addReview(TrainingKind.opening, '$line', id: newId(), now: _now);
+    refresh();
+  }
+
+  void removeOpening(OpeningLine line) {
+    _table.removeReview(TrainingKind.opening, '$line');
+    refresh();
+  }
+
+  /// A trap becomes something to repeat when the user has seen it once.
+  void finishTrap(Trap trap, {required bool isSolved}) {
+    _table.addReview(TrainingKind.trap, trap.name, id: newId(), now: _now);
+    final review = _table.readReviews(TrainingKind.trap).firstWhere((it) => it.item == trap.name);
+    finishReview(TrainingKind.trap, review, isSolved: isSolved);
+  }
+
+  /// Returns by how much the rating changed.
+  int finishPuzzle(Puzzle puzzle, {required bool isSolved}) {
+    final before = state.puzzleRating;
+    final after = puzzleRatingAfter(
+      rating: before,
+      puzzleRating: puzzle.rating,
+      isSolved: isSolved,
+      puzzlesDone: state.puzzles.length,
+    );
+    _table.addAttempt((
+      kind: TrainingKind.puzzle,
+      item: puzzle.id,
+      isSolved: isSolved,
+      rating: after,
+      doneAt: _now,
+    ), id: newId());
+    refresh();
+    return after - before;
+  }
+}

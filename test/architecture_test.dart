@@ -9,10 +9,12 @@ const _shared = {
   'chessboard',
   'design',
   'engine',
+  'exercises',
   'l10n',
   'library',
   'notation',
   'storage',
+  'training',
 };
 
 /// What the code in each folder of `lib` may import, besides its own folder. Anything that is not
@@ -45,6 +47,14 @@ const _allowed = <String, Set<String>>{
     'storage',
   },
   'library': {'package:dartchess/', 'package:flutter_riverpod/', 'chess', 'engine', 'storage'},
+  'training': {
+    'package:dartchess/',
+    'package:flutter/',
+    'package:flutter_riverpod/',
+    'chess',
+    'library',
+    'storage',
+  },
   'notation': {
     'package:dartchess/',
     'package:flutter/',
@@ -53,6 +63,20 @@ const _allowed = <String, Set<String>>{
     'design',
     'engine',
     'l10n',
+  },
+  'exercises': {
+    'package:dartchess/',
+    'package:flutter/',
+    'package:flutter_riverpod/',
+    'package:material_ui/',
+    'chess',
+    'chessboard',
+    'design',
+    'engine',
+    'l10n',
+    'library',
+    'notation',
+    'training',
   },
   // Features build on everything above, but never on each other or on the app.
   'features/*': {'package:', ..._shared},

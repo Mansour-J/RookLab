@@ -1,0 +1,33 @@
+// Checks that hold for every screen, at every size: text is readable, controls are large enough to tap
+// and have a label.
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/storage/preferences.dart';
+
+import '../support/app.dart';
+import '../support/contrast.dart';
+import '../support/every_screen.dart';
+
+void main() {
+  for (final MapEntry(key: name, value: screen) in Screens.all.entries) {
+    for (final theme in [ThemeMode.light, ThemeMode.dark]) {
+      testWidgets(
+        'meets the accessibility guidelines on a $name, ${theme.name}',
+        variant: platformOf(screen),
+        (tester) async {
+          final semantics = tester.ensureSemantics();
+          storePreferences({PreferenceKey.themeMode.storageKey: theme.name});
+          await tester.startApp(screen: screen);
+          await onEveryScreen(tester, (name) async {
+            if (screen != Screens.desktop) {
+              await expectLater(tester, meetsGuideline(androidTapTargetGuideline), reason: name);
+            }
+            await expectLater(tester, meetsGuideline(labeledTapTargetGuideline), reason: name);
+            await expectEnoughContrast(tester, reason: name);
+          });
+          semantics.dispose();
+        },
+      );
+    }
+  }
+}

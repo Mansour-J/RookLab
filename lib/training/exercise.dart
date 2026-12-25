@@ -1,0 +1,85 @@
+import 'package:dartchess/dartchess.dart';
+import 'package:rooklab/chess/game.dart';
+import 'package:rooklab/chess/game_status.dart';
+
+/// A line of moves in which the user has to find those of one side. The other side answers by itself.
+///
+/// Puzzles, openings and traps are all of this kind. Exercises never change: every method returns
+/// another.
+final class Exercise {
+  Exercise(Position start, {required this.line, required this.side, this.acceptsAnyMate = false})
+    : game = Game(start),
+      wrong = null,
+      hasFailed = false,
+      _isOver = false;
+
+  Exercise._(
+    Exercise from, {
+    required this.game,
+    this.wrong,
+    required this.hasFailed,
+    this._isOver = false,
+  }) : line = from.line,
+       side = from.side,
+       acceptsAnyMate = from.acceptsAnyMate;
+
+  /// The moves of both sides.
+  final List<Move> line;
+
+  /// The side whose moves the user has to find.
+  final Side side;
+
+  /// Whether another mate is as good as the one in the [line].
+  final bool acceptsAnyMate;
+
+  /// What has been played so far, without the [wrong] move.
+  final Game game;
+
+  /// The game with a wrong move at the end, until it is taken back.
+  final Game? wrong;
+
+  /// Whether there was a wrong move, or a move was shown.
+  final bool hasFailed;
+
+  final bool _isOver;
+
+  /// The game that is on the board.
+  Game get shown => wrong ?? game;
+
+  bool get isDone => _isOver || game.moves.length == line.length;
+
+  /// Whether the user has to find a move now.
+  bool get isUsersTurn => !isDone && wrong == null && game.position.turn == side;
+
+  /// Whether the other side has to move now.
+  bool get isAnswerDue => !isDone && wrong == null && game.position.turn != side;
+
+  /// The next move of the line.
+  Move get _next => line[game.moves.length];
+
+  /// The next move of the line, as it is written.
+  MoveNode get solution => game.play(_next).moves.last;
+
+  /// The user tries [move].
+  Exercise attempt(Move move) {
+    final attempted = game.play(move);
+    if (attempted.moves.last.move == solution.move) return _advance(attempted);
+    if (acceptsAnyMate) {
+      if (attempted.status case GameOver(ending: GameEnding.checkmate)) {
+        return Exercise._(this, game: attempted, hasFailed: hasFailed, isOver: true);
+      }
+    }
+    return Exercise._(this, game: game, wrong: attempted, hasFailed: true);
+  }
+
+  /// The other side plays its move.
+  Exercise answer() => _advance(game.play(_next));
+
+  /// Goes back to before the [wrong] move.
+  Exercise takeBack() => _advance(game);
+
+  /// Plays the move that the user did not find.
+  Exercise reveal() => Exercise._(this, game: game.play(_next), hasFailed: true);
+
+  Exercise _advance(Game game) => Exercise._(this, game: game, hasFailed: hasFailed);
+}

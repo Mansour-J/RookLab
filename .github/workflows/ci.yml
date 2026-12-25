@@ -141,10 +141,7 @@ jobs:
         run: |
           device=$(xcrun simctl list devices available iPhone --json | jq --raw-output '[.devices[][]][-1].udid')
           xcrun simctl boot "$device"
-          # Now and then the test never connects to a new simulator or emulator, and waits for ever. That is
-          # no reason to fail, unlike a test that does. macOS has no `timeout`: 142 means the alarm went off.
-          perl -e 'alarm 900; exec @ARGV' flutter test integration_test -d "$device" ||
-            { [ $? -eq 142 ] || exit 1; flutter test integration_test -d "$device"; }
+          tool/test_on_device.sh "$device" 900
       - if: matrix.platform == 'Android'
         name: Let the emulator use the processor
         run: |
@@ -158,8 +155,7 @@ jobs:
           api-level: 35
           arch: x86_64
           target: google_apis
-          # Tries again if it hangs, as above.
-          script: timeout 10m flutter test integration_test -d emulator-5554 || { [ $? -eq 124 ] || exit 1; flutter test integration_test -d emulator-5554; }
+          script: tool/test_on_device.sh emulator-5554 600
 
   release:
     name: Release

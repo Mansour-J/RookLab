@@ -38,6 +38,16 @@ developers, under GPL-3.0. That link is also its complete source code.
 The neural networks were trained on data of the [Leela Chess Zero](https://lczero.org) project, which is
 available under the Open Database License.
 
+## Training material
+
+From [Lichess](https://database.lichess.org), which gives it to the public domain (CC0-1.0):
+
+- the puzzles, a selection from the Lichess puzzle database
+- how often moves are played in the opening, counted from the rated games of January 2015
+- the [names of the openings](https://github.com/lichess-org/chess-openings)
+
+`tool/select_puzzles.py` and `tool/build_openings.dart` make the files in `assets/training` from these.
+
 ## Chess pieces
 
 | Set | Designer | Licence |

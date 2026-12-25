@@ -40,6 +40,29 @@ const _steps = [
   ) STRICT;
   CREATE INDEX games_by_player ON games (white, black);
   ''',
+  '''
+  CREATE TABLE reviews (
+    id TEXT NOT NULL PRIMARY KEY,
+    kind TEXT NOT NULL,
+    item TEXT NOT NULL,
+    game_id TEXT,
+    level INTEGER NOT NULL,
+    due_at INTEGER,
+    added_at INTEGER NOT NULL,
+    changed_at INTEGER NOT NULL
+  ) STRICT;
+  CREATE UNIQUE INDEX reviews_by_item ON reviews (kind, ifnull(game_id, ''), item);
+  CREATE TABLE attempts (
+    id TEXT NOT NULL PRIMARY KEY,
+    kind TEXT NOT NULL,
+    item TEXT NOT NULL,
+    is_solved INTEGER NOT NULL,
+    rating INTEGER,
+    done_at INTEGER NOT NULL
+  ) STRICT;
+  CREATE INDEX attempts_by_time ON attempts (done_at);
+  ALTER TABLE games ADD COLUMN mistakes_taken INTEGER NOT NULL DEFAULT 0;
+  ''',
 ];
 
 /// Opens the file with the database. If it is damaged it is set aside, because an app without games is
@@ -69,7 +92,9 @@ Database openDatabaseFile(String path) {
 }
 
 /// Brings [database] up to date. Closes it if that fails.
-Database prepareDatabase(Database database) {
+///
+/// Tests stop at an earlier version with [upTo].
+Database prepareDatabase(Database database, {int? upTo}) {
   try {
     // Another window of the app may be writing.
     database.execute('PRAGMA busy_timeout = 3000');
@@ -77,7 +102,7 @@ Database prepareDatabase(Database database) {
     if (version > _steps.length) {
       throw StateError('The database is from a newer version of RookLab.');
     }
-    for (final (index, step) in _steps.indexed.skip(version)) {
+    for (final (index, step) in _steps.take(upTo ?? _steps.length).indexed.skip(version)) {
       database.inTransaction(() {
         database
           ..execute(step)

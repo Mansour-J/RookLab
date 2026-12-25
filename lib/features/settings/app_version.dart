@@ -1,2 +1,2 @@
 /// The version shown to users. A test keeps it equal to the one in `pubspec.yaml`.
-const appVersion = '0.4.0';
+const appVersion = '0.5.0';

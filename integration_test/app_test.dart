@@ -29,6 +29,8 @@ import 'package:rooklab/library/game_report.dart';
 import 'package:rooklab/main.dart' as rooklab;
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/preferences.dart';
+import 'package:rooklab/training/openings.dart';
+import 'package:rooklab/training/puzzles.dart';
 
 import '../test/support/app.dart';
 
@@ -149,6 +151,14 @@ void main() {
     expect(report.moves.last.isBest, isTrue);
     await close(container);
     file.deleteSync();
+  });
+
+  testWidgets('the training material is in the build', (tester) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    expect(await container.read(puzzlesProvider.future), hasLength(12000));
+    final book = await container.read(openingBookProvider.future);
+    expect(book.nameOf(Opening.gameOf('e4 c5'))?.name, 'Sicilian Defense');
   });
 
   testWidgets('the build credits everybody whose work is in it', (tester) async {

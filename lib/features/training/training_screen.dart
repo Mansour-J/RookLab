@@ -1,0 +1,189 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/design/window_size.dart';
+import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/storage/training_table.dart';
+import 'package:rooklab/training/training.dart';
+import 'package:rooklab/training/traps.dart';
+
+/// Leads to everything that can be trained, and says what is due.
+class TrainingScreen extends ConsumerStatefulWidget {
+  const TrainingScreen({super.key});
+
+  @override
+  ConsumerState<TrainingScreen> createState() => _TrainingScreenState();
+}
+
+class _TrainingScreenState extends ConsumerState<TrainingScreen> {
+  /// The app can stay open overnight, and then there is more to repeat.
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () => ref.read(trainingProvider.notifier).refresh(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final state = ref.watch(trainingProvider);
+    final hasRoom = WindowSize.of(context) != WindowSize.compact;
+    String due(TrainingKind kind) => l10n.dueCount(state.due(kind).length);
+
+    final entries = [
+      _Entry(
+        icon: Icons.extension_outlined,
+        title: l10n.puzzles,
+        text: l10n.puzzlesIntro,
+        status: l10n.ratingIs(state.puzzleRating),
+        path: '/training/puzzles',
+      ),
+      _Entry(
+        icon: Icons.replay,
+        title: l10n.yourMistakes,
+        text: l10n.mistakesIntro,
+        status: state.reviews(TrainingKind.mistake).isEmpty ? null : due(TrainingKind.mistake),
+        isDue: state.due(TrainingKind.mistake).isNotEmpty,
+        path: '/training/mistakes',
+      ),
+      _Entry(
+        icon: Icons.account_tree_outlined,
+        title: l10n.openingsTitle,
+        text: l10n.openingsIntro,
+        status: state.reviews(TrainingKind.opening).isEmpty ? null : due(TrainingKind.opening),
+        isDue: state.due(TrainingKind.opening).isNotEmpty,
+        path: '/training/openings',
+      ),
+      _Entry(
+        icon: Icons.warning_amber,
+        title: l10n.trapsTitle,
+        text: l10n.trapsIntro,
+        status: l10n.trapsKnown(
+          state.reviews(TrainingKind.trap).where((it) => it.level > 0).length,
+          Trap.values.length,
+        ),
+        path: '/training/traps',
+      ),
+      _Entry(
+        icon: Icons.show_chart,
+        title: l10n.progressTitle,
+        text: l10n.progressIntro,
+        status: null,
+        path: '/training/progress',
+      ),
+    ];
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.destinationTraining)),
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 960),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            children: [
+              if (hasRoom)
+                for (var i = 0; i < entries.length; i += 2)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: entries[i]),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: i + 1 < entries.length ? entries[i + 1] : const SizedBox(),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+              else
+                for (final entry in entries)
+                  Padding(padding: const EdgeInsets.only(bottom: 12), child: entry),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Entry extends StatelessWidget {
+  const _Entry({
+    required this.icon,
+    required this.title,
+    required this.text,
+    required this.status,
+    this.isDue = false,
+    required this.path,
+  });
+
+  final IconData icon;
+  final String title;
+  final String text;
+  final String? status;
+
+  /// Whether something is waiting for the user.
+  final bool isDue;
+
+  final String path;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return MergeSemantics(
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => context.go(path),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(icon, size: 28, color: colors.primary),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: theme.textTheme.titleMedium),
+                      const SizedBox(height: 4),
+                      Text(
+                        text,
+                        style: theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+                      ),
+                      if (status case final status?) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          status,
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: isDue ? colors.primary : colors.onSurfaceVariant,
+                            fontWeight: isDue ? FontWeight.w700 : null,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

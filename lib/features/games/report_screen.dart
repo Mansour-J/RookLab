@@ -1,15 +1,14 @@
-import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
-import 'package:rooklab/chess/game_status.dart';
 import 'package:rooklab/chessboard/board_layout.dart';
 import 'package:rooklab/chessboard/board_view.dart';
+import 'package:rooklab/chessboard/open_on_board.dart';
 import 'package:rooklab/design/window_size.dart';
 import 'package:rooklab/engine/evaluation.dart';
-import 'package:rooklab/features/games/practice_panel.dart';
+import 'package:rooklab/exercises/practice_view.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/games/report_summary.dart';
 import 'package:rooklab/features/games/review_panel.dart';
@@ -20,11 +19,6 @@ import 'package:rooklab/notation/game_status_text.dart';
 import 'package:rooklab/notation/game_title.dart';
 import 'package:rooklab/notation/move_list.dart';
 import 'package:rooklab/notation/position_words.dart';
-
-/// Opens a game on the Board screen, which this feature knows nothing about. The app says how.
-final openOnBoardProvider = Provider<void Function(Game game, Side orientation)>(
-  (ref) => throw StateError('openOnBoardProvider has no value until the app overrides it.'),
-);
 
 /// One game, with a report on how it went.
 class ReportScreen extends ConsumerWidget {
@@ -49,11 +43,26 @@ class ReportScreen extends ConsumerWidget {
     if (state == null) return const _NoGame();
 
     final controller = ref.read(reportProvider(id).notifier);
-    final practice = state.practice;
-    final game = state.shown;
+    if (state.isPractising) {
+      // Going back leads to the report first.
+      return PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) controller.stopPractice();
+        },
+        child: PracticeView(
+          moments: [
+            for (final move in state.keyMoments)
+              (move: move, depth: state.report!.depth, title: state.game.tags.players ?? l10n.game),
+          ],
+          onClose: controller.stopPractice,
+        ),
+      );
+    }
+
+    final game = state.game;
     final Size(:width, :shortestSide) = MediaQuery.sizeOf(context);
     final fillsWidth = WindowSize.forWidth(width) == WindowSize.compact;
-    final canMove = practice != null && !practice.isDone && !practice.isChecking && game.isAtStart;
 
     final screen = Scaffold(
       body: SafeArea(
@@ -65,10 +74,10 @@ class ReportScreen extends ConsumerWidget {
           },
           child: BoardLayout(
             header: _Header(id, state),
-            evaluationBar: practice != null || state.report == null
+            evaluationBar: state.report == null
                 ? null
                 : EvaluationBar(score: _scoreOf(state), orientation: state.orientation),
-            engine: practice != null || state.report == null ? null : ReviewPanel(id),
+            engine: state.report == null ? null : ReviewPanel(id),
             board: BoardView(
               position: game.position,
               lastMove: game.moves.lastOrNull?.onBoard,
@@ -78,25 +87,14 @@ class ReportScreen extends ConsumerWidget {
                 game.status.headline(l10n),
                 game.position.board.inWords(l10n),
               ),
-              onMove: canMove && game.status is GameOngoing ? controller.attempt : null,
             ),
-            controls: practice == null ? _Controls(id, state) : PracticeControls(id, practice),
-            moves: practice == null ? _Tabs(id, state) : PracticePanel(practice),
+            controls: _Controls(id, state),
+            moves: _Tabs(id, state),
             minMovesHeight: _minReportHeight,
           ),
         ),
       ),
     );
-    if (practice != null) {
-      // Going back ends the practice first.
-      return PopScope(
-        canPop: false,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) controller.stopPractice();
-        },
-        child: screen,
-      );
-    }
     return CallbackShortcuts(
       bindings: {
         const SingleActivator(LogicalKeyboardKey.arrowLeft): controller.back,
@@ -141,25 +139,17 @@ class _Header extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final practice = state.practice;
     final tags = state.game.tags;
     final direction = Directionality.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 4, 4, 4),
       child: Row(
         children: [
-          if (practice == null)
-            IconButton(
-              onPressed: () => context.go('/games'),
-              tooltip: l10n.backToGames,
-              icon: const Icon(Icons.arrow_back),
-            )
-          else
-            IconButton(
-              onPressed: ref.read(reportProvider(id).notifier).stopPractice,
-              tooltip: l10n.stopPractising,
-              icon: const Icon(Icons.close),
-            ),
+          IconButton(
+            onPressed: () => context.go('/games'),
+            tooltip: l10n.backToGames,
+            icon: const Icon(Icons.arrow_back),
+          ),
           const SizedBox(width: 4),
           Expanded(
             child: Column(
@@ -184,44 +174,43 @@ class _Header extends ConsumerWidget {
               ],
             ),
           ),
-          if (practice == null)
-            // A menu opens in the reading direction, but the button is at the end of the line.
-            Directionality(
-              textDirection: switch (direction) {
-                TextDirection.ltr => TextDirection.rtl,
-                TextDirection.rtl => TextDirection.ltr,
-              },
-              child: MenuAnchor(
-                menuChildren: [
-                  for (final (icon, label, action) in [
+          // A menu opens in the reading direction, but the button is at the end of the line.
+          Directionality(
+            textDirection: switch (direction) {
+              TextDirection.ltr => TextDirection.rtl,
+              TextDirection.rtl => TextDirection.ltr,
+            },
+            child: MenuAnchor(
+              menuChildren: [
+                for (final (icon, label, action) in [
+                  (
+                    Icons.grid_on,
+                    l10n.openOnBoard,
+                    () => ref.read(openOnBoardProvider)(state.game, state.orientation),
+                  ),
+                  if (state.report != null)
                     (
-                      Icons.grid_on,
-                      l10n.openOnBoard,
-                      () => ref.read(openOnBoardProvider)(state.game, state.orientation),
+                      Icons.query_stats,
+                      l10n.analyseAgain,
+                      () => ref.read(gameAnalyserProvider.notifier).analyse([id]),
                     ),
-                    if (state.report != null)
-                      (
-                        Icons.query_stats,
-                        l10n.analyseAgain,
-                        () => ref.read(gameAnalyserProvider.notifier).analyse([id]),
-                      ),
-                  ])
-                    Directionality(
-                      textDirection: direction,
-                      child: MenuItemButton(
-                        onPressed: action,
-                        leadingIcon: Icon(icon),
-                        child: Text(label),
-                      ),
+                ])
+                  Directionality(
+                    textDirection: direction,
+                    child: MenuItemButton(
+                      onPressed: action,
+                      leadingIcon: Icon(icon),
+                      child: Text(label),
                     ),
-                ],
-                builder: (context, menu, _) => IconButton(
-                  onPressed: () => menu.isOpen ? menu.close() : menu.open(),
-                  tooltip: l10n.moreActions,
-                  icon: const Icon(Icons.more_vert),
-                ),
+                  ),
+              ],
+              builder: (context, menu, _) => IconButton(
+                onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+                tooltip: l10n.moreActions,
+                icon: const Icon(Icons.more_vert),
               ),
             ),
+          ),
         ],
       ),
     );

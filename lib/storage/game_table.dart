@@ -79,8 +79,10 @@ class GameTable {
     );
   }
 
-  void setSide(String id, String? side) =>
-      _database.execute('UPDATE games SET side = ?, changed_at = ? WHERE id = ?', [side, _now, id]);
+  void setSide(String id, String? side) => _database.execute(
+    'UPDATE games SET side = ?, mistakes_taken = 0, changed_at = ? WHERE id = ?',
+    [side, _now, id],
+  );
 
   void setAnalysis(
     String id,
@@ -88,7 +90,7 @@ class GameTable {
     required double? whiteAccuracy,
     required double? blackAccuracy,
   }) => _database.execute(
-    'UPDATE games SET analysis = ?, white_accuracy = ?, black_accuracy = ?, changed_at = ? '
+    'UPDATE games SET mistakes_taken = 0, analysis = ?, white_accuracy = ?, black_accuracy = ?, changed_at = ? '
     'WHERE id = ?',
     [analysis, whiteAccuracy, blackAccuracy, _now, id],
   );

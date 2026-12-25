@@ -119,8 +119,9 @@ class _RenderEdgePieces extends RenderProxyBox {
       final top = board.dy + row * length;
       var left = board.dx + column * length;
       var right = left + length;
-      final isAtLeft = left < gestures.left;
-      final isAtRight = right > screenWidth - gestures.right;
+      // While a page slides in, squares can be outside the screen.
+      final isAtLeft = gestures.left > 0 && left < gestures.left;
+      final isAtRight = gestures.right > 0 && right > screenWidth - gestures.right;
       if (!isAtLeft && !isAtRight) continue;
       if (isAtLeft) left = 0;
       if (isAtRight) right = screenWidth;

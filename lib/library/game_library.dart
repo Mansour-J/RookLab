@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/chess/game.dart';
@@ -8,6 +6,7 @@ import 'package:rooklab/library/game_analysis.dart';
 import 'package:rooklab/library/game_report.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/game_table.dart';
+import 'package:rooklab/storage/new_id.dart';
 import 'package:rooklab/storage/report_storage_error.dart';
 
 /// A game that was read from the library.
@@ -71,7 +70,7 @@ class GameLibrary extends Notifier<List<GameRow>> {
     if (_table.find(pgn: pgn, white: white, black: black) case final id?) {
       return (id: id, isNew: false);
     }
-    final id = _newId();
+    final id = newId();
     final row = (
       id: id,
       white: white,
@@ -134,9 +133,3 @@ extension UserSide on GameRow {
   /// The side that the user played, if that is known.
   Side? get userSide => Side.values.where((it) => it.name == side).firstOrNull;
 }
-
-final _random = math.Random.secure();
-
-/// 128 random bits, so that games from different devices never have the same.
-String _newId() =>
-    [for (var i = 0; i < 16; i++) _random.nextInt(256).toRadixString(16).padLeft(2, '0')].join();

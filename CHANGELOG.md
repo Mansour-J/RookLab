@@ -4,6 +4,22 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-26
+
+### Added
+
+- Puzzles: 12,000 positions from real games, chosen to be as hard as you can handle, on any of 22 themes.
+  Your puzzle rating follows how you do
+- Your mistakes: the positions in which you went wrong in your own games come back after 1, 3, 7 and 21
+  days, until you have found a good move five times in a row
+- An opening explorer: what strong players on Lichess play in each position, how those games ended, and
+  the names of more than 3,800 openings and variations, which you can search
+- Learning openings by heart, as White or as Black. A new line is shown first, and then comes back
+  like your mistakes do
+- 22 opening traps, with why they work
+- A page with your progress: puzzle rating, accuracy in your games, days in a row, themes to work on,
+  and what you know by now
+
 ## [0.4.0] - 2026-12-25
 
 ### Added

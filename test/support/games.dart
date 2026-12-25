@@ -21,7 +21,7 @@ const operaGame = '''
 ''';
 
 /// What Stockfish 19 says about it.
-const _operaAnalysis = '''
+const operaAnalysis = '''
 {"version": 1, "depth": 18, "positions": [
   "33 e2e4 e7e5 g1f3 b8c6 f1b5 g8f6 e1h1 f6e4",
   "29 e7e5 g1f3 b8c6 f1b5 g8f6 e1h1 f6e4 f1e1",
@@ -73,7 +73,7 @@ extension LibraryTester on WidgetTester {
   String addOperaGame() {
     final game = readGame(operaGame).game;
     final [(:id, isNew: _)] = library.add([game]);
-    library.setAnalysis(id, game, GameAnalysis.read(_operaAnalysis));
+    library.setAnalysis(id, game, GameAnalysis.read(operaAnalysis));
     return id;
   }
 }

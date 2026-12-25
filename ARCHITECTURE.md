@@ -10,7 +10,10 @@ lib/
   features/
     board/         the Board screen: the game on it, the move list, the commands
     games/         the list of games, importing, the report on a game, practising mistakes
+    training/      puzzles, repeating mistakes, the opening explorer, traps, progress
     settings/      the Settings screen
+  exercises/       pages on which the user has to find a move, shared by games and training
+  training/        what can be trained, when it comes back, and how it went
   library/         the games that are kept, analysing them, and what follows from an analysis
   notation/        chess in words and signs: the move list, scores, titles, the evaluation bar
   chessboard/      the board, how it looks, and the layout of a board with a panel
@@ -19,6 +22,7 @@ lib/
   design/          themes, motion, window sizes, the logo
   storage/         what is kept on the device
   l10n/            the texts, in .arb files
+assets/training/   puzzles and the opening book
 test/              follows the structure of lib
 integration_test/  the real app on a real device
 third_party/       chessground, with only freely licensed artwork
@@ -42,7 +46,9 @@ Stockfish.
 | `chessboard` | `chess`, `design`, `storage`, chessground, Riverpod |
 | `engine` | dartchess, multistockfish, Riverpod, `storage` |
 | `library` | dartchess, Riverpod, `chess`, `engine`, `storage` |
+| `training` | dartchess, Flutter, Riverpod, `chess`, `library`, `storage` |
 | `notation` | dartchess, Flutter, Material, `chess`, `design`, `engine`, `l10n` |
+| `exercises` | everything that `features` may use, except `storage` |
 | `features/*` | all of the above and `l10n`, but **not another feature** |
 | `app` | everything |
 | `main.dart` | `app` |
@@ -138,6 +144,29 @@ the engine would have played is never wrong, even if the score gets worse one mo
 When practising, any move counts as good that would not get a sign in the report. The engine looks at
 it with the same depth as at the game.
 
+## Training
+
+Two kinds of exercise look the same to the user, but are judged in different ways:
+
+- An **`Exercise`** has one right line: puzzles, openings and traps. It is a value that knows whose turn it
+  is, and what was wrong. `ExerciseView` shows it, and plays the moves of the other side.
+- A **mistake** from a game can have more than one good answer. `PracticeView` asks the engine, through
+  `MoveJudge`, about any move that is not the best.
+
+What comes back is a *review*, with a level that goes up when it went well and back to nothing when it
+did not. The level decides after how many days it returns. Days begin at midnight, not 24 hours after the
+last time, so that everything for a day is there in the morning.
+
+A mistake is stored as no more than its game and the number of the move. Everything else follows from the
+analysis. So when the user changes which side they played, or analyses the game again, only the list has to
+be brought up to date. That happens when `trainingProvider` next reads it: `mistakes_taken` says for which
+games it still has to.
+
+The puzzles and the opening book are text files, read into memory in a few milliseconds when they are first
+needed. Positions in the book are found by the first four fields of their FEN, so it does not matter by which
+moves they were reached. `test/training/training_data_test.dart` plays through every puzzle, every named
+opening and every move in the book.
+
 ## The rules of chess
 
 dartchess decides everything that follows from a single position: legal moves, check, mate, stalemate
@@ -181,7 +210,8 @@ include it too.
   at every change, but only a few times a second, and when the app is left. That moment alone would not
   do: on Windows an app is not always told that its window closes. The file is replaced as a whole, so it
   is never half written. What could be undone is not kept.
-- **Games** are in `rooklab.db`, an SQLite database: the PGN, what the list shows of it, and the analysis.
+- **Games, reviews and training results** are in `rooklab.db`, an SQLite database. A game is
+  its PGN, what the list shows of it, and the analysis.
   `database.dart` has the steps that bring an older file up to date. A damaged file is set aside. If it
   cannot be opened for another reason, the app starts without it and says so.
 

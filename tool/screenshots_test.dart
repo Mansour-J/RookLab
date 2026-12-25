@@ -15,11 +15,17 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show Icons, Scaffold, Scrollable;
+import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chessboard/board_colors.dart';
 import 'package:rooklab/chessboard/piece_design.dart';
 import 'package:rooklab/features/games/report_controller.dart';
+import 'package:rooklab/features/training/openings_screen.dart';
 import 'package:rooklab/storage/preferences.dart';
+import 'package:rooklab/training/openings.dart';
+import 'package:rooklab/training/puzzles.dart';
+import 'package:rooklab/training/training.dart';
+import 'package:rooklab/training/traps.dart';
 
 import '../test/flutter_test_config.dart';
 import '../test/support/app.dart';
@@ -103,6 +109,32 @@ void main() {
         await _save(tester, '$prefix-practice');
         report.stopPractice();
         await tester.pumpAndSettle();
+
+        final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+        final training = container.read(trainingProvider.notifier);
+        final puzzles = await container.read(puzzlesProvider.future);
+        for (var i = 0; i < 60; i++) {
+          training.finishPuzzle(puzzles[2500 + 60 * i], isSolved: i % 5 != 2 && i % 7 != 3);
+        }
+        training
+          ..addOpening(const OpeningLine(Side.white, 'e4 e5 Nf3 Nc6 Bc4 Bc5'))
+          ..addOpening(const OpeningLine(Side.black, 'd4 Nf6 c4 g6 Nc3 Bg7'))
+          ..finishTrap(Trap.legal, isSolved: true);
+        await tester.openScreen('Training');
+        await _save(tester, '$prefix-training');
+        Future<void> saveTraining(String path) async {
+          container.read(routerProvider).go('/training/$path');
+          await tester.pumpAndSettle();
+          await tester.pump(const Duration(seconds: 1));
+          await tester.pumpAndSettle();
+          await _save(tester, '$prefix-${path.replaceAll('/', '-')}');
+        }
+
+        await saveTraining('puzzles');
+        container.read(explorerProvider.notifier).open(Opening.gameOf('e4 e5 Nf3 Nc6 Bc4'));
+        for (final path in ['openings', 'traps', 'traps/legal', 'progress']) {
+          await saveTraining(path);
+        }
 
         await tester.openScreen('Settings');
         await _save(tester, '$prefix-settings');
