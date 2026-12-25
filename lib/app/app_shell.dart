@@ -53,15 +53,7 @@ class AppShell extends StatelessWidget {
                       selectedIndex: shell.currentIndex,
                       onSelected: _open,
                     ),
-                    // The rail already keeps clear of a camera cutout on its side.
-                    Expanded(
-                      child: MediaQuery.removePadding(
-                        context: context,
-                        removeLeft: Directionality.of(context) == TextDirection.ltr,
-                        removeRight: Directionality.of(context) == TextDirection.rtl,
-                        child: shell,
-                      ),
-                    ),
+                    Expanded(child: _BesideRail(child: shell)),
                   ],
                 ),
               ),
@@ -106,6 +98,24 @@ class _Brand extends StatelessWidget {
         ],
       ),
     ),
+  );
+}
+
+/// Tells [child] that the rail already keeps clear of a camera cutout on its side.
+///
+/// This is a widget because it needs a context inside the [Scaffold]. The one outside does not know
+/// that there is room for the keyboard already, and would make [child] leave that room a second time.
+class _BesideRail extends StatelessWidget {
+  const _BesideRail({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.removePadding(
+    context: context,
+    removeLeft: Directionality.of(context) == TextDirection.ltr,
+    removeRight: Directionality.of(context) == TextDirection.rtl,
+    child: child,
   );
 }
 
