@@ -41,6 +41,7 @@ class _NoteDialogState extends State<_NoteDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final colors = Theme.of(context).colorScheme;
     final move = _move;
     return AlertDialog(
       title: Text(move == null ? l10n.startPosition : move.numberedFigurine),
@@ -51,21 +52,31 @@ class _NoteDialogState extends State<_NoteDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (move != null) ...[
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final MapEntry(key: glyph, value: sign) in moveGlyphs.entries)
-                    ChoiceChip(
-                      label: Text(sign),
-                      tooltip: glyphName(glyph, l10n),
-                      showCheckmark: false,
-                      selected: _glyph == glyph,
-                      onSelected: (isSelected) =>
-                          setState(() => _glyph = isSelected ? glyph : null),
-                    ),
-                ],
-              ),
+              // Six would not fit next to each other on a phone.
+              for (final glyphs in [moveGlyphs.keys.take(3), moveGlyphs.keys.skip(3)])
+                Row(
+                  spacing: 8,
+                  children: [
+                    for (final glyph in glyphs)
+                      Expanded(
+                        child: ChoiceChip(
+                          label: SizedBox(
+                            width: double.infinity,
+                            child: Text(moveGlyphs[glyph]!, textAlign: TextAlign.center),
+                          ),
+                          tooltip: glyphName(glyph, l10n),
+                          showCheckmark: false,
+                          selectedColor: colors.primary,
+                          labelStyle: TextStyle(
+                            color: _glyph == glyph ? colors.onPrimary : colors.onSurface,
+                          ),
+                          selected: _glyph == glyph,
+                          onSelected: (isSelected) =>
+                              setState(() => _glyph = isSelected ? glyph : null),
+                        ),
+                      ),
+                  ],
+                ),
               const SizedBox(height: 16),
             ],
             TextField(

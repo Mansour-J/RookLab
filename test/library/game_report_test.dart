@@ -46,6 +46,26 @@ void main() {
     expect(report[Side.white].bestMoves, 1);
   });
 
+  test('writes the scores for other programs, but none after a checkmate', () {
+    final game = Game().playAll(['f2f3', 'e7e5', 'g2g4', 'd8h4']);
+    final report = _report(game, [
+      _at(20),
+      _at(-35),
+      _at(-40),
+      _at(const MateScore(Side.black, 1), 'd8h4'),
+      _at(const MateScore(Side.black, 0)),
+    ]);
+    final comments = [
+      for (final node in report.annotate(game, writeScores: true).toEnd().moves) node.comments,
+    ];
+    expect(comments, [
+      ['[%eval -0.35,16]'],
+      ['[%eval -0.40,16]'],
+      ['[%eval #-1,16]'],
+      isEmpty,
+    ]);
+  });
+
   test('a pawn counts for less when the game is decided', () {
     final game = Game().playAll(['e2e4', 'e7e5']);
     expect(_report(game, [_at(0), _at(-150), _at(-150)]).moves.first.judgement, Judgement.mistake);

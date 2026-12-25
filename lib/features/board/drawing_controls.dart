@@ -34,17 +34,25 @@ class DrawingControls extends ConsumerWidget {
                   CommentShapeColor.yellow => l10n.colorYellow,
                   CommentShapeColor.blue => l10n.colorBlue,
                 },
-                icon: DecoratedBox(
+                // A ring around the chosen one, at some distance.
+                icon: Container(
+                  padding: const EdgeInsets.all(3),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: DrawingOnBoard.colorOf(color).withValues(alpha: 1),
-                    // Dark colours would not be seen on a black screen.
                     border: Border.all(
-                      color: color == pen ? colors.primary : colors.outline,
-                      width: color == pen ? 3 : 1,
+                      color: color == pen ? colors.primary : Colors.transparent,
+                      width: 3,
                     ),
                   ),
-                  child: const SizedBox.square(dimension: 26),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: DrawingOnBoard.colorOf(color).withValues(alpha: 1),
+                      // Dark colours would not be seen on a black screen.
+                      border: Border.all(color: colors.outline),
+                    ),
+                    child: const SizedBox.square(dimension: 22),
+                  ),
                 ),
               ),
             ),

@@ -214,7 +214,9 @@ final class GameReport {
     return Game.from(game.start.withChildren(next), tags: game.tags);
   }
 
-  PgnEvaluation _written(Score score) => switch (score) {
+  /// Null after a checkmate, which says it all.
+  PgnEvaluation? _written(Score score) => switch (score) {
+    MateScore(moves: 0) => null,
     PawnScore(:final centipawns) => PgnEvaluation.pawns(pawns: centipawns / 100, depth: depth),
     MateScore(:final winner, :final moves) => PgnEvaluation.mate(
       mate: winner == Side.white ? moves : -moves,
