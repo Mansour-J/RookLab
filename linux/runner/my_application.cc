@@ -19,6 +19,58 @@ static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
 }
 
+// The file with the size of the window. Its place is not in there, because a
+// program does not know it on Wayland.
+static gchar* window_file_path() {
+  return g_build_filename(g_get_user_config_dir(), APPLICATION_ID, "window.ini",
+                          nullptr);
+}
+
+static void restore_window(GtkWindow* window) {
+  gtk_window_set_default_size(window, 1280, 720);
+
+  g_autofree gchar* path = window_file_path();
+  g_autoptr(GKeyFile) file = g_key_file_new();
+  if (!g_key_file_load_from_file(file, path, G_KEY_FILE_NONE, nullptr)) {
+    return;
+  }
+  // They are 0 if they are missing or make no sense.
+  gint width = g_key_file_get_integer(file, "window", "width", nullptr);
+  gint height = g_key_file_get_integer(file, "window", "height", nullptr);
+  if (width > 0 && height > 0) {
+    gtk_window_set_default_size(window, width, height);
+  }
+  if (g_key_file_get_boolean(file, "window", "maximized", nullptr)) {
+    gtk_window_maximize(window);
+  }
+}
+
+// Called when the user closes the window.
+static gboolean window_delete_cb(GtkWindow* window) {
+  g_autofree gchar* path = window_file_path();
+  g_autofree gchar* folder = g_path_get_dirname(path);
+  g_autoptr(GKeyFile) file = g_key_file_new();
+  // Keeps the size that the window has when it is not maximized.
+  g_key_file_load_from_file(file, path, G_KEY_FILE_NONE, nullptr);
+
+  gboolean is_maximized = gtk_window_is_maximized(window);
+  g_key_file_set_boolean(file, "window", "maximized", is_maximized);
+  if (!is_maximized) {
+    gint width, height;
+    gtk_window_get_size(window, &width, &height);
+    g_key_file_set_integer(file, "window", "width", width);
+    g_key_file_set_integer(file, "window", "height", height);
+  }
+
+  g_autoptr(GError) error = nullptr;
+  if (g_mkdir_with_parents(folder, 0700) != 0 ||
+      !g_key_file_save_to_file(file, path, &error)) {
+    g_warning("Failed to save the size of the window: %s",
+              error != nullptr ? error->message : "no folder");
+  }
+  return FALSE;
+}
+
 // Implements GApplication::activate.
 static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
@@ -52,7 +104,10 @@ static void my_application_activate(GApplication* application) {
     gtk_window_set_title(window, "RookLab");
   }
 
-  gtk_window_set_default_size(window, 1280, 720);
+  restore_window(window);
+  // Before Flutter, which keeps this event to itself.
+  g_signal_connect(window, "delete-event", G_CALLBACK(window_delete_cb),
+                   nullptr);
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(

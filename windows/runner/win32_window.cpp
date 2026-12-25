@@ -26,6 +26,23 @@ constexpr const wchar_t kGetPreferredBrightnessRegKey[] =
   L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize";
 constexpr const wchar_t kGetPreferredBrightnessRegValue[] = L"AppsUseLightTheme";
 
+/// Where the place and the size of the window are kept, as a WINDOWPLACEMENT.
+constexpr const wchar_t kSettingsRegKey[] = L"Software\\RookLab";
+constexpr const wchar_t kPlacementRegValue[] = L"WindowPlacement";
+
+/// Reads what Win32Window::SavePlacement has written. Returns false if there is
+/// nothing that makes sense.
+bool ReadPlacement(WINDOWPLACEMENT* placement) {
+  DWORD size = sizeof(*placement);
+  LSTATUS result =
+      RegGetValue(HKEY_CURRENT_USER, kSettingsRegKey, kPlacementRegValue,
+                  RRF_RT_REG_BINARY, nullptr, placement, &size);
+  const RECT& rect = placement->rcNormalPosition;
+  return result == ERROR_SUCCESS && size == sizeof(*placement) &&
+         placement->length == sizeof(*placement) && rect.right > rect.left &&
+         rect.bottom > rect.top;
+}
+
 /// The smallest size the window can be given, in logical pixels.
 ///
 /// Any smaller and there is no room for a usable board.
@@ -152,11 +169,40 @@ bool Win32Window::Create(const std::wstring& title,
 
   UpdateTheme(window);
 
+  // Windows moves it if the screen where it was is gone.
+  WINDOWPLACEMENT placement;
+  if (ReadPlacement(&placement)) {
+    show_command_ = placement.showCmd == SW_SHOWMAXIMIZED ? SW_SHOWMAXIMIZED
+                                                          : SW_SHOWNORMAL;
+    // It is shown when there is something to see in it.
+    placement.showCmd = SW_HIDE;
+    SetWindowPlacement(window, &placement);
+  }
+
   return OnCreate();
 }
 
 bool Win32Window::Show() {
-  return ShowWindow(window_handle_, SW_SHOWNORMAL);
+  is_shown_ = true;
+  return ShowWindow(window_handle_, show_command_);
+}
+
+void Win32Window::SavePlacement() {
+  // Before that, it does not have its size yet.
+  if (!is_shown_ || !window_handle_) {
+    return;
+  }
+  WINDOWPLACEMENT placement;
+  placement.length = sizeof(placement);
+  if (!GetWindowPlacement(window_handle_, &placement)) {
+    return;
+  }
+  if (placement.showCmd == SW_SHOWMINIMIZED &&
+      (placement.flags & WPF_RESTORETOMAXIMIZED)) {
+    placement.showCmd = SW_SHOWMAXIMIZED;
+  }
+  RegSetKeyValue(HKEY_CURRENT_USER, kSettingsRegKey, kPlacementRegValue,
+                 REG_BINARY, &placement, sizeof(placement));
 }
 
 // static

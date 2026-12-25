@@ -36,6 +36,9 @@ class Win32Window {
   // |Show| is called. Returns true if the window was created successfully.
   bool Create(const std::wstring& title, const Point& origin, const Size& size);
 
+  // Remembers where the window is and how large, for the next start.
+  void SavePlacement();
+
   // Show the current window. Returns true if the window was successfully shown.
   bool Show();
 
@@ -91,6 +94,10 @@ class Win32Window {
   static void UpdateTheme(HWND const window);
 
   bool quit_on_close_ = false;
+
+  // Whether the window has been shown, and how it is to be shown.
+  bool is_shown_ = false;
+  int show_command_ = SW_SHOWNORMAL;
 
   // window handle for top level window.
   HWND window_handle_ = nullptr;

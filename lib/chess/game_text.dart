@@ -347,7 +347,8 @@ class _TreeReader {
   MoveNode? _readMove(PgnNodeData data, Position position) {
     // More than one move means that the text leaves open which is meant.
     if (readMove(data.san, position) case [final move]) {
-      final (next, san) = position.makeSan(move);
+      // It is known to be legal.
+      final (next, san) = position.makeSanUnchecked(move);
       return MoveNode(
         move: move,
         san: san,

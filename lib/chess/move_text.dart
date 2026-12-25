@@ -11,13 +11,24 @@ List<NormalMove> readMove(String text, Position position) {
   final typed = _simplify(text);
   if (typed.isEmpty) return const [];
 
+  // Every spelling names the square that the move leads to, except for castling, where that is the
+  // square of the rook. To compare only those moves is what makes it fast to read a file of games.
+  final typedInLowerCase = typed.toLowerCase();
+  final targets = position.board
+      .bySide(position.turn)
+      .union(
+        SquareSet.fromSquares([
+          for (final square in _square.allMatches(typedInLowerCase)) Square.fromName(square[0]!),
+        ]),
+      );
+
   final exact = <NormalMove>[];
   final otherCase = <NormalMove>[];
-  for (final move in _legalMoves(position)) {
+  for (final move in _legalMoves(position, targets)) {
     final spellings = _spellings(move, position);
     if (spellings.contains(typed)) {
       exact.add(move);
-    } else if (spellings.any((spelling) => spelling.toLowerCase() == typed.toLowerCase())) {
+    } else if (spellings.any((spelling) => spelling.toLowerCase() == typedInLowerCase)) {
       otherCase.add(move);
     }
   }
@@ -25,6 +36,7 @@ List<NormalMove> readMove(String text, Position position) {
   return exact.isNotEmpty ? exact : otherCase;
 }
 
+final _square = RegExp('[a-h][1-8]');
 final _number = RegExp(r'^[1-9]\d*(?:\s*[.…]+|\s)\s*');
 final _enPassant = RegExp(r'\s*e\.?p\.?$');
 
@@ -39,10 +51,11 @@ String _simplify(String text) => text
     // Castling with zeros. There are no others: rows are numbered from 1.
     .replaceAll('0', 'O');
 
-Iterable<NormalMove> _legalMoves(Position position) sync* {
-  for (final MapEntry(key: from, value: targets) in position.legalMoves.entries) {
+/// Only those that lead to [targets].
+Iterable<NormalMove> _legalMoves(Position position, SquareSet targets) sync* {
+  for (final MapEntry(key: from, value: legal) in position.legalMoves.entries) {
     final isPawn = position.board.pawns.has(from);
-    for (final to in targets.squares) {
+    for (final to in legal.intersect(targets).squares) {
       if (isPawn && SquareSet.backranks.has(to)) {
         for (final role in const [Role.queen, Role.rook, Role.bishop, Role.knight]) {
           yield NormalMove(from: from, to: to, promotion: role);

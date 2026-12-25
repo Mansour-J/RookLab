@@ -3,9 +3,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Whether the user can save a file and say where. There is no such dialog on iOS yet.
-bool get canSaveFiles => defaultTargetPlatform != TargetPlatform.iOS;
-
 /// Asks where to save a file that should be called [name], and writes it there. Returns whether that was
 /// done: the user can also change their mind. Tests replace it.
 final saveFileProvider = Provider<Future<bool> Function(String name, Uint8List bytes)>(
@@ -18,11 +15,11 @@ final openFileProvider = Provider<Future<Uint8List?> Function()>(
       () async => (await openFile())?.readAsBytes(),
 );
 
-/// The other side is in MainActivity.kt.
+/// file_selector cannot ask this on phones. The other side is in MainActivity.kt and AppDelegate.swift.
 const _channel = MethodChannel('app.rooklab/files');
 
 Future<bool> _saveFile(String name, Uint8List bytes) async {
-  if (defaultTargetPlatform == TargetPlatform.android) {
+  if (const {TargetPlatform.android, TargetPlatform.iOS}.contains(defaultTargetPlatform)) {
     return await _channel.invokeMethod<bool>('save', {'name': name, 'bytes': bytes}) ?? false;
   }
   final extension = name.split('.').last;

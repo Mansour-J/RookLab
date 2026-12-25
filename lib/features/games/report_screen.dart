@@ -273,8 +273,7 @@ class _Header extends ConsumerWidget {
                       () => ref.read(gameAnalyserProvider.notifier).analyse([id]),
                     ),
                   (Icons.copy, l10n.copyGame, () => copyText(context, _pgn(ref), l10n.gameCopied)),
-                  if (canSaveFiles)
-                    (Icons.save_alt, l10n.saveGame, () => unawaited(_save(context, ref))),
+                  (Icons.save_alt, l10n.saveGame, () => unawaited(_save(context, ref))),
                 ])
                   Directionality(
                     textDirection: direction,

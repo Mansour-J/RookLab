@@ -16,6 +16,8 @@ class MainFlutterWindow: NSWindow {
     }
     self.setContentSize(size)
     self.center()
+    // From the second time on, as it was. macOS sees to it that it is on a screen.
+    self.setFrameAutosaveName("Main")
 
     RegisterGeneratedPlugins(registry: flutterViewController)
 

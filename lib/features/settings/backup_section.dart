@@ -31,12 +31,11 @@ class BackupSection extends ConsumerWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
-            if (canSaveFiles)
-              OutlinedButton.icon(
-                onPressed: isAvailable ? () => unawaited(_save(context, ref)) : null,
-                icon: const Icon(Icons.save_alt),
-                label: Text(l10n.saveBackup),
-              ),
+            OutlinedButton.icon(
+              onPressed: isAvailable ? () => unawaited(_save(context, ref)) : null,
+              icon: const Icon(Icons.save_alt),
+              label: Text(l10n.saveBackup),
+            ),
             OutlinedButton.icon(
               onPressed: isAvailable ? () => unawaited(_restore(context, ref)) : null,
               icon: const Icon(Icons.settings_backup_restore),
