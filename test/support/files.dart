@@ -26,6 +26,9 @@ class _FakePathProvider extends PathProviderPlatform {
 }
 
 /// Collects the errors that the app reports. Otherwise they would make the test fail.
+///
+/// Not for tests of widgets. Those need `FlutterError.onError` themselves, and have
+/// [WidgetTester.takeException] instead.
 List<Object> collectReportedErrors() {
   final reported = <Object>[];
   final original = FlutterError.onError;

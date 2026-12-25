@@ -9,7 +9,6 @@ import 'package:rooklab/features/board/saved_board.dart';
 
 import '../../support/app.dart';
 import '../../support/chess.dart';
-import '../../support/files.dart';
 
 const _file = 'board.json';
 
@@ -137,9 +136,8 @@ void main() {
 
     testWidgets('starts with a new game if the saved one is damaged', (tester) async {
       savedTexts[_file] = '{"version": 1, "game": "1. e4 e5 2. N';
-      final reported = collectReportedErrors();
       await tester.startApp();
-      expect(reported.single, isFormatException);
+      expect(tester.takeException(), isFormatException);
       expect(tester.piecesOnBoard, 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR');
       await tester.tapMoves(['d2d4']);
       await tester.startApp();
