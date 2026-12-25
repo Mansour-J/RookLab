@@ -178,6 +178,17 @@ void main() {
       expect(tester.piecesOnBoard, 'rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR');
     });
 
+    testWidgets('stops offering to undo it after a while', (tester) async {
+      await tester.startApp();
+      await tester.tapMoves(['e2e4']);
+      await tester.tap(find.text('New game'));
+      await tester.pumpAndSettle();
+      expect(find.text('Undo'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      expect(find.text('Undo'), findsNothing);
+    });
+
     testWidgets('keeps the board the way it was turned', (tester) async {
       await tester.startApp();
       await tester.tap(find.text('Flip board'));
