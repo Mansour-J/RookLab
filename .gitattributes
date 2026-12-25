@@ -1,0 +1,11 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+
+*.ico binary
+*.jar binary
+*.png binary
+*.ttf binary
+*.webp binary
+
+# Third-party code is reviewed by re-running the vendoring tool, not line by line.
+third_party/** linguist-vendored
