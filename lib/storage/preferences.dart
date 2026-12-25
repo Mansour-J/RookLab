@@ -20,10 +20,12 @@ enum PreferenceKey {
   engineLines('engine.lines'),
   enginePower('engine.power'),
   bestMoveArrow('engine.bestMoveArrow'),
+  threatIsShown('engine.threat'),
   gameDepth('engine.gameDepth'),
   playOpponent('play.opponent'),
   playRating('play.rating'),
   playLevel('play.level'),
+  playStart('play.start'),
   playSide('play.side'),
   playTime('play.time'),
   playFeedback('play.feedback');

@@ -4,10 +4,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_status.dart';
 import 'package:rooklab/chessboard/side_tile.dart';
+import 'package:rooklab/design/chess_colors.dart';
 import 'package:rooklab/design/pointer.dart';
+import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/features/board/board_command.dart';
 import 'package:rooklab/features/board/board_controller.dart';
+import 'package:rooklab/features/board/threat.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/notation/figurines.dart';
 import 'package:rooklab/notation/game_status_text.dart';
 import 'package:rooklab/notation/material_balance.dart';
 import 'package:rooklab/notation/move_words.dart';
@@ -33,15 +37,16 @@ class BoardHeader extends ConsumerWidget {
   }
 }
 
-class _Status extends StatelessWidget {
+class _Status extends ConsumerWidget {
   const _Status({required this.game});
 
   final Game game;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final threat = ref.watch(threatIsShownProvider) ? ref.watch(threatProvider).move : null;
     final Game(:status, :moves) = game;
     final lastMove = moves.lastOrNull;
     final headline = status.headline(l10n);
@@ -59,6 +64,7 @@ class _Status extends StatelessWidget {
         headline,
         for (final (:text, :explanation) in details)
           if (!toldByMove.contains(text)) ...[text, ?explanation],
+        if (threat != null) l10n.threatIs(threat.inWords(l10n)),
       ].join('. '),
       excludeSemantics: true,
       child: Row(
@@ -78,10 +84,35 @@ class _Status extends StatelessWidget {
                 Text(headline, style: theme.textTheme.titleMedium),
                 for (final detail in details) _Detail(detail),
                 if (details.isEmpty) _Material(game.position.board),
+                const _ThreatText(),
               ],
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// What the other side is up to, if the user wants to know.
+class _ThreatText extends ConsumerWidget {
+  const _ThreatText();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(threatIsShownProvider)) return const SizedBox();
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final Threat(:move, :isLooking, :hasFailed) = ref.watch(threatProvider);
+    final text = switch (move) {
+      _ when hasFailed => l10n.engineFailed,
+      final move? => l10n.threatIs(move.figurine),
+      _ => isLooking ? l10n.lookingForThreat : l10n.noThreat,
+    };
+    return Text(
+      text,
+      style: theme.textTheme.bodyMedium?.copyWith(
+        color: move == null ? theme.colorScheme.onSurfaceVariant : theme.colorScheme.blunder,
       ),
     );
   }
@@ -151,9 +182,10 @@ class _Menu extends ConsumerWidget {
     final platform = Theme.of(context).platform;
     final direction = Directionality.of(context);
 
-    Widget item(BoardCommand command) => MenuItemButton(
+    Widget item(BoardCommand command, {bool isOn = false}) => MenuItemButton(
       onPressed: command.isPossible(state) ? () => command.run(context, ref) : null,
       leadingIcon: Icon(command.icon),
+      trailingIcon: isOn ? const Icon(Icons.check) : null,
       shortcut: context.hasMouse ? command.keysOn(platform).firstOrNull : null,
       child: Padding(
         padding: const EdgeInsetsDirectional.only(end: 12),
@@ -162,8 +194,11 @@ class _Menu extends ConsumerWidget {
     );
     final items = [
       item(BoardCommand.newGame),
+      item(BoardCommand.newChess960),
       item(BoardCommand.load),
+      item(BoardCommand.editPosition),
       item(BoardCommand.analyse),
+      item(BoardCommand.threat, isOn: ref.watch(threatIsShownProvider)),
       const Divider(),
       item(BoardCommand.copyGame),
       item(BoardCommand.copyPosition),

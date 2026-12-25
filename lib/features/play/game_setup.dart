@@ -91,6 +91,9 @@ final class GameSetup {
 
 enum OpponentKind { maia, stockfish }
 
+/// In which order the pieces start.
+enum StartKind { ordinary, chess960 }
+
 enum SideChoice {
   white,
   random,
@@ -110,6 +113,14 @@ final opponentKindProvider = SettingProvider<OpponentKind>(
     PreferenceKey.playOpponent,
     choices: OpponentKind.values.asNameMap(),
     fallback: OpponentKind.maia,
+  ),
+);
+
+final startKindProvider = SettingProvider<StartKind>(
+  () => Setting(
+    PreferenceKey.playStart,
+    choices: StartKind.values.asNameMap(),
+    fallback: StartKind.ordinary,
   ),
 );
 

@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/features/board/board_screen.dart';
+import 'package:rooklab/features/board/editor_screen.dart';
 import 'package:rooklab/features/games/games_screen.dart';
 import 'package:rooklab/features/games/player_screen.dart';
 import 'package:rooklab/features/games/players_screen.dart';
@@ -61,6 +62,7 @@ enum AppDestination {
 
   /// The pages that the [screen] leads to.
   List<RouteBase> get pages => switch (this) {
+    board => [GoRoute(path: 'editor', builder: (_, _) => const EditorScreen())],
     games => [
       GoRoute(
         path: 'players',

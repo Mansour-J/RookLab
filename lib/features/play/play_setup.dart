@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:dartchess/dartchess.dart' show Chess, Side;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/chess/chess960.dart';
 import 'package:rooklab/chessboard/mini_board.dart';
 import 'package:rooklab/design/choice_bar.dart';
 import 'package:rooklab/design/selection_feedback.dart';
@@ -38,7 +39,11 @@ class PlaySetup extends ConsumerWidget {
               timeControl: ref.read(timeControlProvider),
             ),
             userName: l10n.you,
-            from: from?.position ?? Chess.initial,
+            from:
+                from?.position ??
+                (!isMaia && ref.read(startKindProvider) == StartKind.chess960
+                    ? Chess960.start(math.Random().nextInt(Chess960.count))
+                    : Chess.initial),
           );
       ref.read(playStartProvider.notifier).clear();
     }
@@ -101,6 +106,29 @@ class PlaySetup extends ConsumerWidget {
                             ),
                         ],
                       ),
+                      // Maia has only learnt from ordinary games.
+                      if (from == null && !isMaia)
+                        _Section(
+                          title: l10n.startPosition,
+                          children: [
+                            ChoiceBar<StartKind>(
+                              choices: [
+                                (value: StartKind.ordinary, label: l10n.ordinaryStart, icon: null),
+                                (value: StartKind.chess960, label: 'Chess960', icon: null),
+                              ],
+                              selected: ref.watch(startKindProvider),
+                              onSelected: (kind) =>
+                                  unawaited(ref.read(startKindProvider.notifier).select(kind)),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              l10n.aboutChess960,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
                       _Section(
                         title: l10n.yourSide,
                         children: [

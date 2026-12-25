@@ -6,6 +6,7 @@ import 'package:rooklab/chess/game_status.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/features/board/board_controller.dart';
+import 'package:rooklab/features/board/threat.dart';
 
 /// What the engine has to say about the position on the board.
 @immutable
@@ -70,13 +71,17 @@ class AnalysisController extends Notifier<Analysis> {
     final evaluation = _recall(task);
     // While it starts, this still has the previous engine or its failure.
     final isStarting = engine.isLoading;
+    // Both need the engine, and the threat is found at once.
+    final isWaiting =
+        ref.watch(threatIsShownProvider) &&
+        ref.watch(threatProvider.select((threat) => threat.isLooking));
     if (engine.hasError && !isStarting) {
       return Analysis(task: task, evaluation: evaluation, hasFailed: true);
     }
 
     final limit = task == _unlimited ? null : task.depth;
     final isDone = evaluation != null && limit != null && evaluation.depth >= limit;
-    if (!isDone && !isStarting) _start(task, limit);
+    if (!isDone && !isStarting && !isWaiting) _start(task, limit);
     return Analysis(task: task, evaluation: evaluation, isThinking: !isDone);
   }
 

@@ -19,6 +19,7 @@ import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chessboard/board_colors.dart';
 import 'package:rooklab/chessboard/piece_design.dart';
+import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
@@ -119,6 +120,21 @@ void main() {
         await saveWithEngine('$prefix-game-engine', _operaLines);
         await tester.show(game);
         await _save(tester, '$prefix-mate');
+
+        final tools = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+        await tools.read(threatIsShownProvider.notifier).select(true);
+        await tester.show(game.goTo(game.moves[13]));
+        engine
+          ..report(14, ['cp -300 pv b3b7'])
+          ..finish();
+        await tester.pumpAndSettle();
+        await _save(tester, '$prefix-threat');
+        await tools.read(threatIsShownProvider.notifier).select(false);
+        tools.read(routerProvider).go('/board/editor');
+        await tester.pumpAndSettle();
+        await _save(tester, '$prefix-editor');
+        tools.read(routerProvider).go('/board');
+        await tester.pumpAndSettle();
 
         await tester.openScreen('Play');
         await _save(tester, '$prefix-play-setup');

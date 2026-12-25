@@ -173,7 +173,8 @@ class _BoardViewState extends ConsumerState<BoardView> {
                       (widget.warning, _warningColor),
                       (widget.arrow, _arrowColor),
                     ])
-                      if (move case NormalMove(:final from, :final to))
+                      // A king that castles can end up where it was, in Chess960.
+                      if (move case NormalMove(:final from, :final to) when from != to)
                         Arrow(color: color, orig: from, dest: to),
                   },
                 ),
@@ -188,8 +189,16 @@ class _BoardViewState extends ConsumerState<BoardView> {
 
 extension on Position {
   /// Whether [move] led here from [previous]. Otherwise the user went back, or somewhere else.
-  bool isAfter(Move move, Position previous) =>
-      previous.turn != turn &&
-      previous.isLegal(move) &&
-      previous.playUnchecked(move).board == board;
+  bool isAfter(Move move, Position previous) {
+    if (previous.turn == turn) return false;
+    bool leadsHere(Move move) =>
+        previous.isLegal(move) && previous.playUnchecked(move).board == board;
+    // In Chess960 the king can castle to a square to which it could also just go, or stay where it is.
+    return leadsHere(move) ||
+        move is NormalMove &&
+            previous.board.kingOf(previous.turn) == move.from &&
+            previous.castles.castlingRights.squares.any(
+              (rook) => leadsHere(NormalMove(from: move.from, to: rook)),
+            );
+  }
 }

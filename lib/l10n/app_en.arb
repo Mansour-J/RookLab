@@ -1724,5 +1724,48 @@
   "noSuchTopic": "There are no such games any more.",
   "backToInsights": "Back to what your games say",
   "whatDoesItDo": "What does this move do?",
-  "whyExchange": "Nothing is lost, but this exchange helps the other side."
+  "whyExchange": "Nothing is lost, but this exchange helps the other side.",
+  "showThreat": "Show the threat",
+  "threatIs": "Threat: {move}",
+  "@threatIs": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "lookingForThreat": "Looking for the threat…",
+  "noThreat": "No threat here",
+  "editPosition": "Set up a position",
+  "newChess960": "New Chess960 game",
+  "backToBoard": "Back to the board",
+  "castlingWith": "{side, select, white{White} other{Black}} {move}",
+  "@castlingWith": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      },
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "emptyBoard": "Empty board",
+  "openPosition": "Open on the board",
+  "playFromThisPosition": "Play against the computer",
+  "movePieces": "Move pieces",
+  "removePieces": "Remove pieces",
+  "pieceOfSide": "{side, select, white{White} other{Black}} {piece, select, queen{queen} rook{rook} bishop{bishop} knight{knight} pawn{pawn} other{king}}",
+  "@pieceOfSide": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      },
+      "piece": {
+        "type": "String"
+      }
+    }
+  },
+  "ordinaryStart": "Ordinary",
+  "aboutChess960": "In Chess960 the pieces behind the pawns start in a random order."
 }

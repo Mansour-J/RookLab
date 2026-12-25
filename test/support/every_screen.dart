@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chessboard/play_from.dart';
+import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/features/games/games_screen.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/play/game_setup.dart';
@@ -97,6 +98,16 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
     await check(name);
   }
 
+  tester.container().read(routerProvider).go('/board/editor');
+  await tester.pumpAndSettle();
+  await check('board editor');
+  await tester.tapAndSettle(find.text('Starting position'));
+  await tester.ensureVisible(find.text('Empty board'));
+  await tester.pumpAndSettle();
+  await check('board editor, starting position');
+  await tester.tapAndSettle(find.text('Empty board'));
+  await check('board editor, empty');
+
   await _playAgainstTheComputer(tester, check);
   await tester.openScreen('Board');
 
@@ -108,6 +119,15 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   engine.report(31, ['mate 12 $line', 'cp 1520 $line', 'cp -60 $line']);
   await tester.pumpAndSettle();
   await check('engine, with lines');
+  await tester.container().read(threatIsShownProvider.notifier).select(true);
+  await tester.pumpAndSettle();
+  engine
+    ..report(14, ['cp 20 pv a8a1'])
+    ..finish();
+  await tester.pumpAndSettle();
+  await check('threat');
+  await tester.container().read(threatIsShownProvider.notifier).select(false);
+  await tester.pumpAndSettle();
   engine.die();
   await tester.pumpAndSettle();
   await check('engine, broken');

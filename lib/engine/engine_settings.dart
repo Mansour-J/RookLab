@@ -46,6 +46,15 @@ final bestMoveArrowProvider = SettingProvider<bool>(
   ),
 );
 
+/// Whether an arrow on the board shows what the other side is up to.
+final threatIsShownProvider = SettingProvider<bool>(
+  () => Setting(
+    PreferenceKey.threatIsShown,
+    choices: const {'shown': true, 'hidden': false},
+    fallback: false,
+  ),
+);
+
 final enginePowerProvider = SettingProvider<EnginePower>(
   () => Setting(
     PreferenceKey.enginePower,

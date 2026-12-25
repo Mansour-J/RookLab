@@ -1,4 +1,5 @@
 import 'package:dartchess/dartchess.dart';
+import 'package:rooklab/chess/chess960.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/move_text.dart';
 
@@ -150,7 +151,7 @@ String writePgn(Game game) {
       if (start != Chess.initial) ...{
         'SetUp': '1',
         'FEN': start.fen,
-        if (_isChess960(start)) 'Variant': 'Chess960',
+        if (start.castlesAsInChess960) 'Variant': 'Chess960',
       },
     },
     moves: PgnNode(),
@@ -176,12 +177,6 @@ String writePgn(Game game) {
   }
   return pgn.makePgn();
 }
-
-/// Whether a side can castle from squares that kings and rooks do not start on in ordinary chess.
-bool _isChess960(Position position) => position.castles.castlingRights.squares.any((rook) {
-  final king = position.board.kingOf(rook.rank == Rank.first ? Side.white : Side.black);
-  return king?.file != File.e || (rook.file != File.a && rook.file != File.h);
-});
 
 /// The first field of a FEN: rows of pieces and numbers, with slashes in between. There should be
 /// eight, but a FEN that misses one is better reported than taken for something else.

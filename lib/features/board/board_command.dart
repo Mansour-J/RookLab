@@ -1,11 +1,17 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/chess/chess960.dart';
+import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/features/board/analysis.dart';
 import 'package:rooklab/features/board/board_controller.dart';
+import 'package:rooklab/features/board/editor_screen.dart';
 import 'package:rooklab/features/board/load_dialog.dart';
 import 'package:rooklab/features/board/shortcuts_dialog.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -22,6 +28,7 @@ enum BoardCommand {
   toEnd([SingleActivator(LogicalKeyboardKey.end)], isForEditing: true),
   flip([SingleActivator(LogicalKeyboardKey.keyF, control: true, includeRepeats: false)]),
   engine([SingleActivator(LogicalKeyboardKey.keyE, control: true, includeRepeats: false)]),
+  threat([SingleActivator(LogicalKeyboardKey.keyT, control: true, includeRepeats: false)]),
   analyse([SingleActivator(LogicalKeyboardKey.keyR, control: true, includeRepeats: false)]),
   playBestMove([SingleActivator(LogicalKeyboardKey.keyB, control: true, includeRepeats: false)]),
   undo([SingleActivator(LogicalKeyboardKey.keyZ, control: true)], isForEditing: true),
@@ -37,6 +44,8 @@ enum BoardCommand {
   copyGame([
     SingleActivator(LogicalKeyboardKey.keyC, control: true, includeRepeats: false),
   ], isForEditing: true),
+  editPosition([SingleActivator(LogicalKeyboardKey.keyP, control: true, includeRepeats: false)]),
+  newChess960([]),
   copyPosition([
     SingleActivator(LogicalKeyboardKey.keyC, control: true, shift: true, includeRepeats: false),
   ]),
@@ -89,6 +98,9 @@ enum BoardCommand {
     toEnd => Icons.last_page,
     flip => Icons.swap_vert,
     engine => Icons.memory,
+    threat => Icons.gpp_maybe_outlined,
+    editPosition => Icons.edit_outlined,
+    newChess960 => Icons.shuffle,
     analyse => Icons.query_stats,
     undo => Icons.undo,
     redo => Icons.redo,
@@ -111,6 +123,9 @@ enum BoardCommand {
     toEnd => l10n.lastPosition,
     flip => l10n.flipBoard,
     engine => l10n.engine,
+    threat => l10n.showThreat,
+    editPosition => l10n.editPosition,
+    newChess960 => l10n.newChess960,
     analyse => l10n.analyseThisGame,
     playBestMove => l10n.playBestMove,
     undo => l10n.undo,
@@ -182,6 +197,13 @@ enum BoardCommand {
       case engine:
         final isOn = ref.read(engineIsOnProvider);
         await ref.read(engineIsOnProvider.notifier).select(!isOn);
+      case threat:
+        final isShown = ref.read(threatIsShownProvider);
+        await ref.read(threatIsShownProvider.notifier).select(!isShown);
+      case editPosition:
+        context.go(editorLocation);
+      case newChess960:
+        controller.load(Game(Chess960.start(math.Random().nextInt(Chess960.count))));
       case analyse:
         ref.read(analyseGameProvider)(ref.read(boardControllerProvider).game.toStart());
       case playBestMove:

@@ -15,6 +15,7 @@ import 'package:rooklab/features/board/board_controls.dart';
 import 'package:rooklab/features/board/board_header.dart';
 import 'package:rooklab/features/board/engine_panel.dart';
 import 'package:rooklab/features/board/no_moves.dart';
+import 'package:rooklab/features/board/threat.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/notation/evaluation_bar.dart';
 import 'package:rooklab/notation/game_status_text.dart';
@@ -114,6 +115,9 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
               engine: hasEngine ? const EnginePanel() : null,
               board: BoardView(
                 arrow: _bestMove,
+                warning: ref.watch(threatIsShownProvider)
+                    ? ref.watch(threatProvider).move?.onBoard
+                    : null,
                 position: game.position,
                 lastMove: game.moves.lastOrNull?.onBoard,
                 orientation: orientation,
