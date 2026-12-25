@@ -16,7 +16,8 @@ enum PreferenceKey {
   engineDepth('engine.depth'),
   engineLines('engine.lines'),
   enginePower('engine.power'),
-  bestMoveArrow('engine.bestMoveArrow');
+  bestMoveArrow('engine.bestMoveArrow'),
+  gameDepth('engine.gameDepth');
 
   const PreferenceKey(this.storageKey);
 

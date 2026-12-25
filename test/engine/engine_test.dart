@@ -112,6 +112,65 @@ void main() {
     expect(fake.isSearching, isFalse);
   });
 
+  test('works in the background when there is nothing else to do', () async {
+    final background = <int>[];
+    final front = <int>[];
+    var isDone = false;
+    engine
+        .analyse(_task(Game()), inBackground: true)
+        .listen((it) => background.add(it.depth), onDone: () => isDone = true);
+    fake.report(4, ['cp 30 pv e2e4']);
+    await pumpEventQueue();
+    expect(background, [4]);
+
+    // Something else comes in between.
+    engine.analyse(_task(Game().playAll(['e2e4']))).listen((it) => front.add(it.depth));
+    await pumpEventQueue();
+    expect(fake.position, endsWith('moves e2e4'));
+    fake
+      ..report(7, ['cp 30 pv e7e5'])
+      ..finish();
+    await pumpEventQueue();
+    expect(front, [7]);
+    expect(isDone, isFalse);
+
+    // And the work goes on.
+    expect(fake.position, isNot(contains('moves')));
+    expect(fake.isSearching, isTrue);
+    fake
+      ..report(12, ['cp 30 pv e2e4'])
+      ..finish();
+    await pumpEventQueue();
+    expect(background, [4, 12]);
+    expect(isDone, isTrue);
+    expect(fake.isSearching, isFalse);
+  });
+
+  test('waits with the background until the front is done, and can forget about it', () async {
+    engine.analyse(_task(Game())).listen(null);
+    final waiting = engine
+        .analyse(_task(Game().playAll(['e2e4'])), inBackground: true)
+        .listen(null);
+    await pumpEventQueue();
+    expect(fake.position, isNot(contains('moves')));
+    await waiting.cancel();
+    fake.finish();
+    await pumpEventQueue();
+    expect(fake.isSearching, isFalse);
+  });
+
+  test('replaces one background task by another', () async {
+    var firstIsDone = false;
+    engine
+        .analyse(_task(Game()), inBackground: true)
+        .listen(null, onDone: () => firstIsDone = true);
+    engine.analyse(_task(Game().playAll(['e2e4'])), inBackground: true).listen(null);
+    await pumpEventQueue();
+    expect(firstIsDone, isTrue);
+    expect(fake.position, endsWith('moves e2e4'));
+    expect(fake.isSearching, isTrue);
+  });
+
   test('tells when the engine breaks down', () async {
     final results = engine.analyse(_task(Game())).toList();
     final expectation = expectLater(results, _throwsEngineException);

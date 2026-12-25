@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/features/board/board_controller.dart';
-import 'package:rooklab/features/board/move_list.dart';
+import 'package:rooklab/notation/move_list.dart';
 
 import '../../support/app.dart';
 import '../../support/chess.dart';
@@ -70,7 +70,12 @@ void main() {
     final texts = tester.widgetList<Text>(
       find.descendant(of: find.byType(MoveList), matching: find.byType(Text)),
     );
-    expect(texts.map((text) => text.data), ['Anderssen', '1.', 'e4', 'e5']);
+    expect(texts.map((text) => text.data ?? text.textSpan!.toPlainText()), [
+      'Anderssen',
+      '1.',
+      'e4',
+      'e5',
+    ]);
   });
 
   for (final (name, game) in [('a long game', _longGame), ('comments', _annotatedGame)]) {

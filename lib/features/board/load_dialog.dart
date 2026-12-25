@@ -4,9 +4,9 @@ import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/design/motion.dart';
 import 'package:rooklab/design/pointer.dart';
-import 'package:rooklab/features/board/game_status_text.dart';
-import 'package:rooklab/features/board/game_title.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/notation/game_status_text.dart';
+import 'package:rooklab/notation/game_title.dart';
 
 /// Asks for a game or a position as text. Returns null if there is none after all.
 ///

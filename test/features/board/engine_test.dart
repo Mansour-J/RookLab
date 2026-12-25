@@ -9,9 +9,9 @@ import 'package:rooklab/engine/evaluation.dart' show MateScore, PawnScore;
 import 'package:rooklab/features/board/analysis.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/engine_panel.dart';
-import 'package:rooklab/features/board/evaluation_bar.dart';
-import 'package:rooklab/features/board/score_words.dart';
 import 'package:rooklab/l10n/app_localizations_en.dart';
+import 'package:rooklab/notation/evaluation_bar.dart';
+import 'package:rooklab/notation/score_words.dart';
 
 import '../../support/app.dart';
 import '../../support/chess.dart';

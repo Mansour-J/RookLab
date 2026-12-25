@@ -84,7 +84,27 @@ GameReading readGame(String text) {
   if (_fenStart.hasMatch(text)) return GameReading(Game(_position(fen: text.trim())));
 
   final games = _splitGames(text);
-  final (:tags, :moves) = games.first;
+  return _readPgn(games.first, gamesInText: games.length);
+}
+
+/// Reads all games in a PGN file, one at a time, so that a caller can do other things in between.
+///
+/// Each is either a game, or the reason why it could not be read.
+Iterable<({GameReading? reading, GameTextException? problem})> readGames(String text) sync* {
+  final games = _splitGames(text);
+  for (final game in games) {
+    try {
+      yield (reading: _readPgn(game, gamesInText: games.length), problem: null);
+    } on GameTextException catch (problem) {
+      yield (reading: null, problem: problem);
+    }
+  }
+}
+
+typedef _PgnParts = ({Map<String, String> tags, StringBuffer moves});
+
+GameReading _readPgn(_PgnParts parts, {required int gamesInText}) {
+  final (:tags, :moves) = parts;
   final pgn = PgnGame.parsePgn(_checkNotation('$moves'), initHeaders: PgnGame.emptyHeaders);
   if (tags.isEmpty && pgn.moves.children.isEmpty) throw const NoGameInText();
 
@@ -111,7 +131,7 @@ GameReading readGame(String text) {
             name: value,
       },
     ),
-    gamesInText: games.length,
+    gamesInText: gamesInText,
     firstIllegalMove: tree.firstIllegalMove,
     shortenedVariations: tree.shortenedVariations,
   );
@@ -222,7 +242,7 @@ final _notMoves = RegExp(
 ///
 /// dartchess can do this too, but it takes an indented line that starts with `[%clk` for the start of a
 /// new game, and a tag with a stray backslash for moves.
-List<({Map<String, String> tags, StringBuffer moves})> _splitGames(String text) {
+List<_PgnParts> _splitGames(String text) {
   final games = [(tags: <String, String>{}, moves: StringBuffer())];
   text.splitMapJoin(
     _notMoves,

@@ -1,8 +1,8 @@
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rooklab/features/board/position_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/notation/position_words.dart';
 
 final _l10n = lookupAppLocalizations(const Locale('en'));
 

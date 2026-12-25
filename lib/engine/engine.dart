@@ -57,6 +57,9 @@ class Engine {
   /// What it will think about after that.
   _Search? _next;
 
+  /// What it thinks about when there is nothing else to do. The same as [_current] while it does.
+  _Search? _background;
+
   int? _lines;
   bool _isGone = false;
 
@@ -64,11 +67,24 @@ class Engine {
   ///
   /// The stream ends when the engine is finished, and with an [EngineException] if it breaks down. The
   /// engine stops when nobody listens any more, or when there is another task.
-  Stream<Evaluation> analyse(EngineTask task) {
+  ///
+  /// A task [inBackground] waits until there is nothing else to do. If something comes in between, it
+  /// starts again after that. Only another background task takes its place.
+  Stream<Evaluation> analyse(EngineTask task, {bool inBackground = false}) {
     final search = _Search(task);
     search.results.onCancel = () => _drop(search);
     if (_isGone) {
       search.fail();
+    } else if (inBackground) {
+      final previous = _background;
+      _background = search;
+      if (_current == null) {
+        _startNext();
+      } else if (identical(_current, previous)) {
+        _stopCurrent();
+      } else {
+        previous?.finish();
+      }
     } else {
       _next?.finish();
       _next = search;
@@ -81,7 +97,8 @@ class Engine {
     _isGone = true;
     _current?.finish();
     _next?.finish();
-    _current = _next = null;
+    _background?.finish();
+    _current = _next = _background = null;
     return _connection.close();
   }
 
@@ -96,7 +113,7 @@ class Engine {
   }
 
   void _startNext() {
-    final search = _current = _next;
+    final search = _current = _next ?? _background;
     _next = null;
     if (search == null) return;
     final EngineTask(:command, :lines, :depth) = search.task;
@@ -115,6 +132,7 @@ class Engine {
 
   void _drop(_Search search) {
     if (identical(search, _next)) _next = null;
+    if (identical(search, _background)) _background = null;
     if (identical(search, _current)) _stopCurrent();
   }
 
@@ -123,11 +141,22 @@ class Engine {
       _expected = null;
       completer.complete();
     } else if (line.startsWith('bestmove')) {
-      _current?.finish();
+      _endCurrent();
       _startNext();
     } else if (_current case final current? when !current.isStopped) {
       current.read(line);
     }
+  }
+
+  void _endCurrent() {
+    final search = _current;
+    if (search == null) return;
+    if (identical(search, _background)) {
+      // Something else came in between, so it has to start again later.
+      if (search.isStopped) return search.reset();
+      _background = null;
+    }
+    search.finish();
   }
 
   void _onGone() {
@@ -137,7 +166,8 @@ class Engine {
     _expected = null;
     _current?.fail();
     _next?.fail();
-    _current = _next = null;
+    if (!identical(_background, _current)) _background?.fail();
+    _current = _next = _background = null;
   }
 }
 
@@ -161,6 +191,11 @@ class _Search {
     if (_lines.length == task.expectedLines) {
       results.add(Evaluation(depth: info.depth, lines: List.unmodifiable(_lines)));
     }
+  }
+
+  void reset() {
+    isStopped = false;
+    _lines.clear();
   }
 
   void finish() => unawaited(results.close());

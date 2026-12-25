@@ -1,31 +1,33 @@
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/design/motion.dart';
 import 'package:rooklab/design/pointer.dart';
-import 'package:rooklab/features/board/board_command.dart';
-import 'package:rooklab/features/board/board_controller.dart';
-import 'package:rooklab/features/board/game_title.dart';
-import 'package:rooklab/features/board/move_list_items.dart';
-import 'package:rooklab/features/board/move_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/notation/game_title.dart';
+import 'package:rooklab/notation/move_list_items.dart';
+import 'package:rooklab/notation/move_words.dart';
 
-final _itemsProvider = Provider<List<MoveListItem>>(
-  (ref) => moveListItems(ref.watch(boardControllerProvider.select((state) => state.game.start))),
-);
+/// All moves of a game, to read and to jump to.
+class MoveList extends StatefulWidget {
+  const MoveList({super.key, required this.game, required this.onOpen, this.placeholder});
 
-/// All moves of the game on the board, to read and to jump to.
-class MoveList extends ConsumerStatefulWidget {
-  const MoveList({super.key});
+  final Game game;
+
+  /// Called with the move at which the user wants to open the game.
+  final ValueChanged<MoveNode> onOpen;
+
+  /// Shown instead of a game of which nothing is known.
+  final Widget? placeholder;
 
   @override
-  ConsumerState<MoveList> createState() => _MoveListState();
+  State<MoveList> createState() => _MoveListState();
 }
 
-class _MoveListState extends ConsumerState<MoveList> {
+class _MoveListState extends State<MoveList> {
+  late var _items = moveListItems(widget.game.start);
   final _scroll = ScrollController();
   final _listKey = GlobalKey();
   double? _height;
@@ -34,6 +36,13 @@ class _MoveListState extends ConsumerState<MoveList> {
   void initState() {
     super.initState();
     _showCurrentMove();
+  }
+
+  @override
+  void didUpdateWidget(MoveList old) {
+    super.didUpdateWidget(old);
+    if (!identical(widget.game.start, old.game.start)) _items = moveListItems(widget.game.start);
+    if (!identical(widget.game.current, old.game.current)) _showCurrentMove();
   }
 
   @override
@@ -50,11 +59,11 @@ class _MoveListState extends ConsumerState<MoveList> {
     WidgetsBinding.instance
       ..addPostFrameCallback((_) {
         if (!mounted || !_scroll.hasClients) return;
-        final node = ref.read(boardControllerProvider).game.current;
+        final node = widget.game.current;
         final position = _scroll.position;
         if (node is! MoveNode) {
           _scrollTo(position.minScrollExtent);
-        } else if (GlobalObjectKey(node).currentContext?.findRenderObject() case final button?) {
+        } else if (_MoveKey(this, node).currentContext?.findRenderObject() case final button?) {
           final viewport = RenderAbstractViewport.of(button);
           final highest = viewport.getOffsetToReveal(button, 0);
           final lowest = viewport.getOffsetToReveal(button, 1).offset;
@@ -91,7 +100,7 @@ class _MoveListState extends ConsumerState<MoveList> {
     final RenderSliverMultiBoxAdaptor(:firstChild, :lastChild) = list;
     if (firstChild == null || lastChild == null) return position.pixels;
 
-    final index = ref.read(_itemsProvider).indexWhere((item) => item.contains(node));
+    final index = _items.indexWhere((item) => item.contains(node));
     final firstIndex = list.indexOf(firstChild);
     final start = list.childScrollOffset(firstChild)!;
     final end = list.childScrollOffset(lastChild)! + lastChild.size.height;
@@ -114,15 +123,9 @@ class _MoveListState extends ConsumerState<MoveList> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(
-      boardControllerProvider.select((state) => state.game.current),
-      (_, _) => _showCurrentMove(),
-    );
-    final items = ref.watch(_itemsProvider);
-    final tags = ref.watch(boardControllerProvider.select((state) => state.game.tags));
-    final result = ref.watch(boardControllerProvider.select((state) => state.game.result));
+    final Game(:tags, :result) = widget.game;
     final hasTitle = tags.players != null || tags.occasion != null;
-    if (items.isEmpty && !hasTitle) return const _NoMoves();
+    if (_items.isEmpty && !hasTitle) return widget.placeholder ?? const SizedBox();
 
     return NotificationListener<ScrollMetricsNotification>(
       onNotification: _onMetricsChanged,
@@ -132,11 +135,11 @@ class _MoveListState extends ConsumerState<MoveList> {
           SliverToBoxAdapter(child: hasTitle ? _GameTitle(tags) : const SizedBox(height: 4)),
           SliverList.builder(
             key: _listKey,
-            itemCount: items.length,
-            itemBuilder: (context, index) => switch (items[index]) {
-              final MoveRow row => _Row(row),
+            itemCount: _items.length,
+            itemBuilder: (context, index) => switch (_items[index]) {
+              final MoveRow row => _Row(row, list: this),
               final CommentItem comment => _Comment(comment.text),
-              final VariationItem variation => _Variation(variation.parts),
+              final VariationItem variation => _Variation(variation.parts, list: this),
             },
           ),
           SliverToBoxAdapter(child: result == '*' ? const SizedBox(height: 4) : _Result(result)),
@@ -154,37 +157,6 @@ extension on MoveListItem {
     ),
     CommentItem() => false,
   };
-}
-
-class _NoMoves extends ConsumerWidget {
-  const _NoMoves();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
-        child: Column(
-          children: [
-            Text(
-              l10n.noMovesYet,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-              textAlign: TextAlign.center,
-            ),
-            TextButton.icon(
-              onPressed: () => BoardCommand.load.run(context, ref),
-              icon: Icon(BoardCommand.load.icon),
-              label: Text(BoardCommand.load.label(l10n)),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 /// Who played, and where and when.
@@ -236,9 +208,10 @@ class _Result extends StatelessWidget {
 }
 
 class _Row extends StatelessWidget {
-  const _Row(this.row);
+  const _Row(this.row, {required this.list});
 
   final MoveRow row;
+  final _MoveListState list;
 
   @override
   Widget build(BuildContext context) {
@@ -266,9 +239,9 @@ class _Row extends StatelessWidget {
                       child: Text('…', style: faint),
                     ),
                   )
-                : _MoveButton.inRow(white),
+                : _MoveButton.inRow(white, list: list),
           ),
-          Expanded(child: black == null ? const SizedBox() : _MoveButton.inRow(black)),
+          Expanded(child: black == null ? const SizedBox() : _MoveButton.inRow(black, list: list)),
         ],
       ),
     );
@@ -294,9 +267,10 @@ class _Comment extends StatelessWidget {
 }
 
 class _Variation extends StatelessWidget {
-  const _Variation(this.parts);
+  const _Variation(this.parts, {required this.list});
 
   final List<VariationPart> parts;
+  final _MoveListState list;
 
   @override
   Widget build(BuildContext context) {
@@ -320,7 +294,7 @@ class _Variation extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (part.opening.isNotEmpty) Text(part.opening),
-                        _MoveButton.inText(part.node, hasNumber: part.hasNumber),
+                        _MoveButton.inText(part.node, hasNumber: part.hasNumber, list: list),
                         if (part.closing.isNotEmpty) Text(part.closing),
                         const SizedBox(width: 3),
                       ],
@@ -340,32 +314,34 @@ class _Variation extends StatelessWidget {
 }
 
 /// A move that opens the game there.
-class _MoveButton extends ConsumerWidget {
+class _MoveButton extends StatelessWidget {
   /// Has a fixed place in a table, with the number of the move beside it.
-  _MoveButton.inRow(this.node) : isInText = false, hasNumber = false, super(key: _keyOf(node));
+  _MoveButton.inRow(this.node, {required this.list})
+    : isInText = false,
+      hasNumber = false,
+      super(key: _MoveKey(list, node));
 
   /// Is as wide as the move.
-  _MoveButton.inText(this.node, {required this.hasNumber})
+  _MoveButton.inText(this.node, {required this.hasNumber, required this.list})
     : isInText = true,
-      super(key: _keyOf(node));
+      super(key: _MoveKey(list, node));
 
   final MoveNode node;
   final bool isInText;
   final bool hasNumber;
-
-  static Key _keyOf(MoveNode node) => GlobalObjectKey(node);
+  final _MoveListState list;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final isCurrent = ref.watch(
-      boardControllerProvider.select((state) => identical(state.game.current, node)),
+    final isCurrent = identical(list.widget.game.current, node);
+    final text = hasNumber ? node.numbered : node.san;
+    final style = (isInText ? theme.textTheme.bodyMedium : theme.textTheme.bodyLarge)?.copyWith(
+      color: isCurrent ? colors.onTertiaryContainer : colors.onSurface,
+      fontWeight: isInText ? null : FontWeight.w500,
     );
-
-    final text = '${hasNumber ? node.numbered : node.san}${node.signs}';
-    final style = isInText ? theme.textTheme.bodyMedium : theme.textTheme.bodyLarge;
     final height = switch ((isInText, context.hasMouse)) {
       (false, false) => 48.0,
       (true, false) => 40.0,
@@ -389,7 +365,7 @@ class _MoveButton extends ConsumerWidget {
           // The arrow keys lead to every move. The Tab key would have to pass all of them to get to
           // what is below the list.
           canRequestFocus: false,
-          onTap: () => ref.read(boardControllerProvider.notifier).goTo(node),
+          onTap: () => list.widget.onOpen(node),
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: height),
             child: Padding(
@@ -400,14 +376,19 @@ class _MoveButton extends ConsumerWidget {
                 heightFactor: 1,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(
-                    text,
+                  child: Text.rich(
+                    TextSpan(
+                      text: text,
+                      children: [
+                        TextSpan(
+                          text: node.signs,
+                          style: TextStyle(color: node.signColor(theme.colorScheme)),
+                        ),
+                      ],
+                    ),
                     semanticsLabel: node.inFullWords(l10n),
                     softWrap: false,
-                    style: style?.copyWith(
-                      color: isCurrent ? colors.onTertiaryContainer : colors.onSurface,
-                      fontWeight: isInText ? null : FontWeight.w500,
-                    ),
+                    style: style,
                   ),
                 ),
               ),
@@ -417,4 +398,19 @@ class _MoveButton extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Finds the button for a move in one list. The same game can be in several.
+class _MoveKey extends GlobalKey {
+  const _MoveKey(this.list, this.node) : super.constructor();
+
+  final _MoveListState list;
+  final MoveNode node;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _MoveKey && identical(other.list, list) && identical(other.node, node);
+
+  @override
+  int get hashCode => Object.hash(identityHashCode(list), identityHashCode(node));
 }

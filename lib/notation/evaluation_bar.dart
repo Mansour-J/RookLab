@@ -1,35 +1,35 @@
 import 'package:dartchess/dartchess.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/motion.dart';
-import 'package:rooklab/features/board/analysis.dart';
-import 'package:rooklab/features/board/board_controller.dart';
+import 'package:rooklab/engine/evaluation.dart';
 
 /// Shows who is better at a glance: the more of it is white, the better for White.
 ///
 /// Upright beside a board, White's part is on the side where White sits. Flat above a board, it is
 /// always on the left.
-class EvaluationBar extends ConsumerStatefulWidget {
-  const EvaluationBar({super.key});
+class EvaluationBar extends StatefulWidget {
+  const EvaluationBar({super.key, required this.score, required this.orientation});
+
+  /// Null as long as it is not known. The bar then stays as it is.
+  final Score? score;
+
+  /// The side at the bottom of the board.
+  final Side orientation;
 
   static const white = Color(0xFFF7F7F5);
   static const black = Color(0xFF33393A);
 
   @override
-  ConsumerState<EvaluationBar> createState() => _EvaluationBarState();
+  State<EvaluationBar> createState() => _EvaluationBarState();
 }
 
-class _EvaluationBarState extends ConsumerState<EvaluationBar> {
-  /// Stays as it was until the engine knows more about a new position.
+class _EvaluationBarState extends State<EvaluationBar> {
   double _share = 0.5;
 
   @override
   Widget build(BuildContext context) {
-    final analysis = ref.watch(analysisProvider);
-    _share = analysis.evaluation?.best.score.winningChances ?? _share;
-    final isFlipped = ref.watch(
-      boardControllerProvider.select((state) => state.orientation == Side.black),
-    );
+    _share = widget.score?.winningChances ?? _share;
+    final isFlipped = widget.orientation == Side.black;
 
     // The panel says the same in words.
     return ExcludeSemantics(

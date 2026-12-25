@@ -14,12 +14,13 @@ import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/board_controls.dart';
 import 'package:rooklab/features/board/board_header.dart';
 import 'package:rooklab/features/board/engine_panel.dart';
-import 'package:rooklab/features/board/evaluation_bar.dart';
-import 'package:rooklab/features/board/game_status_text.dart';
 import 'package:rooklab/features/board/move_field.dart';
-import 'package:rooklab/features/board/move_list.dart';
-import 'package:rooklab/features/board/position_words.dart';
+import 'package:rooklab/features/board/no_moves.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/notation/evaluation_bar.dart';
+import 'package:rooklab/notation/game_status_text.dart';
+import 'package:rooklab/notation/move_list.dart';
+import 'package:rooklab/notation/position_words.dart';
 
 /// A board for playing through a game, for both sides.
 class BoardScreen extends ConsumerStatefulWidget {
@@ -100,7 +101,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
             onKeyEvent: _onKeyEvent,
             child: BoardLayout(
               header: const BoardHeader(),
-              evaluationBar: hasEngine ? const EvaluationBar() : null,
+              evaluationBar: hasEngine ? const _EvaluationBar() : null,
               engine: hasEngine ? const EnginePanel() : null,
               board: BoardView(
                 arrow: _bestMove,
@@ -129,11 +130,26 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
               },
               // The field and the buttons. The two never are together on a phone.
               controlsHeight: context.hasMouse ? 96 : 56,
-              moves: const MoveList(),
+              moves: MoveList(
+                game: game,
+                onOpen: ref.read(boardControllerProvider.notifier).goTo,
+                placeholder: const NoMoves(),
+              ),
             ),
           ),
         ),
       ),
     );
   }
+}
+
+/// Follows the engine without rebuilding the whole screen.
+class _EvaluationBar extends ConsumerWidget {
+  const _EvaluationBar();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => EvaluationBar(
+    score: ref.watch(analysisProvider.select((it) => it.evaluation?.best.score)),
+    orientation: ref.watch(boardControllerProvider.select((state) => state.orientation)),
+  );
 }

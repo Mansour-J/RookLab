@@ -7,10 +7,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/load_app.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/features/board/board_controller.dart';
-import 'package:rooklab/features/board/move_list.dart';
+import 'package:rooklab/notation/move_list.dart';
+import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/saved_text.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+
+import 'package:sqlite3/sqlite3.dart';
 
 import 'engine.dart';
 
@@ -43,6 +46,20 @@ final savedTexts = <String, String>{};
 Future<SavedText> _openText(String name) async =>
     SavedText(initial: savedTexts[name], write: (text) async => savedTexts[name] = text);
 
+/// The database of the app. It stays the same when the app is started again.
+late Database database;
+var _hasDatabase = false;
+
+void _makeDatabase() {
+  if (_hasDatabase) return;
+  database = prepareDatabase(sqlite3.openInMemory());
+  _hasDatabase = true;
+  addTearDown(() {
+    database.close();
+    _hasDatabase = false;
+  });
+}
+
 /// The engine that the app started last.
 late FakeEngine engine;
 
@@ -52,6 +69,7 @@ extension AppTester on WidgetTester {
     if (SharedPreferencesAsyncPlatform.instance == null) storePreferences({});
     addTearDown(() => SharedPreferencesAsyncPlatform.instance = null);
     addTearDown(savedTexts.clear);
+    _makeDatabase();
     // An app that is still open is closed first.
     await pumpWidget(const SizedBox());
     resizeTo(screen);
@@ -59,7 +77,11 @@ extension AppTester on WidgetTester {
 
     // Loading images takes real time, which stands still in a test.
     final app = await runAsync(
-      () => loadApp(openText: _openText, connectToEngine: () async => engine = FakeEngine()),
+      () => loadApp(
+        openText: _openText,
+        openGames: () async => database,
+        connectToEngine: () async => engine = FakeEngine(),
+      ),
     );
     await pumpWidget(app!);
     addTearDown(container().dispose);
@@ -168,7 +190,8 @@ extension BoardTester on WidgetTester {
     final list = getRect(find.byType(MoveList));
     final button = getRect(marked);
     if (button.top < list.top || button.bottom > list.bottom) return null;
-    return widget<Text>(find.descendant(of: marked, matching: find.byType(Text))).data;
+    return widget<Text>(find.descendant(of: marked, matching: find.byType(Text))).textSpan!
+        .toPlainText();
   }
 
   Chessboard get _board => widget(find.byType(Chessboard));

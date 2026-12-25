@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
-import 'package:rooklab/features/board/move_list.dart';
+import 'package:rooklab/notation/move_list.dart';
 
 import '../../support/app.dart';
 import '../../support/chess.dart';

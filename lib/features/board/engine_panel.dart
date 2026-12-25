@@ -6,10 +6,10 @@ import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/features/board/analysis.dart';
 import 'package:rooklab/features/board/board_controller.dart';
-import 'package:rooklab/features/board/evaluation_bar.dart';
-import 'package:rooklab/features/board/move_words.dart';
-import 'package:rooklab/features/board/score_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/notation/move_words.dart';
+import 'package:rooklab/notation/score_tile.dart';
+import 'package:rooklab/notation/score_words.dart';
 
 /// The lines that the engine expects, and what it thinks of the position.
 ///
@@ -87,7 +87,7 @@ class _Line extends ConsumerWidget {
     return Row(
       children: [
         const SizedBox(width: 12),
-        _ScoreTile(line.score),
+        ScoreTile(line.score),
         const SizedBox(width: 4),
         Expanded(
           child: ListView.builder(
@@ -105,38 +105,6 @@ class _Line extends ConsumerWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _ScoreTile extends StatelessWidget {
-  const _ScoreTile(this.score);
-
-  final Score score;
-
-  @override
-  Widget build(BuildContext context) {
-    final isWhite = switch (score) {
-      PawnScore(:final centipawns) => centipawns >= 0,
-      MateScore(:final winner) => winner == Side.white,
-    };
-    return Container(
-      constraints: BoxConstraints(minWidth: MediaQuery.textScalerOf(context).scale(48)),
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: isWhite ? EvaluationBar.white : EvaluationBar.black,
-        borderRadius: const BorderRadius.all(Radius.circular(6)),
-        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
-      ),
-      child: Text(
-        score.notation,
-        semanticsLabel: score.inWords(AppLocalizations.of(context)),
-        textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-          color: isWhite ? EvaluationBar.black : EvaluationBar.white,
-          fontFeatures: const [FontFeature.tabularFigures()],
-        ),
-      ),
     );
   }
 }

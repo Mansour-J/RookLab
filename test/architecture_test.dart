@@ -3,6 +3,18 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
+/// The folders that every feature may use.
+const _shared = {
+  'chess',
+  'chessboard',
+  'design',
+  'engine',
+  'l10n',
+  'library',
+  'notation',
+  'storage',
+};
+
 /// What the code in each folder of `lib` may import, besides its own folder. Anything that is not
 /// listed is forbidden.
 const _allowed = <String, Set<String>>{
@@ -24,6 +36,7 @@ const _allowed = <String, Set<String>>{
     'package:flutter_riverpod/',
     'package:path_provider/',
     'package:shared_preferences/',
+    'package:sqlite3/',
   },
   'engine': {
     'package:dartchess/',
@@ -31,10 +44,20 @@ const _allowed = <String, Set<String>>{
     'package:multistockfish/',
     'storage',
   },
+  'library': {'package:dartchess/', 'package:flutter_riverpod/', 'chess', 'engine', 'storage'},
+  'notation': {
+    'package:dartchess/',
+    'package:flutter/',
+    'package:material_ui/',
+    'chess',
+    'design',
+    'engine',
+    'l10n',
+  },
   // Features build on everything above, but never on each other or on the app.
-  'features/*': {'package:', 'chess', 'chessboard', 'design', 'engine', 'l10n', 'storage'},
+  'features/*': {'package:', ..._shared},
   // This is where everything comes together.
-  'app': {'package:', 'chess', 'chessboard', 'design', 'engine', 'features', 'l10n', 'storage'},
+  'app': {'package:', 'features', ..._shared},
   '': {'package:flutter/', 'app'},
 };
 

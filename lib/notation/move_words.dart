@@ -1,5 +1,7 @@
 import 'package:dartchess/dartchess.dart';
+import 'package:material_ui/material_ui.dart' show Color, ColorScheme;
 import 'package:rooklab/chess/game.dart';
+import 'package:rooklab/design/chess_colors.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 
 /// The judgements on a move, or on the position after it, that have a sign most players know.
@@ -68,6 +70,15 @@ extension MoveWords on MoveNode {
 
   /// What to print after the move to show what is thought of it: `!?`, or `! +/=`.
   String get signs => _judgements.map((judgement) => judgement.sign).join();
+
+  /// The colour for the [signs], if they say that the move is particularly good or bad.
+  Color? signColor(ColorScheme colors) => switch (_judgements.firstOrNull) {
+    _Judgement.blunder => colors.blunder,
+    _Judgement.mistake => colors.mistake,
+    _Judgement.dubiousMove => colors.inaccuracy,
+    _Judgement.goodMove || _Judgement.brilliantMove => colors.goodMove,
+    _ => null,
+  };
 
   Iterable<_Judgement> get _judgements =>
       _Judgement.values.where((judgement) => glyphs.contains(judgement.glyph));

@@ -1,10 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/chess/game_text.dart';
-import 'package:rooklab/features/board/move_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/notation/move_words.dart';
 
-import '../../support/chess.dart';
+import '../support/chess.dart';
 
 final _l10n = lookupAppLocalizations(const Locale('en'));
 

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
-import 'package:rooklab/features/board/move_list_items.dart';
+import 'package:rooklab/notation/move_list_items.dart';
 
 /// The move list as text: a line for every item, with `[ ]` around variations and `{ }` around
 /// comments.

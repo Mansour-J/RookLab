@@ -6,9 +6,9 @@ import 'package:rooklab/chessboard/side_tile.dart';
 import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/features/board/board_command.dart';
 import 'package:rooklab/features/board/board_controller.dart';
-import 'package:rooklab/features/board/game_status_text.dart';
-import 'package:rooklab/features/board/move_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/notation/game_status_text.dart';
+import 'package:rooklab/notation/move_words.dart';
 
 /// The state of the game, and what can be done with it as a whole.
 class BoardHeader extends ConsumerWidget {

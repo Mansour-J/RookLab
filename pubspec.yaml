@@ -12,6 +12,7 @@ dependencies:
   chessground:
     path: third_party/chessground
   dartchess: ^0.15.1
+  file_selector: ^1.1.0
   flutter:
     sdk: flutter
   flutter_localizations:
@@ -23,6 +24,7 @@ dependencies:
   multistockfish: ^0.7.1
   path_provider: ^2.1.6
   shared_preferences: ^2.5.6
+  sqlite3: ^3.9.4
 
 dev_dependencies:
   flutter_lints: ^6.0.0

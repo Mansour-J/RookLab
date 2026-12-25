@@ -6,23 +6,31 @@ import 'package:rooklab/chessboard/board_appearance.dart';
 import 'package:rooklab/engine/engine_connection.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/features/board/saved_board.dart';
+import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/storage/saved_text.dart';
+import 'package:sqlite3/sqlite3.dart';
 
 /// The app, with everything loaded that its first frame needs. Otherwise it would start in the wrong
 /// colours, without pieces, and with another game.
 ///
-/// Tests pass their own [openText] and [connectToEngine], because files and other programs take real
+/// Tests pass their own [openText], [openGames] and [connectToEngine], because files and other programs take real
 /// time, which stands still in a test.
 Future<Widget> loadApp({
   Future<SavedText> Function(String name) openText = SavedText.open,
+  Future<Database> Function() openGames = openDatabase,
   Future<EngineConnection> Function() connectToEngine = connectToStockfish,
 }) async {
-  final (preferences, board) = await (openPreferences(), openText('board.json')).wait;
+  final (preferences, board, database) = await (
+    openPreferences(),
+    openText('board.json'),
+    openGames(),
+  ).wait;
   final container = ProviderContainer(
     overrides: [
       preferencesProvider.overrideWithValue(preferences),
       savedBoardProvider.overrideWithValue(board),
+      databaseProvider.overrideWithValue(database),
       engineConnectorProvider.overrideWithValue(connectToEngine),
     ],
   );

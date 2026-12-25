@@ -22,6 +22,12 @@ final engineDepthProvider = SettingProvider<int?>(
   ),
 );
 
+/// How far the engine looks ahead when it analyses a whole game.
+final gameDepthProvider = SettingProvider<int>(
+  () =>
+      Setting(PreferenceKey.gameDepth, choices: const {'12': 12, '16': 16, '20': 20}, fallback: 16),
+);
+
 /// How many moves the engine compares.
 final engineLinesProvider = SettingProvider<int>(
   () => Setting(
