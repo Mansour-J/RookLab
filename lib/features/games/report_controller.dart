@@ -1,6 +1,7 @@
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/chess/game.dart';
+import 'package:rooklab/library/game_analysis.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/library/game_report.dart';
 
@@ -42,6 +43,27 @@ final class ReportState {
     }
     return index;
   }
+
+  /// The arrows that show what matters here: before a mistake what was better and what was played, and
+  /// after it the answer that makes it one.
+  ({Move? best, Move? bad}) get arrows {
+    const none = (best: null, bad: null);
+    final report = this.report;
+    if (report == null || !game.isMainLine) return none;
+    final next = report.moves.elementAtOrNull(index);
+    if (next?.judgement != null) {
+      return (best: _onBoard(next!.positionBefore, next.before), bad: next.node.onBoard);
+    }
+    final last = index == 0 ? null : report.moves[index - 1];
+    if (last?.judgement == null) return none;
+    return (best: null, bad: _onBoard(last!.node.position, last.after));
+  }
+
+  static Move? _onBoard(Position position, AnalysedPosition analysis) =>
+      switch (analysis.line.firstOrNull) {
+        final move? => Game(position).play(move).moves.single.onBoard,
+        null => null,
+      };
 
   ReportState copyWith({Game? game, Side? orientation, bool? isPractising}) => ReportState(
     game: game ?? this.game,

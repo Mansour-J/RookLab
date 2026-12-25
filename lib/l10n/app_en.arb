@@ -1055,5 +1055,674 @@
   "blitz": "Blitz",
   "rapid": "Rapid",
   "classical": "Classical",
-  "correspondence": "Correspondence"
+  "correspondence": "Correspondence",
+  "whyTab": "Why?",
+  "whatDidItCost": "What did it cost?",
+  "whatWasBetter": "What was better?",
+  "whyWasItWrong": "Why was it wrong?",
+  "whatComesNow": "What can the other side do now?",
+  "wasItTimeToResign": "Was it time to give up?",
+  "nothingWrong": "There is nothing wrong with this move.",
+  "chooseAMistake": "Go to a move that was not good, and you can read here why.",
+  "standing": "{standing, select, winning{winning} better{better} slightlyBetter{slightly better} equal{level} slightlyWorse{slightly worse} worse{worse} other{losing}}",
+  "@standing": {
+    "placeholders": {
+      "standing": {
+        "type": "String"
+      }
+    }
+  },
+  "costOfMove": "{who, select, you{You were} white{White was} other{Black was}} {before}. Now {who, select, you{you are} white{White is} other{Black is}} {after}.",
+  "@costOfMove": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "before": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
+    }
+  },
+  "costOfMoveSame": "{who, select, you{You are} white{White is} other{Black is}} still {after}, but by less than before.",
+  "@costOfMoveSame": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
+    }
+  },
+  "costOfMoveSameBad": "{who, select, you{You were} white{White was} other{Black was}} {after} already, and it got worse.",
+  "@costOfMoveSameBad": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
+    }
+  },
+  "costMissedMate": "There was a mate in {moves}, and it is gone. {who, select, you{You are} white{White is} other{Black is}} {after} now.",
+  "@costMissedMate": {
+    "placeholders": {
+      "moves": {
+        "type": "int"
+      },
+      "who": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
+    }
+  },
+  "costMateAgainst": "{who, select, you{You were} white{White was} other{Black was}} {before}. Now the other side can mate in {moves}.",
+  "@costMateAgainst": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "before": {
+        "type": "String"
+      },
+      "moves": {
+        "type": "int"
+      }
+    }
+  },
+  "betterMove": "The engine would have played {move}. {who, select, you{You would still have been} white{White would still have been} other{Black would still have been}} {before}.",
+  "@betterMove": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      },
+      "who": {
+        "type": "String"
+      },
+      "before": {
+        "type": "String"
+      }
+    }
+  },
+  "betterMoveMate": "{move} would have started a mate in {moves}.",
+  "@betterMoveMate": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      },
+      "moves": {
+        "type": "int"
+      }
+    }
+  },
+  "pieceOn": "the {piece, select, queen{queen} rook{rook} bishop{bishop} knight{knight} pawn{pawn} other{king}} on {square}",
+  "@pieceOn": {
+    "placeholders": {
+      "piece": {
+        "type": "String"
+      },
+      "square": {
+        "type": "String"
+      }
+    }
+  },
+  "listEnd": "{first} and {last}",
+  "@listEnd": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      }
+    }
+  },
+  "moveTakes": "It takes {pieces}.",
+  "@moveTakes": {
+    "placeholders": {
+      "pieces": {
+        "type": "String"
+      }
+    }
+  },
+  "moveMates": "It is checkmate.",
+  "moveChecks": "It gives check.",
+  "moveForks": "It is a fork: one piece attacks {pieces}.",
+  "@moveForks": {
+    "placeholders": {
+      "pieces": {
+        "type": "String"
+      }
+    }
+  },
+  "movePins": "It is a pin: a piece cannot leave without giving up the one behind it. It is about {pieces}.",
+  "@movePins": {
+    "placeholders": {
+      "pieces": {
+        "type": "String"
+      }
+    }
+  },
+  "moveSkewers": "It is a skewer: the piece in front has to go, and gives up the one behind it. It is about {pieces}.",
+  "@moveSkewers": {
+    "placeholders": {
+      "pieces": {
+        "type": "String"
+      }
+    }
+  },
+  "moveDiscovers": "It is a discovered attack on {pieces}: the piece in front moves away and makes a threat of its own.",
+  "@moveDiscovers": {
+    "placeholders": {
+      "pieces": {
+        "type": "String"
+      }
+    }
+  },
+  "moveThreatens": "It threatens {pieces}.",
+  "@moveThreatens": {
+    "placeholders": {
+      "pieces": {
+        "type": "String"
+      }
+    }
+  },
+  "moveRescues": "It brings {pieces} to safety.",
+  "@moveRescues": {
+    "placeholders": {
+      "pieces": {
+        "type": "String"
+      }
+    }
+  },
+  "moveSaves": "It saves {pieces}, which could have been won.",
+  "@moveSaves": {
+    "placeholders": {
+      "pieces": {
+        "type": "String"
+      }
+    }
+  },
+  "moveProtects": "It protects {pieces}, which nothing protected before.",
+  "@moveProtects": {
+    "placeholders": {
+      "pieces": {
+        "type": "String"
+      }
+    }
+  },
+  "whyMissedMate": "It let a mate go.",
+  "whyMate": "It allows a mate in {moves}.",
+  "@whyMate": {
+    "placeholders": {
+      "moves": {
+        "type": "int"
+      }
+    }
+  },
+  "whyFreePiece": "It costs {pieces}: nobody can take back there.",
+  "@whyFreePiece": {
+    "placeholders": {
+      "pieces": {
+        "type": "String"
+      }
+    }
+  },
+  "whyTraded": "{move} takes {pieces}. It can be recaptured, but that is not enough.",
+  "@whyTraded": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      },
+      "pieces": {
+        "type": "String"
+      }
+    }
+  },
+  "whyCheck": "It allows the check {move}.",
+  "@whyCheck": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "whyTactic": "It allows the double attack {move}.",
+  "@whyTactic": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "whyTrapped": "After {move}, {pieces} is attacked and has nowhere to go.",
+  "@whyTrapped": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      },
+      "pieces": {
+        "type": "String"
+      }
+    }
+  },
+  "whyTrappedByMove": "After {move}, {pieces} is attacked and has nowhere to go. This move took its last good square.",
+  "@whyTrappedByMove": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      },
+      "pieces": {
+        "type": "String"
+      }
+    }
+  },
+  "whyThreat": "{move} attacks {pieces}.",
+  "@whyThreat": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      },
+      "pieces": {
+        "type": "String"
+      }
+    }
+  },
+  "whyPosition": "Nothing is lost at once. The position just got worse: a piece or the king stands less well than it could.",
+  "whyUnguarded": "This move stopped protecting it.",
+  "whyLoose": "It was attacked already, and nothing protected it.",
+  "whyOpenedLine": "The piece that moved had been standing in the way.",
+  "bestAnswer": "The best answer is {move}.",
+  "@bestAnswer": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "resignTooEarly": "No. The engine did not see {who, select, you{your} white{White’s} other{Black’s}} position as lost, but as {after}.",
+  "@resignTooEarly": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      }
+    }
+  },
+  "resignTooEarlyMove": "No. The engine did not see {who, select, you{your} white{White’s} other{Black’s}} position as lost, but as {after}. It would have gone on with {move}.",
+  "@resignTooEarlyMove": {
+    "placeholders": {
+      "who": {
+        "type": "String"
+      },
+      "after": {
+        "type": "String"
+      },
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "resignInTime": "Yes. The engine thinks that the position was lost.",
+  "playOnInstead": "Play on from before this move",
+  "playOnFromHere": "Play on from here",
+  "playFromPosition": "Play from a position",
+  "youMoveFirst": "You make the first move.",
+  "computerMovesFirst": "The computer makes the first move.",
+  "replacesGame": "This ends the game that you are playing now.",
+  "insightsTitle": "What your games say",
+  "insightsIntro": "Where you lose points, and what you do well",
+  "overviewTab": "Overview",
+  "insightsNeedGames": "{count, plural, =0{None of your games is analysed yet.} one{Only 1 of your games is analysed so far.} other{Only {count} of your games are analysed so far.}} It takes {needed} to see what they have in common.",
+  "@insightsNeedGames": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "needed": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsNeedSide": "RookLab has to know which side you played. Choose it in the report on a game, or find yourself among the players online.",
+  "insightsNothingLeft": "There are too few games like that to say anything.",
+  "analyseSomeGames": "{count, plural, one{Analyse 1 game} other{Analyse {count} games}}",
+  "@analyseSomeGames": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "analysingGames": "{count, plural, one{Analysing. 1 game is left.} other{Analysing. {count} games are left.}}",
+  "@analysingGames": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "readingYourGames": "Reading your games: {done} of {total}",
+  "@readingYourGames": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "allTime": "All time",
+  "lastYear": "Last year",
+  "lastQuarter": "Last 3 months",
+  "lastMonth": "Last month",
+  "gameCount": "{count, plural, one{1 game} other{{count} games}}",
+  "@gameCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scoredPercent": "{percent}% of the points",
+  "@scoredPercent": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "workOnThis": "Work on this first",
+  "alsoWorthALook": "Also worth a look",
+  "whatYouDoWell": "What you do well",
+  "noFindings": "No single habit stands out. The mistakes themselves are on the next page.",
+  "seeGames": "See the games",
+  "findingOneMistake": "One move decides your games",
+  "aboutOneMistake": "{count} of your {losses} losses turned on a single move. Before it the game was open, and after it you were never back in it.",
+  "@aboutOneMistake": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "losses": {
+        "type": "int"
+      }
+    }
+  },
+  "adviseOneMistake": "Before each move, ask what it leaves unprotected, and which checks and captures the other side has.",
+  "findingUnconverted": "You do not win won games",
+  "aboutUnconverted": "In {ahead} games you were three pawns ahead or more. You did not win {count} of them.",
+  "@aboutUnconverted": {
+    "placeholders": {
+      "ahead": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adviseUnconverted": "Play these positions on against the computer until you win them.",
+  "findingMissedMates": "You let mates go",
+  "aboutMissedMates": "{count, plural, one{Once} other{{count} times}} there was a mate in five moves or less, and you played something else.",
+  "@aboutMissedMates": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adviseMissedMates": "When you are ahead, look at every check first.",
+  "findingHurry": "You blunder when you hurry",
+  "aboutHurry": "{blunders}% of your blunders came after less than four seconds, but only {moves}% of your moves did.",
+  "@aboutHurry": {
+    "placeholders": {
+      "blunders": {
+        "type": "String"
+      },
+      "moves": {
+        "type": "String"
+      }
+    }
+  },
+  "adviseHurry": "When the other side has moved, look at the whole board before you touch a piece.",
+  "findingOpening": "One opening costs you points",
+  "aboutOpening": "In the {opening} as {side, select, white{White} other{Black}} you made {score}% of the points, and {average}% in all games together.",
+  "@aboutOpening": {
+    "placeholders": {
+      "opening": {
+        "type": "String"
+      },
+      "side": {
+        "type": "String"
+      },
+      "score": {
+        "type": "String"
+      },
+      "average": {
+        "type": "String"
+      }
+    }
+  },
+  "adviseOpening": "Look up its usual moves in the training for openings, or try another one.",
+  "findingResigned": "You give up too early",
+  "aboutResigned": "{count} times you gave up although the position was not lost.",
+  "@aboutResigned": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adviseResigned": "Play these positions on against the computer, and see how much there was left.",
+  "findingWeakPart": "You lose most in {part, select, first{moves 1 to 10} second{moves 11 to 20} third{moves 21 to 30} other{the moves after 30}}",
+  "@findingWeakPart": {
+    "placeholders": {
+      "part": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutWeakPart": "There you give away {loss} pawns per move on average, and {average} in the whole game.",
+  "@aboutWeakPart": {
+    "placeholders": {
+      "loss": {
+        "type": "String"
+      },
+      "average": {
+        "type": "String"
+      }
+    }
+  },
+  "adviseWeakPart": "Look at your mistakes in this part of the game, and see what they have in common.",
+  "strengthChancesTaken": "Making use of mistakes",
+  "aboutChancesTaken": "You took {count} of {total} chances that the other side gave you.",
+  "@aboutChancesTaken": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "strengthConverted": "Winning won games",
+  "aboutConverted": "You won {count} of {total} games in which you were far ahead.",
+  "@aboutConverted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "strengthClean": "Playing without blunders",
+  "aboutClean": "There was no blunder in {count} of your {total} longer games.",
+  "@aboutClean": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "strengthStrongerHeld": "Standing up to stronger players",
+  "aboutStrongerHeld": "You did not lose {count} of {total} games against players who are 200 points or more above you.",
+  "@aboutStrongerHeld": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "whyMistakes": "Why your moves were mistakes",
+  "causeFreePiece": "You lost something for nothing",
+  "causeTactic": "You allowed a check, a capture or a double attack",
+  "causeMate": "You allowed a mate",
+  "causePosition": "Nothing happened at once, but you stood worse",
+  "whereItHit": "Where the answer hit",
+  "blowMovedFree": "The piece you had just moved, for nothing",
+  "blowMovedTraded": "The piece you had just moved, in a bad exchange",
+  "blowOtherTraded": "Another piece, in a bad exchange",
+  "blowOtherLoose": "Another piece that nothing protected",
+  "blowOtherUnguarded": "A piece that you had just stopped protecting",
+  "blowOpenedLine": "Along a line that you had just opened",
+  "blowCheck": "Your king, with a check",
+  "whatYouMissed": "The chances you missed",
+  "chanceWrongPiece": "To take with another piece",
+  "chanceMovedFree": "To take what had just moved, for nothing",
+  "chanceMovedTraded": "To take what had just moved, in a good exchange",
+  "chanceOtherTraded": "To take something else, in a good exchange",
+  "chanceOtherLoose": "To take something that nothing protected",
+  "chanceOtherUnguarded": "To take something that was no longer protected",
+  "chanceOpenedLine": "To use a line that had just opened",
+  "chanceMate": "A mate",
+  "chanceCheck": "A check",
+  "chanceAttack": "To attack a piece",
+  "chanceQuiet": "A quiet move, which is hard to find",
+  "ideasTitle": "Ideas",
+  "explainIdeas": "How often you used an idea, missed it, or allowed it.",
+  "ideaFreePiece": "Unprotected pieces",
+  "ideaTaken": "Used",
+  "ideaMissed": "Missed",
+  "ideaAllowed": "Allowed",
+  "ideaTopic": "{idea}: {use}",
+  "@ideaTopic": {
+    "placeholders": {
+      "idea": {
+        "type": "String"
+      },
+      "use": {
+        "type": "String"
+      }
+    }
+  },
+  "levelMastered": "You know this",
+  "levelLearning": "Getting there",
+  "levelNeedsWork": "Work on this",
+  "levelUnknown": "Too few cases",
+  "noMistakesFound": "No mistakes yet. Well played!",
+  "accuracyByMonth": "Accuracy by month",
+  "scoreByMonth": "Points by month",
+  "scoreChartDescription": "Chart of the share of the points you made in each month",
+  "monthsNeeded": "A chart appears here once there are two months with three games each.",
+  "pawnsLostPerMove": "Pawns given away per move",
+  "partOfGame": "{part, select, first{Moves 1 to 10} second{Moves 11 to 20} third{Moves 21 to 30} other{After move 30}}",
+  "@partOfGame": {
+    "placeholders": {
+      "part": {
+        "type": "String"
+      }
+    }
+  },
+  "timePerMove": "Time for a move",
+  "explainTimePerMove": "From move 11 on. The first number is the share of your moves, the second that of your blunders.",
+  "thinkingTime": "{time, select, under2{Less than 2 seconds} under4{2 to 4 seconds} under10{4 to 10 seconds} under30{10 to 30 seconds} other{Longer}}",
+  "@thinkingTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "spokenShares": "{moves}% of the moves, {blunders}% of the blunders",
+  "@spokenShares": {
+    "placeholders": {
+      "moves": {
+        "type": "String"
+      },
+      "blunders": {
+        "type": "String"
+      }
+    }
+  },
+  "yourOpenings": "Your openings",
+  "openingAs": "{opening}, as {side, select, white{White} other{Black}}",
+  "@openingAs": {
+    "placeholders": {
+      "opening": {
+        "type": "String"
+      },
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "recordInWords": "{wins} won, {draws} drawn, {losses} lost",
+  "@recordInWords": {
+    "placeholders": {
+      "wins": {
+        "type": "int"
+      },
+      "draws": {
+        "type": "int"
+      },
+      "losses": {
+        "type": "int"
+      }
+    }
+  },
+  "byOpponent": "By opponent",
+  "opponentLevel": "{level, select, muchWeaker{Rated 200 or more below you} weaker{Rated 50 to 200 below you} similar{About your rating} stronger{Rated 50 to 200 above you} other{Rated 200 or more above you}}",
+  "@opponentLevel": {
+    "placeholders": {
+      "level": {
+        "type": "String"
+      }
+    }
+  },
+  "yourRatings": "Your ratings",
+  "changeInGames": "{change} in the last {count} games",
+  "@changeInGames": {
+    "placeholders": {
+      "change": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "practiseThese": "Practise",
+  "noSuchTopic": "There are no such games any more.",
+  "backToInsights": "Back to what your games say",
+  "whatDoesItDo": "What does this move do?",
+  "whyExchange": "Nothing is lost, but this exchange helps the other side."
 }

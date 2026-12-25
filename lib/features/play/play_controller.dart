@@ -87,8 +87,8 @@ class PlayController extends Notifier<PlayState?> {
     return now.isNegative ? Duration.zero : now;
   }
 
-  /// Starts a game. [userName] is what the user is called in it.
-  void start(GameSetup setup, {required String userName}) {
+  /// Starts a game from the position [from]. [userName] is what the user is called in it.
+  void start(GameSetup setup, {required String userName, Position from = Chess.initial}) {
     _stop();
     _needsEngine = false;
     final control = setup.timeControl;
@@ -99,7 +99,7 @@ class PlayController extends Notifier<PlayState?> {
     state = PlayState(
       setup: setup,
       game: Game.from(
-        Game().start,
+        GameNode(position: from),
         tags: {
           'Event': 'RookLab',
           'Date': '${now.year}.${two(now.month)}.${two(now.day)}',

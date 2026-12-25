@@ -23,6 +23,7 @@ class BoardView extends ConsumerStatefulWidget {
     required this.semanticLabel,
     this.lastMove,
     this.arrow,
+    this.warning,
     this.orientation = Side.white,
     this.borderRadius = const BorderRadius.all(Radius.circular(4)),
     this.isSilent = false,
@@ -39,6 +40,9 @@ class BoardView extends ConsumerStatefulWidget {
 
   /// A move to suggest, shown as an arrow.
   final Move? arrow;
+
+  /// A move that is bad for the user, or for whoever the board is about. Also an arrow.
+  final Move? warning;
 
   /// The side at the bottom of the board.
   final Side orientation;
@@ -60,6 +64,8 @@ class BoardView extends ConsumerStatefulWidget {
 class _BoardViewState extends ConsumerState<BoardView> {
   /// Stands out on every board, and is not a colour that says how good a move is.
   static const _arrowColor = Color(0xCC1B3FA6);
+
+  static const _warningColor = Color(0xCCB3261E);
 
   late final _controller = ChessboardController(game: _gameData());
 
@@ -163,8 +169,12 @@ class _BoardViewState extends ConsumerState<BoardView> {
                   onMove: (move, {viaDragAndDrop}) => widget.onMove?.call(move),
                   settings: settings,
                   shapes: {
-                    if (widget.arrow case NormalMove(:final from, :final to))
-                      Arrow(color: _arrowColor, orig: from, dest: to),
+                    for (final (move, color) in [
+                      (widget.warning, _warningColor),
+                      (widget.arrow, _arrowColor),
+                    ])
+                      if (move case NormalMove(:final from, :final to))
+                        Arrow(color: color, orig: from, dest: to),
                   },
                 ),
               ),

@@ -1,3 +1,4 @@
+import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -68,6 +69,23 @@ extension LibraryTester on WidgetTester {
   }
 
   GameLibrary get library => container().read(gameLibraryProvider.notifier);
+
+  /// Has the opera game [count] times in the library, each on another day, as if the user had played
+  /// it as [side].
+  void addManyGames(int count, {Side side = Side.black}) {
+    for (var day = 1; day <= count; day++) {
+      final date = '2025.${day.isEven ? '11' : '12'}.${'$day'.padLeft(2, '0')}';
+      final game = readGame(
+        operaGame
+            .replaceFirst('1858.??.??', date)
+            .replaceFirst('[Result', '[TimeControl "180"]\n[Result'),
+      ).game;
+      final [(:id, isNew: _)] = library.add([game]);
+      library
+        ..setSide(id, side)
+        ..setAnalysis(id, game, GameAnalysis.read(operaAnalysis));
+    }
+  }
 
   /// Puts Morphy's opera game into the library, with its analysis. Returns its identifier.
   String addOperaGame() {

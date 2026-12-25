@@ -88,6 +88,14 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
         accent: Accent.plum,
         path: '/training/progress',
       ),
+      _Entry(
+        icon: Icons.insights,
+        title: l10n.insightsTitle,
+        text: l10n.insightsIntro,
+        status: null,
+        accent: Accent.blue,
+        path: '/games/insights',
+      ),
     ];
 
     return Scaffold(

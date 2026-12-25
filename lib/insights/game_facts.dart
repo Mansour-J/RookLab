@@ -86,6 +86,7 @@ enum ThinkingTime {
 /// What a game says about how the user plays, as far as that takes long to find out.
 final class GameFacts {
   const GameFacts({
+    this.isWhole = true,
     required this.playedAt,
     required this.rating,
     required this.opponentRating,
@@ -203,6 +204,7 @@ final class GameFacts {
     // The way back into the game may have come after the user's last move.
     if (chancesOf(last) >= _open) turningPoint = null;
     return GameFacts(
+      isWhole: game.start.position == Chess.initial,
       playedAt: _timeOf(game.tags),
       rating: _ratingOf(game.tags, side),
       opponentRating: _ratingOf(game.tags, side.opposite),
@@ -214,7 +216,7 @@ final class GameFacts {
       hastyBlunders: hastyBlunders,
       best: best,
       end: (ply: moves.length, chances: chancesOf(last)),
-      resigned: _hasResigned(game, side),
+      resigned: hasResigned(game, side),
       parts: parts,
       times: times,
     );
@@ -245,6 +247,7 @@ final class GameFacts {
       _ => throw FormatException('Not facts', text),
     };
     return GameFacts(
+      isWhole: json['whole'] as bool,
       playedAt: json['at'] as String?,
       rating: json['me'] as int?,
       opponentRating: json['them'] as int?,
@@ -279,6 +282,9 @@ final class GameFacts {
       times: totals(ThinkingTime.values, 'times'),
     );
   }
+
+  /// Whether it began as games do. Others are for training, and say little about how the user plays.
+  final bool isWhole;
 
   /// Such as `2024.05.31 18:20:07`, as in PGN. What is not known is left out.
   final String? playedAt;
@@ -324,6 +330,7 @@ final class GameFacts {
     double short(double chances) => (chances * 1000).round() / 1000;
     return jsonEncode({
       'v': version,
+      'whole': isWhole,
       'at': playedAt,
       'me': rating,
       'them': opponentRating,
@@ -359,8 +366,8 @@ String? _timeOf(Map<String, String> tags) {
   return [date, if (date == tags['UTCDate']) ?tags['UTCTime']].join(' ');
 }
 
-/// A lost game that did not end on the board, and of which nothing says that it ended otherwise.
-bool _hasResigned(Game game, Side side) {
+/// Whether [side] gave up: it lost, but not on the board, and nothing says that it ended otherwise.
+bool hasResigned(Game game, Side side) {
   final end = game.toStart().toEnd();
   if (end.result != Outcome.toPgnString(Outcome(winner: side.opposite))) return false;
   if (end.status is GameOver) return false;

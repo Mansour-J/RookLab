@@ -64,7 +64,14 @@ typedef Threat = ({
 
 /// What the other side can do after a mistake.
 final class Punishment {
-  const Punishment(this.cause, {this.blow, this.tactic, this.targets = const [], this.threat});
+  const Punishment(
+    this.cause, {
+    this.isExchange = false,
+    this.blow,
+    this.tactic,
+    this.targets = const [],
+    this.threat,
+  });
 
   /// Reads it from the answer that the engine found.
   factory Punishment.of(ReviewedMove mistake) {
@@ -81,9 +88,18 @@ final class Punishment {
     final board = position.board;
     final next = position.playUnchecked(answer);
     final found = tacticOf(position, answer);
-    final isCapture = next.board.bySide(side).size < board.bySide(side).size;
+    final isTaken = next.board.bySide(side).size < board.bySide(side).size;
+    // Whoever takes a piece of the same value first loses nothing when that is taken in turn.
+    final gained = mistake.positionBefore.board.roleAt(move.to);
+    final isExchange =
+        isTaken &&
+        answer.to == move.to &&
+        gained != null &&
+        mistake.positionBefore.board.sideAt(move.to) != side &&
+        valueOf(gained) >= valueOf(board.roleAt(move.to)!);
+    final isCapture = isTaken && !isExchange;
     final canRecapture = legalMovesTo(next, answer.to).isNotEmpty;
-    final threat = isCapture || next.isCheck
+    final threat = isTaken || next.isCheck
         ? null
         : _threatOf(mistake.positionBefore, move, position, answer, next);
     final cause = switch (null) {
@@ -95,6 +111,7 @@ final class Punishment {
     };
     return Punishment(
       cause,
+      isExchange: isExchange,
       blow: isMate
           ? null
           : _blowOf(
@@ -113,6 +130,10 @@ final class Punishment {
   }
 
   final MistakeCause cause;
+
+  /// Whether the answer only ends an exchange in which nothing is lost.
+  final bool isExchange;
+
   final Blow? blow;
 
   /// The name of the answer, if it has one, and the pieces it is about.

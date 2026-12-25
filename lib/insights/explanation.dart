@@ -106,6 +106,8 @@ final class MoveIdeas {
       protects: [
         for (final piece in others)
           if (!saved.contains(piece) &&
+              // Everybody develops their pieces, so that says nothing about the move.
+              !SquareSet.backrankOf(me).has(piece.square) &&
               before.attacksTo(piece.square, me).isEmpty &&
               before.attacksTo(piece.square, me.opposite).isEmpty &&
               after.attacksTo(piece.square, me).isNotEmpty)
@@ -133,7 +135,7 @@ final class MoveIdeas {
   /// Other pieces that were in danger and are not any more.
   final List<PieceOnSquare> saves;
 
-  /// Other pieces that nothing protected before.
+  /// Other pieces that have left the back rank, and that nothing protected before.
   final List<PieceOnSquare> protects;
 
   /// The pieces of [side] that are not pawns or the king, the most valuable first.

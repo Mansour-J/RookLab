@@ -134,11 +134,12 @@ final class Record {
 final class InsightGame {
   InsightGame._(this.row, this.facts, this.side, this.points);
 
-  /// Null if the game says nothing about the user: it has no result, or nobody knows who they were.
+  /// Null if the game says nothing about the user: it has no result, nobody knows who they were, or it
+  /// did not begin at the start.
   static InsightGame? of(GameRow row, GameFacts facts) {
     final side = row.userSide;
     final outcome = Outcome.fromPgn(row.result);
-    if (side == null || outcome == null) return null;
+    if (side == null || outcome == null || !facts.isWhole) return null;
     final points = switch (outcome.winner) {
       null => 0.5,
       final winner => winner == side ? 1.0 : 0.0,

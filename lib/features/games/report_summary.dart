@@ -14,9 +14,12 @@ import 'package:rooklab/notation/score_tile.dart';
 
 /// How the game went as a whole.
 class ReportSummary extends ConsumerWidget {
-  const ReportSummary(this.id, {super.key});
+  const ReportSummary(this.id, {super.key, required this.onMoment});
 
   final String id;
+
+  /// Called when the user has chosen one of the key moments.
+  final VoidCallback onMoment;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -68,7 +71,13 @@ class ReportSummary extends ConsumerWidget {
           const SizedBox(height: 16),
           Text(l10n.keyMoments, style: theme.textTheme.titleSmall),
           for (final moment in moments)
-            _Moment(moment, onTap: () => controller.goToReviewed(moment)),
+            _Moment(
+              moment,
+              onTap: () {
+                controller.goToReviewed(moment);
+                onMoment();
+              },
+            ),
         ],
       ],
     );

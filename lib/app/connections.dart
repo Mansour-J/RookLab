@@ -2,8 +2,10 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:rooklab/app/app_destination.dart';
 import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chessboard/open_on_board.dart';
+import 'package:rooklab/chessboard/play_from.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/games/games_screen.dart';
+import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/library/analyse_game.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_library.dart';
@@ -14,6 +16,12 @@ final connections = <Override>[
     (ref) => (game, orientation) {
       ref.read(boardControllerProvider.notifier).load(game, orientation: orientation);
       ref.read(routerProvider).go(AppDestination.board.path);
+    },
+  ),
+  playFromProvider.overrideWith(
+    (ref) => (position, side) {
+      ref.read(playStartProvider.notifier).select(position, side);
+      ref.read(routerProvider).go(AppDestination.play.path);
     },
   ),
   analyseGameProvider.overrideWith(

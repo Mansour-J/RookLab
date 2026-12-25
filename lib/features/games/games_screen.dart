@@ -103,6 +103,11 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
               icon: const Icon(Icons.query_stats),
             ),
           IconButton(
+            onPressed: () => context.go('/games/insights'),
+            tooltip: l10n.insightsTitle,
+            icon: const Icon(Icons.insights),
+          ),
+          IconButton(
             onPressed: () => context.go('/games/players'),
             tooltip: l10n.findPlayer,
             icon: const Icon(Icons.person_search_outlined),

@@ -76,6 +76,21 @@ void main() {
         'f3d4',
         MistakeCause.tactic,
       ),
+      (
+        'an even exchange',
+        'rn1qkbnr/ppp2ppp/3p4/4P3/4P1b1/5N2/PPP2PPP/RNBQKB1R b KQkq - 0 4',
+        'g4f3',
+        'd1f3',
+        MistakeCause.position,
+      ),
+      // It takes a pawn for a queen.
+      (
+        'an uneven exchange',
+        '3rk3/3p4/8/8/8/8/8/3Q2K1 w - - 0 1',
+        'd1d7',
+        'd8d7',
+        MistakeCause.freePiece,
+      ),
       ('a check', afterE4, 'f7f6', 'd1h5', MistakeCause.tactic),
       ('nothing at once', afterNf3, 'a7a6', 'b1c3', MistakeCause.position),
       // Neither a check nor a capture, but two rooks at once.
@@ -186,8 +201,10 @@ void main() {
         square: Square.d4,
       ));
       expect(names(ideas('4k3/8/8/8/8/r4N2/8/4K2R w - - 0 1', 'h1h3').saves), ['knight f3']);
-      final protects = ideas('4k3/8/8/8/8/8/3Q4/R5K1 w - - 0 1', 'd2b2');
-      expect(names(protects.protects), ['rook a1']);
+      final protects = ideas('4k3/8/8/8/8/R7/3Q4/6K1 w - - 0 1', 'd2b2');
+      expect(names(protects.protects), ['rook a3']);
+      // Every other move protects a piece that has not moved yet.
+      expect(ideas('4k3/8/8/8/8/8/3Q4/R5K1 w - - 0 1', 'd2b2').protects, isEmpty);
       expect(protects.saves, isEmpty);
     });
 

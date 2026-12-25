@@ -1,12 +1,15 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:dartchess/dartchess.dart' show Chess, Side;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/chessboard/mini_board.dart';
 import 'package:rooklab/design/choice_bar.dart';
 import 'package:rooklab/design/selection_feedback.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
+import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/storage/setting.dart';
 
@@ -20,6 +23,8 @@ class PlaySetup extends ConsumerWidget {
     final theme = Theme.of(context);
     final kind = ref.watch(opponentKindProvider);
     final isMaia = kind == OpponentKind.maia;
+    final from = ref.watch(playStartProvider);
+    final hasGame = ref.watch(playProvider.select((state) => state != null && state.end == null));
 
     void start() {
       ref
@@ -29,15 +34,28 @@ class PlaySetup extends ConsumerWidget {
               opponent: isMaia
                   ? MaiaOpponent(ref.read(maiaRatingProvider))
                   : StockfishOpponent(ref.read(stockfishLevelProvider)),
-              side: ref.read(sideChoiceProvider).choose(math.Random()),
+              side: from?.side ?? ref.read(sideChoiceProvider).choose(math.Random()),
               timeControl: ref.read(timeControlProvider),
             ),
             userName: l10n.you,
+            from: from?.position ?? Chess.initial,
           );
+      ref.read(playStartProvider.notifier).clear();
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.destinationPlay)),
+      appBar: AppBar(
+        title: Text(from == null ? l10n.destinationPlay : l10n.playFromPosition),
+        actions: [
+          if (from != null)
+            IconButton(
+              onPressed: ref.read(playStartProvider.notifier).clear,
+              tooltip: l10n.cancel,
+              icon: const Icon(Icons.close),
+            ),
+          const SizedBox(width: 4),
+        ],
+      ),
       body: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,
@@ -49,6 +67,7 @@ class PlaySetup extends ConsumerWidget {
                   child: ListView(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     children: [
+                      if (from != null) _Start(from, endsGame: hasGame),
                       _Section(
                         title: l10n.opponent,
                         children: [
@@ -85,16 +104,27 @@ class PlaySetup extends ConsumerWidget {
                       _Section(
                         title: l10n.yourSide,
                         children: [
-                          ChoiceBar<SideChoice>(
-                            choices: [
-                              (value: SideChoice.white, label: l10n.white, icon: null),
-                              (value: SideChoice.random, label: l10n.randomSide, icon: null),
-                              (value: SideChoice.black, label: l10n.black, icon: null),
-                            ],
-                            selected: ref.watch(sideChoiceProvider),
-                            onSelected: (side) =>
-                                unawaited(ref.read(sideChoiceProvider.notifier).select(side)),
-                          ),
+                          if (from case (:final position, :final side))
+                            ChoiceBar<Side>(
+                              choices: [
+                                (value: Side.white, label: l10n.white, icon: null),
+                                (value: Side.black, label: l10n.black, icon: null),
+                              ],
+                              selected: side,
+                              onSelected: (side) =>
+                                  ref.read(playStartProvider.notifier).select(position, side),
+                            )
+                          else
+                            ChoiceBar<SideChoice>(
+                              choices: [
+                                (value: SideChoice.white, label: l10n.white, icon: null),
+                                (value: SideChoice.random, label: l10n.randomSide, icon: null),
+                                (value: SideChoice.black, label: l10n.black, icon: null),
+                              ],
+                              selected: ref.watch(sideChoiceProvider),
+                              onSelected: (side) =>
+                                  unawaited(ref.read(sideChoiceProvider.notifier).select(side)),
+                            ),
                         ],
                       ),
                       _Section(
@@ -135,6 +165,52 @@ class PlaySetup extends ConsumerWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// The position from which the game will begin.
+class _Start extends StatelessWidget {
+  const _Start(this.start, {required this.endsGame});
+
+  final PlayStart start;
+
+  /// Whether there is a game that this one replaces.
+  final bool endsGame;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final (:position, :side) = start;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+      child: Row(
+        children: [
+          MiniBoard(fen: position.fen, size: 144, orientation: side),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  position.turn == side ? l10n.youMoveFirst : l10n.computerMovesFirst,
+                  style: theme.textTheme.bodyLarge,
+                ),
+                if (endsGame) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.replacesGame,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

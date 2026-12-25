@@ -5,6 +5,8 @@ import 'package:rooklab/features/games/games_screen.dart';
 import 'package:rooklab/features/games/player_screen.dart';
 import 'package:rooklab/features/games/players_screen.dart';
 import 'package:rooklab/features/games/report_screen.dart';
+import 'package:rooklab/features/insights/insights_screen.dart';
+import 'package:rooklab/features/insights/topic_screen.dart';
 import 'package:rooklab/features/play/play_screen.dart';
 import 'package:rooklab/features/settings/settings_screen.dart';
 import 'package:rooklab/features/training/mistakes_screen.dart';
@@ -49,6 +51,14 @@ enum AppDestination {
     settings => const SettingsScreen(),
   };
 
+  static final _report = GoRoute(
+    path: ':id',
+    builder: (_, state) => ReportScreen(
+      state.pathParameters['id']!,
+      ply: int.tryParse(state.uri.queryParameters['ply'] ?? ''),
+    ),
+  );
+
   /// The pages that the [screen] leads to.
   List<RouteBase> get pages => switch (this) {
     games => [
@@ -66,7 +76,18 @@ enum AppDestination {
           ),
         ],
       ),
-      GoRoute(path: ':id', builder: (context, state) => ReportScreen(state.pathParameters['id']!)),
+      GoRoute(
+        path: 'insights',
+        builder: (_, _) => const InsightsScreen(),
+        routes: [
+          GoRoute(
+            path: ':topic',
+            builder: (_, state) => TopicScreen(state.pathParameters['topic']!),
+            routes: [_report],
+          ),
+        ],
+      ),
+      _report,
     ],
     training => [
       GoRoute(path: 'puzzles', builder: (_, _) => const PuzzleScreen()),

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_speed.dart';
 import 'package:rooklab/chess/game_text.dart';
+import 'package:rooklab/design/filter_menu.dart';
 import 'package:rooklab/design/notice.dart';
 import 'package:rooklab/design/selection_feedback.dart';
 import 'package:rooklab/features/games/game_card.dart';
@@ -15,6 +16,7 @@ import 'package:rooklab/features/games/players_screen.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_library.dart';
+import 'package:rooklab/notation/game_speed_words.dart';
 import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/online/players.dart';
 
@@ -196,13 +198,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                       runSpacing: 8,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        _Filter<GameSpeed>(
+                        FilterMenu<GameSpeed>(
                           label: l10n.anySpeed,
                           values: {for (final speed in GameSpeed.values) speed: speed.label(l10n)},
                           selected: _speed,
                           onSelected: (speed) => setState(() => _speed = speed),
                         ),
-                        _Filter<GameOutcome>(
+                        FilterMenu<GameOutcome>(
                           label: l10n.anyOutcome,
                           values: {
                             for (final outcome in GameOutcome.values) outcome: outcome.label(l10n),
@@ -210,7 +212,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                           selected: _outcome,
                           onSelected: (outcome) => setState(() => _outcome = outcome),
                         ),
-                        _Filter<Side>(
+                        FilterMenu<Side>(
                           label: l10n.anySide,
                           values: {Side.white: l10n.white, Side.black: l10n.black},
                           selected: _side,
@@ -345,53 +347,6 @@ class _OnlineCard extends StatelessWidget {
             ),
     );
   }
-}
-
-/// A button with a menu, to show only some of the games.
-class _Filter<T> extends StatelessWidget {
-  const _Filter({
-    required this.label,
-    required this.values,
-    required this.selected,
-    required this.onSelected,
-  });
-
-  /// For when everything is shown.
-  final String label;
-
-  final Map<T, String> values;
-  final T? selected;
-  final ValueChanged<T?> onSelected;
-
-  @override
-  Widget build(BuildContext context) => MenuAnchor(
-    menuChildren: [
-      for (final (value, text) in [
-        (null, label),
-        for (final MapEntry(:key, :value) in values.entries) (key, value),
-      ])
-        MenuItemButton(
-          onPressed: () {
-            onSelected(value);
-            SelectionFeedback.give(context);
-          },
-          trailingIcon: value == selected ? const Icon(Icons.check) : null,
-          child: Text(text),
-        ),
-    ],
-    builder: (context, menu, _) => FilterChip(
-      label: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Flexible(child: Text(values[selected] ?? label)),
-          const Icon(Icons.arrow_drop_down, size: 18),
-        ],
-      ),
-      selected: selected != null,
-      showCheckmark: false,
-      onSelected: (_) => menu.isOpen ? menu.close() : menu.open(),
-    ),
-  );
 }
 
 extension on OnlineProblem {

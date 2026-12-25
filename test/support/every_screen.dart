@@ -5,10 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chess/game_text.dart';
+import 'package:rooklab/chessboard/play_from.dart';
 import 'package:rooklab/features/games/games_screen.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
+import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/features/training/openings_screen.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/training/openings.dart';
@@ -176,7 +178,30 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await check('practice, with the answer');
   report.stopPractice();
   await tester.pumpAndSettle();
+  await tester.chooseTab('Why?');
+  for (final index in [6, 17, 18, 20, 33]) {
+    report.goToMove(index);
+    await tester.pumpAndSettle();
+    await check('why, move $index');
+  }
   await tester.tapAndSettle(find.byTooltip('Back to the games'));
+
+  Future<void> goToInsights([String path = '']) async {
+    tester.container().read(routerProvider).go('/games/insights$path');
+    await tester.pumpAndSettle();
+  }
+
+  await goToInsights();
+  await check('insights, too few games');
+  tester.addManyGames(12);
+  await tester.pumpAndSettle();
+  await check('insights');
+  await tester.tapAndSettle(find.widgetWithText(Tab, 'Mistakes'));
+  await check('insights, mistakes');
+  await tester.tapAndSettle(find.widgetWithText(Tab, 'Progress'));
+  await check('insights, progress');
+  await goToInsights('/tactic');
+  await check('games of a topic');
 
   tester.container().read(routerProvider).go(gameLocation(others.last.id));
   await tester.pumpAndSettle();
@@ -306,6 +331,10 @@ Future<void> _playAgainstTheComputer(
   await tester.pump(const Duration(seconds: 1));
   await tester.pumpAndSettle();
   await check('play, over');
+  tester.container().read(playFromProvider)(play.state!.game.toStart().position, Side.black);
+  await tester.pumpAndSettle();
+  await check('play from a position');
+  tester.container().read(playStartProvider.notifier).clear();
   tester.library.delete(tester.library.state.single.id);
   play.close();
   await tester.pumpAndSettle();

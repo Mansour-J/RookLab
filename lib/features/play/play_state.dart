@@ -136,6 +136,7 @@ String writePlay(PlayState? state) => jsonEncode({
     'side': state.setup.side.name,
     if (state.setup.timeControl case TimeControl(:final minutes, :final increment))
       'time': [minutes, increment],
+    if (state.game.start.position case final start when start != Chess.initial) 'start': start.fen,
     'moves': [for (final node in state.line.moves) node.move.uci],
     'tags': state.game.tags,
     'left': [
@@ -146,8 +147,7 @@ String writePlay(PlayState? state) => jsonEncode({
   },
 });
 
-/// Understands what [writePlay] writes. Throws a [FormatException] or a [PlayException] for anything
-/// else.
+/// Understands what [writePlay] writes. Throws an [Exception] for anything else.
 PlayState? readPlay(String text) {
   final json = jsonDecode(text);
   if (json case {'version': 1, 'moves': final List<Object?> moves}) {
@@ -158,7 +158,12 @@ PlayState? readPlay(String text) {
       _ => throw FormatException('Not a saved opponent', text),
     };
     var game = Game.from(
-      Game().start,
+      GameNode(
+        position: switch (json['start']) {
+          final String fen => Chess.fromSetup(Setup.parseFen(fen), ignoreImpossibleCheck: true),
+          _ => Chess.initial,
+        },
+      ),
       tags: {
         if (json['tags'] case final Map<String, Object?> tags)
           for (final MapEntry(:key, :value) in tags.entries) key: '$value',

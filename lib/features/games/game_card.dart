@@ -6,6 +6,7 @@ import 'package:rooklab/chessboard/mini_board.dart';
 import 'package:rooklab/design/chess_colors.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/notation/evaluation_bar.dart';
+import 'package:rooklab/notation/game_speed_words.dart';
 
 /// How a game ended on the board.
 typedef GameEnd = ({String fen, Move? lastMove});
@@ -245,22 +246,4 @@ class _Outcome extends StatelessWidget {
       ),
     );
   }
-}
-
-extension GameSpeedWords on GameSpeed {
-  String label(AppLocalizations l10n) => switch (this) {
-    GameSpeed.bullet => l10n.bullet,
-    GameSpeed.blitz => l10n.blitz,
-    GameSpeed.rapid => l10n.rapid,
-    GameSpeed.classical => l10n.classical,
-    GameSpeed.correspondence => l10n.correspondence,
-  };
-
-  IconData get icon => switch (this) {
-    GameSpeed.bullet => Icons.rocket_launch_outlined,
-    GameSpeed.blitz => Icons.bolt,
-    GameSpeed.rapid => Icons.timer_outlined,
-    GameSpeed.classical => Icons.hourglass_empty,
-    GameSpeed.correspondence => Icons.mail_outline,
-  };
 }

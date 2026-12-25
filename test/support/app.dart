@@ -8,6 +8,7 @@ import 'package:rooklab/app/app.dart';
 import 'package:rooklab/app/load_app.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/features/board/board_controller.dart';
+import 'package:rooklab/insights/insights_provider.dart';
 import 'package:rooklab/notation/move_list.dart';
 import 'package:rooklab/signals/sound_player.dart';
 import 'package:rooklab/storage/database.dart';
@@ -125,6 +126,7 @@ extension AppTester on WidgetTester {
         getMaia: () async => maia.choose,
         getText: web.getText,
         soundPlayer: sounds,
+        findFacts: (jobs, openings) async => findFacts(jobs, openings),
       ),
     );
     await pumpWidget(app!);

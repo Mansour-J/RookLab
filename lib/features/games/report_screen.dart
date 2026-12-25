@@ -6,9 +6,11 @@ import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chessboard/board_layout.dart';
 import 'package:rooklab/chessboard/board_view.dart';
 import 'package:rooklab/chessboard/open_on_board.dart';
+import 'package:rooklab/chessboard/play_from.dart';
 import 'package:rooklab/design/window_size.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/exercises/practice_view.dart';
+import 'package:rooklab/features/games/explain_panel.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/games/report_summary.dart';
 import 'package:rooklab/features/games/review_panel.dart';
@@ -21,10 +23,33 @@ import 'package:rooklab/notation/move_list.dart';
 import 'package:rooklab/notation/position_words.dart';
 
 /// One game, with a report on how it went.
-class ReportScreen extends ConsumerWidget {
-  const ReportScreen(this.id, {super.key});
+class ReportScreen extends ConsumerStatefulWidget {
+  const ReportScreen(this.id, {super.key, this.ply});
 
   final String id;
+
+  /// After how many moves the game opens, if it is to open at a mistake.
+  final int? ply;
+
+  @override
+  ConsumerState<ReportScreen> createState() => _ReportScreenState();
+}
+
+class _ReportScreenState extends ConsumerState<ReportScreen> {
+  String get id => widget.id;
+
+  @override
+  void initState() {
+    super.initState();
+    // Before the first frame, but not while the page is being built.
+    if (widget.ply case final ply?) {
+      Future.microtask(() {
+        if (mounted && ref.read(reportProvider(id)) != null) {
+          ref.read(reportProvider(id).notifier).goToMove(ply);
+        }
+      });
+    }
+  }
 
   /// Room for the chart, below the tabs and the first line of the explanation.
   static const _minReportHeight = 200.0;
@@ -37,7 +62,7 @@ class ReportScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(reportProvider(id));
     if (state == null) return const _NoGame();
@@ -81,6 +106,8 @@ class ReportScreen extends ConsumerWidget {
             board: BoardView(
               position: game.position,
               lastMove: game.moves.lastOrNull?.onBoard,
+              arrow: state.arrows.best,
+              warning: state.arrows.bad,
               orientation: state.orientation,
               borderRadius: BorderRadius.circular(fillsWidth ? 0 : 4),
               semanticLabel: l10n.boardDescription(
@@ -89,7 +116,7 @@ class ReportScreen extends ConsumerWidget {
               ),
             ),
             controls: _Controls(id, state),
-            moves: _Tabs(id, state),
+            moves: _Tabs(id, state, startsWithWhy: widget.ply != null),
             minMovesHeight: _minReportHeight,
           ),
         ),
@@ -146,7 +173,8 @@ class _Header extends ConsumerWidget {
       child: Row(
         children: [
           IconButton(
-            onPressed: () => context.go('/games'),
+            // Back to the list from which it was opened.
+            onPressed: () => context.canPop() ? context.pop() : context.go('/games'),
             tooltip: l10n.backToGames,
             icon: const Icon(Icons.arrow_back),
           ),
@@ -188,6 +216,15 @@ class _Header extends ConsumerWidget {
                     l10n.openOnBoard,
                     () => ref.read(openOnBoardProvider)(state.game, state.orientation),
                   ),
+                  if (state.game.position.hasSomeLegalMoves)
+                    (
+                      Icons.play_arrow,
+                      l10n.playOnFromHere,
+                      () => ref.read(playFromProvider)(
+                        state.game.position,
+                        state.side ?? state.game.position.turn,
+                      ),
+                    ),
                   if (state.report != null)
                     (
                       Icons.query_stats,
@@ -261,18 +298,26 @@ class _Controls extends ConsumerWidget {
   }
 }
 
-/// The report and the moves. There is not room for both on a phone.
+/// The report, what there is to say about the last move, and all moves. There is not room for everything
+/// on a phone.
 class _Tabs extends ConsumerWidget {
-  const _Tabs(this.id, this.state);
+  const _Tabs(this.id, this.state, {required this.startsWithWhy});
 
   final String id;
   final ReportState state;
 
+  /// Whether the user came here to look at a mistake.
+  final bool startsWithWhy;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final hasReport = state.report != null;
     return DefaultTabController(
-      length: 2,
+      // The number of tabs cannot change.
+      key: ValueKey(hasReport),
+      length: hasReport ? 3 : 2,
+      initialIndex: hasReport && startsWithWhy ? 1 : 0,
       child: LayoutBuilder(
         builder: (context, constraints) => Column(
           children: [
@@ -281,13 +326,15 @@ class _Tabs extends ConsumerWidget {
               TabBar(
                 tabs: [
                   Tab(text: l10n.reportTab),
+                  if (hasReport) Tab(text: l10n.whyTab),
                   Tab(text: l10n.movesTab),
                 ],
               ),
             Expanded(
               child: TabBarView(
                 children: [
-                  ReportSummary(id),
+                  ReportSummary(id, onMoment: () => DefaultTabController.of(context).animateTo(1)),
+                  if (hasReport) ExplainPanel(id),
                   MoveList(game: state.game, onOpen: ref.read(reportProvider(id).notifier).goTo),
                 ],
               ),
