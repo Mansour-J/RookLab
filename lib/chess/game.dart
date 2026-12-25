@@ -169,6 +169,29 @@ final class Game {
     return _openedAt(path);
   }
 
+  /// Where the game is opened, in a form that can be written down: for each of the [moves], its index
+  /// among the moves that were played in that position.
+  List<int> get path {
+    final path = <int>[];
+    var node = start;
+    for (final move in moves) {
+      path.add(node.children.indexWhere((child) => identical(child, move)));
+      node = move;
+    }
+    return path;
+  }
+
+  /// Opens the game at the end of a [path], or as far along it as there are moves.
+  Game goAlong(Iterable<int> path) {
+    final moves = <MoveNode>[];
+    var node = start;
+    for (final index in path) {
+      if (index < 0 || index >= node.children.length) break;
+      moves.add(node = node.children[index]);
+    }
+    return _openedAt(moves);
+  }
+
   /// Removes the last move and all that followed it, and goes back to the position before it.
   Game delete() {
     if (isAtStart) return this;

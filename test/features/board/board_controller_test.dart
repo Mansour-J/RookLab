@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/features/board/board_controller.dart';
+import 'package:rooklab/features/board/saved_board.dart';
+import 'package:rooklab/storage/saved_text.dart';
 
 import '../../support/chess.dart';
 
@@ -14,7 +16,9 @@ void main() {
   void play(List<String> uciMoves) => uciMoves.map(move).forEach(board.play);
 
   setUp(() {
-    container = ProviderContainer.test();
+    container = ProviderContainer.test(
+      overrides: [savedBoardProvider.overrideWithValue(SavedText(write: (_) async {}))],
+    );
     board = container.read(boardControllerProvider.notifier);
   });
 

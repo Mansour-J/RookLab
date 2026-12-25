@@ -8,6 +8,7 @@ import 'package:rooklab/app/load_app.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/move_list.dart';
+import 'package:rooklab/storage/saved_text.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
@@ -34,17 +35,26 @@ abstract final class Screens {
 void storePreferences(Map<String, Object> values) =>
     SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.withData(values);
 
+/// The files of the app by their names. They are still there when it is started again.
+final savedTexts = <String, String>{};
+
+Future<SavedText> _openText(String name) async =>
+    SavedText(initial: savedTexts[name], write: (text) async => savedTexts[name] = text);
+
 extension AppTester on WidgetTester {
   /// Starts the app like `main`. Starting it a second time is like closing and opening it.
   Future<void> startApp({Size screen = Screens.phone}) async {
     if (SharedPreferencesAsyncPlatform.instance == null) storePreferences({});
     addTearDown(() => SharedPreferencesAsyncPlatform.instance = null);
+    addTearDown(savedTexts.clear);
+    // An app that is still open is closed first.
+    await pumpWidget(const SizedBox());
     resizeTo(screen);
     addTearDown(view.reset);
 
     // Loading images takes real time, which stands still in a test.
-    final app = await runAsync(loadApp);
-    await pumpWidget(KeyedSubtree(key: UniqueKey(), child: app!));
+    final app = await runAsync(() => loadApp(openText: _openText));
+    await pumpWidget(app!);
     addTearDown(container().dispose);
     await pumpAndSettle();
   }

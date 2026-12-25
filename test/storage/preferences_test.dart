@@ -1,23 +1,13 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:shared_preferences_platform_interface/types.dart';
 
 import '../support/app.dart';
-
-class _FakePathProvider extends PathProviderPlatform {
-  _FakePathProvider(this.directory);
-
-  final Directory directory;
-
-  @override
-  Future<String?> getApplicationSupportPath() async => directory.path;
-}
+import '../support/files.dart';
 
 /// Fails to open for as long as the damaged [file] is there, as on Windows and Linux.
 base class _StoreInDamagedFile extends InMemorySharedPreferencesAsync {
@@ -66,17 +56,12 @@ void main() {
   test(
     'a damaged file is reported and set aside, and the settings start over',
     () async {
-      final directory = Directory.systemTemp.createTempSync('rooklab_test_');
-      addTearDown(() => directory.deleteSync(recursive: true));
-      PathProviderPlatform.instance = _FakePathProvider(directory);
+      final directory = useTemporaryFolder();
       const damage = '{"appearance.themeMode": "da';
       final file = File('${directory.path}/shared_preferences.json')..writeAsStringSync(damage);
       SharedPreferencesAsyncPlatform.instance = _StoreInDamagedFile(file);
 
-      final reported = <Object>[];
-      final original = FlutterError.onError;
-      FlutterError.onError = (details) => reported.add(details.exception);
-      addTearDown(() => FlutterError.onError = original);
+      final reported = collectReportedErrors();
 
       final preferences = await openPreferences();
       expect(preferences.keys, isEmpty);

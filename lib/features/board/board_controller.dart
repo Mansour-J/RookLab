@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:dartchess/dartchess.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/chess/game.dart';
+import 'package:rooklab/features/board/saved_board.dart';
 
 /// What the Board screen shows.
 final class BoardState {
@@ -59,7 +61,34 @@ class BoardController extends Notifier<BoardState> {
   static const _maxUndo = 200;
 
   @override
-  BoardState build() => BoardState(game: Game());
+  BoardState build() {
+    final saved = ref.watch(savedBoardProvider);
+    listenSelf((previous, next) {
+      if (previous == null) return;
+      final BoardState(:game, :orientation) = next;
+      if (game != previous.game || orientation != previous.orientation) {
+        saved.save(() => writeBoard((game: game, orientation: orientation)));
+      }
+    });
+
+    try {
+      if (saved.initial case final text?) {
+        final (:game, :orientation) = readBoard(text);
+        return BoardState(game: game, orientation: orientation);
+      }
+    } on Exception catch (error, stackTrace) {
+      // Better a new game than an app that does not start.
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stackTrace,
+          library: 'RookLab',
+          context: ErrorDescription('while reading the saved board'),
+        ),
+      );
+    }
+    return BoardState(game: Game());
+  }
 
   void play(Move move) => _open(state.game.play(move));
 

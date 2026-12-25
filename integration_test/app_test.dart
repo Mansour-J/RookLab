@@ -3,8 +3,8 @@
 //     flutter test integration_test -d windows
 //
 // The other tests put stand-ins in the place of the platform. This one checks what they cannot:
-// that the app starts through `main`, that the pieces and the licences are in the build, and that a
-// setting reaches the disk.
+// that the app starts through `main`, that the pieces and the licences are in the build, and that
+// settings and the game reach the disk.
 import 'dart:convert';
 import 'dart:io';
 
@@ -17,6 +17,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:rooklab/chessboard/board_appearance.dart';
 import 'package:rooklab/chessboard/piece_design.dart';
+import 'package:rooklab/features/board/saved_board.dart';
 import 'package:rooklab/main.dart' as rooklab;
 import 'package:rooklab/storage/preferences.dart';
 
@@ -25,13 +26,22 @@ import '../test/support/app.dart';
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('play some moves and choose a theme', (tester) async {
-    // Whoever runs this may use the app too, so their settings are put back afterwards.
+  testWidgets('play some moves, choose a theme, and come back later', (tester) async {
+    // Whoever runs this may use the app too, so their settings and their game are put back afterwards.
     final key = PreferenceKey.themeMode.storageKey;
     final preferences = await openPreferences();
-    final original = preferences.getString(key);
+    final originalTheme = preferences.getString(key);
     addTearDown(
-      () => original == null ? preferences.remove(key) : preferences.setString(key, original),
+      () => originalTheme == null
+          ? preferences.remove(key)
+          : preferences.setString(key, originalTheme),
+    );
+    final directory = await getApplicationSupportDirectory();
+    final board = File('${directory.path}/board.json');
+    final originalBoard = board.existsSync() ? board.readAsBytesSync() : null;
+    if (originalBoard != null) board.deleteSync();
+    addTearDown(
+      () => originalBoard == null ? board.deleteSync() : board.writeAsBytesSync(originalBoard),
     );
 
     await rooklab.main();
@@ -50,7 +60,6 @@ void main() {
       expect(Theme.of(tester.element(find.text(label))).brightness, brightness);
       expect((await openPreferences()).getString(key), label.toLowerCase());
       if (Platform.isWindows || Platform.isLinux) {
-        final directory = await getApplicationSupportDirectory();
         final file = File('${directory.path}/shared_preferences.json');
         expect(file.readAsStringSync(), contains('"$key":"${label.toLowerCase()}"'));
       }
@@ -58,6 +67,15 @@ void main() {
 
     await tester.openScreen('Board');
     expect(tester.currentMove, 'Nf3');
+
+    await tester.tapAndSettle(find.byTooltip(RegExp('^Previous move')));
+    await tester.container().read(savedBoardProvider).flush();
+    expect(board.readAsStringSync(), contains('1. e4 e5 2. Nf3'));
+    await tester.pumpWidget(const SizedBox());
+    await rooklab.main();
+    await tester.pumpAndSettle();
+    expect(tester.currentMove, 'e5');
+    expect(find.text('Nf3'), findsOneWidget);
   });
 
   testWidgets('the build credits everybody whose work is in it', (tester) async {
