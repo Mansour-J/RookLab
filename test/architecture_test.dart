@@ -10,6 +10,7 @@ const _shared = {
   'design',
   'engine',
   'exercises',
+  'insights',
   'l10n',
   'library',
   'maia',
@@ -72,6 +73,15 @@ const _allowed = <String, Set<String>>{
     'chess',
     'library',
     'storage',
+  },
+  'insights': {
+    'package:dartchess/',
+    'package:flutter_riverpod/',
+    'chess',
+    'engine',
+    'library',
+    'storage',
+    'training',
   },
   'notation': {
     'package:dartchess/',

@@ -89,7 +89,7 @@ class GameTable {
   }
 
   void setSide(String id, String? side) => _database.execute(
-    'UPDATE games SET side = ?, mistakes_taken = 0, changed_at = ? WHERE id = ?',
+    'UPDATE games SET side = ?, mistakes_taken = 0, facts = NULL, changed_at = ? WHERE id = ?',
     [side, _now, id],
   );
 
@@ -97,6 +97,7 @@ class GameTable {
   /// user has said it already.
   void setUser(String name, {required String linkStart}) => _database.execute(
     "UPDATE games SET side = iif(white = ?1 COLLATE NOCASE, 'white', 'black'), mistakes_taken = 0, "
+    'facts = NULL, '
     'changed_at = ?3 '
     'WHERE side IS NULL AND substr(link, 1, length(?2)) = ?2 '
     'AND (white = ?1 COLLATE NOCASE OR black = ?1 COLLATE NOCASE)',
@@ -109,10 +110,21 @@ class GameTable {
     required double? whiteAccuracy,
     required double? blackAccuracy,
   }) => _database.execute(
-    'UPDATE games SET mistakes_taken = 0, analysis = ?, white_accuracy = ?, black_accuracy = ?, changed_at = ? '
+    'UPDATE games SET mistakes_taken = 0, facts = NULL, analysis = ?, white_accuracy = ?, '
+    'black_accuracy = ?, changed_at = ? '
     'WHERE id = ?',
     [analysis, whiteAccuracy, blackAccuracy, _now, id],
   );
+
+  /// What is known about the games in the form in which it was written, by their identifiers.
+  Map<String, String> readFacts() => {
+    for (final row in _database.select('SELECT id, facts FROM games WHERE facts IS NOT NULL'))
+      row['id'] as String: row['facts'] as String,
+  };
+
+  /// This is no change of the game.
+  void setFacts(String id, String facts) =>
+      _database.execute('UPDATE games SET facts = ? WHERE id = ?', [facts, id]);
 
   void delete(String id) => _database.execute('DELETE FROM games WHERE id = ?', [id]);
 

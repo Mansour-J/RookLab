@@ -79,6 +79,12 @@ final class OpeningBook {
     );
   }
 
+  /// The names of the positions that have one, by the first four fields of their FEN.
+  late final Map<String, String> namesByPosition = {
+    for (final MapEntry(key: position, value: line) in _lines.entries)
+      if (line.split('|')[1] case final name when name.isNotEmpty) position: name.substring(4),
+  };
+
   /// The name of the opening that [game] is in: that of the last position that has one.
   ({String eco, String name})? nameOf(Game game) {
     for (final node in [...game.moves.reversed, game.start]) {

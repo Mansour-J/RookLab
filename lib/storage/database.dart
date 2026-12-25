@@ -88,6 +88,8 @@ const _steps = [
   UPDATE games SET link = substr(link, 1, instr(link, '"') - 1) WHERE instr(link, '"') > 0;
   CREATE INDEX games_by_link ON games (link);
   ''',
+  // What a game says about how the user plays. It follows from the rest, and is only kept to save time.
+  'ALTER TABLE games ADD COLUMN facts TEXT;',
 ];
 
 /// Opens the file with the database. If it is damaged it is set aside, because an app without games is
