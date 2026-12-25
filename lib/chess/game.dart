@@ -151,6 +151,12 @@ final class Game {
   /// Goes to the next move of the current line.
   Game forward() => isAtEnd ? this : _step(current.children.first);
 
+  /// Goes to the next of the moves that were played in the same position as the last move, if any.
+  Game nextVariation() => _toSibling(1);
+
+  /// Goes to the previous of the moves that were played in the same position as the last move, if any.
+  Game previousVariation() => _toSibling(-1);
+
   Game toStart() => _openedAt(const []);
 
   /// Goes to the end of the current line, which can be a variation.
@@ -200,6 +206,14 @@ final class Game {
   }
 
   Game _openedAt(List<MoveNode> moves) => Game._(start, moves, tags);
+
+  Game _toSibling(int offset) {
+    if (isAtStart) return this;
+    final parent = back();
+    final siblings = parent.current.children;
+    final index = siblings.indexWhere((sibling) => identical(sibling, current)) + offset;
+    return index < 0 || index >= siblings.length ? this : parent._step(siblings[index]);
+  }
 
   Game _step(MoveNode child) => _openedAt([...moves, child]);
 

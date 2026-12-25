@@ -16,8 +16,8 @@ abstract final class AppTheme {
   /// Corner radius of buttons and other controls.
   static const controlRadius = BorderRadius.all(Radius.circular(10));
 
-  static final ThemeData light = _themeFor(_lightScheme);
-  static final ThemeData dark = _themeFor(_darkScheme);
+  static ThemeData get light => _themeFor(_lightScheme);
+  static ThemeData get dark => _themeFor(_darkScheme);
 }
 
 const _lightScheme = ColorScheme(

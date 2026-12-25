@@ -38,7 +38,7 @@ void main() {
 
     await tester.tapMoves(['e2e4', 'e7e5']);
     await tester.dragMove('g1f3');
-    expect(find.text('Last move: 2. Nf3'), findsOneWidget);
+    expect(tester.currentMove, 'Nf3');
 
     await tester.tap(find.text('Settings').last);
     await tester.pumpAndSettle();
@@ -56,7 +56,7 @@ void main() {
 
     await tester.tap(find.text('Board').last);
     await tester.pumpAndSettle();
-    expect(find.text('Last move: 2. Nf3'), findsOneWidget);
+    expect(tester.currentMove, 'Nf3');
   });
 
   testWidgets('the build credits everybody whose work is in it', (tester) async {

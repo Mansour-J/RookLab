@@ -67,7 +67,7 @@ void main() {
     await tester.tapMoves(['e2e4']);
     await _goTo(tester, 'Settings');
     await _goTo(tester, 'Board');
-    expect(find.text('Last move: 1. e4'), findsOneWidget);
+    expect(tester.currentMove, 'e4');
   });
 
   testWidgets('a game survives turning and resizing the window', (tester) async {
@@ -78,10 +78,10 @@ void main() {
       tester.resizeTo(screen);
       await tester.pumpAndSettle();
       expect(tester.piecesOnBoard, position, reason: '$screen');
-      expect(find.text('Last move: 1. e4'), findsOneWidget, reason: '$screen');
+      expect(tester.currentMove, 'e4', reason: '$screen');
     }
     await tester.tapMoves(['e7e5']);
-    expect(find.text('Last move: 1… e5'), findsOneWidget);
+    expect(tester.currentMove, 'e5');
   });
 
   testWidgets('the settings stay open when the window is resized', (tester) async {

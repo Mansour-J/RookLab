@@ -1,9 +1,13 @@
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/app/app.dart';
+import 'package:rooklab/chess/game.dart';
+import 'package:rooklab/features/board/board_controller.dart';
+import 'package:rooklab/features/board/move_list.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
@@ -53,9 +57,51 @@ extension AppTester on WidgetTester {
   void resizeTo(Size screen) => view
     ..devicePixelRatio = 2
     ..physicalSize = screen * 2;
+
+  /// Presses [key] while the [modifiers] are held down.
+  Future<void> pressKey(
+    LogicalKeyboardKey key, [
+    List<LogicalKeyboardKey> modifiers = const [],
+  ]) async {
+    for (final modifier in modifiers) {
+      await sendKeyDownEvent(modifier);
+    }
+    await sendKeyEvent(key);
+    for (final modifier in modifiers.reversed) {
+      await sendKeyUpEvent(modifier);
+    }
+    await pumpAndSettle();
+  }
+
+  Future<void> tapAndSettle(FinderBase<Element> finder) async {
+    await tap(finder);
+    await pumpAndSettle();
+  }
 }
 
+/// The platforms with a mouse and a keyboard.
+final desktops = TargetPlatformVariant.desktop();
+
 extension BoardTester on WidgetTester {
+  /// Puts [game] on the board, as if it had been played there.
+  Future<void> show(Game game) async {
+    container().read(boardControllerProvider.notifier).load(game);
+    await pumpAndSettle();
+  }
+
+  /// The move that is marked in the move list, if that is in sight.
+  String? get currentMove {
+    final marked = find.descendant(
+      of: find.byType(MoveList),
+      matching: find.byWidgetPredicate((w) => w is Semantics && w.properties.selected == true),
+    );
+    if (marked.evaluate().isEmpty) return null;
+    final list = getRect(find.byType(MoveList));
+    final button = getRect(marked);
+    if (button.top < list.top || button.bottom > list.bottom) return null;
+    return widget<Text>(find.descendant(of: marked, matching: find.byType(Text))).data;
+  }
+
   Chessboard get _board => widget(find.byType(Chessboard));
 
   Side get orientation => _board.orientation;

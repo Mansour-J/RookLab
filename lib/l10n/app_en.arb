@@ -10,20 +10,17 @@
   "check": "Check",
   "endingCheckmate": "Checkmate",
   "endingStalemate": "Stalemate",
-  "endingInsufficientMaterial": "Neither side has enough pieces left to give checkmate",
-  "endingFivefoldRepetition": "The same position occurred five times",
-  "endingSeventyFiveMoveRule": "75 moves without a capture or a pawn move",
-  "claimThreefoldRepetition": "The same position occurred three times: a draw can be claimed",
-  "claimFiftyMoveRule": "50 moves without a capture or a pawn move: a draw can be claimed",
-  "lastMove": "Last move: {move}",
-  "@lastMove": {
-    "placeholders": {
-      "move": {
-        "type": "String",
-        "example": "12. Nf3"
-      }
-    }
-  },
+  "endingInsufficientMaterial": "Insufficient material",
+  "endingFivefoldRepetition": "Fivefold repetition",
+  "endingSeventyFiveMoveRule": "75-move rule",
+  "explainStalemate": "The player to move has no legal move and is not in check",
+  "explainInsufficientMaterial": "Neither side has enough pieces left to give checkmate",
+  "explainFivefoldRepetition": "The same position occurred five times",
+  "explainSeventyFiveMoveRule": "Both sides made 75 moves without a capture or a pawn move",
+  "claimThreefoldRepetition": "Threefold repetition",
+  "claimFiftyMoveRule": "50-move rule",
+  "explainThreefoldRepetition": "The same position occurred three times, so the player to move can claim a draw",
+  "explainFiftyMoveRule": "Both sides made 50 moves without a capture or a pawn move, so the player to move can claim a draw",
   "boardDescription": "Chessboard. {status}",
   "@boardDescription": {
     "description": "Read out by screen readers.",
@@ -34,10 +31,79 @@
       }
     }
   },
+  "king": "king",
+  "queen": "queen",
+  "rook": "rook",
+  "bishop": "bishop",
+  "knight": "knight",
+  "pawn": "pawn",
+  "spokenCapture": "{piece} takes {square}",
+  "@spokenCapture": {
+    "placeholders": {
+      "piece": {
+        "type": "String"
+      },
+      "square": {
+        "type": "String"
+      }
+    }
+  },
+  "spokenCastlingKingside": "castles kingside",
+  "spokenCastlingQueenside": "castles queenside",
+  "spokenPromotion": "{move}, promotes to {piece}",
+  "@spokenPromotion": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      },
+      "piece": {
+        "type": "String"
+      }
+    }
+  },
+  "spokenCheck": "{move}, check",
+  "@spokenCheck": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "spokenCheckmate": "{move}, checkmate",
+  "@spokenCheckmate": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "goodMove": "good move",
+  "mistake": "mistake",
+  "brilliantMove": "brilliant move",
+  "blunder": "blunder",
+  "interestingMove": "interesting move",
+  "dubiousMove": "dubious move",
+  "equalPosition": "equal position",
+  "unclearPosition": "unclear position",
+  "whiteSlightlyBetter": "White is slightly better",
+  "blackSlightlyBetter": "Black is slightly better",
+  "whiteBetter": "White is better",
+  "blackBetter": "Black is better",
+  "whiteWinning": "White is winning",
+  "blackWinning": "Black is winning",
+  "novelty": "a new move",
   "flipBoard": "Flip board",
   "newGame": "New game",
-  "newGameStarted": "Started a new game",
+  "moreActions": "More",
   "undo": "Undo",
+  "redo": "Redo",
+  "firstPosition": "To the start",
+  "previousMove": "Previous move",
+  "nextMove": "Next move",
+  "lastPosition": "To the end",
+  "makeMainLine": "Make this the main line",
+  "deleteMoves": "Delete from this move on",
+  "noMovesYet": "The moves will appear here",
   "appearance": "Appearance",
   "theme": "Theme",
   "themeSystem": "System",

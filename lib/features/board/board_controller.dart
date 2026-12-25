@@ -1,32 +1,115 @@
+import 'dart:math' as math;
+
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/chess/game.dart';
 
-/// What the board screen shows.
+/// What the Board screen shows.
 final class BoardState {
-  const BoardState({required this.game, this.orientation = Side.white});
+  const BoardState({
+    required this.game,
+    this.orientation = Side.white,
+    this.earlier = const [],
+    this.later = const [],
+  });
 
   final Game game;
 
   /// The side at the bottom of the board.
   final Side orientation;
+
+  /// The games to go back to with [BoardController.undo], the most recent one last.
+  final List<Game> earlier;
+
+  /// The games to return to with [BoardController.redo], the first one last.
+  final List<Game> later;
+
+  /// Whether there is nothing on the board that a new game would remove.
+  bool get isNewGame =>
+      game.isAtEnd &&
+      game.isAtStart &&
+      game.position == Chess.initial &&
+      game.tags.isEmpty &&
+      game.start.comments.isEmpty;
+
+  BoardState copyWith({Game? game, Side? orientation, List<Game>? earlier, List<Game>? later}) =>
+      BoardState(
+        game: game ?? this.game,
+        orientation: orientation ?? this.orientation,
+        earlier: earlier ?? this.earlier,
+        later: later ?? this.later,
+      );
 }
 
 /// Lives as long as the app, so that a game survives a visit to another screen.
 final boardControllerProvider = NotifierProvider<BoardController, BoardState>(BoardController.new);
 
 class BoardController extends Notifier<BoardState> {
+  /// How many changes can be undone. Every game keeps the nodes that differ from the next one.
+  static const _maxUndo = 200;
+
   @override
   BoardState build() => BoardState(game: Game());
 
-  void play(Move move) => _show(state.game.play(move));
+  void play(Move move) => _open(state.game.play(move));
 
-  void flip() => state = BoardState(game: state.game, orientation: state.orientation.opposite);
+  void goTo(GameNode node) => _open(state.game.goTo(node));
 
-  void newGame() => _show(Game());
+  void back() => _open(state.game.back());
 
-  /// Goes back to [game], to undo [newGame].
-  void restore(Game game) => _show(game);
+  void forward() => _open(state.game.forward());
 
-  void _show(Game game) => state = BoardState(game: game, orientation: state.orientation);
+  void nextVariation() => _open(state.game.nextVariation());
+
+  void previousVariation() => _open(state.game.previousVariation());
+
+  void toStart() => _open(state.game.toStart());
+
+  void toEnd() => _open(state.game.toEnd());
+
+  /// Removes the current move and all that follow it.
+  void delete() => _open(state.game.delete());
+
+  void makeMainLine() => _open(state.game.makeMainLine());
+
+  void newGame() {
+    if (!state.isNewGame) _open(Game());
+  }
+
+  void load(Game game) => _open(game);
+
+  void undo() {
+    if (state.earlier.isEmpty) return;
+    state = state.copyWith(
+      game: state.earlier.last,
+      earlier: state.earlier.sublist(0, state.earlier.length - 1),
+      later: [...state.later, state.game],
+    );
+  }
+
+  void redo() {
+    if (state.later.isEmpty) return;
+    state = state.copyWith(
+      game: state.later.last,
+      earlier: [...state.earlier, state.game],
+      later: state.later.sublist(0, state.later.length - 1),
+    );
+  }
+
+  void flip() => state = state.copyWith(orientation: state.orientation.opposite);
+
+  /// Shows [game]. That can be undone if it is a different game, and not the same one at another move.
+  void _open(Game game) {
+    if (identical(game, state.game)) return;
+    if (identical(game.start, state.game.start)) {
+      state = state.copyWith(game: game);
+      return;
+    }
+    final tooMany = math.max(0, state.earlier.length - _maxUndo + 1);
+    state = state.copyWith(
+      game: game,
+      earlier: [...state.earlier.skip(tooMany), state.game],
+      later: const [],
+    );
+  }
 }

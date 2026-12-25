@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chessboard/board_style.dart';
 import 'package:rooklab/design/device_pixels.dart';
 import 'package:rooklab/design/motion.dart';
+import 'package:rooklab/design/pointer.dart';
 
 /// A chessboard that shows [position] and reports the moves made on it.
 ///
@@ -17,6 +18,7 @@ class BoardView extends StatefulWidget {
     required this.semanticLabel,
     this.lastMove,
     this.orientation = Side.white,
+    this.borderRadius = const BorderRadius.all(Radius.circular(4)),
     this.onMove,
   });
 
@@ -31,6 +33,10 @@ class BoardView extends StatefulWidget {
   /// The side at the bottom of the board.
   final Side orientation;
 
+  /// How round the corners are. They are better left square where the board touches the edge of the
+  /// screen.
+  final BorderRadius borderRadius;
+
   /// Called with every move made. The pieces cannot be moved if this is null.
   final ValueChanged<Move>? onMove;
 
@@ -41,12 +47,12 @@ class BoardView extends StatefulWidget {
 class _BoardViewState extends State<BoardView> {
   late final _controller = ChessboardController(game: _gameData());
 
-  GameData _gameData() {
+  GameData _gameData({bool canMove = true}) {
     final BoardView(:position, :lastMove, :onMove) = widget;
     return GameData(
       fen: position.fen,
       lastMove: lastMove,
-      playerSide: onMove == null ? PlayerSide.none : PlayerSide.both,
+      playerSide: canMove && onMove != null ? PlayerSide.both : PlayerSide.none,
       sideToMove: position.turn,
       validMoves: makeLegalMoves(position),
       kingSquareInCheck: position.isCheck ? position.board.kingOf(position.turn) : null,
@@ -59,7 +65,11 @@ class _BoardViewState extends State<BoardView> {
     if (oldWidget.position != widget.position ||
         oldWidget.lastMove != widget.lastMove ||
         (oldWidget.onMove == null) != (widget.onMove == null)) {
-      _controller.updatePosition(_gameData());
+      _controller
+        // A selected piece and an unanswered question about promotion belong to the old position. The
+        // board only forgets them when the pieces cannot be moved.
+        ..updatePosition(_gameData(canMove: false))
+        ..updatePosition(_gameData());
     }
   }
 
@@ -73,10 +83,7 @@ class _BoardViewState extends State<BoardView> {
   Widget build(BuildContext context) {
     // A finger hides the piece it drags, so chessground enlarges the piece and lifts it above the
     // finger. A mouse pointer does not need that.
-    final hasMouse = switch (Theme.of(context).platform) {
-      TargetPlatform.windows || TargetPlatform.macOS || TargetPlatform.linux => true,
-      TargetPlatform.android || TargetPlatform.iOS || TargetPlatform.fuchsia => false,
-    };
+    final hasMouse = context.hasMouse;
     const defaults = ChessboardSettings();
 
     return Semantics(
@@ -99,7 +106,7 @@ class _BoardViewState extends State<BoardView> {
                 settings: ChessboardSettings(
                   colorScheme: BoardStyle.colors,
                   pieceAssets: BoardStyle.pieces,
-                  borderRadius: const BorderRadius.all(Radius.circular(4)),
+                  borderRadius: widget.borderRadius,
                   animationDuration: Motion.of(context, Motion.standard),
                   enablePremoves: false,
                   dragFeedbackScale: hasMouse ? 1.1 : defaults.dragFeedbackScale,

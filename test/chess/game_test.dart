@@ -1,6 +1,7 @@
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/chess/game.dart';
+import 'package:rooklab/chess/game_text.dart';
 
 import '../support/chess.dart';
 
@@ -117,6 +118,27 @@ void main() {
     test('to a move that is not in the game is an error', () {
       final other = Game().play(move('e2e4'));
       expect(() => _withVariations().goTo(other.current), throwsArgumentError);
+    });
+  });
+
+  group('going to another variation', () {
+    final game = readGame('1. e4 e5 (1... c5 2. Nf3) (1... e6)').game;
+
+    test('changes the last move to one that was tried instead', () {
+      final [_, e5] = game.toEnd().moves;
+      final atE5 = game.goTo(e5);
+      expect(atE5.nextVariation().line, 'e4 c5');
+      expect(atE5.nextVariation().nextVariation().line, 'e4 e6');
+      expect(atE5.nextVariation().nextVariation().previousVariation().line, 'e4 c5');
+    });
+
+    test('stays where it is if there are no more', () {
+      final atE5 = game.toEnd();
+      expect(atE5.previousVariation(), same(atE5));
+      final atE6 = atE5.nextVariation().nextVariation();
+      expect(atE6.nextVariation(), same(atE6));
+      expect(game.nextVariation(), same(game));
+      expect(game.forward().nextVariation().line, 'e4');
     });
   });
 

@@ -2,15 +2,40 @@
 // are large enough to tap and have a label.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/storage/preferences.dart';
 
 import '../support/app.dart';
+import '../support/chess.dart';
+
+/// A game with everything that the move list can show.
+final _annotatedGame = readGame(r'''
+[Event "Candidates' Tournament, Bled, Zagreb and Belgrade"]
+[Date "1959.??.??"]
+[White "A player with quite a long name"]
+[Black "Another player"]
+[Result "1/2-1/2"]
+
+{A comment before the first move.} 1. e4 $18 (1. d4!? $16 {is another good move, of which much could
+be said} d5 (1... Nf6 2. c4 (2. Nf3) 2... e6) 2. c4) 1... e5 {Solid} 2. Nf3 Nc6 1/2-1/2
+''').game;
 
 /// Visits every screen and calls [check] there.
 Future<void> _onEveryScreen(WidgetTester tester, Future<void> Function(String name) check) async {
-  // With a message on the board, the case with the most text.
-  await tester.tapMoves(['f2f3', 'e7e5', 'g2g4', 'd8h4']);
-  await check('board');
+  await check('new game');
+  // The status with the most text.
+  await tester.show(gameFrom('7k/8/6K1/8/8/8/8/5Q2 w - - 0 1', ['f1f7']));
+  await check('game over');
+  final main = _annotatedGame.goTo(_annotatedGame.start.children.first);
+  for (final (name, game) in [
+    ('annotated game', _annotatedGame),
+    ('annotated game, in the main line', main),
+    ('annotated game, in a variation', main.nextVariation()),
+    ('annotated game, at the end', _annotatedGame.toEnd()),
+  ]) {
+    await tester.show(game);
+    await check(name);
+  }
   await tester.tap(find.text('Settings').last);
   await tester.pumpAndSettle();
   await check('settings');
@@ -24,7 +49,10 @@ void main() {
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         await tester.startApp(screen: screen);
         // Text that overflows is reported as an exception.
-        await _onEveryScreen(tester, (_) async => expect(tester.takeException(), isNull));
+        await _onEveryScreen(
+          tester,
+          (name) async => expect(tester.takeException(), isNull, reason: name),
+        );
       });
     }
 
@@ -33,10 +61,14 @@ void main() {
         final semantics = tester.ensureSemantics();
         storePreferences({PreferenceKey.themeMode.storageKey: theme.name});
         await tester.startApp(screen: screen);
-        await _onEveryScreen(tester, (_) async {
-          await expectLater(tester, meetsGuideline(textContrastGuideline));
-          await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-          await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        await _onEveryScreen(tester, (name) async {
+          await expectLater(tester, meetsGuideline(androidTapTargetGuideline), reason: name);
+          await expectLater(tester, meetsGuideline(labeledTapTargetGuideline), reason: name);
+          // Flutter measures this in a small picture of the screen, in which the lines of a short move
+          // are too thin to show their colour. The test of the theme looks at the colours themselves.
+          if (const {'new game', 'settings'}.contains(name)) {
+            await expectLater(tester, meetsGuideline(textContrastGuideline), reason: name);
+          }
         });
         semantics.dispose();
       });
