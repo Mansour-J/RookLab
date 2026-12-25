@@ -20,8 +20,10 @@ flutter analyze
 flutter test
 ```
 
-CI runs the same, and builds the app for every platform. If you changed something that depends on the
-platform, also run the integration test: `flutter test integration_test -d <device>`.
+CI runs the same, builds the app for every platform, and runs the integration test there. The builds
+can be downloaded from the page of the run. To run that test yourself:
+`flutter test integration_test -d <device>`. Run `flutter clean` before you give a release build to
+somebody else after that, or files of the test end up in it.
 
 If you changed how something looks, look at it. This renders every screen at every size, in both
 themes, to `build/screenshots`:
@@ -56,12 +58,25 @@ Never edit `third_party/chessground` by hand. CI checks that it is exactly what 
 After changing the logo in `lib/design/brand_mark.dart`, run `flutter test tool/icons_test.dart` to draw
 the app icons again.
 
+## The web page
+
+[rooklab.netlify.app](https://rooklab.netlify.app) is the folder `site`: plain HTML and CSS, without
+scripts and without anything from other sites. Netlify publishes it when it changes on `main`. When the
+app looks different, make new pictures as `tool/site_images.py` explains.
+
 ## Making a release
 
 1. Check the list in [ROADMAP.md](ROADMAP.md), and update the status there.
 2. Set the version in `pubspec.yaml` and `lib/features/settings/app_version.dart`.
 3. Describe the changes in [CHANGELOG.md](CHANGELOG.md).
-4. Commit, and tag the commit: `git tag -a v0.1.0 -m "RookLab 0.1.0"`.
+4. See that the web page still tells the truth.
+5. Commit, push, and wait until CI is green.
+6. Tag the commit and push the tag: `git tag -a v0.1.0 -m "RookLab 0.1.0" && git push origin v0.1.0`.
+   CI builds everything again and publishes it with the text from the changelog.
+
+CI signs the Android app with the key in the secrets of the repository, `ROOKLAB_KEYSTORE_BASE64` and
+`ROOKLAB_KEYSTORE_PASSWORD`. There must be a copy somewhere safe: without that key, nobody who has the
+app can ever update it.
 
 ## Licence
 

@@ -3,11 +3,14 @@
 A chess app for getting better at chess. Free and open source, without accounts, advertising or
 tracking, and it works offline.
 
-![The board on a desktop](docs/images/board-desktop.png)
+![The board on a desktop](site/img/desktop-2000.webp)
+
+**[Download RookLab](https://rooklab.netlify.app/#download)** for Android, Windows, macOS or Linux. The
+page also says how to install it.
 
 RookLab is being built one [release](ROADMAP.md) at a time. Analysis with Stockfish, game reports,
 retrying your own mistakes, puzzles, opening training and games against the computer are planned.
-**Version 0.2.0 is a complete chessboard:**
+**Today it is a complete chessboard:**
 
 - play through a game for both sides, by dragging, tapping or typing moves
 - all the rules, including draws by repetition and the 50 and 75-move rules
@@ -18,9 +21,10 @@ retrying your own mistakes, puzzles, opening training and games against the comp
 - works with a mouse, with fingers or with only a keyboard (press F1 to see the keys), and tells screen
   readers the moves and the position in words
 
-It is made for Android, iOS, Windows, macOS and Linux. So far it has been run on Windows and Android.
+It runs on Android, iOS, Windows, macOS and Linux, and every change is tested on all of them. There is
+no download for iOS yet: the [roadmap](ROADMAP.md) says why, under Release 7.
 
-## Running it
+## Building it yourself
 
 You need [Flutter](https://docs.flutter.dev/get-started/install) 3.47 or newer. `flutter doctor` tells
 you what else your platform needs.

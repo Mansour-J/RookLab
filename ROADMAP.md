@@ -70,7 +70,7 @@ the explorer must work from data that ships with the app.
 
 ## Release 7: Production readiness
 
-- Signed builds for every platform, and automated releases
+- Builds that Windows and macOS open without a warning, and an app for iOS. This needs paid accounts
 - Measured performance, and an accessibility review with screen readers
 - Remembering the size and place of the window on desktops
 - An iOS launch screen that is dark when the system is. It is always white now

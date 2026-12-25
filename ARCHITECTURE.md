@@ -19,10 +19,12 @@ test/              follows the structure of lib
 integration_test/  the real app on a real device
 third_party/       chessground, with only freely licensed artwork
 tool/              vendoring chessground, drawing the app icons, taking screenshots
+site/              the web page
 ```
 
 `android`, `ios`, `linux`, `macos` and `windows` are Flutter's own projects. We changed only what Dart
-cannot reach: names, icons, launch screens, the smallest size of a window, and how Android goes back.
+cannot reach: names, icons, launch screens, the smallest size of a window, how Android goes back, how the
+Android app is signed, and that the Windows app brings its C++ runtime along.
 
 ## Who may use what
 
@@ -219,7 +221,8 @@ similar characters apart, which helps with notation such as `Bb8`.
 | Features | through the real app with taps, drags and keys, with only the platform replaced |
 | Layout and accessibility | every screen, at six sizes, in both themes and with three text sizes |
 | Architecture, licences, versions | tests that read the source |
-| The platform | `integration_test`, on a device |
+| The platform | `integration_test`, in CI on Android, iOS, Linux, macOS and Windows |
+| The web page | that everything it links to exists |
 
 The tests use the app's own typeface: Flutter's test font is much wider, so layouts would differ from the
 real ones.

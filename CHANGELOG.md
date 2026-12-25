@@ -4,6 +4,20 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.2.1] - 2026-12-25
+
+### Added
+
+- Downloads for Android, Windows, macOS and Linux, and [a web page](https://rooklab.netlify.app) that
+  explains how to install them
+
+### Fixed
+
+- The Windows app did not start on a PC without the Visual C++ runtime
+- The "½" next to a drawn game was hard to see
+- In small windows on a desktop, the move list was too low to show a move
+- The Mac window opened smaller than on Windows and Linux
+
 ## [0.2.0] - 2026-12-25
 
 The chessboard: Release 1 of the [roadmap](ROADMAP.md).
