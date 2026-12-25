@@ -39,22 +39,29 @@ class SavedText {
   /// Returns the text that is still to be written.
   String Function()? _next;
 
-  Timer? _timer;
+  /// Runs for a while after each write.
+  Timer? _pause;
   Future<void>? _writing;
 
   /// Saves what [text] returns in the place of what was saved before.
   ///
-  /// This happens a moment later, and [text] is not called before that: often more changes follow at
-  /// once, and putting a long text together takes time too.
+  /// This happens at once, because an app cannot count on being told before it is closed. But when
+  /// changes follow each other quickly, it happens only a few times a second, and [text] is not called
+  /// for the changes in between.
   void save(String Function() text) {
     _next = text;
-    _timer ??= Timer(const Duration(seconds: 1), flush);
+    if (_pause != null) return;
+    unawaited(flush());
+    _pause = Timer(const Duration(milliseconds: 250), () {
+      _pause = null;
+      if (_next case final next?) save(next);
+    });
   }
 
   /// Writes what is still to be written now. Completes when that is done.
   Future<void> flush() {
-    _timer?.cancel();
-    _timer = null;
+    _pause?.cancel();
+    _pause = null;
     // Never two at a time. What is saved during a write is written after it.
     return _writing ??= _writeAll().whenComplete(() => _writing = null);
   }

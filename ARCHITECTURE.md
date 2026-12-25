@@ -113,8 +113,9 @@ include it too.
   damaged value counts as not set. A settings file that cannot be read is set aside rather than keeping
   the app from starting.
 - **The game on the board** is in `board.json`: as PGN, with the move at which it is open. It is written
-  a moment after a change, and at once when the app is left. The file is replaced as a whole, so it is
-  never half written. What could be undone is not kept.
+  at every change, but only a few times a second, and when the app is left. That moment alone would not
+  do: on Windows an app is not always told that its window closes. The file is replaced as a whole, so it
+  is never half written. What could be undone is not kept.
 - **Analysed games and training progress** will go into SQLite, through
   [drift](https://pub.dev/packages/drift), when the first feature needs them.
 

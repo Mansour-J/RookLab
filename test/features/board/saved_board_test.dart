@@ -2,9 +2,11 @@ import 'dart:math';
 import 'dart:ui';
 
 import 'package:dartchess/dartchess.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
+import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/saved_board.dart';
 
 import '../../support/app.dart';
@@ -19,6 +21,14 @@ final _annotated = readGame(r'''
 
 {Before the first move} 1. e4 $1 (1. d4 d5 (1... Nf6 {with "quotes" and a \ in it}) 2. c4) e5 2. Nf3 1/2-1/2
 ''').game;
+
+/// Plays two moves in such a short time that the second has to wait before it is saved.
+void _makeTwoChanges(WidgetTester tester) {
+  tester.container().read(boardControllerProvider.notifier)
+    ..play(move('e2e4'))
+    ..play(move('e7e5'));
+  expect(savedTexts[_file], isNot(contains('e5')));
+}
 
 void main() {
   group('the text', () {
@@ -106,32 +116,35 @@ void main() {
       expect(find.text('e4'), findsNothing);
     });
 
-    testWidgets('saves the game within a second', (tester) async {
+    testWidgets('saves every change at once', (tester) async {
       await tester.startApp();
       expect(savedTexts, isEmpty);
       await tester.tapMoves(['e2e4']);
-      await tester.pump(const Duration(seconds: 1));
       expect(savedTexts[_file], contains('1. e4'));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tapAndSettle(find.byTooltip('Previous move'));
+      expect(savedTexts[_file], contains('"path":[]'));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.tapAndSettle(find.byTooltip('Flip board'));
+      expect(savedTexts[_file], contains('"orientation":"black"'));
     });
 
     testWidgets('saves the game at once when it goes to the background', (tester) async {
       await tester.startApp();
-      await tester.tapMoves(['e2e4']);
-      expect(savedTexts, isEmpty);
+      _makeTwoChanges(tester);
       addTearDown(() => tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed));
       tester.binding
         ..handleAppLifecycleStateChanged(AppLifecycleState.inactive)
         ..handleAppLifecycleStateChanged(AppLifecycleState.hidden);
       await tester.idle();
-      expect(savedTexts[_file], contains('1. e4'));
+      expect(savedTexts[_file], contains('1. e4 e5'));
     });
 
     testWidgets('saves the game before its window closes', (tester) async {
       await tester.startApp();
-      await tester.tapMoves(['e2e4']);
-      expect(savedTexts, isEmpty);
+      _makeTwoChanges(tester);
       expect(await tester.binding.handleRequestAppExit(), AppExitResponse.exit);
-      expect(savedTexts[_file], contains('1. e4'));
+      expect(savedTexts[_file], contains('1. e4 e5'));
     });
 
     testWidgets('starts with a new game if the saved one is damaged', (tester) async {

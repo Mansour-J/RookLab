@@ -61,26 +61,31 @@ void main() {
   });
 
   group('saving', () {
-    testWidgets('waits a moment, and then only writes the last text', (tester) async {
+    testWidgets('happens at once, but only a few times a second', (tester) async {
       final written = <String>[];
-      final saved = SavedText(write: (text) async => written.add(text));
-      for (var i = 1; i <= 5; i++) {
-        saved.save(() => i < 5 ? fail('This one is never needed.') : '$i');
-        await tester.pump(const Duration(milliseconds: 150));
-      }
-      expect(written, isEmpty);
-      await tester.pump(const Duration(milliseconds: 250));
-      expect(written, ['5']);
+      final saved = SavedText(write: (text) async => written.add(text))..save(() => 'first');
+      await tester.idle();
+      expect(written, ['first']);
+
+      saved
+        ..save(() => fail('This one is never needed.'))
+        ..save(() => 'last');
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(written, ['first']);
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(written, ['first', 'last']);
+      await tester.pump(const Duration(seconds: 1));
+      expect(written, ['first', 'last']);
 
       // It does not wait for the changes to end.
-      for (var i = 0; i < 25; i++) {
+      written.clear();
+      for (var i = 0; i < 100; i++) {
         saved.save(() => 'change $i');
-        await tester.pump(const Duration(milliseconds: 200));
+        await tester.pump(const Duration(milliseconds: 20));
       }
-      expect(written, hasLength(greaterThan(4)));
-      expect(written, hasLength(lessThan(8)));
+      expect(written, hasLength(inInclusiveRange(7, 9)));
       await saved.flush();
-      expect(written.last, 'change 24');
+      expect(written.last, 'change 99');
     });
 
     test('happens at once when asked for, and only if there is something to save', () async {

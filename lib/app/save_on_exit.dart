@@ -7,6 +7,9 @@ import 'package:rooklab/features/board/saved_board.dart';
 import 'package:rooklab/storage/saved_text.dart';
 
 /// Saves what is not saved yet when the app is left. It may not come back from the background.
+///
+/// This cannot be the only time to save. Flutter does not notice that a window closes on Windows if
+/// another program has added a window to ours, as some tools for arranging windows do.
 class SaveOnExit extends ConsumerStatefulWidget {
   const SaveOnExit({super.key, required this.child});
 
@@ -26,7 +29,7 @@ class _SaveOnExitState extends ConsumerState<SaveOnExit> {
     _board = ref.read(savedBoardProvider);
     _listener = AppLifecycleListener(
       onHide: () => unawaited(_board.flush()),
-      // When a window is closed. The app waits for the answer.
+      // The window waits for the answer before it closes.
       onExitRequested: () async {
         await _board.flush();
         return AppExitResponse.exit;
