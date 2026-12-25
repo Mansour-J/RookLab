@@ -16,7 +16,7 @@ libraries chessground (`927bb4e`), dartchess (`32f2eb5`), multistockfish, stockf
 | Engine in layers: a *transport* that exchanges lines of UCI, an *engine session* on top that keeps track of options and searches, then policy such as time and threads. Tests replace the transport | plan to do the same in Release 2 |
 | One engine process at a time, with a budget for memory and threads | plan to do the same |
 | `material_ui` instead of the Material library in the SDK | the same |
-| freezed for data classes, sqflite for storage | not yet needed. We plan to use drift, which also covers desktops |
+| freezed for data classes, sqflite for storage | `sqlite3`, which also covers desktops, and needs no generated code |
 | Accounts, sockets, push messages, Firebase | not needed |
 
 What the libraries leave to us:

@@ -2,11 +2,13 @@ import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/design/notice.dart';
 import 'package:rooklab/features/games/import_dialog.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/notation/game_title.dart';
+import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/game_table.dart';
 
 /// The page with the report on a game.
@@ -70,7 +72,12 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final all = ref.watch(gameLibraryProvider);
-    if (all.isEmpty) return Scaffold(body: _NoGames(onImport: _import));
+    final isTemporary = ref.watch(isDatabaseTemporaryProvider);
+    if (all.isEmpty) {
+      return Scaffold(
+        body: _NoGames(isTemporary: isTemporary, onImport: _import),
+      );
+    }
 
     final words = _search.text.toLowerCase().split(' ');
     final games = all.where((game) {
@@ -102,6 +109,11 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
           constraints: const BoxConstraints(maxWidth: 840),
           child: CustomScrollView(
             slivers: [
+              if (isTemporary)
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  sliver: SliverToBoxAdapter(child: Notice.error(l10n.gamesNotOpened)),
+                ),
               if (all.length >= _minToSearch)
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
@@ -136,7 +148,10 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
 }
 
 class _NoGames extends StatelessWidget {
-  const _NoGames({required this.onImport});
+  const _NoGames({required this.isTemporary, required this.onImport});
+
+  /// Whether there may be games that could not be opened.
+  final bool isTemporary;
 
   final VoidCallback onImport;
 
@@ -163,6 +178,7 @@ class _NoGames extends StatelessWidget {
                   ),
                   textAlign: TextAlign.center,
                 ),
+                if (isTemporary) Notice.error(l10n.gamesNotOpened),
                 const SizedBox(height: 24),
                 FilledButton.icon(
                   onPressed: onImport,

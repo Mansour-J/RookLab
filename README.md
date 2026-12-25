@@ -8,10 +8,12 @@ tracking, and it works offline.
 **[Download RookLab](https://rooklab.netlify.app/#download)** for Android, Windows, macOS or Linux. The
 page also says how to install it.
 
-RookLab is being built one [release](ROADMAP.md) at a time. Game reports, retrying your own mistakes,
-puzzles, opening training and games against the computer are planned.
-**Today it is a complete chessboard with an engine:**
+RookLab is being built one [release](ROADMAP.md) at a time. Puzzles, opening training and games against the
+computer are planned. **This is what it does today:**
 
+- reports on your own games: where they turned, how accurately you played, and what would have been better
+- practising the mistakes from those games until you find a good move
+- importing any number of games from PGN files
 - analysis with [Stockfish](https://stockfishchess.org) on your own device: who is better, the best move,
   and up to five lines that you can play on the board
 - play through a game for both sides, by dragging, tapping or typing moves

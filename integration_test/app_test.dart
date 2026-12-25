@@ -5,6 +5,7 @@
 // The other tests put stand-ins in the place of the platform. This one checks what they cannot:
 // that the app starts through `main`, that the pieces, the engine and the licences are in the build, and
 // that settings and the game reach the disk.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -16,12 +17,17 @@ import 'package:flutter_test/flutter_test.dart' hide Evaluation;
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chessboard/board_appearance.dart';
 import 'package:rooklab/chessboard/piece_design.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/features/board/saved_board.dart';
+import 'package:rooklab/library/game_analyser.dart';
+import 'package:rooklab/library/game_library.dart';
+import 'package:rooklab/library/game_report.dart';
 import 'package:rooklab/main.dart' as rooklab;
+import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/preferences.dart';
 
 import '../test/support/app.dart';
@@ -101,6 +107,48 @@ void main() {
       watching.close();
       await container.pump();
     }
+  });
+
+  testWidgets('analyses a game, and keeps it', (tester) async {
+    // In a database of its own, next to the one of the app.
+    final directory = await getApplicationSupportDirectory();
+    final file = File('${directory.path}/test.db');
+    if (file.existsSync()) file.deleteSync();
+    Future<ProviderContainer> open() async => ProviderContainer(
+      overrides: [
+        preferencesProvider.overrideWithValue(await openPreferences()),
+        databaseProvider.overrideWithValue(openDatabaseFile(file.path)),
+        gameDepthProvider.overrideWithBuild((_, _) => 12),
+      ],
+    );
+    Future<void> close(ProviderContainer container) async {
+      final database = container.read(databaseProvider);
+      container.dispose();
+      database.close();
+    }
+
+    var container = await open();
+    final [(:id, isNew: _)] = container.read(gameLibraryProvider.notifier).add([
+      readGame('1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7# 1-0').game,
+    ]);
+    final done = Completer<void>();
+    container
+      ..listen(gameAnalyserProvider, (_, state) {
+        if (state.waiting.isEmpty && !done.isCompleted) done.complete();
+      })
+      ..read(gameAnalyserProvider.notifier).analyse([id]);
+    await done.future.timeout(const Duration(minutes: 1));
+    expect(container.read(gameAnalyserProvider).failed, isNull);
+    await close(container);
+
+    container = await open();
+    final (:row, :game, :analysis) = container.read(gameLibraryProvider.notifier).read(id)!;
+    expect(row.isAnalysed, isTrue);
+    final report = GameReport(game, analysis!);
+    expect(report.keyMoments(Side.black).last.node.san, 'Nf6');
+    expect(report.moves.last.isBest, isTrue);
+    await close(container);
+    file.deleteSync();
   });
 
   testWidgets('the build credits everybody whose work is in it', (tester) async {

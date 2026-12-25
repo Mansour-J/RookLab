@@ -176,7 +176,31 @@ void main() {
     });
   });
 
+  testWidgets('the app starts without the games if they cannot be opened', (tester) async {
+    await tester.startApp(openGames: () async => throw StateError('From a newer version'));
+    expect(tester.takeException(), isStateError);
+    await tester.tapMoves(['e2e4']);
+    await tester.openScreen('Games');
+    expect(find.textContaining('could not open your games'), findsOneWidget);
+    tester.addOperaGame();
+    await tester.pumpAndSettle();
+    expect(find.textContaining('could not open your games'), findsOneWidget);
+  });
+
   group('the report', () {
+    testWidgets('stays while the game is analysed again', (tester) async {
+      await openReport(tester);
+      await tester.tapAndSettle(find.byTooltip('More'));
+      await tester.tap(find.text('Analyse again'));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.textContaining('Analysing'), findsOneWidget);
+      expect(find.byType(EvaluationChart), findsOneWidget);
+      await tester.pump();
+      await analyseEverything(tester);
+      expect(find.textContaining('Analysing'), findsNothing);
+    });
+
     testWidgets('leads from mistake to mistake, and says what is wrong', (tester) async {
       await openReport(tester, screen: Screens.desktop, side: Side.black);
       expect(tester.orientation, Side.black);

@@ -369,6 +369,7 @@
   "analyseAll": "Analyse all games",
   "searchPlayers": "Search for a player or event",
   "nothingFound": "No game matches.",
+  "gamesNotOpened": "RookLab could not open your games. They may be from a newer version of the app. What you import now is gone when you close it.",
   "notAnalysed": "Not analysed yet",
   "waitingForEngine": "Waiting for the engine",
   "deleteGame": "Delete",

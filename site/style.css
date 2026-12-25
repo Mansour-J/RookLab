@@ -495,7 +495,8 @@ footer nav a {
     height: 440px;
   }
 
-  .engine img {
+  .engine img,
+  .report img {
     height: auto;
     max-width: 340px;
     justify-self: center;

@@ -9,14 +9,15 @@ import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/features/board/saved_board.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/preferences.dart';
+import 'package:rooklab/storage/report_storage_error.dart';
 import 'package:rooklab/storage/saved_text.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 /// The app, with everything loaded that its first frame needs. Otherwise it would start in the wrong
 /// colours, without pieces, and with another game.
 ///
-/// Tests pass their own [openText], [openGames] and [connectToEngine], because files and other programs take real
-/// time, which stands still in a test.
+/// Tests pass their own [openText], [openGames] and [connectToEngine], because files and other programs
+/// take real time, which stands still in a test.
 Future<Widget> loadApp({
   Future<SavedText> Function(String name) openText = SavedText.open,
   Future<Database> Function() openGames = openDatabase,
@@ -25,13 +26,14 @@ Future<Widget> loadApp({
   final (preferences, board, database) = await (
     openPreferences(),
     openText('board.json'),
-    openGames(),
+    _open(openGames),
   ).wait;
   final container = ProviderContainer(
     overrides: [
       preferencesProvider.overrideWithValue(preferences),
       savedBoardProvider.overrideWithValue(board),
-      databaseProvider.overrideWithValue(database),
+      databaseProvider.overrideWithValue(database ?? openTemporaryDatabase()),
+      isDatabaseTemporaryProvider.overrideWithValue(database == null),
       engineConnectorProvider.overrideWithValue(connectToEngine),
       ...connections,
     ],
@@ -41,4 +43,15 @@ Future<Widget> loadApp({
     container: container,
     child: const SaveOnExit(child: RookLabApp()),
   );
+}
+
+/// Null if the database cannot be opened, for example because it is from a newer version of the app. The
+/// board works without it, so that is no reason not to start.
+Future<Database?> _open(Future<Database> Function() openGames) async {
+  try {
+    return await openGames();
+  } on Object catch (error, stackTrace) {
+    reportStorageError(error, stackTrace, 'while opening the games');
+    return null;
+  }
 }

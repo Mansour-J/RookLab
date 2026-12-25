@@ -9,7 +9,10 @@ lib/
   app/             loading what the first frame needs, the shell around the screens, the routes
   features/
     board/         the Board screen: the game on it, the move list, the commands
+    games/         the list of games, importing, the report on a game, practising mistakes
     settings/      the Settings screen
+  library/         the games that are kept, analysing them, and what follows from an analysis
+  notation/        chess in words and signs: the move list, scores, titles, the evaluation bar
   chessboard/      the board, how it looks, and the layout of a board with a panel
   engine/          Stockfish: the connection to it, its answers, the settings
   chess/           games, their status, and games and moves as text, on top of dartchess
@@ -38,12 +41,16 @@ Stockfish.
 | `storage` | Flutter, Riverpod, the plugins it wraps |
 | `chessboard` | `chess`, `design`, `storage`, chessground, Riverpod |
 | `engine` | dartchess, multistockfish, Riverpod, `storage` |
+| `library` | dartchess, Riverpod, `chess`, `engine`, `storage` |
+| `notation` | dartchess, Flutter, Material, `chess`, `design`, `engine`, `l10n` |
 | `features/*` | all of the above and `l10n`, but **not another feature** |
 | `app` | everything |
 | `main.dart` | `app` |
 
 `test/architecture_test.dart` enforces this table. When two features need the same thing, it moves
-down: to one of the folders below `features`, or to a new one at that level.
+down: to one of the folders below `features`, or to a new one at that level. When one feature leads to
+another, it says so with a provider that has no value, such as `openOnBoardProvider`, and
+`app/connections.dart` fills it in.
 
 ## What happens when a piece is moved
 
@@ -94,10 +101,42 @@ EngineConnection     lines of text to and from Stockfish               engine
 - **`AnalysisController`** asks about the position on the board. It remembers what the engine said, by the
   moves that led to a position, so that going back in a game shows it at once.
 
+A search can also be *in the background*. It makes way for any other, and starts again when that is done.
+The engine remembers most of what it had found, so little is lost.
+
 Scores are turned around as soon as they are read: in the app they are always seen from White's side.
 
 The engine runs only while someone watches `engineProvider`. While another screen is open or the app is
 hidden, it rests. It leaves half of the processor alone unless the user decides otherwise.
+
+## Analysing a game
+
+```
+GameAnalyser    a queue of games, one position at a time               library
+GameAnalysis    a score and a line for each position. This is kept     library
+GameReport      everything else, worked out when it is needed          library
+```
+
+`GameAnalyser` asks the engine about every position of the main line, from the last to the first: what the
+engine has seen of the later positions helps it with the earlier ones. This happens in the background, so
+the user can go on with something else. If the settings of the engine change, it goes on with the new one.
+
+Only what the engine said is kept. The accuracy and the classes of moves are worked out from that, so
+they can get better without analysing the games again. Scores become *winning chances*, because losing a
+pawn matters in an equal position and hardly in a decided one:
+
+| Winning chances given away | |
+| --- | --- |
+| 5 percentage points | inaccuracy |
+| 10 | mistake |
+| 15 | blunder |
+
+These limits, the formula for the chances, and [the one for the accuracy](https://lichess.org/page/accuracy)
+are those of Lichess, so the numbers mean what people are used to. What
+the engine would have played is never wrong, even if the score gets worse one move later.
+
+When practising, any move counts as good that would not get a sign in the report. The engine looks at
+it with the same depth as at the game.
 
 ## The rules of chess
 
@@ -142,12 +181,12 @@ include it too.
   at every change, but only a few times a second, and when the app is left. That moment alone would not
   do: on Windows an app is not always told that its window closes. The file is replaced as a whole, so it
   is never half written. What could be undone is not kept.
-- **Analysed games and training progress** will go into SQLite, through
-  [drift](https://pub.dev/packages/drift), when the first feature needs them.
+- **Games** are in `rooklab.db`, an SQLite database: the PGN, what the list shows of it, and the analysis.
+  `database.dart` has the steps that bring an older file up to date. A damaged file is set aside. If it
+  cannot be opened for another reason, the app starts without it and says so.
 
-Synchronising is not planned, but must not require a rewrite. So when the database arrives, features
-will reach it only through classes in `storage`, and records will get identifiers that are unique across
-devices and the time they were last changed.
+Synchronising is not planned, but must not require a rewrite. So features reach the database only through
+`library`, and records have identifiers that are unique across devices and the time they were last changed.
 
 ## Layout
 
@@ -234,6 +273,13 @@ generated `AppLocalizations.localizationsDelegates` belong to the old copy.
 
 It uses what each platform offers. Settings are few and small. The newer `SharedPreferencesWithCache`
 interface reads without waiting, and only the names we list.
+
+### sqlite3 for games
+
+It brings the same SQLite to every platform. We had planned to put drift on top of it, but for a few
+tables that means a build step and a thousand generated lines to save a page of SQL. Its calls do not wait
+for another thread: reading a thousand games takes a few milliseconds, and widgets never have to show that
+they are loading. *Reconsider* when a query takes longer than a frame.
 
 ### Texts in .arb files from the start
 

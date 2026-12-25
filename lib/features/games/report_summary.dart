@@ -24,13 +24,22 @@ class ReportSummary extends ConsumerWidget {
     final state = ref.watch(reportProvider(id));
     final report = state?.report;
     if (state == null) return const SizedBox();
-    if (report == null) return _NoReport(id);
+    if (report == null) {
+      return Center(
+        child: SingleChildScrollView(padding: const EdgeInsets.all(16), child: _NoReport(id)),
+      );
+    }
 
+    // There can be a report already while a new one is being made.
+    final (progress, hasFailed) = ref.watch(
+      gameAnalyserProvider.select((it) => (it.progressOf(id), it.failed == id)),
+    );
     final controller = ref.read(reportProvider(id).notifier);
     final moments = state.keyMoments;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
       children: [
+        if (progress != null || hasFailed) ...[_NoReport(id), const SizedBox(height: 16)],
         EvaluationChart(report: report, index: state.index, onSelected: controller.goToMove),
         const SizedBox(height: 12),
         _Numbers(report),
@@ -211,36 +220,34 @@ class _NoReport extends ConsumerWidget {
     final analyser = ref.read(gameAnalyserProvider.notifier);
     final progress = state.progressOf(id);
     return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 360),
-          child: Column(
-            children: [
-              if (progress != null) ...[
-                Text(
-                  progress == 0
-                      ? l10n.waitingForEngine
-                      : l10n.analysingGame((progress * 100).floor()),
-                ),
-                const SizedBox(height: 12),
-                ExcludeSemantics(child: LinearProgressIndicator(value: progress)),
-                const SizedBox(height: 8),
-                TextButton(onPressed: () => analyser.cancel(id), child: Text(l10n.cancel)),
-              ] else ...[
-                Text(
-                  state.failed == id ? l10n.analysisFailed : l10n.explainAnalysis,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  onPressed: () => analyser.analyse([id]),
-                  icon: const Icon(Icons.query_stats),
-                  label: Text(state.failed == id ? l10n.tryAgain : l10n.analyse),
-                ),
-              ],
+      heightFactor: 1,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 360),
+        child: Column(
+          children: [
+            if (progress != null) ...[
+              Text(
+                progress == 0
+                    ? l10n.waitingForEngine
+                    : l10n.analysingGame((progress * 100).floor()),
+              ),
+              const SizedBox(height: 12),
+              ExcludeSemantics(child: LinearProgressIndicator(value: progress)),
+              const SizedBox(height: 8),
+              TextButton(onPressed: () => analyser.cancel(id), child: Text(l10n.cancel)),
+            ] else ...[
+              Text(
+                state.failed == id ? l10n.analysisFailed : l10n.explainAnalysis,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: () => analyser.analyse([id]),
+                icon: const Icon(Icons.query_stats),
+                label: Text(state.failed == id ? l10n.tryAgain : l10n.analyse),
+              ),
             ],
-          ),
+          ],
         ),
       ),
     );

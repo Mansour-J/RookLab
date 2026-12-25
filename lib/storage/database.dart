@@ -12,6 +12,12 @@ final databaseProvider = Provider<Database>(
   (ref) => throw StateError('databaseProvider has no value until loadApp() overrides it.'),
 );
 
+/// Whether the games could not be opened, so that the database is an empty one in memory.
+final isDatabaseTemporaryProvider = Provider<bool>((ref) => false);
+
+/// Opens a database that is gone when the app closes.
+Database openTemporaryDatabase() => prepareDatabase(sqlite3.openInMemory());
+
 /// What has to happen to a database to get from each version to the next. Never change what has been
 /// released: add a step instead.
 const _steps = [
@@ -65,6 +71,8 @@ Database openDatabaseFile(String path) {
 /// Brings [database] up to date. Closes it if that fails.
 Database prepareDatabase(Database database) {
   try {
+    // Another window of the app may be writing.
+    database.execute('PRAGMA busy_timeout = 3000');
     final version = database.userVersion;
     if (version > _steps.length) {
       throw StateError('The database is from a newer version of RookLab.');

@@ -18,20 +18,11 @@ screens.
 | 0. Foundation | 0.1.0 | done |
 | 1. Chessboard | 0.2.0 | done |
 | 2. Engine | 0.3.0 | done |
-| 3. Game analysis | 0.4.0 | next |
-| 4. Training | 0.5.0 | |
+| 3. Game analysis | 0.4.0 | done |
+| 4. Training | 0.5.0 | next |
 | 5. Play against the computer | 0.6.0 | |
 | 6. Advanced features | 0.7.0 | |
 | 7. Production readiness | 1.0.0 | |
-
-## Release 3: Game analysis
-
-- Importing games from PGN files with any number of games, and a list of analysed games
-- A full analysis, with a report: accuracy, average centipawn loss, and moves classified from best to
-  blunder
-- Key moments with an explanation, and "retry your mistakes"
-
-*Known:* this is where the database comes in. See "Storage" in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Release 4: Training
 

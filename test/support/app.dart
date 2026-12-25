@@ -65,7 +65,10 @@ late FakeEngine engine;
 
 extension AppTester on WidgetTester {
   /// Starts the app like `main`. Starting it a second time is like closing and opening it.
-  Future<void> startApp({Size screen = Screens.phone}) async {
+  Future<void> startApp({
+    Size screen = Screens.phone,
+    Future<Database> Function()? openGames,
+  }) async {
     if (SharedPreferencesAsyncPlatform.instance == null) storePreferences({});
     addTearDown(() => SharedPreferencesAsyncPlatform.instance = null);
     addTearDown(savedTexts.clear);
@@ -79,7 +82,7 @@ extension AppTester on WidgetTester {
     final app = await runAsync(
       () => loadApp(
         openText: _openText,
-        openGames: () async => database,
+        openGames: openGames ?? () async => database,
         connectToEngine: () async => engine = FakeEngine(),
       ),
     );

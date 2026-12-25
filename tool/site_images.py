@@ -70,6 +70,7 @@ def main() -> None:
     save("desktop", screenshot("desktop-dark-game-engine"), 1200, 2000)
     save("phone", screenshot("phone-light-board"), 412, 824)
     save("engine", screenshot("phone-dark-game-engine"), 412, 824)
+    save("report", screenshot("phone-light-report"), 412, 824)
     # The panel with the moves, beside the board.
     save("moves", screenshot("desktop-light-game").crop((2186, 60, 2836, 1740)), 650)
     for number in range(1, 7):

@@ -4,6 +4,21 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [0.4.0] - 2026-12-25
+
+### Added
+
+- A list of your games. Import any number of them from PGN files or from the clipboard: games that are
+  there already are left out, and RookLab says what it could not read
+- A report on each game: a chart of who was better, the accuracy and the average centipawn loss of both
+  sides, how many inaccuracies, mistakes, blunders and missed chances there were, and the key moments
+- An explanation of every move, with the line that the engine would have played instead
+- Practising your mistakes: find a better move in the positions where you went wrong. Any good move counts,
+  not only the best one
+- Tell RookLab once which player you are, and it knows for the games you import later
+- "Analyse this game" on the Board screen, and "Open on the board" for a game from the list
+- A setting for how deeply whole games are analysed
+
 ## [0.3.0] - 2026-12-25
 
 ### Added
