@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/app.dart';
-import 'package:rooklab/chess/game_line.dart';
+import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 
 import '../support/app.dart';
@@ -12,9 +12,9 @@ import '../support/chess.dart';
 const _start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
 
 /// Puts a game on the board, as if it had been played there.
-Future<void> _show(WidgetTester tester, GameLine line) async {
+Future<void> _show(WidgetTester tester, Game game) async {
   final container = ProviderScope.containerOf(tester.element(find.byType(RookLabApp)));
-  container.read(boardControllerProvider.notifier).restore(line);
+  container.read(boardControllerProvider.notifier).restore(game);
   await tester.pumpAndSettle();
 }
 
@@ -70,7 +70,7 @@ void main() {
     ]) {
       testWidgets('include castling, by $how', (tester) async {
         await tester.startApp();
-        await _show(tester, lineFrom('4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1'));
+        await _show(tester, gameFrom('4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1'));
         await tester.tapMoves([uci]);
         expect(tester.piecesOnBoard, '4k3/8/8/8/8/8/8/R4RK1');
         expect(find.text('Last move: 1. O-O'), findsOneWidget);
@@ -83,7 +83,7 @@ void main() {
 
     testWidgets('becomes the piece that is picked', (tester) async {
       await tester.startApp();
-      await _show(tester, lineFrom(position));
+      await _show(tester, gameFrom(position));
       await tester.tapMoves(['a7a8']);
       expect(find.text('White to move'), findsOneWidget, reason: 'nothing picked yet');
 
@@ -96,7 +96,7 @@ void main() {
 
     testWidgets('goes back if nothing is picked', (tester) async {
       await tester.startApp();
-      await _show(tester, lineFrom(position));
+      await _show(tester, gameFrom(position));
       await tester.tapMoves(['a7a8']);
       await tester.tapAt(tester.centerOf(Square.h4));
       await tester.pumpAndSettle();
@@ -108,7 +108,7 @@ void main() {
   group('the status', () {
     testWidgets('reports a check', (tester) async {
       await tester.startApp();
-      await _show(tester, GameLine().playAll(['e2e4', 'f7f6', 'd1h5']));
+      await _show(tester, Game().playAll(['e2e4', 'f7f6', 'd1h5']));
       expect(find.text('Black to move'), findsOneWidget);
       expect(find.text('Check'), findsOneWidget);
     });
@@ -125,21 +125,21 @@ void main() {
       expect(tester.piecesOnBoard, mate);
     });
 
-    for (final (ending, line) in [
-      ('Stalemate', lineFrom('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1')),
+    for (final (ending, game) in [
+      ('Stalemate', gameFrom('7k/5Q2/6K1/8/8/8/8/8 b - - 0 1')),
       (
         'Neither side has enough pieces left to give checkmate',
-        lineFrom('4k3/8/8/8/8/8/8/4K3 w - - 0 1'),
+        gameFrom('4k3/8/8/8/8/8/8/4K3 w - - 0 1'),
       ),
-      ('75 moves without a capture or a pawn move', lineFrom('4k3/8/8/8/8/8/8/R3K3 w - - 150 90')),
+      ('75 moves without a capture or a pawn move', gameFrom('4k3/8/8/8/8/8/8/R3K3 w - - 150 90')),
       (
         'The same position occurred five times',
-        GameLine().playAll([for (var i = 0; i < 4; i++) ...knightsOutAndBack]),
+        Game().playAll([for (var i = 0; i < 4; i++) ...knightsOutAndBack]),
       ),
     ]) {
       testWidgets('reports a draw: $ending', (tester) async {
         await tester.startApp();
-        await _show(tester, line);
+        await _show(tester, game);
         expect(find.text('Draw'), findsOneWidget);
         expect(find.text(ending), findsOneWidget);
       });
@@ -147,7 +147,7 @@ void main() {
 
     testWidgets('mentions a draw that can be claimed, and the game goes on', (tester) async {
       await tester.startApp();
-      await _show(tester, GameLine().playAll([...knightsOutAndBack, ...knightsOutAndBack]));
+      await _show(tester, Game().playAll([...knightsOutAndBack, ...knightsOutAndBack]));
       expect(find.textContaining('a draw can be claimed'), findsOneWidget);
       await tester.tapMoves(['e2e4']);
       expect(find.text('Black to move'), findsOneWidget);

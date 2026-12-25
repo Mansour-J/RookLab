@@ -16,7 +16,7 @@ class BoardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final BoardState(:line, :orientation) = ref.watch(boardControllerProvider);
+    final BoardState(:game, :orientation) = ref.watch(boardControllerProvider);
     final isCompact = WindowSize.of(context) == WindowSize.compact;
 
     return Scaffold(
@@ -26,11 +26,11 @@ class BoardScreen extends ConsumerWidget {
           padding: EdgeInsets.all(isCompact ? 8 : 24),
           child: BoardLayout(
             board: BoardView(
-              position: line.position,
-              lastMove: line.moves.lastOrNull?.move,
+              position: game.position,
+              lastMove: game.moves.lastOrNull?.onBoard,
               orientation: orientation,
-              semanticLabel: l10n.boardDescription(line.status.headline(l10n)),
-              onMove: line.status is GameOngoing
+              semanticLabel: l10n.boardDescription(game.status.headline(l10n)),
+              onMove: game.status is GameOngoing
                   ? ref.read(boardControllerProvider.notifier).play
                   : null,
             ),

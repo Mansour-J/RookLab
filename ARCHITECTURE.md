@@ -44,12 +44,21 @@ in Release 2.
 
 1. `BoardView` gets a position. It asks dartchess for the legal moves and hands them to chessground,
    which lets the user make only those.
-2. The move goes to `BoardController`, which plays it on the `GameLine`. That checks it again, works out
-   its notation, and returns a *new* line. Lines never change.
+2. The move goes to `BoardController`, which plays it on the `Game`. That checks it again, works out its
+   notation, and returns a *new* game. Games never change.
 3. The controller publishes the new state, and the screen rebuilds. `BoardView` passes the new position
    to chessground, which animates the difference.
 
 The board never changes position by itself, so what is on the screen is always what is in the state.
+
+## Games
+
+A `Game` is a tree of positions with a place in it: the position on the board. The first move after a
+position continues the line, the others are variations. This is also how PGN sees a game.
+
+The nodes of the tree never change either. A change makes new nodes for the changed position and those
+that lead to it, and shares the rest with the game it was made from. So an earlier version of a game
+costs next to nothing to keep, which is all that undo needs.
 
 ## The rules of chess
 

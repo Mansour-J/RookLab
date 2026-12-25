@@ -1,12 +1,12 @@
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:rooklab/chess/game_line.dart';
+import 'package:rooklab/chess/game.dart';
 
 /// What the board screen shows.
 final class BoardState {
-  const BoardState({required this.line, this.orientation = Side.white});
+  const BoardState({required this.game, this.orientation = Side.white});
 
-  final GameLine line;
+  final Game game;
 
   /// The side at the bottom of the board.
   final Side orientation;
@@ -17,16 +17,16 @@ final boardControllerProvider = NotifierProvider<BoardController, BoardState>(Bo
 
 class BoardController extends Notifier<BoardState> {
   @override
-  BoardState build() => BoardState(line: GameLine());
+  BoardState build() => BoardState(game: Game());
 
-  void play(Move move) => _show(state.line.play(move));
+  void play(Move move) => _show(state.game.play(move));
 
-  void flip() => state = BoardState(line: state.line, orientation: state.orientation.opposite);
+  void flip() => state = BoardState(game: state.game, orientation: state.orientation.opposite);
 
-  void newGame() => _show(GameLine());
+  void newGame() => _show(Game());
 
-  /// Goes back to [line], to undo [newGame].
-  void restore(GameLine line) => _show(line);
+  /// Goes back to [game], to undo [newGame].
+  void restore(Game game) => _show(game);
 
-  void _show(GameLine line) => state = BoardState(line: line, orientation: state.orientation);
+  void _show(Game game) => state = BoardState(game: game, orientation: state.orientation);
 }

@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:rooklab/chess/game_line.dart';
+import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_status.dart';
 import 'package:rooklab/chessboard/side_tile.dart';
 import 'package:rooklab/design/motion.dart';
@@ -16,7 +16,7 @@ class BoardPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final line = ref.watch(boardControllerProvider.select((state) => state.line));
+    final game = ref.watch(boardControllerProvider.select((state) => state.game));
     final controller = ref.read(boardControllerProvider.notifier);
 
     void startNewGame() {
@@ -29,7 +29,7 @@ class BoardPanel extends ConsumerWidget {
             content: Text(l10n.newGameStarted),
             width: isCompact ? null : 400,
             persist: false,
-            action: SnackBarAction(label: l10n.undo, onPressed: () => controller.restore(line)),
+            action: SnackBarAction(label: l10n.undo, onPressed: () => controller.restore(game)),
           ),
         );
     }
@@ -37,7 +37,7 @@ class BoardPanel extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _StatusCard(line: line),
+        _StatusCard(game: game),
         const SizedBox(height: 12),
         Row(
           children: [
@@ -51,7 +51,7 @@ class BoardPanel extends ConsumerWidget {
             const SizedBox(width: 12),
             Expanded(
               child: OutlinedButton.icon(
-                onPressed: line.moves.isEmpty ? null : startNewGame,
+                onPressed: game.moves.isEmpty ? null : startNewGame,
                 icon: const Icon(Icons.restart_alt),
                 label: Text(l10n.newGame),
               ),
@@ -64,15 +64,15 @@ class BoardPanel extends ConsumerWidget {
 }
 
 class _StatusCard extends StatelessWidget {
-  const _StatusCard({required this.line});
+  const _StatusCard({required this.game});
 
-  final GameLine line;
+  final Game game;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final GameLine(:status, :moves) = line;
+    final Game(:status, :moves) = game;
     final detailStyle = theme.textTheme.bodyMedium?.copyWith(
       color: theme.colorScheme.onSurfaceVariant,
     );
