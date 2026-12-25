@@ -1,0 +1,59 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// Everything RookLab keeps in the platform's preferences store.
+enum PreferenceKey {
+  themeMode('appearance.themeMode');
+
+  const PreferenceKey(this.storageKey);
+
+  /// The name the value is stored under. Changing one loses the setting for everybody who has it.
+  final String storageKey;
+}
+
+/// The opened preferences store. Reads are synchronous.
+///
+/// Overridden in `main`, because the store has to be opened before the first frame: the theme
+/// depends on it.
+final preferencesProvider = Provider<SharedPreferencesWithCache>(
+  (ref) => throw StateError('preferencesProvider has no value until main() overrides it.'),
+);
+
+/// Opens the preferences store.
+///
+/// On Windows and Linux the store is a JSON file that is rewritten in place, so a crash or a power
+/// cut can leave it unreadable, and it would then fail to open on every launch. Losing settings is
+/// better than an app that no longer starts: the file is set aside and the settings start over.
+Future<SharedPreferencesWithCache> openPreferences() async {
+  try {
+    return await _open();
+  } on Exception catch (error, stackTrace) {
+    FlutterError.reportError(
+      FlutterErrorDetails(
+        exception: error,
+        stack: stackTrace,
+        library: 'RookLab',
+        context: ErrorDescription('while opening the preferences, which are now reset'),
+      ),
+    );
+    await _setAsideStore();
+    return _open();
+  }
+}
+
+Future<SharedPreferencesWithCache> _open() => SharedPreferencesWithCache.create(
+  cacheOptions: SharedPreferencesWithCacheOptions(
+    allowList: {for (final key in PreferenceKey.values) key.storageKey},
+  ),
+);
+
+Future<void> _setAsideStore() async {
+  if (!Platform.isWindows && !Platform.isLinux) return;
+  final directory = await getApplicationSupportDirectory();
+  final store = File('${directory.path}${Platform.pathSeparator}shared_preferences.json');
+  if (store.existsSync()) store.renameSync('${store.path}.unreadable');
+}

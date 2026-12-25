@@ -1,0 +1,79 @@
+// Guards the dependency rules in ARCHITECTURE.md.
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+/// What the code in each folder of `lib` may import, besides its own folder. Anything that is not
+/// listed is forbidden.
+const _allowed = <String, Set<String>>{
+  // The rules of chess know nothing of Flutter, so that they can be tested and used anywhere.
+  'chess': {'package:dartchess/'},
+  'design': {'package:flutter/', 'package:material_ui/'},
+  'chessboard': {
+    'package:chessground/',
+    'package:dartchess/',
+    'package:flutter/',
+    'package:material_ui/',
+    'chess',
+    'design',
+  },
+  'storage': {
+    'package:flutter/',
+    'package:flutter_riverpod/',
+    'package:path_provider/',
+    'package:shared_preferences/',
+  },
+  // Features build on everything above, but never on each other or on the app.
+  'features/*': {'package:', 'chess', 'chessboard', 'design', 'l10n', 'storage'},
+  // This is where everything comes together.
+  'app': {'package:', 'chess', 'chessboard', 'design', 'features', 'l10n', 'storage'},
+  '': {'package:', 'app', 'chessboard', 'storage'},
+};
+
+final _import = RegExp(r"^(?:import|export) '([^']+)'", multiLine: true);
+
+void main() {
+  final files = Directory('lib')
+      .listSync(recursive: true)
+      .whereType<File>()
+      .where((file) => file.path.endsWith('.dart'))
+      .map((file) => file.path.replaceAll(r'\', '/').substring('lib/'.length))
+      // Generated.
+      .where((path) => !path.startsWith('l10n/'))
+      .toList();
+
+  test('finds the source files', () => expect(files, contains('main.dart')));
+
+  for (final path in files) {
+    test('$path imports only what it may', () {
+      final folder = _folderOf(path);
+      final rule = _allowed[folder.startsWith('features/') ? 'features/*' : folder];
+      expect(rule, isNotNull, reason: 'Add a rule for lib/$folder, here and in ARCHITECTURE.md.');
+
+      for (final match in _import.allMatches(File('lib/$path').readAsStringSync())) {
+        final target = match[1]!;
+        if (target.startsWith('dart:')) {
+          expect(
+            folder == 'chess' && {'dart:ui', 'dart:io'}.contains(target),
+            isFalse,
+            reason: '$path imports $target',
+          );
+          continue;
+        }
+        const own = 'package:rooklab/';
+        final isAllowed = target.startsWith(own)
+            ? _folderOf(target.substring(own.length)) == folder ||
+                  rule!.contains(target.substring(own.length).split('/').first)
+            : rule!.any((prefix) => prefix.startsWith('package:') && target.startsWith(prefix));
+        expect(isAllowed, isTrue, reason: '$path imports $target');
+      }
+    });
+  }
+}
+
+/// The folder that the rules are about: `features/board` for a feature, otherwise the first one.
+String _folderOf(String path) {
+  final parts = path.split('/')..removeLast();
+  if (parts.isEmpty) return '';
+  return parts.first == 'features' ? parts.take(2).join('/') : parts.first;
+}

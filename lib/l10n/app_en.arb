@@ -1,0 +1,59 @@
+{
+  "@@locale": "en",
+  "destinationBoard": "Board",
+  "destinationSettings": "Settings",
+  "whiteToMove": "White to move",
+  "blackToMove": "Black to move",
+  "whiteWins": "White wins",
+  "blackWins": "Black wins",
+  "draw": "Draw",
+  "check": "Check",
+  "endingCheckmate": "Checkmate",
+  "endingStalemate": "Stalemate",
+  "endingInsufficientMaterial": "Neither side has enough pieces left to give checkmate",
+  "endingFivefoldRepetition": "The same position occurred five times",
+  "endingSeventyFiveMoveRule": "75 moves without a capture or a pawn move",
+  "claimThreefoldRepetition": "The same position occurred three times: a draw can be claimed",
+  "claimFiftyMoveRule": "50 moves without a capture or a pawn move: a draw can be claimed",
+  "lastMove": "Last move: {move}",
+  "@lastMove": {
+    "placeholders": {
+      "move": {
+        "type": "String",
+        "example": "12. Nf3"
+      }
+    }
+  },
+  "boardDescription": "Chessboard. {status}",
+  "@boardDescription": {
+    "description": "Read out by screen readers.",
+    "placeholders": {
+      "status": {
+        "type": "String",
+        "example": "White to move"
+      }
+    }
+  },
+  "flipBoard": "Flip board",
+  "newGame": "New game",
+  "newGameStarted": "Started a new game",
+  "undo": "Undo",
+  "appearance": "Appearance",
+  "theme": "Theme",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "about": "About",
+  "versionNumber": "Version {version}",
+  "@versionNumber": {
+    "placeholders": {
+      "version": {
+        "type": "String",
+        "example": "1.0.0"
+      }
+    }
+  },
+  "aboutPrivacy": "Works offline, without an account, advertising or tracking.",
+  "aboutLicence": "Free and open source, under the GNU General Public License, version 3 or later.",
+  "openSourceLicences": "Open-source licences"
+}

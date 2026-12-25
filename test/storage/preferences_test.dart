@@ -1,0 +1,83 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
+import 'package:rooklab/storage/preferences.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:shared_preferences_platform_interface/types.dart';
+
+import '../support/app.dart';
+
+class _FakePathProvider extends PathProviderPlatform {
+  _FakePathProvider(this.directory);
+
+  final Directory directory;
+
+  @override
+  Future<String?> getApplicationSupportPath() async => directory.path;
+}
+
+/// Fails to open for as long as the damaged [file] is there, as on Windows and Linux.
+base class _StoreInDamagedFile extends InMemorySharedPreferencesAsync {
+  _StoreInDamagedFile(this.file) : super.empty();
+
+  final File file;
+
+  @override
+  Future<Map<String, Object>> getPreferences(
+    GetPreferencesParameters parameters,
+    SharedPreferencesOptions options,
+  ) {
+    if (file.existsSync()) throw const FormatException('Unexpected end of input');
+    return super.getPreferences(parameters, options);
+  }
+}
+
+void main() {
+  tearDown(() => SharedPreferencesAsyncPlatform.instance = null);
+
+  test('values are still there when the store is opened again', () async {
+    storePreferences({});
+    for (final key in PreferenceKey.values) {
+      await (await openPreferences()).setString(key.storageKey, 'value of ${key.name}');
+    }
+    final reopened = await openPreferences();
+    for (final key in PreferenceKey.values) {
+      expect(reopened.getString(key.storageKey), 'value of ${key.name}');
+    }
+  });
+
+  test('the names that values are stored under have not changed', () {
+    // Renaming one would silently reset the setting for everybody who has it.
+    expect(
+      {for (final key in PreferenceKey.values) key.name: key.storageKey},
+      {'themeMode': 'appearance.themeMode'},
+    );
+  });
+
+  test(
+    'a damaged file is reported and set aside, and the settings start over',
+    () async {
+      final directory = Directory.systemTemp.createTempSync('rooklab_test_');
+      addTearDown(() => directory.deleteSync(recursive: true));
+      PathProviderPlatform.instance = _FakePathProvider(directory);
+      const damage = '{"appearance.themeMode": "da';
+      final file = File('${directory.path}/shared_preferences.json')..writeAsStringSync(damage);
+      SharedPreferencesAsyncPlatform.instance = _StoreInDamagedFile(file);
+
+      final reported = <Object>[];
+      final original = FlutterError.onError;
+      FlutterError.onError = (details) => reported.add(details.exception);
+      addTearDown(() => FlutterError.onError = original);
+
+      final preferences = await openPreferences();
+      expect(preferences.keys, isEmpty);
+      expect(reported.single, isFormatException);
+      expect(File('${file.path}.unreadable').readAsStringSync(), damage);
+    },
+    // Elsewhere the preferences are not kept in a file of our own.
+    skip: !Platform.isWindows && !Platform.isLinux,
+  );
+}

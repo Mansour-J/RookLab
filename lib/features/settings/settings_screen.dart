@@ -1,0 +1,165 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/design/brand_mark.dart';
+import 'package:rooklab/design/window_size.dart';
+import 'package:rooklab/features/settings/app_version.dart';
+import 'package:rooklab/features/settings/theme_mode_controller.dart';
+import 'package:rooklab/l10n/app_localizations.dart';
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
+  static const _maxContentWidth = 640.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final isCompact = WindowSize.of(context) == WindowSize.compact;
+
+    return Scaffold(
+      appBar: isCompact ? AppBar(title: Text(l10n.destinationSettings)) : null,
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final margin = math.max(16.0, (constraints.maxWidth - _maxContentWidth) / 2);
+            return ListView(
+              padding: EdgeInsets.fromLTRB(margin, isCompact ? 0 : 32, margin, 32),
+              children: [
+                if (!isCompact)
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      l10n.destinationSettings,
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                  ),
+                _Section(title: l10n.appearance, child: const _ThemeSetting()),
+                _Section(title: l10n.about, child: const _About()),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _Section extends StatelessWidget {
+  const _Section({required this.title, required this.child});
+
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 24, bottom: 8),
+          child: Semantics(
+            header: true,
+            child: Text(
+              title,
+              style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.primary),
+            ),
+          ),
+        ),
+        Card(child: child),
+      ],
+    );
+  }
+}
+
+class _ThemeSetting extends ConsumerWidget {
+  const _ThemeSetting();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.theme, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 12),
+          SegmentedButton<ThemeMode>(
+            showSelectedIcon: false,
+            segments: [
+              for (final (mode, icon, label) in [
+                (ThemeMode.system, Icons.brightness_auto_outlined, l10n.themeSystem),
+                (ThemeMode.light, Icons.light_mode_outlined, l10n.themeLight),
+                (ThemeMode.dark, Icons.dark_mode_outlined, l10n.themeDark),
+              ])
+                ButtonSegment(value: mode, icon: Icon(icon), label: Text(label)),
+            ],
+            selected: {ref.watch(themeModeProvider)},
+            onSelectionChanged: (selection) =>
+                unawaited(ref.read(themeModeProvider.notifier).select(selection.single)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _About extends StatelessWidget {
+  const _About();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final detailStyle = theme.textTheme.bodyMedium?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final version = l10n.versionNumber(appVersion);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const BrandMark(size: 40),
+                  const SizedBox(width: 12),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('RookLab', style: theme.textTheme.titleMedium),
+                      Text(version, style: detailStyle),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Text(l10n.aboutPrivacy, style: detailStyle),
+              const SizedBox(height: 4),
+              Text(l10n.aboutLicence, style: detailStyle),
+            ],
+          ),
+        ),
+        const Divider(),
+        ListTile(
+          title: Text(l10n.openSourceLicences),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => showLicensePage(
+            context: context,
+            applicationName: 'RookLab',
+            applicationVersion: version,
+            useRootNavigator: true,
+          ),
+        ),
+      ],
+    );
+  }
+}

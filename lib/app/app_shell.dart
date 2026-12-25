@@ -1,0 +1,143 @@
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/app/app_destination.dart';
+import 'package:rooklab/design/brand_mark.dart';
+import 'package:rooklab/design/window_size.dart';
+import 'package:rooklab/l10n/app_localizations.dart';
+
+/// The main navigation around the current screen: a bar at the bottom on phones, a rail at the side
+/// where there is room for it.
+class AppShell extends StatelessWidget {
+  const AppShell({super.key, required this.shell});
+
+  final StatefulNavigationShell shell;
+
+  /// Selecting the current destination again leads back to its first page.
+  void _open(int index) => shell.goBranch(index, initialLocation: index == shell.currentIndex);
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final size = WindowSize.of(context);
+
+    // Going back leaves the app from the first destination only. From the others it leads there.
+    return PopScope(
+      canPop: shell.currentIndex == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) shell.goBranch(0);
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: _systemBarsFor(Theme.of(context).brightness),
+        child: size == WindowSize.compact
+            ? Scaffold(
+                body: shell,
+                bottomNavigationBar: NavigationBar(
+                  selectedIndex: shell.currentIndex,
+                  onDestinationSelected: _open,
+                  destinations: [
+                    for (final destination in AppDestination.values)
+                      NavigationDestination(
+                        icon: Icon(destination.icon),
+                        selectedIcon: Icon(destination.selectedIcon),
+                        label: destination.label(l10n),
+                      ),
+                  ],
+                ),
+              )
+            : Scaffold(
+                body: Row(
+                  children: [
+                    _Rail(
+                      isExtended: size == WindowSize.large,
+                      selectedIndex: shell.currentIndex,
+                      onSelected: _open,
+                    ),
+                    // The rail already keeps clear of a camera cutout on its side.
+                    Expanded(
+                      child: MediaQuery.removePadding(
+                        context: context,
+                        removeLeft: Directionality.of(context) == TextDirection.ltr,
+                        removeRight: Directionality.of(context) == TextDirection.rtl,
+                        child: shell,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+      ),
+    );
+  }
+
+  /// Screens without an app bar would otherwise leave the icons of the system in the wrong colour.
+  static SystemUiOverlayStyle _systemBarsFor(Brightness brightness) {
+    final icons = switch (brightness) {
+      Brightness.light => Brightness.dark,
+      Brightness.dark => Brightness.light,
+    };
+    return SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarBrightness: brightness,
+      statusBarIconBrightness: icons,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarIconBrightness: icons,
+    );
+  }
+}
+
+class _Brand extends StatelessWidget {
+  const _Brand();
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: _Rail.extendedWidth,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(24, 16, 16, 16),
+      child: Row(
+        children: [
+          const BrandMark(size: 32),
+          const SizedBox(width: 12),
+          // Part of the logo, so it stays the same size when the user enlarges text.
+          Text(
+            'RookLab',
+            style: Theme.of(context).textTheme.titleLarge,
+            textScaler: TextScaler.noScaling,
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _Rail extends StatelessWidget {
+  const _Rail({required this.isExtended, required this.selectedIndex, required this.onSelected});
+
+  final bool isExtended;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  static const extendedWidth = 208.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return NavigationRail(
+      extended: isExtended,
+      minExtendedWidth: extendedWidth,
+      leading: isExtended ? const _Brand() : null,
+      labelType: isExtended ? NavigationRailLabelType.none : NavigationRailLabelType.all,
+      // On a phone held sideways the destinations can be taller than the screen.
+      scrollable: true,
+      selectedIndex: selectedIndex,
+      onDestinationSelected: onSelected,
+      destinations: [
+        for (final destination in AppDestination.values)
+          NavigationRailDestination(
+            icon: Icon(destination.icon),
+            selectedIcon: Icon(destination.selectedIcon),
+            label: Text(destination.label(l10n)),
+          ),
+      ],
+    );
+  }
+}
