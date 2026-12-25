@@ -16,7 +16,8 @@ class GameNode {
   /// The moves that were played from here. The first continues the line, the others are variations.
   final List<MoveNode> children;
 
-  GameNode _withChildren(List<MoveNode> children) =>
+  /// This node with other moves after it.
+  GameNode withChildren(List<MoveNode> children) =>
       GameNode(position: position, comments: comments, children: List.unmodifiable(children));
 }
 
@@ -62,7 +63,7 @@ final class MoveNode extends GameNode {
   }
 
   @override
-  MoveNode _withChildren(List<MoveNode> children) => MoveNode(
+  MoveNode withChildren(List<MoveNode> children) => MoveNode(
     move: move,
     san: san,
     position: position,
@@ -204,16 +205,16 @@ final class Game {
 
   /// This game with other moves after the current position.
   Game _withChildren(List<MoveNode> children) {
-    if (isAtStart) return Game._(start._withChildren(children), const [], tags);
+    if (isAtStart) return Game._(start.withChildren(children), const [], tags);
 
-    var changed = moves.last._withChildren(children);
+    var changed = moves.last.withChildren(children);
     final path = [changed];
     for (var i = moves.length - 1; i > 0; i--) {
-      changed = moves[i - 1]._withChildren(_replace(moves[i - 1].children, moves[i], changed));
+      changed = moves[i - 1].withChildren(_replace(moves[i - 1].children, moves[i], changed));
       path.add(changed);
     }
     return Game._(
-      start._withChildren(_replace(start.children, moves.first, changed)),
+      start.withChildren(_replace(start.children, moves.first, changed)),
       path.reversed.toList(),
       tags,
     );
