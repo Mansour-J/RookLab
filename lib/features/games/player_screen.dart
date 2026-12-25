@@ -46,31 +46,28 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
 
   /// Puts [games] into the library and analyses them. Returns their identifiers there.
   ///
-  /// A month can have a thousand games, so this lets the app draw a frame now and then.
+  /// A month can have a thousand games, so this lets the app draw a frame now and then. It goes on when
+  /// the user leaves the page in the meantime.
   Future<List<String>> _add(List<OnlineGame> games) async {
-    final readable = <Game>[];
-    final watch = Stopwatch()..start();
-    for (final game in games) {
-      if (watch.elapsedMilliseconds >= 12) {
-        await Future<void>.delayed(Duration.zero);
-        if (!mounted) return const [];
-        watch.reset();
-      }
-      try {
-        readable.add(readGame(game.pgn).game);
-      } on GameTextException {
-        // Nothing to analyse then, and the others are still worth it.
-      }
-    }
     final library = ref.read(gameLibraryProvider.notifier);
-    final isUser = ref.read(playersProvider).find(_player.site, _player.name)?.isUser;
-    final added = library.add(
-      readable,
-      matchLinks: true,
-      userName: (isUser ?? false) ? _player.name : null,
-    );
-    final ids = [for (final (:id, isNew: _) in added) id];
-    ref.read(gameAnalyserProvider.notifier).analyse([
+    final analyser = ref.read(gameAnalyserProvider.notifier);
+    final isUser = ref.read(playersProvider).find(_player.site, _player.name)?.isUser ?? false;
+    final ids = <String>[];
+    const portion = 10;
+    for (var start = 0; start < games.length; start += portion) {
+      if (start > 0) await Future<void>.delayed(Duration.zero);
+      final readable = <Game>[];
+      for (final game in games.skip(start).take(portion)) {
+        try {
+          readable.add(readGame(game.pgn).game);
+        } on GameTextException {
+          // Nothing to analyse then, and the others are still worth it.
+        }
+      }
+      final added = library.add(readable, matchLinks: true, userName: isUser ? _player.name : null);
+      ids.addAll(added.map((it) => it.id));
+    }
+    analyser.analyse([
       for (final id in ids)
         if (!library.row(id)!.isAnalysed) id,
     ]);

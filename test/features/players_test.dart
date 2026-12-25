@@ -68,6 +68,24 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('In your games')), findsNWidgets(2));
   });
 
+  testWidgets('all chosen games are added, also when the page is left', (tester) async {
+    await tester.startApp(screen: Screens.desktop);
+    web.pages[lichess] = [
+      for (var i = 0; i < 45; i++) lichessGame(id: 'game${1000 + i}', black: 'Player $i'),
+    ].join('\n');
+    await findPlayer(tester, 'ada');
+    await tester.tapAndSettle(find.text('Choose all 45'));
+    await tester.tap(find.text('Analyse 45 games'));
+    await tester.tap(find.byTooltip('Back to the players'));
+    await tester.pump();
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    expect(find.byTooltip('Back to the games'), findsOneWidget);
+    expect(tester.library.state, hasLength(45));
+    expect(engine.isSearching, isTrue);
+  });
+
   testWidgets('says whose games they are, also in the library', (tester) async {
     await tester.startApp();
     addGames();
