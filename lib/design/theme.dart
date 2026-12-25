@@ -126,6 +126,14 @@ ThemeData _themeFor(ColorScheme colors) {
         side: BorderSide(color: colors.outlineVariant),
       ),
     ),
+    dialogTheme: const DialogThemeData(
+      shape: RoundedRectangleBorder(borderRadius: AppTheme.cardRadius),
+    ),
+    inputDecorationTheme: const InputDecorationThemeData(
+      border: OutlineInputBorder(borderRadius: AppTheme.controlRadius),
+    ),
+    menuTheme: const MenuThemeData(style: MenuStyle(shape: WidgetStatePropertyAll(controlShape))),
+    textButtonTheme: const TextButtonThemeData(style: buttonStyle),
     dividerTheme: DividerThemeData(color: colors.outlineVariant, space: 1),
     filledButtonTheme: const FilledButtonThemeData(style: buttonStyle),
     outlinedButtonTheme: OutlinedButtonThemeData(

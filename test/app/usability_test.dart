@@ -9,7 +9,7 @@ import '../support/app.dart';
 import '../support/chess.dart';
 
 /// A game with everything that the move list can show.
-final _annotatedGame = readGame(r'''
+const _annotatedPgn = r'''
 [Event "Candidates' Tournament, Bled, Zagreb and Belgrade"]
 [Date "1959.??.??"]
 [White "A player with quite a long name"]
@@ -18,11 +18,29 @@ final _annotatedGame = readGame(r'''
 
 {A comment before the first move.} 1. e4 $18 (1. d4!? $16 {is another good move, of which much could
 be said} d5 (1... Nf6 2. c4 (2. Nf3) 2... e6) 2. c4) 1... e5 {Solid} 2. Nf3 Nc6 1/2-1/2
-''').game;
+''';
+
+final _annotatedGame = readGame(_annotatedPgn).game;
 
 /// Visits every screen and calls [check] there.
 Future<void> _onEveryScreen(WidgetTester tester, Future<void> Function(String name) check) async {
   await check('new game');
+
+  await tester.tapAndSettle(find.byTooltip('More'));
+  await check('menu');
+  await tester.tapAndSettle(find.widgetWithText(MenuItemButton, 'Load a game or position'));
+  await tester.enterText(
+    find.byType(TextField),
+    '$_annotatedPgn\n\n$_annotatedPgn (2... -- 3. d4)',
+  );
+  // The keyboard of the phone comes up.
+  tester.view.viewInsets = const FakeViewPadding(bottom: 500);
+  await tester.pumpAndSettle();
+  await check('load');
+  tester.view.resetViewInsets();
+  await tester.pumpAndSettle();
+  await tester.tapAndSettle(find.text('Cancel'));
+
   // The status with the most text.
   await tester.show(gameFrom('7k/8/6K1/8/8/8/8/5Q2 w - - 0 1', ['f1f7']));
   await check('game over');

@@ -6,7 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/design/motion.dart';
 import 'package:rooklab/design/pointer.dart';
+import 'package:rooklab/features/board/board_command.dart';
 import 'package:rooklab/features/board/board_controller.dart';
+import 'package:rooklab/features/board/game_title.dart';
 import 'package:rooklab/features/board/move_list_items.dart';
 import 'package:rooklab/features/board/move_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -119,15 +121,15 @@ class _MoveListState extends ConsumerState<MoveList> {
     final items = ref.watch(_itemsProvider);
     final tags = ref.watch(boardControllerProvider.select((state) => state.game.tags));
     final result = ref.watch(boardControllerProvider.select((state) => state.game.result));
-    final title = _GameTitle.of(tags);
-    if (items.isEmpty && title == null) return const _NoMoves();
+    final hasTitle = tags.players != null || tags.occasion != null;
+    if (items.isEmpty && !hasTitle) return const _NoMoves();
 
     return NotificationListener<ScrollMetricsNotification>(
       onNotification: _onMetricsChanged,
       child: CustomScrollView(
         controller: _scroll,
         slivers: [
-          SliverToBoxAdapter(child: title ?? const SizedBox(height: 4)),
+          SliverToBoxAdapter(child: hasTitle ? _GameTitle(tags) : const SizedBox(height: 4)),
           SliverList.builder(
             key: _listKey,
             itemCount: items.length,
@@ -154,19 +156,31 @@ extension on MoveListItem {
   };
 }
 
-class _NoMoves extends StatelessWidget {
+class _NoMoves extends ConsumerWidget {
   const _NoMoves();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-        child: Text(
-          AppLocalizations.of(context).noMovesYet,
-          style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-          textAlign: TextAlign.center,
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
+        child: Column(
+          children: [
+            Text(
+              l10n.noMovesYet,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            TextButton.icon(
+              onPressed: () => BoardCommand.load.run(context, ref),
+              icon: Icon(BoardCommand.load.icon),
+              label: Text(BoardCommand.load.label(l10n)),
+            ),
+          ],
         ),
       ),
     );
@@ -175,23 +189,9 @@ class _NoMoves extends StatelessWidget {
 
 /// Who played, and where and when.
 class _GameTitle extends StatelessWidget {
-  const _GameTitle({required this.players, required this.occasion});
+  const _GameTitle(this.tags);
 
-  final String? players;
-  final String? occasion;
-
-  /// Null if the tags of the game tell nothing about it.
-  static _GameTitle? of(Map<String, String> tags) {
-    final players = [?tags['White'], ?tags['Black']];
-    // Unknown parts of a date are written as question marks.
-    final date = tags['Date']?.split('.').takeWhile((part) => !part.contains('?')).join('-');
-    final occasion = [?tags['Event'], if (date != null && date.isNotEmpty) date];
-    if (players.isEmpty && occasion.isEmpty) return null;
-    return _GameTitle(
-      players: players.isEmpty ? null : players.join(' – '),
-      occasion: occasion.isEmpty ? null : occasion.join(', '),
-    );
-  }
+  final Map<String, String> tags;
 
   @override
   Widget build(BuildContext context) {
@@ -202,8 +202,8 @@ class _GameTitle extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (players case final players?) Text(players, style: theme.textTheme.titleSmall),
-            if (occasion case final occasion?)
+            if (tags.players case final players?) Text(players, style: theme.textTheme.titleSmall),
+            if (tags.occasion case final occasion?)
               Text(
                 occasion,
                 style: theme.textTheme.bodySmall?.copyWith(

@@ -94,16 +94,101 @@
   "novelty": "a new move",
   "flipBoard": "Flip board",
   "newGame": "New game",
+  "load": "Load a game or position",
+  "pasteGame": "Load what was copied",
+  "copyGame": "Copy the game (PGN)",
+  "copyPosition": "Copy the position (FEN)",
+  "gameCopied": "The game was copied",
+  "positionCopied": "The position was copied",
+  "copyFailed": "Copying did not work. Another program may be using the clipboard.",
   "moreActions": "More",
   "undo": "Undo",
   "redo": "Redo",
   "firstPosition": "To the start",
   "previousMove": "Previous move",
   "nextMove": "Next move",
+  "previousVariation": "Previous variation",
+  "nextVariation": "Next variation",
   "lastPosition": "To the end",
   "makeMainLine": "Make this the main line",
   "deleteMoves": "Delete from this move on",
   "noMovesYet": "The moves will appear here",
+  "keyboardShortcuts": "Keyboard shortcuts",
+  "loadTitle": "Load a game or position",
+  "loadHint": "Paste or type PGN or FEN",
+  "paste": "Paste",
+  "cancel": "Cancel",
+  "close": "Close",
+  "loadGame": "Load",
+  "nothingToPaste": "There is no text on the clipboard.",
+  "game": "Game",
+  "position": "Position",
+  "numberOfMoves": "{count, plural, one{1 move} other{{count} moves}}",
+  "@numberOfMoves": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onlyFirstGame": "This text has {count} games. Only the first is loaded.",
+  "@onlyFirstGame": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "gameStopsBefore": "{move} is not a legal move, so the game stops before it.",
+  "@gameStopsBefore": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "firstMoveIsIllegal": "{move} is not a legal move, so there is no game to load.",
+  "@firstMoveIsIllegal": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "shortenedVariations": "{count, plural, one{1 variation has a move that is not legal, and stops before it.} other{{count} variations have a move that is not legal, and stop before it.}}",
+  "@shortenedVariations": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noGameInText": "There is no game or position in this text.",
+  "unsupportedVariant": "{name} has other rules than chess, and is not supported.",
+  "@unsupportedVariant": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "unknownNotation": "“{word}” is not a move. The letters for the pieces are K, Q, R, B and N, as in English.",
+  "@unknownNotation": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "invalidFenFormat": "This is not a complete FEN, or there is something after it.",
+  "invalidFenBoard": "The first part of the FEN does not describe 8 rows of 8 squares.",
+  "invalidFenSideToMove": "After the board, the FEN has to say who is to move: w or b.",
+  "invalidFenCastlingRights": "The part of the FEN about castling is not valid. It looks like KQkq, or - if nobody can castle.",
+  "invalidFenEnPassantSquare": "The part of the FEN about en passant is not valid. It is a square such as e3, or -.",
+  "invalidFenMoveCounters": "The FEN has to end with two numbers, such as 0 1.",
+  "invalidPositionKings": "Each side needs exactly one king.",
+  "invalidPositionOppositeCheck": "The side to move could take the king of the other side.",
+  "invalidPositionPawns": "There cannot be a pawn on the first or the last rank.",
   "appearance": "Appearance",
   "theme": "Theme",
   "themeSystem": "System",

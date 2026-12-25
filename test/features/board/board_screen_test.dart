@@ -24,11 +24,6 @@ const _icons = {
 /// chessground does not export this widget.
 final _promotionChoice = find.byWidgetPredicate((w) => '${w.runtimeType}' == 'PromotionSelector');
 
-Future<void> _choose(WidgetTester tester, String menuItem) async {
-  await tester.tapAndSettle(find.byTooltip('More'));
-  await tester.tapAndSettle(find.text(menuItem));
-}
-
 void main() {
   testWidgets('shows the starting position with White to move', (tester) async {
     await tester.startApp();
@@ -182,7 +177,7 @@ void main() {
     testWidgets('starts a new game, which can be undone', (tester) async {
       await tester.startApp();
       await tester.tapMoves(['e2e4']);
-      await _choose(tester, 'New game');
+      await tester.chooseFromMenu('New game');
       expect(tester.piecesOnBoard, _start);
       expect(find.text('The moves will appear here'), findsOneWidget);
 
@@ -194,7 +189,7 @@ void main() {
       await tester.startApp();
       await tester.tapMoves(['e2e4', 'e7e5', 'g1f3']);
       await tester.tapAndSettle(find.text('e5'));
-      await _choose(tester, 'Delete from this move on');
+      await tester.chooseFromMenu('Delete from this move on');
       expect(tester.currentMove, 'e4');
       expect(find.text('e5'), findsNothing);
       expect(find.text('Nf3'), findsNothing);
@@ -206,7 +201,7 @@ void main() {
       await tester.tapAndSettle(find.byTooltip('Previous move'));
       await tester.tapMoves(['d2d4']);
       expect(tester.currentMove, '1. d4');
-      await _choose(tester, 'Make this the main line');
+      await tester.chooseFromMenu('Make this the main line');
       expect(tester.currentMove, 'd4');
       expect(find.text('1. e4'), findsOneWidget);
     });

@@ -1,0 +1,221 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/chess/game_text.dart';
+import 'package:rooklab/design/pointer.dart';
+import 'package:rooklab/features/board/board_controller.dart';
+import 'package:rooklab/features/board/load_dialog.dart';
+import 'package:rooklab/features/board/shortcuts_dialog.dart';
+import 'package:rooklab/l10n/app_localizations.dart';
+
+/// Everything that can be done on the Board screen, besides moving pieces. The buttons, the menu and
+/// the keyboard all go through here.
+enum BoardCommand {
+  back([SingleActivator(LogicalKeyboardKey.arrowLeft)], isForEditing: true),
+  forward([SingleActivator(LogicalKeyboardKey.arrowRight)], isForEditing: true),
+  previousVariation([SingleActivator(LogicalKeyboardKey.arrowUp)], isForEditing: true),
+  nextVariation([SingleActivator(LogicalKeyboardKey.arrowDown)], isForEditing: true),
+  toStart([SingleActivator(LogicalKeyboardKey.home)], isForEditing: true),
+  toEnd([SingleActivator(LogicalKeyboardKey.end)], isForEditing: true),
+  flip([SingleActivator(LogicalKeyboardKey.keyF, control: true, includeRepeats: false)]),
+  undo([SingleActivator(LogicalKeyboardKey.keyZ, control: true)], isForEditing: true),
+  redo([
+    SingleActivator(LogicalKeyboardKey.keyY, control: true),
+    SingleActivator(LogicalKeyboardKey.keyZ, control: true, shift: true),
+  ], isForEditing: true),
+  newGame([SingleActivator(LogicalKeyboardKey.keyN, control: true, includeRepeats: false)]),
+  load([SingleActivator(LogicalKeyboardKey.keyO, control: true, includeRepeats: false)]),
+  paste([
+    SingleActivator(LogicalKeyboardKey.keyV, control: true, includeRepeats: false),
+  ], isForEditing: true),
+  copyGame([
+    SingleActivator(LogicalKeyboardKey.keyC, control: true, includeRepeats: false),
+  ], isForEditing: true),
+  copyPosition([
+    SingleActivator(LogicalKeyboardKey.keyC, control: true, shift: true, includeRepeats: false),
+  ]),
+  makeMainLine([]),
+  delete([]),
+  showKeys([SingleActivator(LogicalKeyboardKey.f1, includeRepeats: false)]);
+
+  const BoardCommand(this._keys, {this.isForEditing = false});
+
+  /// As they are on Windows and Linux.
+  final List<SingleActivator> _keys;
+
+  /// Whether the keys do something else while text is being edited.
+  final bool isForEditing;
+
+  /// Where the keys of a Mac differ in more than the Command key.
+  static const _onMac = {
+    toStart: [
+      SingleActivator(LogicalKeyboardKey.arrowLeft, meta: true),
+      SingleActivator(LogicalKeyboardKey.home),
+    ],
+    toEnd: [
+      SingleActivator(LogicalKeyboardKey.arrowRight, meta: true),
+      SingleActivator(LogicalKeyboardKey.end),
+    ],
+    redo: [SingleActivator(LogicalKeyboardKey.keyZ, meta: true, shift: true)],
+  };
+
+  /// The keys for this on [platform]. The first is the one to tell people about.
+  List<SingleActivator> keysOn(TargetPlatform platform) => switch (platform) {
+    TargetPlatform.macOS || TargetPlatform.iOS =>
+      _onMac[this] ??
+          [
+            for (final key in _keys)
+              SingleActivator(
+                key.trigger,
+                meta: key.control,
+                shift: key.shift,
+                includeRepeats: key.includeRepeats,
+              ),
+          ],
+    _ => _keys,
+  };
+
+  IconData? get icon => switch (this) {
+    back => Icons.chevron_left,
+    forward => Icons.chevron_right,
+    toStart => Icons.first_page,
+    toEnd => Icons.last_page,
+    flip => Icons.swap_vert,
+    undo => Icons.undo,
+    redo => Icons.redo,
+    newGame => Icons.restart_alt,
+    load => Icons.file_open_outlined,
+    copyGame || copyPosition => Icons.copy,
+    makeMainLine => Icons.vertical_align_top,
+    delete => Icons.delete_outline,
+    showKeys => Icons.keyboard_outlined,
+    // Only for the keyboard.
+    previousVariation || nextVariation || paste => null,
+  };
+
+  String label(AppLocalizations l10n) => switch (this) {
+    back => l10n.previousMove,
+    forward => l10n.nextMove,
+    previousVariation => l10n.previousVariation,
+    nextVariation => l10n.nextVariation,
+    toStart => l10n.firstPosition,
+    toEnd => l10n.lastPosition,
+    flip => l10n.flipBoard,
+    undo => l10n.undo,
+    redo => l10n.redo,
+    newGame => l10n.newGame,
+    load => l10n.load,
+    paste => l10n.pasteGame,
+    copyGame => l10n.copyGame,
+    copyPosition => l10n.copyPosition,
+    makeMainLine => l10n.makeMainLine,
+    delete => l10n.deleteMoves,
+    showKeys => l10n.keyboardShortcuts,
+  };
+
+  /// The label, with the keys behind it where there is a keyboard.
+  String tooltip(BuildContext context) {
+    final name = label(AppLocalizations.of(context));
+    final keys = context.hasMouse ? keyNames(Theme.of(context).platform) : null;
+    return keys == null ? name : '$name ($keys)';
+  }
+
+  /// The name of the first of the [keysOn] a platform, such as `Ctrl+Z`.
+  String? keyNames(TargetPlatform platform) {
+    final key = keysOn(platform).firstOrNull;
+    if (key == null) return null;
+    final name = switch (key.trigger) {
+      LogicalKeyboardKey.arrowLeft => '←',
+      LogicalKeyboardKey.arrowRight => '→',
+      LogicalKeyboardKey.arrowUp => '↑',
+      LogicalKeyboardKey.arrowDown => '↓',
+      final other => other.keyLabel,
+    };
+    return platform == TargetPlatform.macOS
+        ? '${key.shift ? '⇧' : ''}${key.meta ? '⌘' : ''}$name'
+        : '${key.control ? 'Ctrl+' : ''}${key.shift ? 'Shift+' : ''}$name';
+  }
+
+  /// Whether this would change anything.
+  bool isPossible(BoardState state) => switch (this) {
+    back || toStart || delete => !state.game.isAtStart,
+    forward || toEnd => !state.game.isAtEnd,
+    undo => state.earlier.isNotEmpty,
+    redo => state.later.isNotEmpty,
+    newGame => !state.isNewGame,
+    makeMainLine => !state.game.isMainLine,
+    _ => true,
+  };
+
+  Future<void> run(BuildContext context, WidgetRef ref) async {
+    final controller = ref.read(boardControllerProvider.notifier);
+    final l10n = AppLocalizations.of(context);
+    switch (this) {
+      case back:
+        controller.back();
+      case forward:
+        controller.forward();
+      case previousVariation:
+        controller.previousVariation();
+      case nextVariation:
+        controller.nextVariation();
+      case toStart:
+        controller.toStart();
+      case toEnd:
+        controller.toEnd();
+      case flip:
+        controller.flip();
+      case undo:
+        controller.undo();
+      case redo:
+        controller.redo();
+      case newGame:
+        controller.newGame();
+      case load || paste:
+        final game = await showLoadDialog(context, paste: this == paste);
+        if (game != null) controller.load(game);
+      case copyGame:
+        await _copy(context, writePgn(ref.read(boardControllerProvider).game), l10n.gameCopied);
+      case copyPosition:
+        final position = ref.read(boardControllerProvider).game.position;
+        await _copy(context, position.fen, l10n.positionCopied);
+      case makeMainLine:
+        controller.makeMainLine();
+      case delete:
+        controller.delete();
+      case showKeys:
+        await showShortcutsDialog(context);
+    }
+  }
+}
+
+Future<void> _copy(BuildContext context, String text, String confirmation) async {
+  final failure = AppLocalizations.of(context).copyFailed;
+  final messenger = ScaffoldMessenger.of(context);
+  var message = confirmation;
+  try {
+    await Clipboard.setData(ClipboardData(text: text));
+  } on PlatformException {
+    // On Windows, only one program at a time can use the clipboard.
+    message = failure;
+  }
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
+}
+
+/// A button with the icon of a [BoardCommand]. It can be pressed if that would change anything.
+class BoardCommandButton extends ConsumerWidget {
+  const BoardCommandButton(this.command, {super.key});
+
+  final BoardCommand command;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => IconButton(
+    onPressed: ref.watch(boardControllerProvider.select(command.isPossible))
+        ? () => command.run(context, ref)
+        : null,
+    tooltip: command.tooltip(context),
+    icon: Icon(command.icon),
+  );
+}

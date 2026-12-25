@@ -5,10 +5,10 @@ import 'package:rooklab/chess/game_status.dart';
 import 'package:rooklab/chessboard/board_layout.dart';
 import 'package:rooklab/chessboard/board_view.dart';
 import 'package:rooklab/design/window_size.dart';
+import 'package:rooklab/features/board/board_command.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/board_controls.dart';
 import 'package:rooklab/features/board/board_header.dart';
-import 'package:rooklab/features/board/board_shortcut.dart';
 import 'package:rooklab/features/board/game_status_text.dart';
 import 'package:rooklab/features/board/move_list.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -43,40 +43,14 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
 
   KeyEventResult _onKeyEvent(FocusNode _, KeyEvent event) {
     final platform = Theme.of(context).platform;
-    for (final shortcut in BoardShortcut.values) {
-      final keys = shortcut.keysOn(platform);
+    for (final command in BoardCommand.values) {
+      final keys = command.keysOn(platform);
       if (keys.any((key) => key.accepts(event, HardwareKeyboard.instance))) {
-        _do(shortcut);
+        if (command.isPossible(ref.read(boardControllerProvider))) command.run(context, ref);
         return KeyEventResult.handled;
       }
     }
     return KeyEventResult.ignored;
-  }
-
-  void _do(BoardShortcut shortcut) {
-    final controller = ref.read(boardControllerProvider.notifier);
-    switch (shortcut) {
-      case BoardShortcut.back:
-        controller.back();
-      case BoardShortcut.forward:
-        controller.forward();
-      case BoardShortcut.previousVariation:
-        controller.previousVariation();
-      case BoardShortcut.nextVariation:
-        controller.nextVariation();
-      case BoardShortcut.toStart:
-        controller.toStart();
-      case BoardShortcut.toEnd:
-        controller.toEnd();
-      case BoardShortcut.undo:
-        controller.undo();
-      case BoardShortcut.redo:
-        controller.redo();
-      case BoardShortcut.flip:
-        controller.flip();
-      case BoardShortcut.newGame:
-        controller.newGame();
-    }
   }
 
   @override

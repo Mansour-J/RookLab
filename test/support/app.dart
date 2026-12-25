@@ -1,9 +1,9 @@
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/app.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/features/board/board_controller.dart';
@@ -79,10 +79,41 @@ extension AppTester on WidgetTester {
   }
 }
 
+/// The clipboard of the platform, for a test to look at and to break.
+class FakeClipboard {
+  FakeClipboard(TestDefaultBinaryMessenger messenger) {
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (!call.method.startsWith('Clipboard.')) return null;
+      if (isInUse) throw PlatformException(code: 'Clipboard error');
+      switch (call.method) {
+        case 'Clipboard.getData':
+          timesRead++;
+          return text == null ? null : {'text': text};
+        case 'Clipboard.setData':
+          text = (call.arguments as Map)['text'] as String;
+      }
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+  }
+
+  String? text;
+
+  /// Whether another program keeps it to itself.
+  bool isInUse = false;
+
+  int timesRead = 0;
+}
+
 /// The platforms with a mouse and a keyboard.
 final desktops = TargetPlatformVariant.desktop();
 
 extension BoardTester on WidgetTester {
+  Future<void> chooseFromMenu(String label) async {
+    await tapAndSettle(find.byTooltip('More'));
+    await tapAndSettle(find.widgetWithText(MenuItemButton, label));
+  }
+
   /// Puts [game] on the board, as if it had been played there.
   Future<void> show(Game game) async {
     container().read(boardControllerProvider.notifier).load(game);

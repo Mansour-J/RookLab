@@ -4,8 +4,8 @@ import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_status.dart';
 import 'package:rooklab/chessboard/side_tile.dart';
 import 'package:rooklab/design/pointer.dart';
+import 'package:rooklab/features/board/board_command.dart';
 import 'package:rooklab/features/board/board_controller.dart';
-import 'package:rooklab/features/board/board_shortcut.dart';
 import 'package:rooklab/features/board/game_status_text.dart';
 import 'package:rooklab/features/board/move_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -16,24 +16,14 @@ class BoardHeader extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final state = ref.watch(boardControllerProvider);
-    final controller = ref.read(boardControllerProvider.notifier);
+    final game = ref.watch(boardControllerProvider.select((state) => state.game));
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
       child: Row(
         children: [
-          Expanded(child: _Status(game: state.game)),
-          IconButton(
-            onPressed: state.earlier.isEmpty ? null : controller.undo,
-            tooltip: BoardShortcut.undo.describe(context, l10n.undo),
-            icon: const Icon(Icons.undo),
-          ),
-          IconButton(
-            onPressed: state.later.isEmpty ? null : controller.redo,
-            tooltip: BoardShortcut.redo.describe(context, l10n.redo),
-            icon: const Icon(Icons.redo),
-          ),
+          Expanded(child: _Status(game: game)),
+          const BoardCommandButton(BoardCommand.undo),
+          const BoardCommandButton(BoardCommand.redo),
           const _Menu(),
         ],
       ),
@@ -131,40 +121,26 @@ class _Menu extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(boardControllerProvider);
-    final controller = ref.read(boardControllerProvider.notifier);
     final platform = Theme.of(context).platform;
 
-    MenuItemButton item(
-      String label,
-      IconData icon,
-      VoidCallback? onPressed, {
-      BoardShortcut? shortcut,
-    }) => MenuItemButton(
-      onPressed: onPressed,
-      leadingIcon: Icon(icon),
-      shortcut: context.hasMouse ? shortcut?.keysOn(platform).first : null,
-      child: Text(label),
+    Widget item(BoardCommand command) => MenuItemButton(
+      onPressed: command.isPossible(state) ? () => command.run(context, ref) : null,
+      leadingIcon: Icon(command.icon),
+      shortcut: context.hasMouse ? command.keysOn(platform).firstOrNull : null,
+      child: Text(command.label(l10n)),
     );
 
     return MenuAnchor(
       menuChildren: [
-        item(
-          l10n.newGame,
-          Icons.restart_alt,
-          state.isNewGame ? null : controller.newGame,
-          shortcut: BoardShortcut.newGame,
-        ),
+        item(BoardCommand.newGame),
+        item(BoardCommand.load),
         const Divider(),
-        item(
-          l10n.makeMainLine,
-          Icons.vertical_align_top,
-          state.game.isMainLine ? null : controller.makeMainLine,
-        ),
-        item(
-          l10n.deleteMoves,
-          Icons.delete_outline,
-          state.game.isAtStart ? null : controller.delete,
-        ),
+        item(BoardCommand.copyGame),
+        item(BoardCommand.copyPosition),
+        const Divider(),
+        item(BoardCommand.makeMainLine),
+        item(BoardCommand.delete),
+        if (context.hasMouse) ...[const Divider(), item(BoardCommand.showKeys)],
       ],
       builder: (context, menu, _) => IconButton(
         onPressed: () => menu.isOpen ? menu.close() : menu.open(),

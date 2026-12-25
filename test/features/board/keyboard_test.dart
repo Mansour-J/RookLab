@@ -154,6 +154,40 @@ void main() {
     expect(tester.currentMove, 'e5');
   });
 
+  testWidgets('has a list of all shortcuts', variant: desktops, (tester) async {
+    await tester.startApp(screen: Screens.desktop);
+    await tester.pressKey(LogicalKeyboardKey.f1);
+    final isMac = defaultTargetPlatform == TargetPlatform.macOS;
+    for (final (label, keys) in [
+      ('Previous move', '←'),
+      ('Next variation', '↓'),
+      ('To the start', isMac ? '⌘←' : 'Home'),
+      ('Undo', isMac ? '⌘Z' : 'Ctrl+Z'),
+      ('Redo', isMac ? '⇧⌘Z' : 'Ctrl+Y'),
+      ('Copy the position (FEN)', isMac ? '⇧⌘C' : 'Ctrl+Shift+C'),
+    ]) {
+      final row = find.ancestor(of: find.text(label), matching: find.byType(Row));
+      expect(
+        find.descendant(of: row, matching: find.text(keys)),
+        findsOneWidget,
+        reason: label,
+      );
+    }
+    await tester.tapAndSettle(find.text('Close'));
+    expect(find.byType(AlertDialog), findsNothing);
+
+    await tester.chooseFromMenu('Keyboard shortcuts');
+    expect(find.byType(AlertDialog), findsOneWidget);
+  });
+
+  testWidgets('is not mentioned on a phone', (tester) async {
+    await tester.startApp();
+    expect(find.byTooltip('Previous move'), findsOneWidget);
+    await tester.tapAndSettle(find.byTooltip('More'));
+    expect(find.text('Keyboard shortcuts'), findsNothing);
+    expect(find.textContaining('Ctrl'), findsNothing);
+  });
+
   testWidgets('reaches every button with the Tab key, and passes by the moves', (tester) async {
     await tester.startApp(screen: Screens.desktop);
     await tester.show(_game.back());
