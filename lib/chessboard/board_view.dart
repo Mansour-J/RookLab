@@ -1,7 +1,8 @@
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:rooklab/chessboard/board_style.dart';
+import 'package:rooklab/chessboard/board_appearance.dart';
 import 'package:rooklab/design/device_pixels.dart';
 import 'package:rooklab/design/motion.dart';
 import 'package:rooklab/design/pointer.dart';
@@ -11,7 +12,9 @@ import 'package:rooklab/design/pointer.dart';
 /// Only legal moves can be made. When a pawn reaches the last rank the board asks what to promote it
 /// to, so the move passed to [onMove] is always complete. The board does not change by itself: it is
 /// up to the caller to pass the new position.
-class BoardView extends StatefulWidget {
+///
+/// It looks the way the user chose in the settings.
+class BoardView extends ConsumerStatefulWidget {
   const BoardView({
     super.key,
     required this.position,
@@ -41,10 +44,10 @@ class BoardView extends StatefulWidget {
   final ValueChanged<Move>? onMove;
 
   @override
-  State<BoardView> createState() => _BoardViewState();
+  ConsumerState<BoardView> createState() => _BoardViewState();
 }
 
-class _BoardViewState extends State<BoardView> {
+class _BoardViewState extends ConsumerState<BoardView> {
   late final _controller = ChessboardController(game: _gameData());
 
   GameData _gameData({bool canMove = true}) {
@@ -85,6 +88,17 @@ class _BoardViewState extends State<BoardView> {
     // finger. A mouse pointer does not need that.
     final hasMouse = context.hasMouse;
     const defaults = ChessboardSettings();
+    final settings = ChessboardSettings(
+      colorScheme: ref.watch(boardColorsProvider).scheme,
+      pieceAssets: ref.watch(pieceDesignProvider).assets,
+      enableCoordinates: ref.watch(coordinatesProvider),
+      animationDuration: Motion.of(context, ref.watch(moveSpeedProvider).duration),
+      borderRadius: widget.borderRadius,
+      enablePremoves: false,
+      dragFeedbackScale: hasMouse ? 1.1 : defaults.dragFeedbackScale,
+      dragFeedbackOffset: hasMouse ? Offset.zero : defaults.dragFeedbackOffset,
+      dragTargetKind: hasMouse ? DragTargetKind.square : defaults.dragTargetKind,
+    );
 
     return Semantics(
       container: true,
@@ -103,16 +117,7 @@ class _BoardViewState extends State<BoardView> {
                 controller: _controller,
                 orientation: widget.orientation,
                 onMove: (move, {viaDragAndDrop}) => widget.onMove?.call(move),
-                settings: ChessboardSettings(
-                  colorScheme: BoardStyle.colors,
-                  pieceAssets: BoardStyle.pieces,
-                  borderRadius: widget.borderRadius,
-                  animationDuration: Motion.of(context, Motion.standard),
-                  enablePremoves: false,
-                  dragFeedbackScale: hasMouse ? 1.1 : defaults.dragFeedbackScale,
-                  dragFeedbackOffset: hasMouse ? Offset.zero : defaults.dragFeedbackOffset,
-                  dragTargetKind: hasMouse ? DragTargetKind.square : defaults.dragTargetKind,
-                ),
+                settings: settings,
               ),
             );
           },

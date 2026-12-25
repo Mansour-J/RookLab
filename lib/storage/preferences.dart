@@ -7,7 +7,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// Everything RookLab keeps in the platform's preferences store.
 enum PreferenceKey {
-  themeMode('appearance.themeMode');
+  themeMode('appearance.themeMode'),
+  boardColors('board.colors'),
+  pieceDesign('board.pieces'),
+  coordinates('board.coordinates'),
+  moveSpeed('board.moveSpeed');
 
   const PreferenceKey(this.storageKey);
 

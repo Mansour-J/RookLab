@@ -132,6 +132,7 @@ ThemeData _themeFor(ColorScheme colors) {
     inputDecorationTheme: const InputDecorationThemeData(
       border: OutlineInputBorder(borderRadius: AppTheme.controlRadius),
     ),
+    listTileTheme: const ListTileThemeData(contentPadding: EdgeInsets.symmetric(horizontal: 16)),
     menuTheme: MenuThemeData(
       style: MenuStyle(
         shape: const WidgetStatePropertyAll(controlShape),

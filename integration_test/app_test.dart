@@ -10,11 +10,13 @@ import 'dart:io';
 
 import 'package:chessground/chessground.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:rooklab/chessboard/board_style.dart';
+import 'package:rooklab/chessboard/board_appearance.dart';
+import 'package:rooklab/chessboard/piece_design.dart';
 import 'package:rooklab/main.dart' as rooklab;
 import 'package:rooklab/storage/preferences.dart';
 
@@ -34,14 +36,14 @@ void main() {
 
     await rooklab.main();
     await tester.pumpAndSettle();
-    expect(ChessgroundImages.instance.isAllLoaded(BoardStyle.pieces), isTrue);
+    final pieces = tester.container().read(pieceDesignProvider);
+    expect(ChessgroundImages.instance.isAllLoaded(pieces.assets), isTrue);
 
     await tester.tapMoves(['e2e4', 'e7e5']);
     await tester.dragMove('g1f3');
     expect(tester.currentMove, 'Nf3');
 
-    await tester.tap(find.text('Settings').last);
-    await tester.pumpAndSettle();
+    await tester.openScreen('Settings');
     for (final (label, brightness) in [('Dark', Brightness.dark), ('Light', Brightness.light)]) {
       await tester.tap(find.text(label));
       await tester.pumpAndSettle();
@@ -54,8 +56,7 @@ void main() {
       }
     }
 
-    await tester.tap(find.text('Board').last);
-    await tester.pumpAndSettle();
+    await tester.openScreen('Board');
     expect(tester.currentMove, 'Nf3');
   });
 
@@ -67,8 +68,7 @@ void main() {
       'rooklab',
       'chessground',
       'dartchess',
-      'merida chess pieces',
-      'cburnett chess pieces',
+      for (final design in PieceDesign.values) '${design.name} chess pieces',
       'Atkinson Hyperlegible Next',
     ]) {
       expect(notices, contains('$name\n'));

@@ -1,10 +1,9 @@
 // Guards the promise that RookLab ships only free software and artwork, and credits all of it.
 import 'dart:io';
 
-import 'package:chessground/chessground.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rooklab/chessboard/board_style.dart';
+import 'package:rooklab/chessboard/piece_design.dart';
 
 void main() {
   final notices = File('THIRD_PARTY_NOTICES.md').readAsStringSync();
@@ -22,15 +21,24 @@ void main() {
     }
   });
 
-  test('every piece set we ship is documented, and credited in the app', () {
+  test('every piece set we ship is documented, credited in the app, and can be chosen', () {
     const package = 'third_party/chessground';
     final credits = File('$package/NOTICES').readAsStringSync();
     final sets = Directory('$package/assets/piece_sets').listSync().whereType<Directory>();
-    expect(sets, isNotEmpty);
-    for (final set in sets) {
-      final name = set.uri.pathSegments.lastWhere((segment) => segment.isNotEmpty);
-      expect(notices, contains('`$name`'));
-      expect(credits, contains('$name chess pieces'));
+    final names = {
+      for (final set in sets) set.uri.pathSegments.lastWhere((segment) => segment.isNotEmpty),
+    };
+    expect(names, {for (final design in PieceDesign.values) design.name});
+    for (final name in names) {
+      expect(notices, contains('| `$name` |'));
+      expect(credits, contains('\n$name chess pieces\n'));
+    }
+  });
+
+  test('licences that have to be passed on in full are', () {
+    final credits = File('third_party/chessground/NOTICES').readAsStringSync();
+    for (final licence in Directory('tool/licences').listSync().whereType<File>()) {
+      expect(credits, contains(licence.readAsStringSync().trimRight()), reason: licence.path);
     }
   });
 
@@ -41,10 +49,12 @@ void main() {
     ]);
   });
 
-  test('the pieces that the board uses are there', () async {
-    for (final asset in BoardStyle.pieces.values) {
-      await expectLater(rootBundle.load(asset.keyName), completes, reason: asset.keyName);
+  test('all pieces that can be chosen are there', () async {
+    for (final design in PieceDesign.values) {
+      expect(design.assets, hasLength(12));
+      for (final asset in design.assets.values) {
+        await expectLater(rootBundle.load(asset.keyName), completes, reason: asset.keyName);
+      }
     }
-    expect(ChessgroundImages.instance.isAllLoaded(BoardStyle.pieces), isTrue);
   });
 }

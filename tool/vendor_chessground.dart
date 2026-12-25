@@ -7,9 +7,12 @@
 // depending on the package directly would put non-free artwork in every RookLab build.
 //
 // This copies the Dart code unmodified and keeps only the piece sets listed in [_pieceSets]. To
-// upgrade, change [_version] and [_changedOn], run the tool and review the diff. To add a piece set, look up its
-// author and licence in https://github.com/lichess-org/lila/blob/master/COPYING.md, add it to the
-// list, and document it in THIRD_PARTY_NOTICES.md.
+// upgrade, change [_version] and [_changedOn], run the tool and review the diff.
+//
+// To add a piece set, look up its author and licence in
+// https://github.com/lichess-org/lila/blob/master/COPYING.md and add it to the list. If the licence has
+// to be passed on in full, as MIT and Apache do, put it in `tool/licences`. Document the set in
+// THIRD_PARTY_NOTICES.md and offer it in `lib/chessboard/piece_design.dart`.
 import 'dart:io';
 
 const _version = '11.1.2';
@@ -28,6 +31,18 @@ const _pieceSets = {
   'merida':
       'Designed by Armando Hernandez Marroquin.\n'
       'Licensed under the GNU General Public License, version 2 or (at your option) any later version.',
+  'chessnut':
+      'Copyright 2015 Alexis Luengas.\n'
+      'Converted from SVG to WebP by the Lichess contributors.',
+  'mpchess':
+      'Designed by Maxime Chupin.\n'
+      'Licensed under the GNU General Public License, version 3 or (at your option) any later version.',
+  'celtic':
+      'Designed by Maurizio Monge.\n'
+      'Converted from SVG to WebP by the Lichess contributors.',
+  'rhosgfx':
+      'Designed by RhosGFX.\n'
+      'Dedicated to the public domain under CC0 1.0.',
 };
 
 const _target = 'third_party/chessground';
@@ -77,8 +92,13 @@ Future<void> main() async {
 String _notices({required String licence}) => [
   'chessground\n\n$licence',
   for (final MapEntry(key: set, value: attribution) in _pieceSets.entries)
-    '$set chess pieces\n\n$attribution\n',
-].join('\n${'-' * 80}\n');
+    ['$set chess pieces', attribution, ?_licenceOf(set)].join('\n\n'),
+].map((notice) => '${notice.trimRight()}\n').join('${'-' * 80}\n');
+
+String? _licenceOf(String set) {
+  final file = File('tool/licences/$set.txt');
+  return file.existsSync() ? file.readAsStringSync() : null;
+}
 
 String get _pubspec =>
     '''
@@ -111,14 +131,15 @@ String get _changes =>
 This is chessground $_version by the Lichess contributors, licensed under GPL-3.0 (see `LICENSE`).
 It was modified for RookLab on $_changedOn, by `tool/vendor_chessground.dart`:
 
-- All board textures and all piece sets except ${_pieceSets.keys.map((set) => '`$set`').join(' and ')} were
-  removed, because not all of the artwork in the original package is freely licensed.
+- All board textures were removed, and all piece sets except these:
+  ${_pieceSets.keys.map((set) => '`$set`').join(', ')}.
+  Not all of the artwork in the original package is freely licensed.
 - The example app, the tests and the Swift package were left out.
 - `pubspec.yaml` was replaced to declare only the remaining assets.
 - `NOTICES` was added, with the attribution of the remaining piece sets.
 
 The Dart code in `lib/` is unmodified. It still names the removed piece sets and textures, which
-cannot be used: RookLab only refers to artwork through `lib/chessboard/board_style.dart`.
+cannot be used: RookLab only refers to artwork through `lib/chessboard/piece_design.dart`.
 
 Do not edit these files by hand. Change the tool and run it again.
 ''';

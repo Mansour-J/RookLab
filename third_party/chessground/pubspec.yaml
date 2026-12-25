@@ -19,3 +19,7 @@ flutter:
   assets:
     - assets/piece_sets/cburnett/
     - assets/piece_sets/merida/
+    - assets/piece_sets/chessnut/
+    - assets/piece_sets/mpchess/
+    - assets/piece_sets/celtic/
+    - assets/piece_sets/rhosgfx/

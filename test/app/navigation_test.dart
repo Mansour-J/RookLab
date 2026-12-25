@@ -9,11 +9,6 @@ import 'package:rooklab/features/settings/settings_screen.dart';
 
 import '../support/app.dart';
 
-Future<void> _goTo(WidgetTester tester, String destination) async {
-  await tester.tap(find.text(destination).last);
-  await tester.pumpAndSettle();
-}
-
 void main() {
   testWidgets('phones have a bar at the bottom', (tester) async {
     await tester.startApp();
@@ -38,10 +33,10 @@ void main() {
     testWidgets('leads to every destination and back on a $name', (tester) async {
       await tester.startApp(screen: screen);
       expect(find.byType(BoardScreen), findsOneWidget);
-      await _goTo(tester, 'Settings');
+      await tester.openScreen('Settings');
       expect(find.byType(SettingsScreen), findsOneWidget);
       expect(find.byType(BoardScreen), findsNothing);
-      await _goTo(tester, 'Board');
+      await tester.openScreen('Board');
       expect(find.byType(BoardScreen), findsOneWidget);
     });
   }
@@ -65,8 +60,8 @@ void main() {
   testWidgets('a game survives a visit to another screen', (tester) async {
     await tester.startApp();
     await tester.tapMoves(['e2e4']);
-    await _goTo(tester, 'Settings');
-    await _goTo(tester, 'Board');
+    await tester.openScreen('Settings');
+    await tester.openScreen('Board');
     expect(tester.currentMove, 'e4');
   });
 
@@ -86,7 +81,7 @@ void main() {
 
   testWidgets('the settings stay open when the window is resized', (tester) async {
     await tester.startApp();
-    await _goTo(tester, 'Settings');
+    await tester.openScreen('Settings');
     tester.resizeTo(Screens.desktop);
     await tester.pumpAndSettle();
     expect(find.byType(SettingsScreen), findsOneWidget);
@@ -108,9 +103,8 @@ void main() {
     );
 
     await tester.startApp();
-    await _goTo(tester, 'Settings');
-    await tester.tap(find.text('Open-source licences'));
-    await tester.pumpAndSettle();
+    await tester.openScreen('Settings');
+    await tester.openLicences();
 
     Future<void> goBack() async {
       await tester.binding.handlePopRoute();
@@ -128,7 +122,7 @@ void main() {
 
   testWidgets('an unknown address leads to the board', (tester) async {
     await tester.startApp();
-    await _goTo(tester, 'Settings');
+    await tester.openScreen('Settings');
     final container = ProviderScope.containerOf(tester.element(find.byType(RookLabApp)));
     container.read(routerProvider).go('/no-such-place');
     await tester.pumpAndSettle();

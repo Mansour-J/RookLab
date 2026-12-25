@@ -95,9 +95,9 @@ void main() {
   testWidgets('works after a visit to another screen, and not during it', (tester) async {
     await tester.startApp(screen: Screens.desktop);
     await tester.show(_game);
-    await tester.tapAndSettle(find.text('Settings'));
+    await tester.openScreen('Settings');
     await tester.pressKey(_left);
-    await tester.tapAndSettle(find.text('Board'));
+    await tester.openScreen('Board');
     expect(tester.currentMove, 'Nc6');
     await tester.pressKey(_left);
     expect(tester.currentMove, 'Nf3');

@@ -84,8 +84,7 @@ Future<void> _onEveryScreen(WidgetTester tester, Future<void> Function(String na
     await tester.show(game);
     await check(name);
   }
-  await tester.tap(find.text('Settings').last);
-  await tester.pumpAndSettle();
+  await tester.openScreen('Settings');
   await check('settings');
 }
 

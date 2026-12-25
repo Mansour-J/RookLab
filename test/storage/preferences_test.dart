@@ -53,7 +53,13 @@ void main() {
     // Renaming one would silently reset the setting for everybody who has it.
     expect(
       {for (final key in PreferenceKey.values) key.name: key.storageKey},
-      {'themeMode': 'appearance.themeMode'},
+      {
+        'themeMode': 'appearance.themeMode',
+        'boardColors': 'board.colors',
+        'pieceDesign': 'board.pieces',
+        'coordinates': 'board.coordinates',
+        'moveSpeed': 'board.moveSpeed',
+      },
     );
   });
 

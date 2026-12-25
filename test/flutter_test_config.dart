@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rooklab/chessboard/board_style.dart';
+import 'package:rooklab/chessboard/piece_design.dart';
 import 'package:rooklab/design/theme.dart';
 
 /// Runs before the tests in every file of this folder.
@@ -14,7 +14,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   await Future.wait([
     _loadFont(AppTheme.fontFamily, 'assets/fonts/AtkinsonHyperlegibleNext-Variable.ttf'),
     _loadFont('MaterialIcons', 'fonts/MaterialIcons-Regular.otf'),
-    BoardStyle.loadPieces(),
+    PieceDesign.merida.load(),
   ]);
   await testMain();
 }

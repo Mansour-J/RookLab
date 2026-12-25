@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/router.dart';
 import 'package:rooklab/design/motion.dart';
 import 'package:rooklab/design/theme.dart';
-import 'package:rooklab/features/settings/theme_mode_controller.dart';
+import 'package:rooklab/features/settings/theme_mode.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 
 class RookLabApp extends ConsumerWidget {

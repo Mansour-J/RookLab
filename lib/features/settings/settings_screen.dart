@@ -4,9 +4,11 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/brand_mark.dart';
+import 'package:rooklab/design/choice_bar.dart';
 import 'package:rooklab/design/window_size.dart';
 import 'package:rooklab/features/settings/app_version.dart';
-import 'package:rooklab/features/settings/theme_mode_controller.dart';
+import 'package:rooklab/features/settings/board_settings.dart';
+import 'package:rooklab/features/settings/theme_mode.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -37,6 +39,7 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
                 _Section(title: l10n.appearance, child: const _ThemeSetting()),
+                _Section(title: l10n.destinationBoard, child: const BoardSettings()),
                 _Section(title: l10n.about, child: const _About()),
               ],
             );
@@ -88,19 +91,18 @@ class _ThemeSetting extends ConsumerWidget {
         children: [
           Text(l10n.theme, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 12),
-          SegmentedButton<ThemeMode>(
-            showSelectedIcon: false,
-            segments: [
-              for (final (mode, icon, label) in [
-                (ThemeMode.system, Icons.brightness_auto_outlined, l10n.themeSystem),
-                (ThemeMode.light, Icons.light_mode_outlined, l10n.themeLight),
-                (ThemeMode.dark, Icons.dark_mode_outlined, l10n.themeDark),
-              ])
-                ButtonSegment(value: mode, icon: Icon(icon), label: Text(label)),
+          ChoiceBar(
+            choices: [
+              (
+                value: ThemeMode.system,
+                label: l10n.themeSystem,
+                icon: Icons.brightness_auto_outlined,
+              ),
+              (value: ThemeMode.light, label: l10n.themeLight, icon: Icons.light_mode_outlined),
+              (value: ThemeMode.dark, label: l10n.themeDark, icon: Icons.dark_mode_outlined),
             ],
-            selected: {ref.watch(themeModeProvider)},
-            onSelectionChanged: (selection) =>
-                unawaited(ref.read(themeModeProvider.notifier).select(selection.single)),
+            selected: ref.watch(themeModeProvider),
+            onSelected: (mode) => unawaited(ref.read(themeModeProvider.notifier).select(mode)),
           ),
         ],
       ),

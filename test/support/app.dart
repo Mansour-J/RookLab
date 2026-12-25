@@ -4,11 +4,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:rooklab/app/app.dart';
+import 'package:rooklab/app/load_app.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/move_list.dart';
-import 'package:rooklab/storage/preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
@@ -36,21 +35,17 @@ void storePreferences(Map<String, Object> values) =>
     SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.withData(values);
 
 extension AppTester on WidgetTester {
-  /// Starts the app as `main` does. Starting it a second time is like closing and opening it.
+  /// Starts the app like `main`. Starting it a second time is like closing and opening it.
   Future<void> startApp({Size screen = Screens.phone}) async {
     if (SharedPreferencesAsyncPlatform.instance == null) storePreferences({});
     addTearDown(() => SharedPreferencesAsyncPlatform.instance = null);
     resizeTo(screen);
     addTearDown(view.reset);
 
-    final preferences = await openPreferences();
-    await pumpWidget(
-      ProviderScope(
-        key: UniqueKey(),
-        overrides: [preferencesProvider.overrideWithValue(preferences)],
-        child: const RookLabApp(),
-      ),
-    );
+    // Loading images takes real time, which stands still in a test.
+    final app = await runAsync(loadApp);
+    await pumpWidget(KeyedSubtree(key: UniqueKey(), child: app!));
+    addTearDown(container().dispose);
     await pumpAndSettle();
   }
 
@@ -78,6 +73,22 @@ extension AppTester on WidgetTester {
     testTextInput.enterText(text);
     await testTextInput.receiveAction(TextInputAction.done);
     await pumpAndSettle();
+  }
+
+  /// Opens the screen that the navigation calls [destination].
+  Future<void> openScreen(String destination) => tapAndSettle(
+    find.descendant(
+      of: find.byWidgetPredicate((widget) => widget is NavigationBar || widget is NavigationRail),
+      matching: find.text(destination),
+    ),
+  );
+
+  /// Opens the list of licences from the end of the settings.
+  Future<void> openLicences() async {
+    final entry = find.text('Open-source licences');
+    await scrollUntilVisible(entry, 200, scrollable: find.byType(Scrollable).last);
+    await pumpAndSettle();
+    await tapAndSettle(entry);
   }
 
   Future<void> tapAndSettle(FinderBase<Element> finder) async {
@@ -114,6 +125,9 @@ class FakeClipboard {
 
 /// The platforms with a mouse and a keyboard.
 final desktops = TargetPlatformVariant.desktop();
+
+/// One of the [desktops], where they are all the same.
+final windows = TargetPlatformVariant.only(TargetPlatform.windows);
 
 extension BoardTester on WidgetTester {
   Future<void> chooseFromMenu(String label) async {

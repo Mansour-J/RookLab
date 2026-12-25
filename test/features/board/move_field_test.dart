@@ -24,8 +24,9 @@ void main() {
       expect(tester.currentMove, 'Nc6');
     });
 
-    testWidgets('typing goes on after a click, a dialog, or a visit elsewhere', (tester) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    testWidgets('typing goes on after a click, a dialog, or a visit elsewhere', variant: windows, (
+      tester,
+    ) async {
       await tester.startApp(screen: Screens.desktop);
       await tester.tapMoves(['e2e4']);
       await tester.typeMove('e5');
@@ -40,11 +41,10 @@ void main() {
       await tester.typeMove('Nf3');
       expect(tester.currentMove, '2. Nf3');
 
-      await tester.tapAndSettle(find.text('Settings'));
-      await tester.tapAndSettle(find.text('Board'));
+      await tester.openScreen('Settings');
+      await tester.openScreen('Board');
       await tester.typeMove('d6');
       expect(tester.currentMove, 'd6');
-      debugDefaultTargetPlatformOverride = null;
     });
 
     testWidgets('keys work on the board while nothing is typed', variant: desktops, (tester) async {
@@ -66,15 +66,13 @@ void main() {
       expect(tester.currentMove, 'e4');
     });
 
-    testWidgets('Escape clears what was typed', (tester) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+    testWidgets('Escape clears what was typed', variant: windows, (tester) async {
       await tester.startApp(screen: Screens.desktop);
       await tester.typeMove('e5');
       expect(find.textContaining('not a legal move'), findsOneWidget);
       await tester.pressKey(LogicalKeyboardKey.escape);
       expect(_textIn(tester), isEmpty);
       expect(find.textContaining('not a legal move'), findsNothing);
-      debugDefaultTargetPlatformOverride = null;
     });
   });
 

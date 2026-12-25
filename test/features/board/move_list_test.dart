@@ -107,9 +107,9 @@ void main() {
   testWidgets('opens at the current move when it was away', (tester) async {
     await tester.startApp();
     await tester.show(_longGame);
-    await tester.tapAndSettle(find.text('Settings'));
+    await tester.openScreen('Settings');
     tester.container().read(boardControllerProvider.notifier).goTo(_longGame.moves[40]);
-    await tester.tapAndSettle(find.text('Board'));
+    await tester.openScreen('Board');
     expect(tester.currentMove, 'Nf3');
   });
 

@@ -1,0 +1,27 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rooklab/storage/preferences.dart';
+
+typedef SettingProvider<T> = NotifierProvider<Setting<T>, T>;
+
+/// Something the user can choose, which is kept in the preferences.
+class Setting<T> extends Notifier<T> {
+  Setting(this._key, {required this.choices, required this.fallback});
+
+  final PreferenceKey _key;
+
+  /// What can be chosen, by the name it is stored under. Changing a name loses the setting for everybody
+  /// who chose it.
+  final Map<String, T> choices;
+
+  /// Used until something is chosen, and when what is stored is not one of the [choices].
+  final T fallback;
+
+  @override
+  T build() => choices[ref.watch(preferencesProvider).get(_key.storageKey)] ?? fallback;
+
+  Future<void> select(T choice) {
+    state = choice;
+    final name = choices.keys.firstWhere((name) => choices[name] == choice);
+    return ref.read(preferencesProvider).setString(_key.storageKey, name);
+  }
+}

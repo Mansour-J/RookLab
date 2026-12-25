@@ -4,48 +4,6 @@ import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/widgets.dart';
 
-/// How the board looks.
-///
-/// This is the only place that refers to artwork from chessground. The package names many more
-/// piece sets than we ship, because not all of them are freely licensed, and naming one that is not
-/// there fails at run time. See `tool/vendor_chessground.dart`.
-abstract final class BoardStyle {
-  static const PieceAssets pieces = PieceSet.meridaAssets;
-
-  static const ChessboardColorScheme colors = ChessboardColorScheme(
-    lightSquare: _light,
-    darkSquare: _dark,
-    background: BoardBackground(lightSquare: _light, darkSquare: _dark),
-    whiteCoordBackground: BoardBackground(
-      lightSquare: _light,
-      darkSquare: _dark,
-      coordinates: true,
-    ),
-    blackCoordBackground: BoardBackground(
-      lightSquare: _light,
-      darkSquare: _dark,
-      coordinates: true,
-      orientation: Side.black,
-    ),
-    lastMove: HighlightDetails(solidColor: Color(0x80E5B24C)),
-    selected: HighlightDetails(solidColor: Color(0x99E5B24C)),
-    validMoves: Color(0x5210302F),
-    validPremoves: Color(0x5210302F),
-  );
-
-  /// Loads the pieces, so that the first board to appear is complete.
-  static Future<void> loadPieces() {
-    final view = WidgetsBinding.instance.platformDispatcher.implicitView;
-    // The images hold 128 pixels per unit of pixel ratio. A square can be larger than that on a
-    // big monitor, which usually has a ratio of 1.
-    final pixelRatio = math.max(2.0, view?.devicePixelRatio ?? 1);
-    return ChessgroundImages.instance.loadAll(pieces, devicePixelRatio: pixelRatio);
-  }
-
-  static const _light = Color(0xFFDFE6E2);
-  static const _dark = Color(0xFF5F8787);
-}
-
 /// The squares of the board, with coordinates that grow with it.
 ///
 /// chessground's own background draws them ten pixels high at any size, which is hard to read on a

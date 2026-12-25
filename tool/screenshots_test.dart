@@ -10,11 +10,8 @@ import 'dart:ui' as ui;
 import 'package:dartchess/dartchess.dart' show Square;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rooklab/app/app.dart';
 import 'package:rooklab/chess/game_text.dart';
-import 'package:rooklab/features/board/board_controller.dart';
 
 import '../test/flutter_test_config.dart';
 import '../test/support/app.dart';
@@ -49,20 +46,13 @@ void main() {
         await tester.pumpAndSettle();
         await _save(tester, '$prefix-board');
 
-        final container = ProviderScope.containerOf(tester.element(find.byType(RookLabApp)));
-        final board = container.read(boardControllerProvider.notifier);
-        board.load(readGame(_operaGame).game);
-        for (var i = 0; i < 15; i++) {
-          board.forward();
-        }
-        await tester.pumpAndSettle();
+        final game = readGame(_operaGame).game.toEnd();
+        await tester.show(game.goTo(game.moves[14]));
         await _save(tester, '$prefix-game');
-        board.toEnd();
-        await tester.pumpAndSettle();
+        await tester.show(game);
         await _save(tester, '$prefix-mate');
 
-        await tester.tap(find.text('Settings'));
-        await tester.pumpAndSettle();
+        await tester.openScreen('Settings');
         await _save(tester, '$prefix-settings');
         debugDefaultTargetPlatformOverride = null;
         debugDisableShadows = true;

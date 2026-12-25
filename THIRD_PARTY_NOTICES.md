@@ -28,8 +28,13 @@ The packages that these depend on are all under the MIT, BSD-3-Clause or Apache-
 | --- | --- | --- |
 | `merida` | Armando Hernandez Marroquin | GPL-2.0-or-later |
 | `cburnett` | Colin M.L. Burnett | GPL-2.0-or-later |
+| `chessnut` | [Alexis Luengas](https://github.com/LexLuengas/chessnut-pieces) | Apache-2.0 |
+| `mpchess` | [Maxime Chupin](https://github.com/chupinmaxime) | GPL-3.0-or-later |
+| `celtic` | [Maurizio Monge](https://github.com/maurimo/chess-art) | MIT |
+| `rhosgfx` | [RhosGFX](https://rhosgfx.itch.io/) | CC0-1.0 |
 
-The images come from `chessground`. Designers and licences are those recorded in
+The images come from `chessground`, for which Lichess converted them from SVG to WebP. Designers and
+licences are those recorded in
 [Lichess's COPYING.md](https://github.com/lichess-org/lila/blob/master/COPYING.md).
 
 ## Fonts

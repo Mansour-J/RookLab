@@ -13,9 +13,11 @@ const _allowed = <String, Set<String>>{
     'package:chessground/',
     'package:dartchess/',
     'package:flutter/',
+    'package:flutter_riverpod/',
     'package:material_ui/',
     'chess',
     'design',
+    'storage',
   },
   'storage': {
     'package:flutter/',
@@ -27,7 +29,7 @@ const _allowed = <String, Set<String>>{
   'features/*': {'package:', 'chess', 'chessboard', 'design', 'l10n', 'storage'},
   // This is where everything comes together.
   'app': {'package:', 'chess', 'chessboard', 'design', 'features', 'l10n', 'storage'},
-  '': {'package:', 'app', 'chessboard', 'storage'},
+  '': {'package:flutter/', 'app'},
 };
 
 final _import = RegExp(r"^(?:import|export) '([^']+)'", multiLine: true);
