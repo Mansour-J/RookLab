@@ -10,6 +10,7 @@ import 'package:rooklab/chessboard/board_colors.dart';
 import 'package:rooklab/chessboard/board_view.dart';
 import 'package:rooklab/chessboard/piece_design.dart';
 import 'package:rooklab/design/choice_bar.dart';
+import 'package:rooklab/design/selection_feedback.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 
 /// How boards look, with a board to see it on.
@@ -83,7 +84,7 @@ class BoardSettings extends ConsumerWidget {
                   ),
           ),
         ),
-        SwitchListTile(
+        SwitchTile(
           contentPadding: EdgeInsets.zero,
           title: Text(l10n.coordinates),
           value: ref.watch(coordinatesProvider),
@@ -117,6 +118,7 @@ class _PreviewState extends ConsumerState<_Preview> {
     );
     return ExcludeSemantics(
       child: BoardView(
+        isSilent: true,
         position: _game.position,
         lastMove: _game.moves.lastOrNull?.onBoard,
         semanticLabel: '',
@@ -185,7 +187,10 @@ class _Tiles<T> extends StatelessWidget {
             child: _Tile(
               label: labelOf(choice),
               isSelected: choice == selected,
-              onTap: () => unawaited(onSelected(choice)),
+              onTap: () {
+                unawaited(onSelected(choice));
+                SelectionFeedback.give(context);
+              },
               child: builder(choice),
             ),
           ),

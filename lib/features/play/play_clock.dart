@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/theme.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/signals/signals.dart';
 
 /// The time that one side has left. Counts down while it is that side's turn.
 class PlayClock extends ConsumerStatefulWidget {
@@ -18,6 +19,9 @@ class PlayClock extends ConsumerStatefulWidget {
 }
 
 class _PlayClockState extends ConsumerState<PlayClock> {
+  /// From here on the clock is red.
+  static const _shortTime = 20;
+
   late final Timer _timer;
   late int _seconds = _secondsLeft();
 
@@ -25,13 +29,26 @@ class _PlayClockState extends ConsumerState<PlayClock> {
   int _secondsLeft() =>
       (ref.read(playProvider.notifier).timeLeft(widget.side).inMilliseconds / 1000).ceil();
 
+  /// Whether there was a warning in this game. One is enough, also if an increment gives time back.
+  bool _isWarned = false;
+
+  void _warn() {
+    final state = ref.read(playProvider);
+    if (_isWarned || state == null || state.end != null) return;
+    if (_seconds >= _shortTime || widget.side != state.setup.side) return;
+    _isWarned = true;
+    ref.read(signalsProvider).give(Signal.lowTime);
+  }
+
   @override
   void initState() {
     super.initState();
     _timer = Timer.periodic(const Duration(milliseconds: 100), (_) {
       if (ref.read(playProvider) == null) return;
       final seconds = _secondsLeft();
-      if (seconds != _seconds) setState(() => _seconds = seconds);
+      if (seconds == _seconds) return;
+      setState(() => _seconds = seconds);
+      _warn();
     });
   }
 
@@ -52,9 +69,11 @@ class _PlayClockState extends ConsumerState<PlayClock> {
       ),
     );
     ref.listen(playProvider, (_, state) {
-      if (state != null) setState(() => _seconds = _secondsLeft());
+      if (state == null) return;
+      if (state.line.isAtStart) _isWarned = false;
+      setState(() => _seconds = _secondsLeft());
     });
-    final isShort = _seconds < 20;
+    final isShort = _seconds < _shortTime;
     final (background, foreground) = switch (null) {
       _ when isShort && isTurn => (colors.errorContainer, colors.onErrorContainer),
       _ when isTurn => (colors.primaryContainer, colors.onPrimaryContainer),

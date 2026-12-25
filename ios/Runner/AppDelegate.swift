@@ -1,3 +1,4 @@
+import AVFoundation
 import Flutter
 import UIKit
 
@@ -7,6 +8,8 @@ import UIKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    // The sounds of the app go along with music that is playing, and the silent switch turns them off.
+    try? AVAudioSession.sharedInstance().setCategory(.ambient)
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 

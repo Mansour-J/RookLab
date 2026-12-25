@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/choice_bar.dart';
+import 'package:rooklab/design/selection_feedback.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/storage/setting.dart';
@@ -55,7 +56,7 @@ class EngineSettingsSection extends ConsumerWidget {
             ],
           ),
         ),
-        SwitchListTile(
+        SwitchTile(
           contentPadding: EdgeInsets.zero,
           title: Text(l10n.bestMoveArrow),
           value: ref.watch(bestMoveArrowProvider),

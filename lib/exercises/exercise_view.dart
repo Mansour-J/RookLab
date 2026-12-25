@@ -10,6 +10,7 @@ import 'package:rooklab/exercises/exercise_layout.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/notation/figurines.dart';
 import 'package:rooklab/notation/move_words.dart';
+import 'package:rooklab/signals/signals.dart';
 import 'package:rooklab/training/exercise.dart';
 
 /// Lets the user find the moves of a line, and answers for the other side.
@@ -83,7 +84,11 @@ class _ExerciseViewState extends ConsumerState<ExerciseView> {
   }
 
   void _continue(Exercise exercise) {
+    final wasWrong = _exercise.wrong != null;
     setState(() => _exercise = exercise);
+    final signals = ref.read(signalsProvider);
+    if (exercise.wrong != null && !wasWrong) signals.give(Signal.wrong);
+    if (exercise.isDone && !exercise.hasFailed && !widget.isGuided) signals.give(Signal.solved);
     if (exercise.isDone) {
       if (!widget.isGuided) widget.onFinished(isSolved: !exercise.hasFailed);
     } else {

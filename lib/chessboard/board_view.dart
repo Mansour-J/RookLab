@@ -7,6 +7,7 @@ import 'package:rooklab/chessboard/edge_pieces.dart';
 import 'package:rooklab/design/device_pixels.dart';
 import 'package:rooklab/design/motion.dart';
 import 'package:rooklab/design/pointer.dart';
+import 'package:rooklab/signals/signals.dart';
 
 /// A chessboard that shows [position] and reports the moves made on it.
 ///
@@ -24,6 +25,7 @@ class BoardView extends ConsumerStatefulWidget {
     this.arrow,
     this.orientation = Side.white,
     this.borderRadius = const BorderRadius.all(Radius.circular(4)),
+    this.isSilent = false,
     this.onMove,
   });
 
@@ -44,6 +46,9 @@ class BoardView extends ConsumerStatefulWidget {
   /// How round the corners are. They are better left square where the board touches the edge of the
   /// screen.
   final BorderRadius borderRadius;
+
+  /// Whether its moves are neither heard nor felt.
+  final bool isSilent;
 
   /// Called with every move made. The pieces cannot be moved if this is null.
   final ValueChanged<Move>? onMove;
@@ -70,9 +75,34 @@ class _BoardViewState extends ConsumerState<BoardView> {
     );
   }
 
+  /// Every board does this, so that a move sounds and feels the same everywhere.
+  void _signalChange(Position previous) {
+    final BoardView(:position, :lastMove) = widget;
+    final signals = ref.read(signalsProvider);
+    if (lastMove != null && position.isAfter(lastMove, previous)) {
+      signals.giveMove(
+        // A pawn that is taken en passant is not on the square of the move.
+        isCapture: position.board.occupied.size < previous.board.occupied.size,
+        isCheck: position.isCheck,
+      );
+    } else {
+      signals.give(Signal.select);
+    }
+  }
+
+  void _onTouched(Square square) {
+    if (widget.onMove == null || widget.isSilent) return;
+    if (widget.position.board.sideAt(square) == widget.position.turn) {
+      ref.read(signalsProvider).give(Signal.select);
+    }
+  }
+
   @override
   void didUpdateWidget(BoardView oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.position != widget.position && !widget.isSilent) {
+      _signalChange(oldWidget.position);
+    }
     if (oldWidget.position != widget.position ||
         oldWidget.lastMove != widget.lastMove ||
         (oldWidget.onMove == null) != (widget.onMove == null)) {
@@ -129,6 +159,7 @@ class _BoardViewState extends ConsumerState<BoardView> {
                   size: size,
                   controller: _controller,
                   orientation: widget.orientation,
+                  onTouchedSquare: _onTouched,
                   onMove: (move, {viaDragAndDrop}) => widget.onMove?.call(move),
                   settings: settings,
                   shapes: {
@@ -143,4 +174,12 @@ class _BoardViewState extends ConsumerState<BoardView> {
       ),
     );
   }
+}
+
+extension on Position {
+  /// Whether [move] led here from [previous]. Otherwise the user went back, or somewhere else.
+  bool isAfter(Move move, Position previous) =>
+      previous.turn != turn &&
+      previous.isLegal(move) &&
+      previous.playUnchecked(move).board == board;
 }

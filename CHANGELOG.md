@@ -9,15 +9,22 @@ What has changed in each release, for the people who use RookLab. The format fol
 ### Added
 
 - Games from Lichess and Chess.com: enter the name of any player, choose from their games by speed, result
-  and side, and analyse one or many. Say which player is you, and your mistakes go straight to training
+  and side, and analyse one or many. Say which player is you, and your mistakes go straight to training.
+  The players you looked at stay at the top of your games
 - What each side is ahead in pieces, during a game, on the board and in reports
 - Pieces instead of letters in all moves, which read the same in every language
+- Sounds for moves, captures, checks, solved exercises, little time, and the start and end of a game. Choose
+  from four sets of Lichess, or turn them off
+- Vibration on phones and tablets when you move, choose something, solve an exercise or finish a game, which
+  can be turned off too
 
 ### Changed
 
 - RookLab can now use the internet, and the Android app asks for permission to. It does so only to load the
   games of a player that you ask for, only from those two sites, and sends only the name
-- A calmer look: no more boxes around everything, shorter texts, and on phones a slimmer navigation bar
+- A calmer look: no more boxes around everything, shorter texts, and on phones a slim navigation bar with
+  only icons
+- The dark theme is black, which saves power on OLED screens
 - The list of games shows how each game ended on the board, who won in colour, and how fast it was
 - When you play on a phone, the moves and buttons with names use the room below the board
 

@@ -13,6 +13,7 @@ import 'package:rooklab/library/game_analysis.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/library/game_report.dart';
 import 'package:rooklab/maia/maia_player.dart';
+import 'package:rooklab/signals/signals.dart';
 import 'package:rooklab/storage/report_storage_error.dart';
 
 /// The game against the computer, or null if there is none.
@@ -109,6 +110,7 @@ class PlayController extends Notifier<PlayState?> {
       ),
       times: [if (time != null) (white: time, black: time)],
     );
+    ref.read(signalsProvider).give(Signal.gameStart);
     _goOn();
   }
 
@@ -302,6 +304,11 @@ class PlayController extends Notifier<PlayState?> {
       },
     ).toEnd();
     this.state = state.withHint(null).copyWith(game: game, end: end);
+    ref.read(signalsProvider).give(switch (end.winner) {
+      null => Signal.gameDrawn,
+      final winner when winner == state.setup.side => Signal.gameWon,
+      _ => Signal.gameLost,
+    });
     _keepReady();
     if (game.moves.length < minMovesToKeep) return;
     final library = ref.read(gameLibraryProvider.notifier);

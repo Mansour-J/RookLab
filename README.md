@@ -25,7 +25,8 @@ RookLab is being built one [release](ROADMAP.md) at a time. **This is what it do
 - a move list with variations and comments, the pieces that each side is ahead, and undo for every change
 - load and copy games as PGN and positions as FEN
 - six board colours and six designs of the pieces
-- light and dark themes, and layouts for phones, tablets and desktops
+- light and black themes, and layouts for phones, tablets and desktops
+- four sets of sounds from Lichess, and vibration on phones and tablets
 - works with a mouse, with fingers or with only a keyboard (press F1 to see the keys), and tells screen
   readers the moves and the position in words
 
@@ -60,8 +61,8 @@ RookLab is free software: you can redistribute it and/or modify it under the ter
 Public License as published by the Free Software Foundation, either version 3 of the
 [licence](LICENSE), or (at your option) any later version. It comes without any warranty.
 
-Maia, in `assets/maia` and `lib/maia/network.dart`, is under the GNU Affero General Public License, version 3,
-which the GPL allows us to combine with.
+Maia, in `assets/maia` and `lib/maia/network.dart`, and the sounds in `assets/sounds` are under the GNU Affero
+General Public License, version 3, which the GPL allows us to combine with.
 
 It builds on the work of others, above all [Lichess](https://github.com/lichess-org). See
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). RookLab is not affiliated with Lichess or Chessis.

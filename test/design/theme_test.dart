@@ -1,9 +1,16 @@
+import 'dart:ui';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/design/theme.dart';
 
 import '../support/contrast.dart';
 
 void main() {
+  test('the dark theme is black', () {
+    expect(AppTheme.dark.scaffoldBackgroundColor, const Color(0xFF000000));
+    expect(AppTheme.dark.navigationBarTheme.backgroundColor, const Color(0xFF000000));
+  });
+
   for (final (name, theme) in [('light', AppTheme.light), ('dark', AppTheme.dark)]) {
     final colors = theme.colorScheme;
 

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/features/games/report_screen.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/online/online_game.dart';
@@ -118,6 +119,24 @@ void main() {
     await tester.tapAndSettle(find.text('Games from Lichess or Chess.com'));
     await tester.tapAndSettle(find.byTooltip('Remove Ada'));
     expect(find.text('Ada'), findsNothing);
+  });
+
+  testWidgets('the games page leads back to the players seen before', (tester) async {
+    await tester.startApp();
+    addGames();
+    await tester.openScreen('Games');
+    expect(find.byType(ActionChip), findsNothing);
+    await findPlayer(tester, 'ada');
+    await tester.tapAndSettle(find.byTooltip('Back to the players'));
+    await tester.tapAndSettle(find.byTooltip('Back to the games'));
+    // The real sites do not mind upper case.
+    web.pages[lichess.replaceFirst('ada', 'Ada')] = web.pages[lichess]!;
+    // There are no games in the library yet, and with games it is the same.
+    expect(find.widgetWithText(ActionChip, 'Ada'), findsOneWidget);
+    tester.library.add([readGame(operaGame).game]);
+    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.widgetWithText(ActionChip, 'Ada'));
+    expect(checkboxes(), findsNWidgets(3));
   });
 
   testWidgets('older games are loaded on request', (tester) async {

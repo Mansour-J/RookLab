@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/chessboard/piece_design.dart';
+import 'package:rooklab/signals/signals.dart';
 
 void main() {
   final notices = File('THIRD_PARTY_NOTICES.md').readAsStringSync();
@@ -44,6 +45,24 @@ void main() {
     for (final name in names) {
       expect(notices, contains('| `$name` |'));
       expect(credits, contains('\n$name chess pieces\n'));
+    }
+  });
+
+  test('every set of sounds is complete, free, documented, and can be chosen', () {
+    final sets = Directory('assets/sounds').listSync().whereType<Directory>();
+    final names = {
+      for (final set in sets) set.uri.pathSegments.lastWhere((segment) => segment.isNotEmpty),
+    };
+    // The set that Lichess itself uses is not free, so it cannot be here.
+    expect(names, {for (final set in SoundSet.values) set.name});
+    final licence = File('assets/sounds/LICENSE.txt').readAsStringSync();
+    for (final set in SoundSet.values) {
+      expect(notices, contains('| `${set.name}` |'));
+      expect(licence, contains('"${set.name}"'));
+      for (final sound in Sound.values) {
+        // Some sounds of Lichess are only a reference to another one.
+        expect(File(set.assetOf(sound)).lengthSync(), greaterThan(1000));
+      }
     }
   });
 

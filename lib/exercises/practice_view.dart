@@ -10,6 +10,7 @@ import 'package:rooklab/library/game_report.dart';
 import 'package:rooklab/library/move_judge.dart';
 import 'package:rooklab/notation/figurines.dart';
 import 'package:rooklab/notation/move_words.dart';
+import 'package:rooklab/signals/signals.dart';
 
 /// A mistake for which the user looks for something better.
 typedef PracticeMoment = ({
@@ -125,7 +126,9 @@ class _PracticeState extends ConsumerState<_Practice> {
       _isChecking = false;
       _verdict = verdict;
     });
-    if (verdict == Verdict.wrong) {
+    final isWrong = verdict == Verdict.wrong;
+    ref.read(signalsProvider).give(isWrong ? Signal.wrong : Signal.solved);
+    if (isWrong) {
       _hasFailed = true;
     } else {
       widget.onFinished(isFound: true, isSolved: !_hasFailed);

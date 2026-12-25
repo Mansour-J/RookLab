@@ -16,6 +16,7 @@ is distributed under version 3 of the GPL.
 | `file_selector` | BSD-3-Clause | the Flutter Authors | choosing files to import |
 | `flutter`, `flutter_localizations` | BSD-3-Clause | the Flutter Authors | the app framework |
 | `flutter_riverpod` | MIT | Remi Rousselet | state management |
+| `flutter_soloud` | MIT, with parts under zlib, BSD and Apache-2.0 | the flutter_soloud authors, Jari Komppa (SoLoud) and others | playing sounds |
 | `go_router` | BSD-3-Clause | the Flutter Authors | navigation |
 | `intl` | BSD-3-Clause | the Dart project authors | translated texts |
 | `material_ui` | BSD-3-Clause | the Flutter Authors | user interface components |
@@ -78,6 +79,19 @@ From [Lichess](https://database.lichess.org), which gives it to the public domai
 The images come from `chessground`, for which Lichess converted them from SVG to WebP. Designers and
 licences are those recorded in
 [Lichess's COPYING.md](https://github.com/lichess-org/lila/blob/master/COPYING.md).
+
+## Sounds
+
+| Set | Author | Licence |
+| --- | --- | --- |
+| `futuristic` | [Enigmahack](https://github.com/Enigmahack) | [AGPL-3.0-or-later](assets/sounds/LICENSE.txt) |
+| `nes` | Enigmahack | AGPL-3.0-or-later |
+| `piano` | Enigmahack | AGPL-3.0-or-later |
+| `sfx` | Enigmahack | AGPL-3.0-or-later |
+
+They come from [Lichess](https://github.com/lichess-org/lila/tree/master/public/sound) and are unchanged.
+Section 13 of the GPL allows combining them with RookLab. The set that Lichess plays by default is not free
+software, so RookLab does not have it.
 
 ## Fonts
 

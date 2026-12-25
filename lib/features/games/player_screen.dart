@@ -7,6 +7,7 @@ import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_speed.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/design/notice.dart';
+import 'package:rooklab/design/selection_feedback.dart';
 import 'package:rooklab/features/games/game_card.dart';
 import 'package:rooklab/features/games/games_screen.dart';
 import 'package:rooklab/features/games/player_games.dart';
@@ -180,7 +181,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
             slivers: [
               if (row != null)
                 SliverToBoxAdapter(
-                  child: SwitchListTile(
+                  child: SwitchTile(
                     title: Text(l10n.thisIsMe),
                     value: row.isUser,
                     onChanged: (isUser) => _setIsUser(isUser: isUser),
@@ -337,7 +338,10 @@ class _OnlineCard extends StatelessWidget {
           : Checkbox(
               value: isChosen,
               semanticLabel: l10n.chooseGame,
-              onChanged: (value) => onChosen(value ?? false),
+              onChanged: (value) {
+                onChosen(value ?? false);
+                SelectionFeedback.give(context);
+              },
             ),
     );
   }
@@ -367,7 +371,10 @@ class _Filter<T> extends StatelessWidget {
         for (final MapEntry(:key, :value) in values.entries) (key, value),
       ])
         MenuItemButton(
-          onPressed: () => onSelected(value),
+          onPressed: () {
+            onSelected(value);
+            SelectionFeedback.give(context);
+          },
           trailingIcon: value == selected ? const Icon(Icons.check) : null,
           child: Text(text),
         ),

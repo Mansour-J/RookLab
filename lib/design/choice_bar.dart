@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/design/selection_feedback.dart';
 
 /// One option of a [ChoiceBar].
 typedef Choice<T> = ({T value, String label, IconData? icon});
@@ -42,7 +43,10 @@ class ChoiceBar<T> extends StatelessWidget {
             ),
         ],
         selected: {selected},
-        onSelectionChanged: (selection) => onSelected(selection.single),
+        onSelectionChanged: (selection) {
+          onSelected(selection.single);
+          SelectionFeedback.give(context);
+        },
       );
     },
   );

@@ -129,13 +129,23 @@ void main() {
     expect(find.byType(BoardScreen), findsOneWidget);
   });
 
+  testWidgets('the bar of a phone has only icons, which still have names', (tester) async {
+    await tester.startApp();
+    expect(find.text('Board').hitTestable(), findsNothing);
+    expect(find.text('Settings').hitTestable(), findsNothing);
+    final labels = find.text('Settings').evaluate().length;
+    await tester.longPress(find.byIcon(Icons.settings_outlined));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Settings'), findsNWidgets(labels + 1));
+  });
+
   testWidgets('nothing moves when the system asks to reduce motion', (tester) async {
     tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
       disableAnimations: true,
     );
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
     await tester.startApp();
-    await tester.tap(find.text('Settings'));
+    await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pump();
     await tester.pump();
     final fade = tester.widgetList<FadeTransition>(

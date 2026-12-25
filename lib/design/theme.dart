@@ -77,14 +77,15 @@ const _darkScheme = ColorScheme(
   onError: Color(0xFF601410),
   errorContainer: Color(0xFF8C1D18),
   onErrorContainer: Color(0xFFF9DEDC),
-  surface: Color(0xFF141B1B),
+  // Black, so that the pixels of an OLED screen are off.
+  surface: Color(0xFF000000),
   onSurface: Color(0xFFE6ECEA),
   onSurfaceVariant: Color(0xFFA9B8B5),
-  surfaceContainerLowest: Color(0xFF0F1515),
-  surfaceContainerLow: Color(0xFF1A2322),
-  surfaceContainer: Color(0xFF1F2928),
-  surfaceContainerHigh: Color(0xFF283332),
-  surfaceContainerHighest: Color(0xFF323E3D),
+  surfaceContainerLowest: Color(0xFF000000),
+  surfaceContainerLow: Color(0xFF0E1313),
+  surfaceContainer: Color(0xFF161D1C),
+  surfaceContainerHigh: Color(0xFF202928),
+  surfaceContainerHighest: Color(0xFF2B3635),
   outline: Color(0xFF7F8F8C),
   outlineVariant: Color(0xFF374442),
   inverseSurface: Color(0xFFE1E8E6),
@@ -179,14 +180,15 @@ ThemeData _themeFor(ColorScheme colors) {
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      height: 60,
-      // The board needs the room more than the names of what every icon already shows.
-      labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
+      height: 56,
+      // The board needs the room more than the names of what every icon already shows. A long press
+      // shows them, and screen readers say them.
+      labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
       backgroundColor: colors.surface,
       indicatorColor: colors.secondaryContainer,
     ),
     navigationRailTheme: NavigationRailThemeData(
-      backgroundColor: colors.surfaceContainerLow,
+      backgroundColor: colors.surface,
       indicatorColor: colors.secondaryContainer,
       selectedLabelTextStyle: text.labelLarge?.copyWith(color: colors.onSurface),
       unselectedLabelTextStyle: text.labelLarge?.copyWith(color: colors.onSurfaceVariant),

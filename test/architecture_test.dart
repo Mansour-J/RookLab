@@ -15,6 +15,7 @@ const _shared = {
   'maia',
   'notation',
   'online',
+  'signals',
   'storage',
   'training',
 };
@@ -33,6 +34,13 @@ const _allowed = <String, Set<String>>{
     'package:material_ui/',
     'chess',
     'design',
+    'signals',
+    'storage',
+  },
+  'signals': {
+    'package:flutter/',
+    'package:flutter_riverpod/',
+    'package:flutter_soloud/',
     'storage',
   },
   'storage': {
@@ -86,6 +94,7 @@ const _allowed = <String, Set<String>>{
     'l10n',
     'library',
     'notation',
+    'signals',
     'training',
   },
   // Features build on everything above, but never on each other or on the app.

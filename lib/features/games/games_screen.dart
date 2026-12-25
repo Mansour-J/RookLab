@@ -5,6 +5,7 @@ import 'package:rooklab/chess/game_speed.dart';
 import 'package:rooklab/design/notice.dart';
 import 'package:rooklab/features/games/game_card.dart';
 import 'package:rooklab/features/games/import_dialog.dart';
+import 'package:rooklab/features/games/player_strip.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_library.dart';
@@ -135,6 +136,7 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
                     ),
                   ),
                 ),
+              const SliverToBoxAdapter(child: PlayerStrip()),
               if (games.isEmpty)
                 SliverToBoxAdapter(
                   child: Padding(padding: const EdgeInsets.all(24), child: Text(l10n.nothingFound)),
@@ -197,6 +199,8 @@ class _NoGames extends StatelessWidget {
                   icon: const Icon(Icons.add),
                   label: Text(l10n.importGames),
                 ),
+                const SizedBox(height: 16),
+                const PlayerStrip(),
               ],
             ),
           ),

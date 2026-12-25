@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/choice_bar.dart';
+import 'package:rooklab/design/selection_feedback.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -109,7 +110,7 @@ class PlaySetup extends ConsumerWidget {
                           const _Clocks(),
                         ],
                       ),
-                      SwitchListTile(
+                      SwitchTile(
                         title: Text(l10n.playFeedback),
                         subtitle: Text(l10n.explainPlayFeedback),
                         value: ref.watch(playFeedbackProvider),
@@ -212,7 +213,10 @@ class _Clocks extends ConsumerWidget {
                   : l10n.spokenTimeControl(control.minutes, control.increment),
             ),
             selected: control == selected,
-            onSelected: (_) => unawaited(setting.select(control)),
+            onSelected: (_) {
+              unawaited(setting.select(control));
+              SelectionFeedback.give(context);
+            },
           ),
       ],
     );

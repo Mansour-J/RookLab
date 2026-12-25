@@ -24,6 +24,8 @@ import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/training/openings_screen.dart';
 import 'package:rooklab/library/game_library.dart';
+import 'package:rooklab/online/online_game.dart';
+import 'package:rooklab/online/players.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/puzzles.dart';
@@ -173,8 +175,14 @@ void main() {
         tester.library
           ..setSide(id, Side.white)
           ..add(_otherGames.map((pgn) => readGame(pgn).game), userName: 'You');
+        final players = container.read(playersProvider.notifier)
+          ..see(GameSite.chessCom, 'quiet_knight')
+          ..see(GameSite.lichess, 'OpenFile')
+          ..see(GameSite.lichess, 'rookie');
         await tester.openScreen('Games');
         await _save(tester, '$prefix-games');
+        // The next pictures are about the first visit.
+        container.read(playersProvider).forEach(players.delete);
         web.pages['https://lichess.org/api/games/user/'] = [
           for (final (index, (white, black, winner, time, moves)) in _onlineGames.indexed)
             lichessGame(

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/app_destination.dart';
 import 'package:rooklab/design/brand_mark.dart';
 import 'package:rooklab/design/in_front.dart';
+import 'package:rooklab/design/selection_feedback.dart';
 import 'package:rooklab/design/window_size.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 
@@ -15,7 +16,10 @@ class AppShell extends StatelessWidget {
   final StatefulNavigationShell shell;
 
   /// Selecting the current destination again leads back to its first page.
-  void _open(int index) => shell.goBranch(index, initialLocation: index == shell.currentIndex);
+  void _open(BuildContext context, int index) {
+    SelectionFeedback.give(context);
+    shell.goBranch(index, initialLocation: index == shell.currentIndex);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +40,7 @@ class AppShell extends StatelessWidget {
                 body: screen,
                 bottomNavigationBar: NavigationBar(
                   selectedIndex: shell.currentIndex,
-                  onDestinationSelected: _open,
+                  onDestinationSelected: (index) => _open(context, index),
                   destinations: [
                     for (final destination in AppDestination.values)
                       NavigationDestination(
@@ -53,7 +57,7 @@ class AppShell extends StatelessWidget {
                     _Rail(
                       isExtended: size == WindowSize.large,
                       selectedIndex: shell.currentIndex,
-                      onSelected: _open,
+                      onSelected: (index) => _open(context, index),
                     ),
                     Expanded(child: _BesideRail(child: screen)),
                   ],

@@ -9,6 +9,7 @@ import 'package:rooklab/app/load_app.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/notation/move_list.dart';
+import 'package:rooklab/signals/sound_player.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/saved_text.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
@@ -71,6 +72,30 @@ late FakeMaia maia;
 /// The internet of the app. A new one for each test.
 late FakeWeb web;
 
+/// The loudspeaker of the app. A new one for each test.
+late FakeSoundPlayer sounds;
+
+class FakeSoundPlayer implements SoundPlayer {
+  /// What was played since the last time that somebody asked, such as `sfx/move`.
+  List<String> takePlayed() {
+    final played = [..._played];
+    _played.clear();
+    return played;
+  }
+
+  final _played = <String>[];
+  final prepared = <String>{};
+
+  static String _nameOf(String asset) =>
+      asset.replaceFirst('assets/sounds/', '').replaceFirst('.mp3', '');
+
+  @override
+  void prepare(Iterable<String> assets) => prepared.addAll(assets.map(_nameOf));
+
+  @override
+  void play(String asset) => _played.add(_nameOf(asset));
+}
+
 extension AppTester on WidgetTester {
   /// Starts the app like `main`. Starting it a second time is like closing and opening it.
   Future<void> startApp({
@@ -82,6 +107,7 @@ extension AppTester on WidgetTester {
     addTearDown(savedTexts.clear);
     maia = FakeMaia();
     web = FakeWeb();
+    sounds = FakeSoundPlayer();
     _makeDatabase();
     // An app that is still open is closed first.
     final open = find.byType(RookLabApp).evaluate().isEmpty ? null : container();
@@ -98,6 +124,7 @@ extension AppTester on WidgetTester {
         connectToEngine: () async => engine = FakeEngine(),
         getMaia: () async => maia.choose,
         getText: web.getText,
+        soundPlayer: sounds,
       ),
     );
     await pumpWidget(app!);

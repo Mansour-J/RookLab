@@ -22,10 +22,12 @@ lib/
   online/          players on Lichess and Chess.com, and their games. Only this uses the internet
   maia/            Maia, which plays like people do: the network, and choosing a move with it
   chess/           games, their status, and games and moves as text, on top of dartchess
+  signals/         what can be heard and felt: the sounds, the vibration, and their settings
   design/          themes, motion, window sizes, the logo
   storage/         what is kept on the device
   l10n/            the texts, in .arb files
 assets/maia/       the network
+assets/sounds/     four sets of sounds from Lichess
 assets/training/   puzzles and the opening book
 test/              follows the structure of lib
 integration_test/  the real app on a real device
@@ -36,7 +38,8 @@ site/              the web page
 ```
 
 `android`, `ios`, `linux`, `macos` and `windows` are Flutter's own projects. We changed only what Dart
-cannot reach: names, icons, launch screens, the smallest size of a window, how Android goes back, how the
+cannot reach: names, icons, launch screens, the smallest size of a window, how Android goes back, that sounds go
+along with other music on iOS, how the
 Android app is signed, that the Windows app brings its C++ runtime along, and that the desktop apps contain
 Stockfish.
 
@@ -47,7 +50,8 @@ Stockfish.
 | `chess` | dartchess. No Flutter |
 | `design` | Flutter, Material |
 | `storage` | Flutter, Riverpod, the plugins it wraps |
-| `chessboard` | `chess`, `design`, `storage`, chessground, Riverpod |
+| `signals` | Flutter, Riverpod, flutter_soloud, `storage` |
+| `chessboard` | `chess`, `design`, `signals`, `storage`, chessground, Riverpod |
 | `engine` | dartchess, multistockfish, Riverpod, `storage` |
 | `maia` | dartchess, Flutter, Riverpod |
 | `online` | dartchess, clock, Riverpod, `chess`, `storage` |
@@ -77,6 +81,15 @@ The board never changes position by itself, so what is on the screen is always w
 
 A typed move takes the same way. `readMove` finds the legal move that the text stands for, and hands it
 to the controller.
+
+## Sounds and vibration
+
+`Signals` is the only thing that plays a sound or lets the device vibrate, and it looks at the settings. It is
+told what happened, never which sound to play. `BoardView` tells it about moves: when it gets a position that
+one move led to, that is a move, a capture or a check, and any other position is only felt. So every board in
+the app does the same, whoever made the move. The start and end of a game, little time and solved exercises
+come from the code that knows about them. The controls in `design` know nothing of all this: they use
+`SelectionFeedback`, which the app connects.
 
 ## Games
 
@@ -338,6 +351,12 @@ we want a second or a much larger network.
 
 There are two addresses to ask, one after the other. `HttpClient` does that without another package.
 *Reconsider* if the app is to run in a browser.
+
+### flutter_soloud for sounds
+
+It plays short sounds without delay on all five platforms, several at once, and lets the audio device rest
+when nothing is heard. `audioplayers` needs GStreamer on Linux, and `sound_effect`, which Lichess uses, is
+only for phones. We build it without the formats we do not need.
 
 ### A font for the pieces in moves
 
