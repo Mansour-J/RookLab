@@ -18,7 +18,9 @@ import 'package:material_ui/material_ui.dart';
 ///                                └──────────┘
 /// ```
 ///
-/// The board takes all the room it can use, as long as the rest can do its work.
+/// In a small window the board comes first, then the controls, then the header, then the moves. What
+/// has no room is still there, but has no height. If the layout removed it, a text field in it would
+/// lose the focus, which closes the keyboard of a phone, which makes room for the text field again.
 class BoardLayout extends StatelessWidget {
   const BoardLayout({
     super.key,
@@ -47,145 +49,152 @@ class BoardLayout extends StatelessWidget {
   /// Room for one or two moves.
   static const _minMovesHeight = 56.0;
 
-  /// About how high the header and the controls are together.
-  static const _barsHeight = 112.0;
+  /// About how high the header and the controls are.
+  static const _barHeight = 56.0;
 
-  /// In a window smaller than this there is only a board.
-  static const _minSizeForMore = 240.0;
+  /// The board does not get smaller than this to make room for the moves.
+  static const _comfortableBoard = 240.0;
+
+  /// The board does not get smaller than this to make room for the header.
+  static const _minBoard = 160.0;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final size = constraints.biggest;
-      final beside = math.min(size.height, size.width - _gap - _minPanelWidth);
-      final below = math.min(size.width, size.height - _barsHeight - _minMovesHeight);
-      final arrangement = switch (null) {
-        _ when size.shortestSide < _minSizeForMore => _Arrangement.boardOnly,
-        _ when beside > below => _Arrangement.beside,
-        _ => _Arrangement.below,
-      };
+      final boardBeside = math.min(size.height, size.width - _gap - _minPanelWidth);
+      final boardBelow = math.min(size.width, size.height - 2 * _barHeight - _minMovesHeight);
+      final isBeside = boardBeside > boardBelow;
 
-      Widget part(_Part id, Widget child) => LayoutId(
-        id: id,
-        // Without this, the effects of buttons would be drawn behind the panel.
-        child: Material(type: MaterialType.transparency, child: child),
-      );
       final line = BorderSide(color: Theme.of(context).colorScheme.outlineVariant);
       return CustomMultiChildLayout(
-        delegate: _BoardLayoutDelegate(arrangement, MediaQuery.devicePixelRatioOf(context)),
+        delegate: _BoardLayoutDelegate(
+          isBeside: isBeside,
+          pixelRatio: MediaQuery.devicePixelRatioOf(context),
+        ),
         children: [
-          if (arrangement == _Arrangement.beside)
+          if (isBeside)
             LayoutId(
               id: _Part.panel,
               child: const Card(child: SizedBox.expand()),
             ),
-          if (arrangement != _Arrangement.boardOnly) ...[
-            part(_Part.header, header),
-            part(
-              _Part.moves,
-              DecoratedBox(
+          LayoutId(
+            id: _Part.header,
+            child: _Bar(child: header),
+          ),
+          LayoutId(id: _Part.board, child: board),
+          LayoutId(
+            id: _Part.controls,
+            child: _Bar(child: controls),
+          ),
+          LayoutId(
+            id: _Part.moves,
+            child: ClipRect(
+              child: DecoratedBox(
                 position: DecorationPosition.foreground,
                 decoration: BoxDecoration(
-                  border: Border(
-                    top: line,
-                    bottom: arrangement == _Arrangement.beside ? line : BorderSide.none,
-                  ),
+                  border: Border(top: line, bottom: isBeside ? line : BorderSide.none),
                 ),
-                child: moves,
+                child: Material(type: MaterialType.transparency, child: moves),
               ),
             ),
-            part(_Part.controls, controls),
-          ],
-          LayoutId(id: _Part.board, child: board),
+          ),
         ],
       );
     },
   );
 }
 
-enum _Arrangement { boardOnly, beside, below }
+/// Shows as much of [child] as fits.
+class _Bar extends StatelessWidget {
+  const _Bar({required this.child});
 
-enum _Part { panel, header, moves, controls, board }
-
-class _BoardLayoutDelegate extends MultiChildLayoutDelegate {
-  _BoardLayoutDelegate(this.arrangement, this.pixelRatio);
-
-  final _Arrangement arrangement;
-  final double pixelRatio;
-
-  /// The board has to start on a whole pixel. See [DevicePixels].
-  double _snap(double length) => (length * pixelRatio).floorToDouble() / pixelRatio;
+  final Widget child;
 
   @override
-  void performLayout(Size size) {
-    switch (arrangement) {
-      case _Arrangement.boardOnly:
-        _placeBoard(size.shortestSide, Offset.zero & size);
-      case _Arrangement.beside:
-        _layOutBeside(size);
-      case _Arrangement.below:
-        _layOutBelow(size);
-    }
-  }
+  Widget build(BuildContext context) => SingleChildScrollView(
+    // Without this, the effects of buttons would be drawn behind the panel.
+    child: Material(type: MaterialType.transparency, child: child),
+  );
+}
+
+enum _Part { panel, header, board, controls, moves }
+
+class _BoardLayoutDelegate extends MultiChildLayoutDelegate {
+  _BoardLayoutDelegate({required this.isBeside, required this.pixelRatio});
+
+  final bool isBeside;
+  final double pixelRatio;
+
+  @override
+  void performLayout(Size size) => isBeside ? _layOutBeside(size) : _layOutBelow(size);
 
   void _layOutBeside(Size size) {
     const gap = BoardLayout._gap;
     final board = math.min(size.height, size.width - gap - BoardLayout._minPanelWidth);
     final panelWidth = math.min(size.width - gap - board, BoardLayout._maxPanelWidth);
-    final left = _snap((size.width - board - gap - panelWidth) / 2);
-    final top = _snap((size.height - board) / 2);
-    _placeBoard(board, Rect.fromLTWH(left, top, board, board));
+    final left = (size.width - board - gap - panelWidth) / 2;
+    final top = (size.height - board) / 2;
+    _place(_Part.board, Rect.fromLTWH(left, top, board, board));
 
-    final panel = Rect.fromLTWH(left + board + gap, top, panelWidth, board);
-    layoutChild(_Part.panel, BoxConstraints.tight(panel.size));
-    positionChild(_Part.panel, panel.topLeft);
-
-    final width = BoxConstraints(
-      minWidth: panelWidth,
-      maxWidth: panelWidth,
-      maxHeight: panel.height / 2,
-    );
-    final header = layoutChild(_Part.header, width).height;
-    final controls = layoutChild(_Part.controls, width).height;
+    final panel = _place(_Part.panel, Rect.fromLTWH(left + board + gap, top, panelWidth, board));
+    final controls = _layOutBar(_Part.controls, panelWidth, panel.height);
+    final header = _layOutBar(_Part.header, panelWidth, panel.height - controls);
     positionChild(_Part.header, panel.topLeft);
     positionChild(_Part.controls, Offset(panel.left, panel.bottom - controls));
-    _placeMoves(
+    _place(
+      _Part.moves,
       Rect.fromLTRB(panel.left, panel.top + header, panel.right, panel.bottom - controls),
     );
   }
 
   void _layOutBelow(Size size) {
-    final width = BoxConstraints(
-      minWidth: size.width,
-      maxWidth: size.width,
-      maxHeight: size.height / 3,
-    );
-    final header = layoutChild(_Part.header, width).height;
-    final controls = layoutChild(_Part.controls, width).height;
-    final room = size.height - header - controls - BoardLayout._minMovesHeight;
-    final board = math.max(0.0, math.min(size.width, room));
+    final Size(:width, :height) = size;
+    // Side by side, the buttons would not fit in a window that is narrower than a board should be.
+    final isNarrow = width < BoardLayout._comfortableBoard;
+    final controls = _layOutBar(_Part.controls, width, isNarrow ? 0 : height / 2);
+    final hasHeader = height - controls - BoardLayout._barHeight >= BoardLayout._minBoard;
+    final header = _layOutBar(_Part.header, width, isNarrow || !hasHeader ? 0 : height / 3);
 
+    final room = height - header;
+    // Controls that get higher, for example to explain something, take that from the moves. The board
+    // stays as it is.
+    final below = math.max(
+      controls,
+      (room - BoardLayout._comfortableBoard).clamp(
+        0,
+        BoardLayout._barHeight + BoardLayout._minMovesHeight,
+      ),
+    );
+    final board = math.min(width, room - below);
     positionChild(_Part.header, Offset.zero);
-    final top = -_snap(-header);
-    _placeBoard(board, Rect.fromLTWH(0, top, size.width, board));
-    positionChild(_Part.controls, Offset(0, top + board));
-    _placeMoves(Rect.fromLTRB(0, top + board + controls, size.width, size.height));
+    final placed = _place(_Part.board, Rect.fromLTWH((width - board) / 2, header, board, board));
+    positionChild(_Part.controls, Offset(0, placed.bottom));
+    final end = placed.bottom + controls;
+    _place(_Part.moves, Rect.fromLTRB(0, end, width, math.max(end, height)));
   }
 
-  void _placeBoard(double board, Rect room) {
-    layoutChild(_Part.board, BoxConstraints.tight(Size.square(board)));
-    positionChild(
-      _Part.board,
-      room.topLeft + Offset(_snap((room.width - board) / 2), _snap((room.height - board) / 2)),
-    );
+  /// Returns how high the bar is: what it wants to be, or [maxHeight] if that is less.
+  double _layOutBar(_Part part, double width, double maxHeight) {
+    // What is not visible gets a width that it can cope with.
+    final barWidth = maxHeight > 0 ? width : BoardLayout._minPanelWidth;
+    return layoutChild(
+      part,
+      BoxConstraints(minWidth: barWidth, maxWidth: barWidth, maxHeight: math.max(0, maxHeight)),
+    ).height;
   }
 
-  void _placeMoves(Rect room) {
-    layoutChild(_Part.moves, BoxConstraints.tight(Size(room.width, math.max(0, room.height))));
-    positionChild(_Part.moves, room.topLeft);
+  Rect _place(_Part part, Rect area) {
+    final placed = Offset(_snap(area.left), _snap(area.top)) & area.size;
+    layoutChild(part, BoxConstraints.tight(placed.size));
+    positionChild(part, placed.topLeft);
+    return placed;
   }
+
+  /// The board has to start on a whole pixel. See [DevicePixels].
+  double _snap(double length) => (length * pixelRatio).roundToDouble() / pixelRatio;
 
   @override
   bool shouldRelayout(_BoardLayoutDelegate old) =>
-      old.arrangement != arrangement || old.pixelRatio != pixelRatio;
+      old.isBeside != isBeside || old.pixelRatio != pixelRatio;
 }

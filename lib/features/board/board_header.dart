@@ -122,30 +122,49 @@ class _Menu extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(boardControllerProvider);
     final platform = Theme.of(context).platform;
+    final direction = Directionality.of(context);
 
     Widget item(BoardCommand command) => MenuItemButton(
       onPressed: command.isPossible(state) ? () => command.run(context, ref) : null,
       leadingIcon: Icon(command.icon),
       shortcut: context.hasMouse ? command.keysOn(platform).firstOrNull : null,
-      child: Text(command.label(l10n)),
+      child: Padding(
+        padding: const EdgeInsetsDirectional.only(end: 12),
+        child: Text(command.label(l10n)),
+      ),
     );
+    final items = [
+      item(BoardCommand.newGame),
+      item(BoardCommand.load),
+      const Divider(),
+      item(BoardCommand.copyGame),
+      item(BoardCommand.copyPosition),
+      const Divider(),
+      item(BoardCommand.makeMainLine),
+      item(BoardCommand.delete),
+      const Divider(),
+      // With a mouse there is a keyboard, and the field for typing moves is always there.
+      item(context.hasMouse ? BoardCommand.showKeys : BoardCommand.typeMove),
+    ];
 
-    return MenuAnchor(
-      menuChildren: [
-        item(BoardCommand.newGame),
-        item(BoardCommand.load),
-        const Divider(),
-        item(BoardCommand.copyGame),
-        item(BoardCommand.copyPosition),
-        const Divider(),
-        item(BoardCommand.makeMainLine),
-        item(BoardCommand.delete),
-        if (context.hasMouse) ...[const Divider(), item(BoardCommand.showKeys)],
-      ],
-      builder: (context, menu, _) => IconButton(
-        onPressed: () => menu.isOpen ? menu.close() : menu.open(),
-        tooltip: l10n.moreActions,
-        icon: const Icon(Icons.more_vert),
+    // A menu opens in the reading direction, but the button is at the end of the line. Only the menu as
+    // a whole is to open the other way, not what is in it.
+    Widget inReadingDirection(Widget child) =>
+        Directionality(textDirection: direction, child: child);
+    return Directionality(
+      textDirection: switch (direction) {
+        TextDirection.ltr => TextDirection.rtl,
+        TextDirection.rtl => TextDirection.ltr,
+      },
+      child: MenuAnchor(
+        menuChildren: [for (final item in items) inReadingDirection(item)],
+        builder: (context, menu, _) => inReadingDirection(
+          IconButton(
+            onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+            tooltip: l10n.moreActions,
+            icon: const Icon(Icons.more_vert),
+          ),
+        ),
       ),
     );
   }

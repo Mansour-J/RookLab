@@ -36,6 +36,7 @@ enum BoardCommand {
   ]),
   makeMainLine([]),
   delete([]),
+  typeMove([]),
   showKeys([SingleActivator(LogicalKeyboardKey.f1, includeRepeats: false)]);
 
   const BoardCommand(this._keys, {this.isForEditing = false});
@@ -88,7 +89,7 @@ enum BoardCommand {
     copyGame || copyPosition => Icons.copy,
     makeMainLine => Icons.vertical_align_top,
     delete => Icons.delete_outline,
-    showKeys => Icons.keyboard_outlined,
+    typeMove || showKeys => Icons.keyboard_outlined,
     // Only for the keyboard.
     previousVariation || nextVariation || paste => null,
   };
@@ -110,6 +111,7 @@ enum BoardCommand {
     copyPosition => l10n.copyPosition,
     makeMainLine => l10n.makeMainLine,
     delete => l10n.deleteMoves,
+    typeMove => l10n.typeMove,
     showKeys => l10n.keyboardShortcuts,
   };
 
@@ -183,6 +185,8 @@ enum BoardCommand {
         controller.makeMainLine();
       case delete:
         controller.delete();
+      case typeMove:
+        controller.showMoveField();
       case showKeys:
         await showShortcutsDialog(context);
     }

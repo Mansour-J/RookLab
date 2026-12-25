@@ -9,6 +9,7 @@ final class BoardState {
   const BoardState({
     required this.game,
     this.orientation = Side.white,
+    this.hasMoveField = false,
     this.earlier = const [],
     this.later = const [],
   });
@@ -17,6 +18,9 @@ final class BoardState {
 
   /// The side at the bottom of the board.
   final Side orientation;
+
+  /// Whether moves can be typed on a device that has no keyboard of its own.
+  final bool hasMoveField;
 
   /// The games to go back to with [BoardController.undo], the most recent one last.
   final List<Game> earlier;
@@ -32,13 +36,19 @@ final class BoardState {
       game.tags.isEmpty &&
       game.start.comments.isEmpty;
 
-  BoardState copyWith({Game? game, Side? orientation, List<Game>? earlier, List<Game>? later}) =>
-      BoardState(
-        game: game ?? this.game,
-        orientation: orientation ?? this.orientation,
-        earlier: earlier ?? this.earlier,
-        later: later ?? this.later,
-      );
+  BoardState copyWith({
+    Game? game,
+    Side? orientation,
+    bool? hasMoveField,
+    List<Game>? earlier,
+    List<Game>? later,
+  }) => BoardState(
+    game: game ?? this.game,
+    orientation: orientation ?? this.orientation,
+    hasMoveField: hasMoveField ?? this.hasMoveField,
+    earlier: earlier ?? this.earlier,
+    later: later ?? this.later,
+  );
 }
 
 /// Lives as long as the app, so that a game survives a visit to another screen.
@@ -97,6 +107,10 @@ class BoardController extends Notifier<BoardState> {
   }
 
   void flip() => state = state.copyWith(orientation: state.orientation.opposite);
+
+  void showMoveField() => state = state.copyWith(hasMoveField: true);
+
+  void hideMoveField() => state = state.copyWith(hasMoveField: false);
 
   /// Shows [game]. That can be undone if it is a different game, and not the same one at another move.
   void _open(Game game) {

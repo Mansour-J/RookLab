@@ -113,6 +113,25 @@
   "makeMainLine": "Make this the main line",
   "deleteMoves": "Delete from this move on",
   "noMovesYet": "The moves will appear here",
+  "typeMove": "Type a move",
+  "typeMoveHint": "Type a move, such as Nf3",
+  "noSuchMove": "{text} is not a legal move here.",
+  "@noSuchMove": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "severalMoves": "Which move: {moves}?",
+  "@severalMoves": {
+    "placeholders": {
+      "moves": {
+        "type": "String"
+      }
+    }
+  },
+  "gameIsOver": "The game is over.",
   "keyboardShortcuts": "Keyboard shortcuts",
   "loadTitle": "Load a game or position",
   "loadHint": "Paste or type PGN or FEN",

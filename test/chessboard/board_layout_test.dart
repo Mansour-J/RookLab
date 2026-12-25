@@ -2,44 +2,51 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chessboard/board_layout.dart';
 
-typedef _Rects = ({Rect? header, Rect board, Rect? controls, Rect? moves});
+typedef _Rects = ({Rect header, Rect board, Rect controls, Rect moves});
 
-Future<_Rects> _layOut(WidgetTester tester, Size room, {double headerHeight = 56}) async {
+Future<_Rects> _layOut(
+  WidgetTester tester,
+  Size room, {
+  double header = 56,
+  double controls = 48,
+}) async {
   tester.view
     ..devicePixelRatio = 1
     ..physicalSize = const Size(4000, 2000);
   addTearDown(tester.view.reset);
-  const header = Key('header'),
-      board = Key('board'),
-      controls = Key('controls'),
-      moves = Key('moves');
+  const headerKey = Key('header');
+  const boardKey = Key('board');
+  const controlsKey = Key('controls');
+  const movesKey = Key('moves');
   await tester.pumpWidget(
     MaterialApp(
       home: Center(
         child: SizedBox.fromSize(
           size: room,
           child: BoardLayout(
-            header: SizedBox(key: header, height: headerHeight),
-            board: const SizedBox.expand(key: board),
-            controls: const SizedBox(key: controls, height: 48),
-            moves: const SizedBox.expand(key: moves),
+            header: SizedBox(key: headerKey, height: header),
+            board: const SizedBox.expand(key: boardKey),
+            controls: SizedBox(key: controlsKey, height: controls),
+            moves: const SizedBox.expand(key: movesKey),
           ),
         ),
       ),
     ),
   );
   expect(tester.takeException(), isNull);
+
   final origin = tester.getTopLeft(find.byType(BoardLayout));
-  Rect? rectOf(Key key) {
-    final finder = find.byKey(key);
-    return finder.evaluate().isEmpty ? null : tester.getRect(finder).shift(-origin);
+  Rect visible(Key key) {
+    // The bars are in a scroll view, which has the size that there is room for.
+    final bar = find.ancestor(of: find.byKey(key), matching: find.byType(SingleChildScrollView));
+    return tester.getRect(bar.evaluate().isEmpty ? find.byKey(key) : bar).shift(-origin);
   }
 
   return (
-    header: rectOf(header),
-    board: rectOf(board)!,
-    controls: rectOf(controls),
-    moves: rectOf(moves),
+    header: visible(headerKey),
+    board: visible(boardKey),
+    controls: visible(controlsKey),
+    moves: visible(movesKey),
   );
 }
 
@@ -65,36 +72,73 @@ void main() {
   testWidgets('gives the panel some of the spare width and centres the rest', (tester) async {
     final (:header, :board, controls: _, moves: _) = await _layOut(tester, const Size(1600, 800));
     expect(board.size, const Size(800, 800));
-    expect(header!.width, 420);
+    expect(header.width, 420);
     expect(board.left, closeTo(1600 - header.right, 1));
   });
 
   testWidgets('gives up some of the board to keep room for the rest', (tester) async {
     final below = await _layOut(tester, const Size(400, 500));
-    expect(below.board.height, 340);
-    expect(below.board.width, 340);
-    expect(below.board.center.dx, 200);
-    expect(below.moves!.height, 56);
+    expect(below.board, const Rect.fromLTWH(34, 56, 332, 332));
+    expect(below.moves.height, 64);
 
     final beside = await _layOut(tester, const Size(700, 380));
     expect(beside.board.width, 356);
-    expect(beside.header!.width, 320);
+    expect(beside.header.width, 320);
   });
 
-  testWidgets('leaves everything on the screen when the header is high', (tester) async {
-    for (final room in const [Size(400, 600), Size(800, 300)]) {
-      final (:header, :board, :controls, :moves) = await _layOut(tester, room, headerHeight: 500);
-      for (final rect in [header!, board, controls!, moves!]) {
-        expect((Offset.zero & room).expandToInclude(rect), Offset.zero & room);
-      }
-      expect(header.height, lessThan(500));
-      expect(moves.height, greaterThanOrEqualTo(56));
+  testWidgets('leaves the board alone when the controls have more to show', (tester) async {
+    for (final room in const [Size(400, 800), Size(400, 500), Size(744, 400)]) {
+      final before = await _layOut(tester, room);
+      final after = await _layOut(tester, room, controls: 90);
+      expect(after.board, before.board);
+      expect(after.moves.height, before.moves.height - (90 - 48));
     }
   });
 
-  testWidgets('shows only the board in a very small window', (tester) async {
-    final (:header, :board, :controls, :moves) = await _layOut(tester, const Size(300, 200));
-    expect(board, const Rect.fromLTWH(50, 0, 200, 200));
-    expect((header, controls, moves), (null, null, null));
+  testWidgets('gives up the moves first when it gets really small, and then the header', (
+    tester,
+  ) async {
+    final withSomeMoves = await _layOut(tester, const Size(360, 370));
+    expect(withSomeMoves.board.height, 240);
+    expect(withSomeMoves.moves.height, 26);
+
+    final withoutMoves = await _layOut(tester, const Size(360, 280));
+    expect(withoutMoves.header.height, 56);
+    expect(withoutMoves.board.height, 176);
+    expect(withoutMoves.controls.height, 48);
+    expect(withoutMoves.moves.height, 0);
+
+    final withoutHeader = await _layOut(tester, const Size(360, 240));
+    expect(withoutHeader.header.height, 0);
+    expect(withoutHeader.board.height, 192);
+    expect(withoutHeader.controls.height, 48);
+
+    final withoutAnything = await _layOut(tester, const Size(200, 300));
+    expect(withoutAnything.board, const Rect.fromLTWH(0, 0, 200, 200));
+    expect(withoutAnything.header.height, 0);
+    expect(withoutAnything.controls.height, 0);
+  });
+
+  testWidgets('keeps everything on the screen, however high the header is', (tester) async {
+    for (final room in const [Size(400, 600), Size(800, 300), Size(700, 90), Size(300, 300)]) {
+      for (final height in <double>[56, 200, 1000]) {
+        final (:header, :board, :controls, :moves) = await _layOut(
+          tester,
+          room,
+          header: height,
+          controls: 100,
+        );
+        final window = Offset.zero & room;
+        // What has no height is not visible, so it does not matter where it is.
+        final visible = [header, board, controls, moves].where((rect) => !rect.isEmpty);
+        for (final rect in visible) {
+          expect(window.expandToInclude(rect), window, reason: '$rect in $room, header $height');
+        }
+        expect(controls.height, greaterThan(0));
+        for (final other in [header, controls, moves]) {
+          expect(board.overlaps(other), isFalse, reason: '$other in $room, header $height');
+        }
+      }
+    }
   });
 }

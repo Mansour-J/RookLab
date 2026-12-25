@@ -73,6 +73,13 @@ extension AppTester on WidgetTester {
     await pumpAndSettle();
   }
 
+  /// Types [text] in the field that has the focus, and presses Enter.
+  Future<void> typeMove(String text) async {
+    testTextInput.enterText(text);
+    await testTextInput.receiveAction(TextInputAction.done);
+    await pumpAndSettle();
+  }
+
   Future<void> tapAndSettle(FinderBase<Element> finder) async {
     await tap(finder);
     await pumpAndSettle();

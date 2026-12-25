@@ -132,7 +132,12 @@ ThemeData _themeFor(ColorScheme colors) {
     inputDecorationTheme: const InputDecorationThemeData(
       border: OutlineInputBorder(borderRadius: AppTheme.controlRadius),
     ),
-    menuTheme: const MenuThemeData(style: MenuStyle(shape: WidgetStatePropertyAll(controlShape))),
+    menuTheme: MenuThemeData(
+      style: MenuStyle(
+        shape: const WidgetStatePropertyAll(controlShape),
+        side: WidgetStatePropertyAll(BorderSide(color: colors.outlineVariant)),
+      ),
+    ),
     textButtonTheme: const TextButtonThemeData(style: buttonStyle),
     dividerTheme: DividerThemeData(color: colors.outlineVariant, space: 1),
     filledButtonTheme: const FilledButtonThemeData(style: buttonStyle),

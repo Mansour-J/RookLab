@@ -1,5 +1,6 @@
 // Checks that hold for every screen, at every size: nothing overflows, text is readable, controls
 // are large enough to tap and have a label.
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game_text.dart';
@@ -22,24 +23,53 @@ be said} d5 (1... Nf6 2. c4 (2. Nf3) 2... e6) 2. c4) 1... e5 {Solid} 2. Nf3 Nc6 
 
 final _annotatedGame = readGame(_annotatedPgn).game;
 
+/// What runs on a device with a screen like this. On a desktop there is more to see.
+TargetPlatformVariant _platformOf(Size screen) => TargetPlatformVariant.only(
+  screen == Screens.desktop ? TargetPlatform.windows : TargetPlatform.android,
+);
+
 /// Visits every screen and calls [check] there.
 Future<void> _onEveryScreen(WidgetTester tester, Future<void> Function(String name) check) async {
+  final isDesktop = defaultTargetPlatform == TargetPlatform.windows;
+  // The keyboard of a phone or tablet takes some of the room.
+  Future<void> showKeyboard() async {
+    if (isDesktop) return;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 500);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> hideKeyboard() async {
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
+  }
+
   await check('new game');
 
   await tester.tapAndSettle(find.byTooltip('More'));
   await check('menu');
   await tester.tapAndSettle(find.widgetWithText(MenuItemButton, 'Load a game or position'));
   await tester.enterText(
-    find.byType(TextField),
+    find.byType(TextField).last,
     '$_annotatedPgn\n\n$_annotatedPgn (2... -- 3. d4)',
   );
-  // The keyboard of the phone comes up.
-  tester.view.viewInsets = const FakeViewPadding(bottom: 500);
-  await tester.pumpAndSettle();
+  await showKeyboard();
   await check('load');
-  tester.view.resetViewInsets();
-  await tester.pumpAndSettle();
+  await hideKeyboard();
   await tester.tapAndSettle(find.text('Cancel'));
+
+  if (isDesktop) {
+    await tester.chooseFromMenu('Keyboard shortcuts');
+    await check('keyboard shortcuts');
+    await tester.tapAndSettle(find.text('Close'));
+  } else {
+    await tester.chooseFromMenu('Type a move');
+  }
+  await showKeyboard();
+  await check('type a move');
+  await tester.typeMove('a very long text that is not a move');
+  await check('type something else');
+  await hideKeyboard();
+  if (!isDesktop) await tester.tapAndSettle(find.byTooltip('Close'));
 
   // The status with the most text.
   await tester.show(gameFrom('7k/8/6K1/8/8/8/8/5Q2 w - - 0 1', ['f1f7']));
@@ -62,41 +92,55 @@ Future<void> _onEveryScreen(WidgetTester tester, Future<void> Function(String na
 void main() {
   for (final MapEntry(key: name, value: screen) in Screens.all.entries) {
     for (final textSize in [1.0, 1.3, 2.0]) {
-      testWidgets('everything fits on a $name with text at ${textSize}x', (tester) async {
-        tester.platformDispatcher.textScaleFactorTestValue = textSize;
-        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-        await tester.startApp(screen: screen);
-        // Text that overflows is reported as an exception.
-        await _onEveryScreen(
-          tester,
-          (name) async => expect(tester.takeException(), isNull, reason: name),
-        );
-      });
+      testWidgets(
+        'everything fits on a $name with text at ${textSize}x',
+        variant: _platformOf(screen),
+        (tester) async {
+          tester.platformDispatcher.textScaleFactorTestValue = textSize;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          await tester.startApp(screen: screen);
+          // Text that overflows is reported as an exception.
+          await _onEveryScreen(
+            tester,
+            (name) async => expect(tester.takeException(), isNull, reason: name),
+          );
+        },
+      );
     }
 
     for (final theme in [ThemeMode.light, ThemeMode.dark]) {
-      testWidgets('meets the accessibility guidelines on a $name, ${theme.name}', (tester) async {
-        final semantics = tester.ensureSemantics();
-        storePreferences({PreferenceKey.themeMode.storageKey: theme.name});
-        await tester.startApp(screen: screen);
-        await _onEveryScreen(tester, (name) async {
-          await expectLater(tester, meetsGuideline(androidTapTargetGuideline), reason: name);
-          await expectLater(tester, meetsGuideline(labeledTapTargetGuideline), reason: name);
-          // Flutter measures this in a small picture of the screen, in which the lines of a short move
-          // are too thin to show their colour. The test of the theme looks at the colours themselves.
-          if (const {'new game', 'settings'}.contains(name)) {
-            await expectLater(tester, meetsGuideline(textContrastGuideline), reason: name);
-          }
-        });
-        semantics.dispose();
-      });
+      testWidgets(
+        'meets the accessibility guidelines on a $name, ${theme.name}',
+        variant: _platformOf(screen),
+        (tester) async {
+          final semantics = tester.ensureSemantics();
+          storePreferences({PreferenceKey.themeMode.storageKey: theme.name});
+          await tester.startApp(screen: screen);
+          await _onEveryScreen(tester, (name) async {
+            if (screen != Screens.desktop) {
+              await expectLater(tester, meetsGuideline(androidTapTargetGuideline), reason: name);
+            }
+            await expectLater(tester, meetsGuideline(labeledTapTargetGuideline), reason: name);
+            // Flutter measures this in a small picture of the screen, in which the lines of a short move
+            // are too thin to show their colour. The test of the theme looks at the colours themselves.
+            if (const {'new game', 'settings'}.contains(name)) {
+              await expectLater(tester, meetsGuideline(textContrastGuideline), reason: name);
+            }
+          });
+          semantics.dispose();
+        },
+      );
     }
   }
 
   for (final screen in const [Size(200, 200), Size(320, 240), Size(280, 653), Size(3840, 1200)]) {
-    testWidgets('works in a window of ${screen.width} by ${screen.height}', (tester) async {
-      await tester.startApp(screen: screen);
-      expect(tester.takeException(), isNull);
-    });
+    testWidgets(
+      'works in a window of ${screen.width} by ${screen.height}',
+      variant: const TargetPlatformVariant({TargetPlatform.android, TargetPlatform.windows}),
+      (tester) async {
+        await tester.startApp(screen: screen);
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 }

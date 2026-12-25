@@ -65,9 +65,13 @@ void main() {
     expect(texts.map((text) => text.data), ['Anderssen', '1.', 'e4', 'e5']);
   });
 
-  for (final (name, game) in [('long', _longGame), ('annotated', _annotatedGame)]) {
-    for (final MapEntry(key: screen, value: size) in Screens.all.entries) {
-      testWidgets('keeps the current move of a $name game in sight on a $screen', (tester) async {
+  for (final (name, game) in [('a long game', _longGame), ('comments', _annotatedGame)]) {
+    for (final (screen, size) in [
+      ('small phone', Screens.smallPhone),
+      ('phone held sideways', Screens.phoneSideways),
+      ('desktop', Screens.desktop),
+    ]) {
+      testWidgets('keeps the current move in sight with $name on a $screen', (tester) async {
         await tester.startApp(screen: size);
         await tester.show(game);
         expect(game.moves.last.number, 100);

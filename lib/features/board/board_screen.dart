@@ -4,12 +4,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game_status.dart';
 import 'package:rooklab/chessboard/board_layout.dart';
 import 'package:rooklab/chessboard/board_view.dart';
+import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/design/window_size.dart';
 import 'package:rooklab/features/board/board_command.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/board_controls.dart';
 import 'package:rooklab/features/board/board_header.dart';
 import 'package:rooklab/features/board/game_status_text.dart';
+import 'package:rooklab/features/board/move_field.dart';
 import 'package:rooklab/features/board/move_list.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 
@@ -28,6 +30,8 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
     traversalEdgeBehavior: TraversalEdgeBehavior.parentScope,
   );
 
+  final _typedMove = TextEditingController();
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -38,12 +42,16 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
   @override
   void dispose() {
     _focus.dispose();
+    _typedMove.dispose();
     super.dispose();
   }
 
   KeyEventResult _onKeyEvent(FocusNode _, KeyEvent event) {
     final platform = Theme.of(context).platform;
+    // An empty field has no use for the arrow keys, so they work on the board.
+    final isEditing = _typedMove.text.isNotEmpty;
     for (final command in BoardCommand.values) {
+      if (isEditing && command.isForEditing) continue;
       final keys = command.keysOn(platform);
       if (keys.any((key) => key.accepts(event, HardwareKeyboard.instance))) {
         if (command.isPossible(ref.read(boardControllerProvider))) command.run(context, ref);
@@ -56,8 +64,10 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final (game, orientation) = ref.watch(
-      boardControllerProvider.select((state) => (state.game, state.orientation)),
+    final (game, orientation, hasMoveField) = ref.watch(
+      boardControllerProvider.select(
+        (state) => (state.game, state.orientation, state.hasMoveField),
+      ),
     );
     final Size(:width, :shortestSide) = MediaQuery.sizeOf(context);
     // Held upright, a phone has no width to spare.
@@ -87,7 +97,17 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
                     ? ref.read(boardControllerProvider.notifier).play
                     : null,
               ),
-              controls: const BoardControls(),
+              controls: switch (null) {
+                _ when context.hasMouse => Column(
+                  children: [
+                    MoveField(controller: _typedMove),
+                    const BoardControls(),
+                  ],
+                ),
+                // There is little room on a phone, where the keyboard of the system comes up as well.
+                _ when hasMoveField => MoveField(controller: _typedMove),
+                _ => const BoardControls(),
+              },
               moves: const MoveList(),
             ),
           ),
