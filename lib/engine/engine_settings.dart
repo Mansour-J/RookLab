@@ -63,7 +63,7 @@ enum EnginePower {
 
   /// In megabytes. More threads fill the memory faster.
   static int memory(int threads, {required bool isPhone}) =>
-      isPhone ? math.min(threads * 16, 64) : (threads * 32).clamp(64, 512);
+      isPhone ? math.min(threads * 16, 64) : (threads * 16).clamp(64, 256);
 }
 
 /// How to start the engine. Tests replace it.

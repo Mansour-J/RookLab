@@ -139,8 +139,8 @@ void main() {
   test('leaves something of the processor for the app', () {
     expect(EnginePower.values.map((power) => power.threads(8)), [1, 4, 7]);
     expect(EnginePower.values.map((power) => power.threads(1)), [1, 1, 1]);
-    expect(EnginePower.memory(4, isPhone: false), 128);
-    expect(EnginePower.memory(64, isPhone: false), 512);
+    expect(EnginePower.memory(8, isPhone: false), 128);
+    expect(EnginePower.memory(64, isPhone: false), 256);
     expect(EnginePower.memory(4, isPhone: true), 64);
   });
 }
