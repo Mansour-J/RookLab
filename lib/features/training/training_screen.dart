@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/accents.dart';
+import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/theme.dart';
 import 'package:rooklab/design/window_size.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -161,7 +162,7 @@ class _Entry extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    return MergeSemantics(
+    return AsButton(
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(

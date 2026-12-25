@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/design/theme.dart';
 import 'package:rooklab/insights/topic.dart';
@@ -51,7 +52,7 @@ class CountRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    return MergeSemantics(
+    return AsButton(
       child: InkWell(
         onTap: count == 0 || topic == null ? null : () => context.go(topicLocation(topic!)),
         child: ConstrainedBox(
@@ -118,7 +119,7 @@ class FindingRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    return MergeSemantics(
+    return AsButton(
       child: InkWell(
         borderRadius: AppTheme.cardRadius,
         onTap: () => context.go(topicLocation(topic)),

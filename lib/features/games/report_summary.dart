@@ -1,6 +1,7 @@
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/chess_colors.dart';
 import 'package:rooklab/design/choice_bar.dart';
 import 'package:rooklab/design/pointer.dart';
@@ -226,7 +227,7 @@ class _Moment extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    return MergeSemantics(
+    return AsButton(
       child: InkWell(
         onTap: onTap,
         borderRadius: const BorderRadius.all(Radius.circular(8)),

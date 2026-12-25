@@ -78,6 +78,7 @@ class _Section extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(top: 28, bottom: 12),
           child: Semantics(
+            container: true,
             header: true,
             child: Text(
               title,

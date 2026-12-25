@@ -10,6 +10,7 @@ import 'package:rooklab/chessboard/board_layout.dart';
 import 'package:rooklab/chessboard/board_view.dart';
 import 'package:rooklab/chessboard/open_on_board.dart';
 import 'package:rooklab/chessboard/side_tile.dart';
+import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/design/window_size.dart';
 import 'package:rooklab/features/play/game_setup.dart';
@@ -307,27 +308,38 @@ class _Controls extends ConsumerWidget {
           Expanded(
             child: MenuAnchor(
               menuChildren: [
-                MenuItemButton(
-                  leadingIcon: Icon(hasFeedback ? Icons.check_box : Icons.check_box_outline_blank),
-                  onPressed: () =>
-                      unawaited(ref.read(playFeedbackProvider.notifier).select(!hasFeedback)),
-                  child: Text(l10n.playFeedback),
+                AsButton(
+                  isSelected: hasFeedback,
+                  child: MenuItemButton(
+                    leadingIcon: Icon(
+                      hasFeedback ? Icons.check_box : Icons.check_box_outline_blank,
+                    ),
+                    onPressed: () =>
+                        unawaited(ref.read(playFeedbackProvider.notifier).select(!hasFeedback)),
+                    child: Text(l10n.playFeedback),
+                  ),
                 ),
                 if (onTypeMove case final onTypeMove?)
-                  MenuItemButton(
-                    leadingIcon: const Icon(Icons.keyboard_outlined),
-                    onPressed: onTypeMove,
-                    child: Text(l10n.typeMove),
+                  AsButton(
+                    child: MenuItemButton(
+                      leadingIcon: const Icon(Icons.keyboard_outlined),
+                      onPressed: onTypeMove,
+                      child: Text(l10n.typeMove),
+                    ),
                   ),
-                MenuItemButton(
-                  leadingIcon: const Icon(Icons.balance),
-                  onPressed: canClaim ? controller.claimDraw : null,
-                  child: Text(l10n.claimDraw),
+                AsButton(
+                  child: MenuItemButton(
+                    leadingIcon: const Icon(Icons.balance),
+                    onPressed: canClaim ? controller.claimDraw : null,
+                    child: Text(l10n.claimDraw),
+                  ),
                 ),
-                MenuItemButton(
-                  leadingIcon: const Icon(Icons.flag_outlined),
-                  onPressed: () => unawaited(_resign(context, ref)),
-                  child: Text(l10n.resign),
+                AsButton(
+                  child: MenuItemButton(
+                    leadingIcon: const Icon(Icons.flag_outlined),
+                    onPressed: () => unawaited(_resign(context, ref)),
+                    child: Text(l10n.resign),
+                  ),
                 ),
               ],
               builder: (context, menu, _) => _Action(

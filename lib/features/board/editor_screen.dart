@@ -244,20 +244,13 @@ class _Panel extends StatelessWidget {
               runSpacing: 8,
               children: [
                 for (final rook in rooks)
-                  FilterChip(
-                    label: Text(
-                      l10n.castlingWith(
-                        rook.rank == Rank.first ? 'white' : 'black',
+                  _CastlingChip(
+                    side: rook.rank == Rank.first ? Side.white : Side.black,
+                    isKingside:
                         rook >
-                                draft.board.kingOf(
-                                  rook.rank == Rank.first ? Side.white : Side.black,
-                                )!
-                            ? 'O-O'
-                            : 'O-O-O',
-                      ),
-                    ),
-                    selected: draft.castling.has(rook),
-                    onSelected: (isAllowed) =>
+                        draft.board.kingOf(rook.rank == Rank.first ? Side.white : Side.black)!,
+                    isAllowed: draft.castling.has(rook),
+                    onChanged: (isAllowed) =>
                         onChange(draft.withCastling(rook, isAllowed: isAllowed)),
                   ),
               ],
@@ -356,6 +349,34 @@ class _ToolButton extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Whether a side may still castle to one side.
+class _CastlingChip extends StatelessWidget {
+  const _CastlingChip({
+    required this.side,
+    required this.isKingside,
+    required this.isAllowed,
+    required this.onChanged,
+  });
+
+  final Side side;
+  final bool isKingside;
+  final bool isAllowed;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return FilterChip(
+      label: Text(
+        l10n.castlingWith(side.name, isKingside ? 'O-O' : 'O-O-O'),
+        semanticsLabel: l10n.spokenCastlingRight(side.name, isKingside ? 'kingside' : 'queenside'),
+      ),
+      selected: isAllowed,
+      onSelected: onChanged,
     );
   }
 }

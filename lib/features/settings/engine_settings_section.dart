@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/choice_bar.dart';
 import 'package:rooklab/design/selection_feedback.dart';
 import 'package:rooklab/engine/engine_settings.dart';
+import 'package:rooklab/features/settings/picture_choice.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/storage/setting.dart';
 
@@ -83,19 +84,12 @@ class _Choice<T> extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final selected = ref.watch(provider);
     final setting = ref.read(provider.notifier);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(title, style: theme.textTheme.titleMedium),
-        if (explanation case final explanation?)
-          Text(
-            explanation,
-            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-          ),
-        const SizedBox(height: 8),
+        SettingTitle(title, explanation: explanation),
         ChoiceBar<T>(
           choices: [
             for (final choice in setting.choices.values)

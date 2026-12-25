@@ -40,6 +40,8 @@ class EditorBoard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => Semantics(
     container: true,
     label: semanticLabel,
+    // To tap a square needs eyes. Others can load a position as text.
+    excludeSemantics: true,
     child: AspectRatio(
       aspectRatio: 1,
       child: LayoutBuilder(

@@ -4,6 +4,19 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.0] - 2026-12-26
+
+### Added
+
+- The window opens with the size and in the place in which you left it. On Linux only the size is kept
+
+### Changed
+
+- Files with many games are read about three times faster, and so are the games behind your training and
+  what your games say
+- Screen readers say what is a button, which menu items are on, and what each setting is for. The buttons
+  for castling in the board editor are read in words
+
 ## [0.9.0] - 2026-12-26
 
 ### Added

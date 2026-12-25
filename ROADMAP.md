@@ -24,7 +24,7 @@ screens.
 | 6. Games from Lichess and Chess.com, and a calmer look | 0.7.0 | done |
 | 7. What your games tell you | 0.8.0 | done |
 | 8. Advanced features | 0.9.0 | done |
-| 9. Production readiness | 1.0.0 | next |
+| 9. Production readiness | 1.0.0 | done |
 
 ## Release 7: What your games tell you
 
@@ -47,11 +47,16 @@ Maia does not play Chess960, because it has only seen ordinary games.
 
 ## Release 9: Production readiness
 
+- Measured performance, with numbers in [ARCHITECTURE.md](ARCHITECTURE.md), and three times faster reading of
+  games
+- A review of what screen readers are told, and a test that keeps every screen to it
+- Remembering the window on desktops
+- Saving files on iOS, and a launch screen there that is dark when the system is
+
+## Later
+
 - Builds that Windows and macOS open without a warning, and an app for iOS. This needs paid accounts
-- Measured performance, and an accessibility review with screen readers
-- Saving files on iOS, where neither Flutter nor its plugins have a dialog for that
-- Remembering the size and place of the window on desktops
-- An iOS launch screen that is dark when the system is. It is always white now
+- Listening to the whole app with TalkBack, VoiceOver and Narrator
 
 *Risk:* the App Store's terms are widely seen as incompatible with the GPL. Lichess Mobile, which is
 under the GPL too, is available there, but its repository mentions no exception that would cover others

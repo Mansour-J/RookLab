@@ -8,6 +8,7 @@ import 'package:rooklab/chess/game_status.dart';
 import 'package:rooklab/chessboard/board_layout.dart';
 import 'package:rooklab/chessboard/board_view.dart';
 import 'package:rooklab/chessboard/open_on_board.dart';
+import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/window_size.dart';
 import 'package:rooklab/features/training/book_moves.dart';
 import 'package:rooklab/features/training/opening_search.dart';
@@ -198,18 +199,22 @@ class _Controls extends ConsumerWidget {
                   (Side.white, l10n.trainAsWhite),
                   (Side.black, l10n.trainAsBlack),
                 ])
-                  MenuItemButton(
-                    onPressed: OpeningLine.of(game, side) == null
-                        ? null
-                        : () => _learn(context, ref, side),
-                    leadingIcon: const Icon(Icons.school_outlined),
-                    child: Text(label),
+                  AsButton(
+                    child: MenuItemButton(
+                      onPressed: OpeningLine.of(game, side) == null
+                          ? null
+                          : () => _learn(context, ref, side),
+                      leadingIcon: const Icon(Icons.school_outlined),
+                      child: Text(label),
+                    ),
                   ),
-                MenuItemButton(
-                  onPressed: () =>
-                      ref.read(openOnBoardProvider)(game, ref.read(explorerProvider).orientation),
-                  leadingIcon: const Icon(Icons.grid_on),
-                  child: Text(l10n.openOnBoard),
+                AsButton(
+                  child: MenuItemButton(
+                    onPressed: () =>
+                        ref.read(openOnBoardProvider)(game, ref.read(explorerProvider).orientation),
+                    leadingIcon: const Icon(Icons.grid_on),
+                    child: Text(l10n.openOnBoard),
+                  ),
                 ),
               ],
               builder: (context, menu, _) => IconButton(

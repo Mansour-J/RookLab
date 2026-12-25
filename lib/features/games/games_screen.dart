@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game_speed.dart';
+import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/notice.dart';
 import 'package:rooklab/features/games/game_card.dart';
 import 'package:rooklab/features/games/import_dialog.dart';
@@ -270,10 +271,12 @@ class _GameTile extends ConsumerWidget {
           : Text(l10n.notAnalysed, style: faint),
       trailing: MenuAnchor(
         menuChildren: [
-          MenuItemButton(
-            onPressed: onDelete,
-            leadingIcon: const Icon(Icons.delete_outline),
-            child: Text(l10n.deleteGame),
+          AsButton(
+            child: MenuItemButton(
+              onPressed: onDelete,
+              leadingIcon: const Icon(Icons.delete_outline),
+              child: Text(l10n.deleteGame),
+            ),
           ),
         ],
         builder: (context, menu, _) => IconButton(

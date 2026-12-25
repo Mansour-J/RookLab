@@ -1,5 +1,5 @@
 // Checks that hold for every screen, at every size: text is readable, controls are large enough to tap
-// and have a label.
+// and have a label and a role.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/storage/preferences.dart';
@@ -7,6 +7,7 @@ import 'package:rooklab/storage/preferences.dart';
 import '../support/app.dart';
 import '../support/contrast.dart';
 import '../support/every_screen.dart';
+import '../support/roles.dart';
 
 void main() {
   for (final MapEntry(key: name, value: screen) in Screens.all.entries) {
@@ -24,6 +25,7 @@ void main() {
             }
             await expectLater(tester, meetsGuideline(labeledTapTargetGuideline), reason: name);
             await expectEnoughContrast(tester, reason: name);
+            expect(tappableWithoutRole(tester), isEmpty, reason: name);
           });
           semantics.dispose();
         },

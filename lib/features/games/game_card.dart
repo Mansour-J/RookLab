@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game_speed.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chessboard/mini_board.dart';
+import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/chess_colors.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/notation/evaluation_bar.dart';
@@ -70,7 +71,7 @@ class GameCard extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: MergeSemantics(
+          child: AsButton(
             child: InkWell(
               onTap: onTap,
               child: Padding(

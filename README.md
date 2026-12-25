@@ -35,7 +35,7 @@ RookLab is being built one [release](ROADMAP.md) at a time. **This is what it do
   readers the moves and the position in words
 
 It runs on Android, iOS, Windows, macOS and Linux, and every change is tested on all of them. There is
-no download for iOS yet: the [roadmap](ROADMAP.md) says why, under Release 9.
+no download for iOS yet: the [roadmap](ROADMAP.md) says why, under Later.
 
 ## Building it yourself
 

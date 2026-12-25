@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_status.dart';
 import 'package:rooklab/chessboard/side_tile.dart';
+import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/chess_colors.dart';
 import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/engine/engine_settings.dart';
@@ -182,14 +183,17 @@ class _Menu extends ConsumerWidget {
     final platform = Theme.of(context).platform;
     final direction = Directionality.of(context);
 
-    Widget item(BoardCommand command, {bool isOn = false}) => MenuItemButton(
-      onPressed: command.isPossible(state) ? () => command.run(context, ref) : null,
-      leadingIcon: Icon(command.icon),
-      trailingIcon: isOn ? const Icon(Icons.check) : null,
-      shortcut: context.hasMouse ? command.keysOn(platform).firstOrNull : null,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.only(end: 12),
-        child: Text(command.label(l10n)),
+    Widget item(BoardCommand command, {bool isOn = false}) => AsButton(
+      isSelected: isOn ? true : null,
+      child: MenuItemButton(
+        onPressed: command.isPossible(state) ? () => command.run(context, ref) : null,
+        leadingIcon: Icon(command.icon),
+        trailingIcon: isOn ? const Icon(Icons.check) : null,
+        shortcut: context.hasMouse ? command.keysOn(platform).firstOrNull : null,
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(end: 12),
+          child: Text(command.label(l10n)),
+        ),
       ),
     );
     final items = [

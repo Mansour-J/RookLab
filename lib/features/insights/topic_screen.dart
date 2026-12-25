@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chessboard/mini_board.dart';
 import 'package:rooklab/chessboard/play_from.dart';
+import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/exercises/practice_view.dart';
 import 'package:rooklab/exercises/review_words.dart';
 import 'package:rooklab/features/insights/insight_rows.dart';
@@ -187,7 +188,7 @@ class _MomentRow extends ConsumerWidget {
     return Row(
       children: [
         Expanded(
-          child: MergeSemantics(
+          child: AsButton(
             child: InkWell(
               onTap: () =>
                   context.go('${topicLocation(topic)}/${occurrence.game}?ply=${occurrence.ply}'),

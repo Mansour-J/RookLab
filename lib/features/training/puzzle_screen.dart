@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/exercises/exercise_view.dart';
 import 'package:rooklab/features/training/training_page.dart';
 import 'package:rooklab/features/training/training_words.dart';
@@ -126,17 +127,19 @@ class _ThemeMenu extends StatelessWidget {
             title: Text(l10n.chooseTheme),
             children: [
               for (final theme in [null, ...PuzzleTheme.values])
-                SimpleDialogOption(
-                  onPressed: () => Navigator.pop(context, (theme,)),
-                  child: Semantics(
-                    selected: theme == selected,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Row(
-                        children: [
-                          Expanded(child: Text(theme?.label(l10n) ?? l10n.allThemes)),
-                          if (theme == selected) const Icon(Icons.check, size: 20),
-                        ],
+                AsButton(
+                  child: SimpleDialogOption(
+                    onPressed: () => Navigator.pop(context, (theme,)),
+                    child: Semantics(
+                      selected: theme == selected,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(
+                          children: [
+                            Expanded(child: Text(theme?.label(l10n) ?? l10n.allThemes)),
+                            if (theme == selected) const Icon(Icons.check, size: 20),
+                          ],
+                        ),
                       ),
                     ),
                   ),

@@ -1797,5 +1797,16 @@
   "colorViolet": "Violet",
   "colorBrown": "Brown",
   "saveGame": "Save as a file",
-  "gameSaved": "Game saved"
+  "gameSaved": "Game saved",
+  "spokenCastlingRight": "{side, select, white{White} other{Black}} can castle {where, select, kingside{kingside} other{queenside}}",
+  "@spokenCastlingRight": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      },
+      "where": {
+        "type": "String"
+      }
+    }
+  }
 }

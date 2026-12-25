@@ -347,10 +347,37 @@ people to be able to leave a board as easily as any other screen.
 the size and labels of controls, and that nothing overflows with text at twice its size. Animations are
 left out when the system asks to reduce motion (`Motion`).
 
+Everything that can be tapped has to tell screen readers what it is, and a test holds every screen to that.
+Flutter's buttons do so by themselves. Its menu items and `InkWell` do not, and `AsButton` is for them.
+
 A game can be played and followed without a pointer, and without seeing it: moves can be typed, every
 move is read out in words (`MoveWords`), and the board describes its position (`PositionWords`). Tests
-check what the app tells a screen reader. How it sounds in TalkBack, VoiceOver or Narrator has not been
-checked yet.
+check what the app tells a screen reader, and for 1.0 we read the main screens on Windows through the
+interface that NVDA uses. Nobody has listened to them in TalkBack, VoiceOver or Narrator yet.
+
+## Performance
+
+`tool/measure.dart` measures how a release build does with 5,000 games of 40 moves by each side, each with an analysis. On
+a desktop PC with Windows, for 1.0:
+
+| What | Time |
+| --- | --- |
+| Reading them from a PGN file | 5.4 s, in pieces, so that the app stays usable |
+| Adding them to the library | 0.4 s |
+| Reading the list of games | 13 ms |
+| Opening a report | 1 ms |
+| Finding the mistakes to train | 6 s, once for each game |
+| Finding out what the games say | 7 s, in the background |
+| Making a backup | 0.3 s |
+
+Almost all of the time goes into working out which move a text stands for. `readMove` compares only the
+moves that lead to a square the text names, which made it three times faster.
+
+Finding the mistakes to train blocks the app, at about 1 ms for each game that was analysed since the last
+time. An analysis takes much longer than that, so there are rarely more than a few.
+
+The window appears about 1.7 s after the start on that PC. An empty Flutter app takes as long: our own part
+is less than 0.1 s.
 
 ## Decisions
 
@@ -456,10 +483,18 @@ similar characters apart, which helps with notation such as `Bb8`.
 The other colours of the app are the same palette with another hue. `AppColors` keeps the luminance of each
 colour, and with it every contrast, so one palette has to be right and not ten.
 
-### Our own channel to save a file on Android
+### Our own channel to save a file on phones
 
 file_selector asks where to save a file on desktops, but not on phones. The plugins that do bring much more
-than that. The forty lines in `MainActivity.kt` use the dialog of the system, which needs no permission.
+than that. The few lines in `MainActivity.kt` and `AppDelegate.swift` use the dialogs of the systems, which
+need no permission.
+
+### The runners remember the window
+
+Flutter has no way to place its first window. The runner of each desktop creates that window, so it also puts it
+where it was, before it is shown, and we need no plugin. Windows keeps the placement in the registry, and macOS
+has a function for it. On Linux the size is in a small file. The place is not kept there, because Wayland does
+not let apps choose it.
 
 ## Testing
 

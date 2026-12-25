@@ -12,6 +12,7 @@ import 'package:rooklab/chessboard/board_layout.dart';
 import 'package:rooklab/chessboard/board_view.dart';
 import 'package:rooklab/chessboard/open_on_board.dart';
 import 'package:rooklab/chessboard/play_from.dart';
+import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/window_size.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/exercises/practice_view.dart';
@@ -277,10 +278,12 @@ class _Header extends ConsumerWidget {
                 ])
                   Directionality(
                     textDirection: direction,
-                    child: MenuItemButton(
-                      onPressed: action,
-                      leadingIcon: Icon(icon),
-                      child: Text(label),
+                    child: AsButton(
+                      child: MenuItemButton(
+                        onPressed: action,
+                        leadingIcon: Icon(icon),
+                        child: Text(label),
+                      ),
                     ),
                   ),
               ],

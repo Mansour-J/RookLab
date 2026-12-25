@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/selection_feedback.dart';
 
 /// A button with a menu, to show only a part of something.
@@ -25,13 +26,16 @@ class FilterMenu<T> extends StatelessWidget {
         (null, label),
         for (final MapEntry(:key, :value) in values.entries) (key, value),
       ])
-        MenuItemButton(
-          onPressed: () {
-            onSelected(value);
-            SelectionFeedback.give(context);
-          },
-          trailingIcon: value == selected ? const Icon(Icons.check) : null,
-          child: Text(text),
+        AsButton(
+          isSelected: value == selected,
+          child: MenuItemButton(
+            onPressed: () {
+              onSelected(value);
+              SelectionFeedback.give(context);
+            },
+            trailingIcon: value == selected ? const Icon(Icons.check) : null,
+            child: Text(text),
+          ),
         ),
     ],
     builder: (context, menu, _) => FilterChip(
