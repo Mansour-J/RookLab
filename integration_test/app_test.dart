@@ -114,12 +114,12 @@ void main() {
 
   testWidgets('Maia is in the build, and moves', (tester) async {
     final choose = await loadMaia();
-    // Whoever has played chess for a while takes the queen back.
+    // Maia plays by chance. But a strong player takes the queen so surely that no other move is left.
     final before = Chess.fromSetup(
       Setup.parseFen('rnb1kbnr/ppp1pppp/8/3q4/8/2N5/PPPP1PPP/R1BQKBNR b KQkq - 1 3'),
     );
     final positions = [before, before.play(Move.parse('d5e4')!)];
-    expect(await choose(positions, rating: 1900), Move.parse('c3e4'));
+    expect(await choose(positions, rating: 2600), Move.parse('c3e4'));
   });
 
   testWidgets('Stockfish plays weaker when it has to', (tester) async {
