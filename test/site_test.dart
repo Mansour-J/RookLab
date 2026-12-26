@@ -40,7 +40,7 @@ void main() {
         .allMatches(all)
         .map((match) => match[1]!);
     final workflow = File('.github/workflows/ci.yml').readAsStringSync();
-    expect(downloads, hasLength(4));
+    expect(downloads, hasLength(6));
     for (final name in downloads) {
       expect(workflow, contains('packages/$name'));
     }

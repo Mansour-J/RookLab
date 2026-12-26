@@ -55,8 +55,17 @@ jobs:
         include:
           - platform: Android
             runner: ubuntu-latest
-            build: flutter build apk
-            package: cp build/app/outputs/flutter-apk/app-release.apk packages/RookLab-android.apk
+            # One for each kind of processor, and one for all of them, which is more than twice as large.
+            # They have the same version code, so that users can change from one to the other.
+            build: |
+              flutter build apk --split-per-abi --target-platform android-arm,android-arm64 \
+                -P force-version-code-ignoring-abi=true
+              flutter build apk
+            package: |
+              cd build/app/outputs/flutter-apk
+              cp app-arm64-v8a-release.apk ../../../../packages/RookLab-android-arm64.apk
+              cp app-armeabi-v7a-release.apk ../../../../packages/RookLab-android-arm32.apk
+              cp app-release.apk ../../../../packages/RookLab-android.apk
           - platform: iOS
             runner: macos-latest
             build: flutter build ios --no-codesign

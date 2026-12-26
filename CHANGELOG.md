@@ -21,6 +21,8 @@ What has changed in each release, for the people who use RookLab. The format fol
 - Games start with the players. Choose one to see what their games say, and then a game. Games from files and
   against the computer are under "Other games"
 - On a phone, the moves of a game against the computer have a tab of their own. Swipe to get there
+- The download for Android is less than half as large. There is one for the phones of today, one for older ones,
+  and still the large one that fits every device
 - Games are analysed twenty at a time, from the page of the player. The button for all of them is gone
 
 ### Removed
