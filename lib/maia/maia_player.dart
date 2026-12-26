@@ -1,9 +1,13 @@
+import 'dart:async';
+import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
-import 'package:dartchess/dartchess.dart';
-import 'package:flutter/services.dart';
+import 'package:dartchess/dartchess.dart' hide File;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rooklab/downloads/download.dart';
+import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/maia/maia.dart';
 import 'package:rooklab/maia/network.dart';
 
@@ -11,20 +15,31 @@ import 'package:rooklab/maia/network.dart';
 /// it are how the game got there.
 typedef ChooseLikeAPerson = Future<Move> Function(List<Position> positions, {required int rating});
 
-/// Maia, which stays in memory for as long as someone listens to this.
+/// Maia, which stays in memory for as long as someone listens to this. If it has to be downloaded first, the
+/// user is asked, and this waits. Has a [MissingDownload] as its error if they do not want that.
 final maiaProvider = FutureProvider.autoDispose<ChooseLikeAPerson>(
-  (ref) => ref.watch(maiaLoaderProvider)(),
+  (ref) async {
+    if (!ref.watch(isReadyProvider(Download.maia))) {
+      await ref.read(wantedDownloadsProvider.notifier).ask(Download.maia);
+      // Now that it is there, this starts again.
+      return Completer<ChooseLikeAPerson>().future;
+    }
+    return ref.read(maiaLoaderProvider)();
+  },
   // Trying again is up to the user.
   retry: (_, _) => null,
 );
 
 /// How to get Maia ready. Tests replace it.
-final maiaLoaderProvider = Provider<Future<ChooseLikeAPerson> Function()>((ref) => loadMaia);
+final maiaLoaderProvider = Provider<Future<ChooseLikeAPerson> Function()>(
+  (ref) =>
+      () => loadMaia((ref.read(downloadsProvider)[Download.maia]! as Downloaded).file),
+);
 
-/// Reads the network that comes with the app. Everything that takes time happens in the background.
-Future<ChooseLikeAPerson> loadMaia() async {
-  final data = await rootBundle.load('assets/maia/maia3-5m.bin');
-  return _playerFrom(await _read(data));
+/// Reads the network from [file]. Everything that takes time happens in the background.
+Future<ChooseLikeAPerson> loadMaia(File file) async {
+  final bytes = await file.readAsBytes();
+  return _playerFrom(await _read(ByteData.sublistView(bytes)));
 }
 
 // These are functions of their own, so that nothing else gets sent to the background with them.

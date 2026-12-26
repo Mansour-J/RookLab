@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/design/pointer.dart';
+import 'package:rooklab/downloads/download.dart';
+import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/features/board/analysis.dart';
 import 'package:rooklab/features/board/board_controller.dart';
@@ -25,11 +27,12 @@ class EnginePanel extends ConsumerWidget {
     final Analysis(:task, :evaluation, :hasFailed) = ref.watch(analysisProvider);
     if (task == null) return _Message(l10n.gameIsOver);
     if (hasFailed) {
+      final isMissing = !ref.watch(isReadyProvider(Download.stockfish));
       return _Message(
-        l10n.engineFailed,
+        isMissing ? l10n.needsStockfish : l10n.engineFailed,
         action: TextButton(
           onPressed: ref.read(analysisProvider.notifier).tryAgain,
-          child: Text(l10n.tryAgain),
+          child: Text(isMissing ? l10n.download : l10n.tryAgain),
         ),
       );
     }

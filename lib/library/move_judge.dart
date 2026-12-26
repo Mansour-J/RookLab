@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_status.dart';
+import 'package:rooklab/downloads/download.dart';
+import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/engine/engine.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/engine/evaluation.dart';
@@ -63,6 +65,9 @@ class MoveJudge {
 
   final Ref _ref;
 
+  /// Whether the user did not want to download the engine. They are not asked again at every move.
+  bool _isRefused = false;
+
   /// Like [judgeMove]. Starts the engine for as long as it takes, asks again if something else came in
   /// between, and does without the engine if that does not work. Returns null once the answer is no
   /// longer needed.
@@ -72,13 +77,17 @@ class MoveJudge {
     required int depth,
     required bool Function() isNeeded,
   }) async {
+    if (_isRefused && !_ref.read(isReadyProvider(Download.stockfish))) {
+      return judgeMove(game, before: before, depth: depth, engine: null);
+    }
     final listening = _ref.listen(engineProvider, (_, _) {});
     try {
       while (isNeeded()) {
         Engine? engine;
         try {
           engine = await _ref.read(engineProvider.future);
-        } on Exception {
+        } on Exception catch (error) {
+          _isRefused = error is MissingDownload;
           engine = null;
         }
         if (!isNeeded()) return null;

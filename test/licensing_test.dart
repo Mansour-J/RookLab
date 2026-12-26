@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/chessboard/piece_design.dart';
+import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/signals/signals.dart';
 
 void main() {
@@ -23,8 +24,7 @@ void main() {
   });
 
   test('Stockfish is credited, and the same version everywhere', () {
-    final version = RegExp(r'STOCKFISH_VERSION "(\d+)"')
-        .firstMatch(File('tool/stockfish/stockfish.cmake').readAsStringSync())![1]!;
+    const version = stockfishVersion;
     for (final (file, text) in [
       ('tool/stockfish/bundle_macos.sh', '\nversion=$version\n'),
       ('tool/stockfish/LICENSE.txt', 'Stockfish/tree/sf_$version\n'),

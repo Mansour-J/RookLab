@@ -23,6 +23,31 @@ final getTextProvider = Provider<GetText>((ref) => ref.watch(_webProvider).getTe
 
 final getBytesProvider = Provider<GetBytes>((ref) => ref.watch(_webProvider).getBytes);
 
+/// Gets a large file bit by bit. Whoever stops listening ends it.
+typedef FetchFile = Stream<List<int>> Function(Uri address);
+
+/// Throws an [OnlineException] if the file cannot be had.
+Stream<List<int>> fetchFile(Uri address) async* {
+  final web = Web();
+  try {
+    final request = await web._client.getUrl(address);
+    final response = await request.close();
+    if (response.statusCode != HttpStatus.ok) {
+      throw const OnlineException(OnlineProblem.siteFailed);
+    }
+    // Not `yield*`, which passes on errors without throwing them here.
+    await for (final bytes in response.timeout(const Duration(seconds: 30))) {
+      yield bytes;
+    }
+  } on IOException {
+    throw const OnlineException(OnlineProblem.notConnected);
+  } on TimeoutException {
+    throw const OnlineException(OnlineProblem.notConnected);
+  } finally {
+    web.close();
+  }
+}
+
 /// Both sites ask for one request at a time, and for a pause when they say so.
 class Web {
   Web({HttpClient? client, Future<void> Function(Duration)? wait})

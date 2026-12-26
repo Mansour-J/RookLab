@@ -12,6 +12,7 @@ dependencies:
   chessground:
     path: third_party/chessground
   clock: ^1.1.2
+  crypto: ^3.0.7
   dartchess: ^0.15.1
   file_selector: ^1.1.0
   flutter:
@@ -49,7 +50,6 @@ flutter:
   # Generates lib/l10n/app_localizations.dart from the .arb files.
   generate: true
   assets:
-    - assets/maia/
     - assets/sounds/futuristic/
     - assets/sounds/nes/
     - assets/sounds/piano/

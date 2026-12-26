@@ -15,15 +15,17 @@ abstract interface class EngineConnection {
   Future<void> close();
 }
 
-/// Starts Stockfish: on a phone as a part of the app, and on a desktop as a program next to it, because
-/// the library for phones does not run there.
-Future<EngineConnection> connectToStockfish() => switch (Platform.operatingSystem) {
-  'android' || 'ios' => _LibraryConnection.open(),
-  _ => ProcessConnection.open(stockfishProgram),
-};
+/// Starts Stockfish: on a phone as a part of the app, and on a desktop as a [program], because the library
+/// for phones does not run there. Without a [program] it is the one next to the app.
+Future<EngineConnection> connectToStockfish([File? program]) =>
+    _isPhone ? _LibraryConnection.open() : ProcessConnection.open(program ?? _programInApp);
 
-/// The program that the build puts next to the app.
-File get stockfishProgram {
+final _isPhone = Platform.isAndroid || Platform.isIOS;
+
+/// Whether this app has Stockfish in it. On a Mac the build puts it there.
+bool get hasStockfish => _isPhone || _programInApp.existsSync();
+
+File get _programInApp {
   final app = File(Platform.resolvedExecutable).parent.path;
   return File('$app/stockfish${Platform.isWindows ? '.exe' : ''}');
 }

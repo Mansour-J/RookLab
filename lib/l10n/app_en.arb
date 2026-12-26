@@ -1854,5 +1854,64 @@
     }
   },
   "seeAllInsights": "See everything",
-  "soundsWood": "Wood"
+  "soundsWood": "Wood",
+  "downloads": "Downloads",
+  "download": "Download",
+  "notNow": "Not now",
+  "downloadTitle": "Download {name}",
+  "@downloadTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadsTitle": "Two downloads are needed",
+  "aboutDownloads": "This is not part of the app, to keep it small. It is downloaded once, and then works without the internet. You can delete it in the settings.",
+  "aboutStockfishDownload": "Finds the best moves, analyses games, and plays on eight levels",
+  "aboutMaiaDownload": "Plays like a person of any rating",
+  "sizeInMegabytes": "{size} MB",
+  "@sizeInMegabytes": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadProgress": "{received} of {total} MB",
+  "@downloadProgress": {
+    "placeholders": {
+      "received": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadUnpacking": "Checking and unpacking",
+  "downloadDone": "Downloaded",
+  "downloadInBackground": "Continue in the background",
+  "cancelDownload": "Cancel the download of {name}",
+  "@cancelDownload": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "clearDownload": "Delete {name}",
+  "@clearDownload": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadNotConnected": "The internet cannot be reached. Check the connection and try again.",
+  "downloadSiteFailed": "The file cannot be had at the moment. Try again later.",
+  "downloadWrongFile": "What arrived is not the right file, so it was deleted. Try again.",
+  "downloadNotSaved": "The file could not be saved. Is there enough room on the device?",
+  "needsStockfish": "This needs Stockfish, which is not downloaded yet.",
+  "needsDownload": "Something that this game needs is not downloaded yet."
 }

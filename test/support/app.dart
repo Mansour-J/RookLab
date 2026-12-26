@@ -8,6 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/app.dart';
 import 'package:rooklab/app/load_app.dart';
 import 'package:rooklab/chess/game.dart';
+import 'package:rooklab/downloads/download.dart';
+import 'package:rooklab/downloads/download_store.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/insights/insights_provider.dart';
 import 'package:rooklab/notation/move_list.dart';
@@ -19,6 +21,7 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 
 import 'package:sqlite3/sqlite3.dart';
 
+import 'downloads.dart';
 import 'engine.dart';
 import 'web.dart';
 
@@ -100,9 +103,12 @@ class FakeSoundPlayer implements SoundPlayer {
 
 extension AppTester on WidgetTester {
   /// Starts the app like `main`. Starting it a second time is like closing and opening it.
+  ///
+  /// With [downloads], the engine and Maia are no part of the app.
   Future<void> startApp({
     Size screen = Screens.phone,
     Future<Database> Function()? openGames,
+    DownloadStore? downloads,
     List<Override> overrides = const [],
   }) async {
     if (SharedPreferencesAsyncPlatform.instance == null) storePreferences({});
@@ -124,6 +130,9 @@ extension AppTester on WidgetTester {
       () => loadApp(
         openText: _openText,
         openGames: openGames ?? () async => database,
+        openDownloads: () async => downloads ?? FakeDownloads(),
+        // Most tests are about something else.
+        builtIn: downloads == null ? Download.values.toSet() : const {},
         connectToEngine: () async => engine = FakeEngine(),
         getMaia: () async => maia.choose,
         getText: web.getText,

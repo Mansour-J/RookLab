@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rooklab/downloads/download.dart';
+import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/engine/engine.dart';
 import 'package:rooklab/engine/engine_connection.dart';
 import 'package:rooklab/storage/preferences.dart';
@@ -83,12 +86,23 @@ enum EnginePower {
 
 /// How to start the engine. Tests replace it.
 final engineConnectorProvider = Provider<Future<EngineConnection> Function()>(
-  (ref) => connectToStockfish,
+  (ref) =>
+      () => connectToStockfish(switch (ref.read(downloadsProvider)[Download.stockfish]) {
+        Downloaded(:final file) => file,
+        _ => null,
+      }),
 );
 
-/// The engine. It runs for as long as someone watches this.
+/// The engine. It runs for as long as someone watches this. If it has to be downloaded first, the user is
+/// asked, and this waits. Has a [MissingDownload] as its error if they do not want that.
 final engineProvider = FutureProvider.autoDispose<Engine>(
   (ref) async {
+    if (!ref.watch(isReadyProvider(Download.stockfish))) {
+      await ref.read(wantedDownloadsProvider.notifier).ask(Download.stockfish);
+      // Now that it is there, this starts again.
+      return Completer<Engine>().future;
+    }
+    ref.onDispose(ref.read(downloadsProvider.notifier).use(Download.stockfish, ref.invalidateSelf));
     final threads = ref.watch(enginePowerProvider).threads(Platform.numberOfProcessors);
     final memory = EnginePower.memory(threads, isPhone: Platform.isAndroid || Platform.isIOS);
     final starting = Engine.start(

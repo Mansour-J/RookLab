@@ -7,6 +7,8 @@ import 'package:rooklab/chessboard/side_tile.dart';
 import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/chess_colors.dart';
 import 'package:rooklab/design/pointer.dart';
+import 'package:rooklab/downloads/download.dart';
+import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/features/board/board_command.dart';
 import 'package:rooklab/features/board/board_controller.dart';
@@ -106,7 +108,8 @@ class _ThreatText extends ConsumerWidget {
     final theme = Theme.of(context);
     final Threat(:move, :isLooking, :hasFailed) = ref.watch(threatProvider);
     final text = switch (move) {
-      _ when hasFailed => l10n.engineFailed,
+      _ when hasFailed =>
+        ref.watch(isReadyProvider(Download.stockfish)) ? l10n.engineFailed : l10n.needsStockfish,
       final move? => l10n.threatIs(move.figurine),
       _ => isLooking ? l10n.lookingForThreat : l10n.noThreat,
     };

@@ -12,6 +12,7 @@ is distributed under version 3 of the GPL.
 | --- | --- | --- | --- |
 | `chessground` | GPL-3.0 | the Lichess contributors | the board. Modified: see [ROOKLAB_CHANGES.md](third_party/chessground/ROOKLAB_CHANGES.md) |
 | `clock` | Apache-2.0 | the Dart project authors | measuring time on the chess clock |
+| `crypto` | BSD-3-Clause | the Dart project authors | checking downloads |
 | `dartchess` | GPL-3.0 | the Lichess contributors | the rules of chess, FEN and move notation |
 | `file_selector` | BSD-3-Clause | the Flutter Authors | choosing files to import |
 | `flutter`, `flutter_localizations` | BSD-3-Clause | the Flutter Authors | the app framework |
@@ -32,7 +33,8 @@ The packages that these depend on are all under the MIT, BSD-3-Clause or Apache-
 [Stockfish 19](https://github.com/official-stockfish/Stockfish/tree/sf_19) is by the Stockfish
 developers, under GPL-3.0. That link is also its complete source code.
 
-- The apps for Windows, macOS and Linux come with the official program, unchanged.
+- The app for macOS comes with the official program, unchanged. Those for Windows and Linux download it
+  from its release on GitHub when the user wants it.
 - The apps for Android and iOS contain it as a library, built from the source in
   [multistockfish_light 0.2.1](https://github.com/lichess-org/dart-multistockfish). It uses the smaller
   network `nn-61e7af4bb97d.nnue` from [tests.stockfishchess.org](https://tests.stockfishchess.org/nns).

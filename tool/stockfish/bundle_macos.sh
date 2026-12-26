@@ -1,7 +1,7 @@
 #!/bin/sh
 # Puts the official Stockfish program into the Mac app. Called by the Xcode build.
 #
-# Does the same as stockfish.cmake, which explains more.
+# The version and the checksum are also in lib/downloads/download.dart, or on the release on GitHub.
 set -eu
 
 version=19

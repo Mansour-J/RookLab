@@ -8,6 +8,8 @@ import 'package:rooklab/chess/chess960.dart';
 import 'package:rooklab/chessboard/mini_board.dart';
 import 'package:rooklab/design/choice_bar.dart';
 import 'package:rooklab/design/selection_feedback.dart';
+import 'package:rooklab/downloads/download.dart';
+import 'package:rooklab/downloads/download_prompt.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_start.dart';
@@ -27,7 +29,13 @@ class PlaySetup extends ConsumerWidget {
     final from = ref.watch(playStartProvider);
     final hasGame = ref.watch(playProvider.select((state) => state != null && state.end == null));
 
-    void start() {
+    Future<void> start() async {
+      // Before the game, so that no clock runs while it is downloaded.
+      final isReady = await askForDownloads(context, ref, {
+        isMaia ? Download.maia : Download.stockfish,
+        if (ref.read(playFeedbackProvider)) Download.stockfish,
+      });
+      if (!isReady || !context.mounted) return;
       ref
           .read(playProvider.notifier)
           .start(

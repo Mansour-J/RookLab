@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_status.dart';
+import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/library/game_analysis.dart';
@@ -79,17 +80,20 @@ class GameAnalyser extends Notifier<AnalyserState> {
     _isRunning = true;
     // The engine runs for as long as this listens to it.
     final engine = ref.listen(engineProvider, (_, _) {});
+    // The user may have said no to the download before, but this is something new that they want.
+    if (engine.read().error is MissingDownload) ref.invalidate(engineProvider);
     try {
       while (ref.mounted && state.waiting.isNotEmpty) {
         final id = state.waiting.first;
         try {
           await _analyse(id);
           if (ref.mounted) cancel(id);
-        } on Exception {
+        } on Exception catch (error) {
           // Without an engine there is no point in going on with the others. The next attempt gets a new one.
           if (!ref.mounted) return;
           state = AnalyserState(failed: id);
-          ref.invalidate(engineProvider);
+          // That would ask for the download once more.
+          if (error is! MissingDownload) ref.invalidate(engineProvider);
         }
       }
     } finally {

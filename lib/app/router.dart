@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:rooklab/app/app_destination.dart';
 import 'package:rooklab/app/app_shell.dart';
 import 'package:rooklab/app/branch_switcher.dart';
+import 'package:rooklab/downloads/download_prompt.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
@@ -11,7 +12,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     onException: (context, state, router) => router.go(AppDestination.board.path),
     routes: [
       StatefulShellRoute(
-        builder: (context, state, shell) => AppShell(shell: shell),
+        builder: (context, state, shell) => DownloadPrompt(child: AppShell(shell: shell)),
         navigatorContainerBuilder: (context, shell, branches) =>
             BranchSwitcher(currentIndex: shell.currentIndex, branches: branches),
         branches: [

@@ -3,8 +3,8 @@
 //     flutter test integration_test -d windows
 //
 // The other tests put stand-ins in the place of the platform. This one checks what they cannot:
-// that the app starts through `main`, that the pieces, the engine and the licences are in the build, and
-// that settings and the game reach the disk.
+// that the app starts through `main`, that the pieces and the licences are in the build, that the engine and
+// Maia can be downloaded and run, and that settings and the game reach the disk.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -20,6 +20,10 @@ import 'package:path_provider/path_provider.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chessboard/board_appearance.dart';
 import 'package:rooklab/chessboard/piece_design.dart';
+import 'package:rooklab/downloads/download.dart';
+import 'package:rooklab/downloads/download_store.dart';
+import 'package:rooklab/downloads/downloads.dart';
+import 'package:rooklab/engine/engine_connection.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/features/board/saved_board.dart';
@@ -38,6 +42,27 @@ import '../test/support/app.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  // Not where the app has its own, which may be in use.
+  late DownloadStore downloads;
+  setUpAll(() async {
+    final folder = Directory('${(await getApplicationSupportDirectory()).path}/test-downloads');
+    downloads = DownloadStore(folder);
+  });
+  tearDownAll(() async {
+    for (final download in Download.values) {
+      await downloads.delete(download);
+    }
+  });
+  final builtIn = {if (hasStockfish) Download.stockfish};
+
+  testWidgets('the engine and Maia can be downloaded', (tester) async {
+    for (final download in Download.values.toSet().difference(builtIn)) {
+      expect(downloads.find(download), isNull);
+      expect(await downloads.fetch(download).last, downloads.sizeOf(download));
+      expect(downloads.find(download), isNotNull);
+    }
+  }, timeout: const Timeout(Duration(minutes: 5)));
 
   testWidgets('play some moves, choose a theme, and come back later', (tester) async {
     // Whoever runs this may use the app too, so their settings and their game are put back afterwards.
@@ -91,9 +116,13 @@ void main() {
     expect(find.text('♞f3'), findsOneWidget);
   });
 
-  testWidgets('Stockfish is in the build, and finds a mate', (tester) async {
+  testWidgets('Stockfish runs, and finds a mate', (tester) async {
     final container = ProviderContainer(
-      overrides: [preferencesProvider.overrideWithValue(await openPreferences())],
+      overrides: [
+        preferencesProvider.overrideWithValue(await openPreferences()),
+        downloadStoreProvider.overrideWithValue(downloads),
+        builtInProvider.overrideWithValue(builtIn),
+      ],
     );
     addTearDown(container.dispose);
     // Twice, because it has to be possible to start it again.
@@ -113,8 +142,8 @@ void main() {
     }
   });
 
-  testWidgets('Maia is in the build, and moves', (tester) async {
-    final choose = await loadMaia();
+  testWidgets('Maia moves', (tester) async {
+    final choose = await loadMaia(downloads.find(Download.maia)!);
     // Maia plays by chance. But a strong player takes the queen so surely that no other move is left.
     final before = Chess.fromSetup(
       Setup.parseFen('rnb1kbnr/ppp1pppp/8/3q4/8/2N5/PPPP1PPP/R1BQKBNR b KQkq - 1 3'),
@@ -125,7 +154,11 @@ void main() {
 
   testWidgets('Stockfish plays weaker when it has to', (tester) async {
     final container = ProviderContainer(
-      overrides: [preferencesProvider.overrideWithValue(await openPreferences())],
+      overrides: [
+        preferencesProvider.overrideWithValue(await openPreferences()),
+        downloadStoreProvider.overrideWithValue(downloads),
+        builtInProvider.overrideWithValue(builtIn),
+      ],
     );
     addTearDown(container.dispose);
     container.listen(engineProvider, (_, _) {});
@@ -154,6 +187,8 @@ void main() {
     Future<ProviderContainer> open() async => ProviderContainer(
       overrides: [
         preferencesProvider.overrideWithValue(await openPreferences()),
+        downloadStoreProvider.overrideWithValue(downloads),
+        builtInProvider.overrideWithValue(builtIn),
         databaseProvider.overrideWithValue(openDatabaseFile(file.path)),
         gameDepthProvider.overrideWithBuild((_, _) => 12),
       ],

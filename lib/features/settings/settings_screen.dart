@@ -8,9 +8,11 @@ import 'package:rooklab/design/brand_mark.dart';
 import 'package:rooklab/design/choice_bar.dart';
 import 'package:rooklab/design/theme.dart';
 import 'package:rooklab/design/window_size.dart';
+import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/features/settings/app_version.dart';
 import 'package:rooklab/features/settings/backup_section.dart';
 import 'package:rooklab/features/settings/board_settings.dart';
+import 'package:rooklab/features/settings/download_settings.dart';
 import 'package:rooklab/features/settings/engine_settings_section.dart';
 import 'package:rooklab/features/settings/picture_choice.dart';
 import 'package:rooklab/features/settings/signal_settings.dart';
@@ -18,13 +20,13 @@ import 'package:rooklab/features/settings/theme_mode.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/signals/signals.dart';
 
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   static const _maxContentWidth = 640.0;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final isCompact = WindowSize.of(context) == WindowSize.compact;
 
@@ -52,6 +54,8 @@ class SettingsScreen extends StatelessWidget {
                   child: const SignalSettings(),
                 ),
                 _Section(title: l10n.engine, child: const EngineSettingsSection()),
+                if (ref.watch(downloadsProvider).values.any((status) => status is! BuiltIn))
+                  _Section(title: l10n.downloads, child: const DownloadSettings()),
                 _Section(title: l10n.backup, child: const BackupSection()),
                 _Section(title: l10n.about, child: const _About()),
               ],

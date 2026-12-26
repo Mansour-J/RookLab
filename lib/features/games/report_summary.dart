@@ -5,6 +5,8 @@ import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/chess_colors.dart';
 import 'package:rooklab/design/choice_bar.dart';
 import 'package:rooklab/design/pointer.dart';
+import 'package:rooklab/downloads/download.dart';
+import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/exercises/review_words.dart';
 import 'package:rooklab/features/games/evaluation_chart.dart';
 import 'package:rooklab/features/games/report_controller.dart';
@@ -266,6 +268,7 @@ class _NoReport extends ConsumerWidget {
     final state = ref.watch(gameAnalyserProvider);
     final analyser = ref.read(gameAnalyserProvider.notifier);
     final progress = state.progressOf(id);
+    final isMissing = !ref.watch(isReadyProvider(Download.stockfish));
     return Center(
       heightFactor: 1,
       child: ConstrainedBox(
@@ -284,14 +287,18 @@ class _NoReport extends ConsumerWidget {
               TextButton(onPressed: () => analyser.cancel(id), child: Text(l10n.cancel)),
             ] else ...[
               Text(
-                state.failed == id ? l10n.analysisFailed : l10n.explainAnalysis,
+                state.failed != id
+                    ? l10n.explainAnalysis
+                    : isMissing
+                    ? l10n.needsStockfish
+                    : l10n.analysisFailed,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),
               FilledButton.icon(
                 onPressed: () => analyser.analyse([id]),
                 icon: const Icon(Icons.query_stats),
-                label: Text(state.failed == id ? l10n.tryAgain : l10n.analyse),
+                label: Text(state.failed == id && !isMissing ? l10n.tryAgain : l10n.analyse),
               ),
             ],
           ],

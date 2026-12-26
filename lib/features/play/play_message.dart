@@ -4,8 +4,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_status.dart';
 import 'package:rooklab/design/chess_colors.dart';
+import 'package:rooklab/downloads/download.dart';
+import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/exercises/exercise_layout.dart';
 import 'package:rooklab/exercises/review_words.dart';
+import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_state.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -28,6 +31,11 @@ class PlayMessage extends ConsumerWidget {
     final controller = ref.read(playProvider.notifier);
     final PlayState(:end, :hint, :review, :line, :setup) = state;
 
+    // Even against Maia, Stockfish gives the hints.
+    final isMissing =
+        !ref.watch(isReadyProvider(Download.stockfish)) ||
+        setup.opponent is MaiaOpponent && !ref.watch(isReadyProvider(Download.maia));
+
     final turn = state.isUsersTurn ? l10n.yourTurn : l10n.opponentThinks(setup.opponent.name);
     final headline = review?.headline(l10n);
     final (icon, color, text, detail) = switch (null) {
@@ -41,7 +49,12 @@ class PlayMessage extends ConsumerWidget {
         _result(l10n, end, setup.side),
         _reason(l10n, end, line.status, setup.side),
       ),
-      _ when state.hasFailed => (Icons.error, colors.error, l10n.engineFailed, null),
+      _ when state.hasFailed => (
+        isMissing ? Icons.download : Icons.error,
+        isMissing ? colors.primary : colors.error,
+        isMissing ? l10n.needsDownload : l10n.engineFailed,
+        null,
+      ),
       _ when !state.game.isAtEnd => (Icons.history, colors.primary, l10n.lookingBack, null),
       _ when state.hintStep == HintStep.waiting => (
         Icons.lightbulb,
@@ -111,7 +124,10 @@ class PlayMessage extends ConsumerWidget {
             if (end != null)
               const SizedBox()
             else if (state.hasFailed)
-              TextButton(onPressed: controller.tryAgain, child: Text(l10n.tryAgain))
+              TextButton(
+                onPressed: controller.tryAgain,
+                child: Text(isMissing ? l10n.download : l10n.tryAgain),
+              )
             else if (!state.game.isAtEnd)
               TextButton(
                 onPressed: () => controller.look((game) => game.toEnd()),
