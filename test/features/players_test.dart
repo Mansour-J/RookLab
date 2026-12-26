@@ -1,10 +1,13 @@
 import 'dart:convert';
 
 import 'package:dartchess/dartchess.dart' show Side;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/features/games/report_screen.dart';
+import 'package:rooklab/library/game_analysis.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/online/online_game.dart';
 
@@ -17,13 +20,10 @@ void main() {
 
   Future<void> findPlayer(WidgetTester tester, String name, {String site = 'Lichess'}) async {
     await tester.openScreen('Games');
-    final button = find.byTooltip('Games from Lichess or Chess.com');
-    await tester.tapAndSettle(
-      button.evaluate().isEmpty ? find.text('Games from Lichess or Chess.com') : button,
-    );
+    await tester.tapAndSettle(find.text('Add a player'));
     await tester.tapAndSettle(find.text(site));
     await tester.enterText(find.byType(TextField), name);
-    await tester.tapAndSettle(find.text('Show the games'));
+    await tester.tapAndSettle(find.text('Show the player'));
   }
 
   void addGames() => web.pages[lichess] = [
@@ -61,12 +61,12 @@ void main() {
     expect(find.text('Cleo'), findsNothing);
     expect(checkboxes(), findsNWidgets(2));
     await tester.tapAndSettle(find.text('Choose all 2'));
-    await tester.tap(find.text('Analyse 2 games'));
+    await tester.tap(find.text('Analyse 2 games').last);
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('2 games are being analysed'), findsOneWidget);
     expect(tester.library.state, hasLength(2));
     expect(checkboxes(), findsNothing);
-    expect(find.bySemanticsLabel(RegExp('In your games')), findsNWidgets(2));
+    expect(find.text('Lichess · 2 games kept here'), findsOneWidget);
   });
 
   testWidgets('all chosen games are added, also when the page is left', (tester) async {
@@ -82,7 +82,8 @@ void main() {
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 300));
     }
-    expect(find.byTooltip('Back to the games'), findsOneWidget);
+    expect(find.text('45 games, 0 analysed'), findsNothing, reason: 'the page is not the profile');
+    expect(find.byTooltip('Import games'), findsOneWidget);
     expect(tester.library.state, hasLength(45));
     expect(engine.isSearching, isTrue);
   });
@@ -93,7 +94,7 @@ void main() {
     await findPlayer(tester, 'ada');
     // Added before anything is known about the user.
     await tester.tapAndSettle(checkboxes().first);
-    await tester.tap(find.text('Analyse 1 game'));
+    await tester.tap(find.text('Analyse 1 game').last);
     await tester.pump(const Duration(seconds: 1));
     expect(tester.library.state.single.userSide, isNull);
 
@@ -103,7 +104,7 @@ void main() {
     await tester.tap(checkboxes().first);
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
-    await tester.tap(find.text('Analyse 1 game'));
+    await tester.tap(find.text('Analyse 1 game').last);
     await tester.pump(const Duration(seconds: 1));
     expect(tester.library.state.map((it) => it.userSide), containsAll([Side.white, Side.black]));
   });
@@ -116,27 +117,145 @@ void main() {
     expect(find.text('Ada'), findsOneWidget);
     await tester.startApp();
     await tester.openScreen('Games');
-    await tester.tapAndSettle(find.text('Games from Lichess or Chess.com'));
     await tester.tapAndSettle(find.byTooltip('Remove Ada'));
     expect(find.text('Ada'), findsNothing);
   });
 
-  testWidgets('the games page leads back to the players seen before', (tester) async {
+  testWidgets('the first page has the players, and what belongs to none of them', (tester) async {
     await tester.startApp();
     addGames();
-    await tester.openScreen('Games');
-    expect(find.byType(ActionChip), findsNothing);
     await findPlayer(tester, 'ada');
     await tester.tapAndSettle(find.byTooltip('Back to the players'));
-    await tester.tapAndSettle(find.byTooltip('Back to the games'));
-    // The real sites do not mind upper case.
-    web.pages[lichess.replaceFirst('ada', 'Ada')] = web.pages[lichess]!;
-    // There are no games in the library yet, and with games it is the same.
-    expect(find.widgetWithText(ActionChip, 'Ada'), findsOneWidget);
+    expect(find.text('Other games'), findsNothing);
     tester.library.add([readGame(operaGame).game]);
     await tester.pumpAndSettle();
-    await tester.tapAndSettle(find.widgetWithText(ActionChip, 'Ada'));
+    expect(find.text('Paul Morphy'), findsNothing, reason: 'only players are here');
+    await tester.tapAndSettle(find.text('Other games'));
+    expect(find.text('Paul Morphy'), findsOneWidget);
+    await tester.tapAndSettle(find.byTooltip('Back to the players'));
+    // The real sites do not mind upper case.
+    web.pages[lichess.replaceFirst('ada', 'Ada')] = web.pages[lichess]!;
+    await tester.tapAndSettle(find.text('Ada'));
     expect(checkboxes(), findsNWidgets(3));
+    expect(find.text('Paul Morphy'), findsNothing);
+  });
+
+  group('the page about a player', () {
+    /// Ada has twelve analysed games in the library, and the site has only others.
+    Future<void> openAda(WidgetTester tester, {bool isUser = false}) async {
+      await tester.startApp(screen: Screens.desktop);
+      addGames();
+      final analysis = GameAnalysis.read(operaAnalysis);
+      for (var i = 0; i < 12; i++) {
+        final game = readGame(
+          operaGame
+              .replaceFirst('Paul Morphy', 'Bob')
+              .replaceFirst('Duke Karl / Count Isouard', 'Ada')
+              .replaceFirst('1858.??.??', '2025.11.${10 + i}')
+              .replaceFirst('[Result', '[Site "https://lichess.org/opera${100 + i}"]\n[Result'),
+        ).game;
+        final [(:id, isNew: _)] = tester.library.add([game]);
+        tester.library.setAnalysis(id, game, analysis);
+      }
+      await findPlayer(tester, 'ada');
+      if (isUser) await tester.tapAndSettle(find.text('This is me'));
+    }
+
+    testWidgets('says what their games say, although they are not the user', (tester) async {
+      await openAda(tester);
+      expect(find.text('What the games of Ada say'), findsOneWidget);
+      expect(find.text('“You” is Ada here.'), findsOneWidget);
+      expect(find.textContaining('12 games · 0% of the points'), findsOneWidget);
+      expect(find.text('Lichess · 12 games kept here'), findsOneWidget);
+      expect(find.text('Blitz 1512 · Bullet 1498'), findsNothing);
+      expect(find.text('Bullet 1498 · Blitz 1512'), findsOneWidget);
+      // Nothing was said about the user, so nothing is remembered as if it was.
+      expect(database.select('SELECT id FROM games WHERE facts IS NOT NULL'), isEmpty);
+
+      await tester.tapAndSettle(find.text('This is me'));
+      expect(find.text('What your games say'), findsOneWidget);
+      expect(find.textContaining('“You” is'), findsNothing);
+      expect(database.select('SELECT id FROM games WHERE facts IS NULL'), isEmpty);
+    });
+
+    testWidgets('leads to everything they say, to a topic, and back', (tester) async {
+      await openAda(tester);
+      tester.container().read(routerProvider).go('/games/players/lichess/ada/about/cause-tactic');
+      await tester.pumpAndSettle();
+      expect(find.text('Practise'), findsOneWidget);
+      await tester.tapAndSettle(find.textContaining('Bob – Ada').first);
+      expect(find.byType(ReportScreen), findsOneWidget);
+      await tester.tapAndSettle(find.byTooltip('Back to the games'));
+      await tester.tapAndSettle(find.byTooltip('Back'));
+      expect(find.text('This is me'), findsOneWidget);
+
+      await tester.tapAndSettle(find.text('See everything'));
+      await tester.tapAndSettle(find.widgetWithText(Tab, 'Mistakes'));
+      expect(find.text('Why your moves were mistakes'), findsOneWidget);
+      await tester.tapAndSettle(find.byTooltip('Back'));
+      expect(find.text('This is me'), findsOneWidget);
+    });
+
+    testWidgets('has the games of the site and of the library, the latest first', (tester) async {
+      await openAda(tester);
+      expect(find.text('15 games'), findsOneWidget);
+      final list = find
+          .descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable))
+          .first;
+      await tester.scrollUntilVisible(find.textContaining('2025-11-21'), 200, scrollable: list);
+      final latest = tester.getTopLeft(find.byType(Checkbox).last).dy;
+      expect(latest, lessThan(tester.getTopLeft(find.textContaining('2025-11-21').first).dy));
+    });
+
+    testWidgets('leads to a game, and the game back to the player', (tester) async {
+      await openAda(tester);
+      await tester.enterText(find.byType(TextField), 'night');
+      await tester.pumpAndSettle();
+      expect(find.text('12 games'), findsWidgets);
+      final game = find.text('Bob').first;
+      await tester.ensureVisible(game);
+      await tester.pumpAndSettle();
+      await tester.tapAndSettle(game);
+      expect(find.byType(ReportScreen), findsOneWidget);
+      await tester.tapAndSettle(find.byTooltip('Back to the games'));
+      // Where the user was in the list.
+      expect(find.byType(ReportScreen), findsNothing);
+      expect(find.text('Bob').hitTestable(), findsWidgets);
+      await tester.tapAndSettle(find.byTooltip('Back to the players'));
+      expect(find.text('12 games, 12 analysed'), findsNothing);
+      expect(find.textContaining('12 games, 12 analysed'), findsOneWidget);
+    });
+
+    testWidgets('one filter is for what the games say and for the list', (tester) async {
+      await openAda(tester);
+      await tester.tapAndSettle(find.text('Either side'));
+      await tester.tapAndSettle(find.widgetWithText(MenuItemButton, 'White'));
+      expect(find.textContaining('too few games like that'), findsOneWidget);
+      expect(find.text('1 game'), findsOneWidget);
+    });
+
+    testWidgets('offers to analyse until there is something to say', (tester) async {
+      await tester.startApp(screen: Screens.desktop);
+      addGames();
+      await findPlayer(tester, 'ada');
+      expect(find.textContaining('0 of 10 games analysed'), findsOneWidget);
+      await tester.tap(find.text('Analyse 3 games'));
+      await tester.pump(const Duration(seconds: 1));
+      expect(tester.library.state, hasLength(3));
+      expect(engine.isSearching, isTrue);
+      expect(find.textContaining('Analysing. 3 games are left.'), findsOneWidget);
+    });
+
+    testWidgets('has what is in the library when the site cannot be reached', (tester) async {
+      await openAda(tester);
+      await tester.tapAndSettle(find.byTooltip('Back to the players'));
+      await tester.startApp(screen: Screens.desktop);
+      web.problem = OnlineProblem.notConnected;
+      await tester.openScreen('Games');
+      await tester.tapAndSettle(find.text('Ada'));
+      expect(find.text('12 games'), findsOneWidget);
+      expect(find.textContaining('12 games · 0% of the points'), findsOneWidget);
+    });
   });
 
   testWidgets('older games are loaded on request', (tester) async {
@@ -173,10 +292,10 @@ void main() {
     expect(find.textContaining('letters, digits'), findsOneWidget);
     expect(web.asked, isEmpty);
     await tester.enterText(find.byType(TextField), 'nobody');
-    await tester.tapAndSettle(find.text('Show the games'));
+    await tester.tapAndSettle(find.text('Show the player'));
     expect(find.text('Lichess has no player called nobody.'), findsOneWidget);
     await tester.tapAndSettle(find.byTooltip('Back to the players'));
-    expect(find.text('nobody'), findsOneWidget, reason: 'only in the field');
+    expect(find.text('nobody'), findsNothing);
   });
 
   testWidgets('nothing uses the internet before the user asks for it', (tester) async {

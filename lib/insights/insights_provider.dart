@@ -10,6 +10,7 @@ import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/insights/game_facts.dart';
 import 'package:rooklab/insights/insights.dart';
 import 'package:rooklab/library/game_analysis.dart';
+import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/library/game_report.dart';
 import 'package:rooklab/storage/database.dart';
@@ -66,7 +67,7 @@ String? _openingOf(Game game, Map<String, String> openings) {
   return null;
 }
 
-/// What is known so far about the games of the user.
+/// What is known so far about the games of a [GameGroup].
 final class InsightsState {
   const InsightsState({required this.games, this.done = 0, this.total = 0, required this.open});
 
@@ -76,18 +77,27 @@ final class InsightsState {
   final int done;
   final int total;
 
-  /// The games of the user that have not been analysed. They say nothing yet.
+  /// The games that have not been analysed. They say nothing yet.
   final List<String> open;
 
   bool get isComplete => total == 0;
 }
 
-/// Everything that the games of the user say, whatever the [insightFilterProvider] is.
-final insightGamesProvider = NotifierProvider.autoDispose<InsightGames, InsightsState>(
-  InsightGames.new,
+/// The facts about games of others than the user. The database only has those about the side of the
+/// user, and these are found again when the app starts. The accuracies change with the analysis.
+final _factsOfOthersProvider = Provider<Map<(String, Side, double?, double?), GameFacts>>(
+  (ref) => {},
 );
 
+/// Everything that the games of a group say, whatever the [insightFilterProvider] is.
+final insightGamesProvider = NotifierProvider.autoDispose
+    .family<InsightGames, InsightsState, GameGroup>(InsightGames.new);
+
 class InsightGames extends Notifier<InsightsState> {
+  InsightGames(this._group);
+
+  final GameGroup _group;
+
   /// The progress shows after each of these.
   static const _batch = 40;
 
@@ -98,17 +108,23 @@ class InsightGames extends Notifier<InsightsState> {
 
   @override
   InsightsState build() {
-    final rows = [
-      for (final row in ref.watch(gameLibraryProvider))
-        if (row.userSide != null && row.result != '*') row,
+    final games = [
+      for (final (:row, :side) in ref.watch(groupedGamesProvider(_group)))
+        if (side != null && row.result != '*') (row: row, side: side),
     ];
     final open = [
-      for (final row in rows)
+      for (final (:row, side: _) in games)
         if (!row.isAnalysed) row.id,
     ];
     final stored = _table.readFacts();
     final facts = <String, GameFacts>{};
-    for (final row in rows) {
+    final ofOthers = ref.read(_factsOfOthersProvider);
+    for (final game in games) {
+      final (:row, :side) = game;
+      if (side != row.userSide) {
+        if (ofOthers[_keyOf(game)] case final known?) facts[row.id] = known;
+        continue;
+      }
       final text = stored[row.id];
       if (!row.isAnalysed || text == null) continue;
       try {
@@ -119,48 +135,61 @@ class InsightGames extends Notifier<InsightsState> {
       }
     }
     final missing = [
-      for (final row in rows)
-        if (row.isAnalysed && !facts.containsKey(row.id)) row.id,
+      for (final game in games)
+        if (game.row.isAnalysed && !facts.containsKey(game.row.id)) game,
     ];
     final round = ++_round;
-    if (missing.isNotEmpty) unawaited(Future(() => _find(round, rows, facts, missing, open)));
-    return InsightsState(games: _gamesOf(rows, facts), total: missing.length, open: open);
+    if (missing.isNotEmpty) unawaited(Future(() => _find(round, games, facts, missing, open)));
+    return InsightsState(games: _gamesOf(games, facts), total: missing.length, open: open);
   }
 
-  static List<InsightGame> _gamesOf(List<GameRow> rows, Map<String, GameFacts> facts) => [
-    for (final row in rows)
-      if (facts[row.id] case final facts?) ?InsightGame.of(row, facts),
+  static (String, Side, double?, double?) _keyOf(_Game game) =>
+      (game.row.id, game.side, game.row.whiteAccuracy, game.row.blackAccuracy);
+
+  static List<InsightGame> _gamesOf(List<_Game> games, Map<String, GameFacts> facts) => [
+    for (final (:row, :side) in games)
+      if (facts[row.id] case final facts?) ?InsightGame.of(row, side, facts),
   ];
 
   Future<void> _find(
     int round,
-    List<GameRow> rows,
+    List<_Game> games,
     Map<String, GameFacts> facts,
-    List<String> missing,
+    List<_Game> missing,
     List<String> open,
   ) async {
     bool isNeeded() => ref.mounted && round == _round;
     if (!isNeeded()) return;
     final find = ref.read(factsFinderProvider);
     final openings = (await ref.read(openingBookProvider.future)).namesByPosition;
-    final sides = {for (final row in rows) row.id: row.side!};
     for (var start = 0; start < missing.length; start += _batch) {
       if (!isNeeded()) return;
       final end = math.min(start + _batch, missing.length);
+      final batch = missing.sublist(start, end);
       final found = await find([
-        for (final id in missing.sublist(start, end))
-          if (_table.readTexts(id) case (:final pgn, :final analysis?))
-            (id: id, pgn: pgn, analysis: analysis, side: sides[id]!),
+        for (final (:row, :side) in batch)
+          if (_table.readTexts(row.id) case (:final pgn, :final analysis?))
+            (id: row.id, pgn: pgn, analysis: analysis, side: side.name),
       ], openings);
       // What was found for a game that has changed since would be wrong.
       if (!isNeeded()) return;
-      ref.read(databaseProvider).inTransaction(() => found.forEach(_table.setFacts));
-      for (final MapEntry(key: id, value: text) in found.entries) {
-        facts[id] = GameFacts.read(text)!;
-      }
+      final ofOthers = ref.read(_factsOfOthersProvider);
+      ref.read(databaseProvider).inTransaction(() {
+        for (final game in batch) {
+          final (:row, :side) = game;
+          final text = found[row.id];
+          if (text == null) continue;
+          final known = facts[row.id] = GameFacts.read(text)!;
+          if (side == row.userSide) {
+            _table.setFacts(row.id, text);
+          } else {
+            ofOthers[_keyOf(game)] = known;
+          }
+        }
+      });
       final isLast = end == missing.length;
       state = InsightsState(
-        games: _gamesOf(rows, facts),
+        games: _gamesOf(games, facts),
         done: isLast ? 0 : end,
         total: isLast ? 0 : missing.length,
         open: open,
@@ -168,6 +197,9 @@ class InsightGames extends Notifier<InsightsState> {
     }
   }
 }
+
+/// A game with the side that it is looked at from.
+typedef _Game = ({GameRow row, Side side});
 
 /// How far back to look.
 enum InsightPeriod {
@@ -195,22 +227,29 @@ final class InsightFilter {
 
   bool get isActive => side != null || speed != null || period != InsightPeriod.all;
 
-  bool lets(InsightGame game, DateTime now) {
-    if (side != null && game.side != side) return false;
-    if (speed != null && game.speed != speed) return false;
+  /// Whether a game counts that somebody played as [side] with this [speed]. The [date] is as in PGN.
+  bool lets({
+    required Side? side,
+    required GameSpeed? speed,
+    required String? date,
+    required DateTime now,
+  }) {
+    if (this.side != null && side != this.side) return false;
+    if (this.speed != null && speed != this.speed) return false;
     final days = period.days;
     if (days == null) return true;
     final first = DateTime(now.year, now.month, now.day - days);
     String two(int number) => '$number'.padLeft(2, '0');
-    final date = '${first.year}.${two(first.month)}.${two(first.day)}';
-    return (game.facts.playedAt ?? '').compareTo(date) >= 0;
+    final firstDate = '${first.year}.${two(first.month)}.${two(first.day)}';
+    return (date ?? '').compareTo(firstDate) >= 0;
   }
 }
 
-/// Stays the same while the app is open.
-final insightFilterProvider = NotifierProvider<InsightFilterChoice, InsightFilter>(
-  InsightFilterChoice.new,
-);
+/// Stays the same while the app is open. Each group has its own.
+final insightFilterProvider =
+    NotifierProvider.family<InsightFilterChoice, InsightFilter, GameGroup>(
+      (_) => InsightFilterChoice(),
+    );
 
 class InsightFilterChoice extends Notifier<InsightFilter> {
   @override
@@ -220,8 +259,16 @@ class InsightFilterChoice extends Notifier<InsightFilter> {
 }
 
 /// What the games say that the filter lets through.
-final insightsProvider = Provider.autoDispose<Insights>((ref) {
-  final filter = ref.watch(insightFilterProvider);
+final insightsProvider = Provider.autoDispose.family<Insights, GameGroup>((ref, group) {
+  final filter = ref.watch(insightFilterProvider(group));
   final now = ref.read(clockProvider)();
-  return Insights(ref.watch(insightGamesProvider).games.where((game) => filter.lets(game, now)));
+  return Insights(
+    ref
+        .watch(insightGamesProvider(group))
+        .games
+        .where(
+          (game) =>
+              filter.lets(side: game.side, speed: game.speed, date: game.facts.playedAt, now: now),
+        ),
+  );
 });

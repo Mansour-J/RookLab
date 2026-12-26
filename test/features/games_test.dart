@@ -11,6 +11,7 @@ import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/board_screen.dart';
 import 'package:rooklab/features/games/evaluation_chart.dart';
 import 'package:rooklab/features/games/games_screen.dart';
+import 'package:rooklab/features/games/player_screen.dart';
 import 'package:rooklab/features/games/report_screen.dart';
 import 'package:rooklab/library/game_library.dart';
 
@@ -53,11 +54,16 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  Future<void> openOtherGames(WidgetTester tester) async {
+    await tester.openScreen('Games');
+    await tester.tapAndSettle(find.text('Other games'));
+  }
+
   Future<void> openReport(WidgetTester tester, {Size screen = Screens.phone, Side? side}) async {
     await tester.startApp(screen: screen);
     final id = tester.addOperaGame();
     if (side != null) tester.library.setSide(id, side);
-    await tester.openScreen('Games');
+    await openOtherGames(tester);
     await tester.tapAndSettle(find.text('Paul Morphy'));
   }
 
@@ -84,20 +90,23 @@ void main() {
       await paste(tester, games);
       await tester.tapAndSettle(find.text('Import 2 games'));
       expect(find.text('2 games imported'), findsOneWidget);
+      await tester.tapAndSettle(find.text('Other games'));
       expect(find.text('A'), findsOneWidget);
       expect(find.text('B'), findsOneWidget);
       expect(find.text('Not analysed yet'), findsNWidgets(2));
 
+      await tester.tapAndSettle(find.byTooltip('Back to the players'));
       await paste(tester, '$games\n\n[White "C"]\n\n1. c4 *');
       await tester.tapAndSettle(find.text('Import 3 games'));
       expect(find.text('1 game imported. 2 were there already'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Analyse all games'));
+      await tester.tapAndSettle(find.text('Other games'));
+      await tester.tap(find.text('Analyse 3 games'));
       await tester.pump();
       await tester.pump();
       await analyseEverything(tester);
       expect(find.text('Not analysed yet'), findsNothing);
-      expect(find.byTooltip('Analyse all games'), findsNothing);
+      expect(find.text('Analyse 3 games'), findsNothing);
     });
 
     testWidgets('tells what cannot be imported', (tester) async {
@@ -131,6 +140,7 @@ void main() {
       ];
       await tester.tapAndSettle(find.text('Choose files'));
       await tester.tapAndSettle(find.text('Import 2 games'));
+      await tester.tapAndSettle(find.text('Other games'));
       expect(find.text('Jürgen'), findsOneWidget);
       expect(find.text('José'), findsOneWidget);
     });
@@ -140,7 +150,7 @@ void main() {
     testWidgets('deletes a game, and brings it back', (tester) async {
       await tester.startApp();
       tester.addOperaGame();
-      await tester.openScreen('Games');
+      await openOtherGames(tester);
       expect(find.text('99%'), findsOneWidget);
       await tester.chooseFromMenu('Delete');
       expect(find.text('Paul Morphy'), findsNothing);
@@ -155,7 +165,7 @@ void main() {
         for (final name in ['Anna', 'Ben', 'Cleo', 'Dan', 'Eva', 'Finn', 'Gil', 'Hana'])
           readGame('[White "$name"]\n[Event "Cup"]\n\n1. e4 *').game,
       ]);
-      await tester.openScreen('Games');
+      await openOtherGames(tester);
       await tester.enterText(find.byType(TextField), 'cup AN');
       await tester.pumpAndSettle();
       expect(find.text('Anna'), findsOneWidget);
@@ -171,7 +181,7 @@ void main() {
       await tester.startApp();
       tester.addOperaGame();
       await tester.startApp();
-      await tester.openScreen('Games');
+      await openOtherGames(tester);
       expect(find.text('Paul Morphy'), findsOneWidget);
     });
   });
@@ -261,7 +271,7 @@ void main() {
     testWidgets('can be cancelled, can fail, and can be tried again', (tester) async {
       await tester.startApp();
       tester.library.add([readGame('[White "A"]\n\n1. e4 *').game]);
-      await tester.openScreen('Games');
+      await openOtherGames(tester);
       await tester.tapAndSettle(find.text('A'));
       await tester.tap(find.text('Analyse'));
       await tester.pump();
@@ -337,6 +347,9 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.byType(EvaluationChart), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(PlayerScreen), findsOneWidget);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(find.byType(GamesScreen), findsOneWidget);

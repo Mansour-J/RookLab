@@ -17,6 +17,7 @@ import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/insights/insights_provider.dart';
 import 'package:rooklab/library/game_analysis.dart';
+import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/library/game_report.dart';
 import 'package:rooklab/storage/backup.dart';
@@ -92,7 +93,7 @@ Future<void> main() async {
   place = '/games/insights';
   container.read(routerProvider).go(place);
   final watch = Stopwatch()..start();
-  final insights = container.listen(insightGamesProvider, (_, _) {});
+  final insights = container.listen(insightGamesProvider(const UserGames()), (_, _) {});
   while (!insights.read().isComplete) {
     await Future<void>.delayed(const Duration(milliseconds: 20));
   }

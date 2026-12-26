@@ -7,12 +7,13 @@ import 'package:rooklab/chessboard/play_from.dart';
 import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/exercises/practice_view.dart';
 import 'package:rooklab/exercises/review_words.dart';
-import 'package:rooklab/features/insights/insight_rows.dart';
+import 'package:rooklab/features/insights/insights_scope.dart';
 import 'package:rooklab/features/insights/topic_words.dart';
 import 'package:rooklab/insights/insights.dart';
 import 'package:rooklab/insights/insights_provider.dart';
 import 'package:rooklab/insights/topic.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/library/game_report.dart';
 import 'package:rooklab/notation/game_title.dart';
@@ -32,24 +33,37 @@ typedef _Moment = ({
 });
 
 /// Only read when it comes into sight.
-final _momentProvider = Provider.autoDispose.family<_Moment?, Occurrence>((ref, occurrence) {
+final _momentProvider = Provider.autoDispose.family<_Moment?, (Occurrence, Side)>((ref, key) {
+  final (occurrence, side) = key;
   final game = ref.read(gameLibraryProvider.notifier).read(occurrence.game);
-  if (game == null || game.analysis == null || game.row.userSide == null) return null;
+  if (game == null || game.analysis == null) return null;
   final report = GameReport(game.game, game.analysis!);
   final move = occurrence.ply == 0 ? null : report.moves.elementAtOrNull(occurrence.ply - 1);
   return (
     move: move,
     depth: report.depth,
-    side: game.row.userSide!,
+    side: side,
     players: game.game.tags.players,
     occasion: {'Date': ?game.row.date}.occasion,
     position: move?.node.position ?? game.game.start.position,
   );
 });
 
-/// The moments in the games of the user that a topic is about.
+/// The moments in the games of a group that a topic is about.
 class TopicScreen extends ConsumerStatefulWidget {
-  const TopicScreen(this.topicId, {super.key});
+  const TopicScreen(
+    this.topicId, {
+    super.key,
+    required this.group,
+    required this.path,
+    required this.parent,
+  });
+
+  final GameGroup group;
+
+  /// Where the pages of the topics are, and where going back leads.
+  final String path;
+  final String parent;
 
   final String topicId;
 
@@ -64,12 +78,12 @@ class _TopicScreenState extends ConsumerState<TopicScreen> {
   /// As many as one can do in one go.
   static const _maxPractice = 10;
 
-  void _startPractice(List<Occurrence> occurrences) {
+  void _startPractice(List<Occurrence> occurrences, Map<String, Side> sides) {
     final l10n = AppLocalizations.of(context);
     final moments = <PracticeMoment>[];
     for (final occurrence in occurrences) {
       if (moments.length == _maxPractice) break;
-      if (ref.read(_momentProvider(occurrence))
+      if (ref.read(_momentProvider((occurrence, sides[occurrence.game]!)))
           case (move: final move?, :final depth, :final players, side: _, occasion: _, position: _)
           when move.judgement != null) {
         moments.add((move: move, depth: depth, title: players ?? l10n.game));
@@ -89,8 +103,10 @@ class _TopicScreenState extends ConsumerState<TopicScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final insights = ref.watch(insightsProvider);
-    final isComplete = ref.watch(insightGamesProvider.select((state) => state.isComplete));
+    final insights = ref.watch(insightsProvider(widget.group));
+    final isComplete = ref.watch(
+      insightGamesProvider(widget.group).select((state) => state.isComplete),
+    );
     if (_practice case final moments?) {
       // Going back leads to the list first.
       return PopScope(
@@ -104,15 +120,16 @@ class _TopicScreenState extends ConsumerState<TopicScreen> {
 
     final topic = insights.topic(widget.topicId);
     final occurrences = topic == null ? const <Occurrence>[] : insights.of(topic);
+    final sides = {for (final game in insights.games) game.row.id: game.side};
     final about = topic?.about(l10n, insights);
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          onPressed: () => context.go('/games/insights'),
-          tooltip: l10n.backToInsights,
+          onPressed: () => context.go(widget.parent),
+          tooltip: l10n.back,
           icon: const Icon(Icons.arrow_back),
         ),
-        title: Text(topic?.title(l10n, insights) ?? l10n.insightsTitle),
+        title: Text(topic?.title(l10n, insights) ?? widget.group.titleIn(l10n, ref)),
       ),
       body: Align(
         alignment: Alignment.topCenter,
@@ -128,7 +145,9 @@ class _TopicScreenState extends ConsumerState<TopicScreen> {
                   itemBuilder: (context, index) => index > 0
                       ? _MomentRow(
                           occurrences[index - 1],
+                          side: sides[occurrences[index - 1].game]!,
                           topic: topic,
+                          location: '${widget.path}/${topic.id}',
                           key: ValueKey(occurrences[index - 1]),
                         )
                       : Padding(
@@ -141,7 +160,7 @@ class _TopicScreenState extends ConsumerState<TopicScreen> {
                               if (topic.isAboutMistakes) ...[
                                 const SizedBox(height: 12),
                                 FilledButton.icon(
-                                  onPressed: () => _startPractice(occurrences),
+                                  onPressed: () => _startPractice(occurrences, sides),
                                   icon: const Icon(Icons.replay),
                                   label: Text(l10n.practiseThese),
                                 ),
@@ -169,9 +188,19 @@ extension on Topic {
 }
 
 class _MomentRow extends ConsumerWidget {
-  const _MomentRow(this.occurrence, {super.key, required this.topic});
+  const _MomentRow(
+    this.occurrence, {
+    super.key,
+    required this.side,
+    required this.topic,
+    required this.location,
+  });
 
   final Occurrence occurrence;
+  final Side side;
+
+  /// Where the page about the topic is.
+  final String location;
   final Topic topic;
 
   static const _boardSize = 96.0;
@@ -181,17 +210,16 @@ class _MomentRow extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final faint = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
-    final moment = ref.watch(_momentProvider(occurrence));
+    final moment = ref.watch(_momentProvider((occurrence, side)));
     if (moment == null) return const SizedBox();
 
-    final (:move, :side, :players, :occasion, :position, depth: _) = moment;
+    final (:move, :players, :occasion, :position, side: _, depth: _) = moment;
     return Row(
       children: [
         Expanded(
           child: AsButton(
             child: InkWell(
-              onTap: () =>
-                  context.go('${topicLocation(topic)}/${occurrence.game}?ply=${occurrence.ply}'),
+              onTap: () => context.go('$location/${occurrence.game}?ply=${occurrence.ply}'),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: Row(

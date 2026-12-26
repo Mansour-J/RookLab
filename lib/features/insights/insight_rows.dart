@@ -3,10 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/design/theme.dart';
+import 'package:rooklab/features/insights/insights_scope.dart';
 import 'package:rooklab/insights/topic.dart';
-
-/// The page with the games that a topic is about.
-String topicLocation(Topic topic) => '/games/insights/${topic.id}';
 
 class SectionTitle extends StatelessWidget {
   const SectionTitle(this.text, {super.key, this.explanation});
@@ -54,7 +52,9 @@ class CountRow extends StatelessWidget {
     final colors = theme.colorScheme;
     return AsButton(
       child: InkWell(
-        onTap: count == 0 || topic == null ? null : () => context.go(topicLocation(topic!)),
+        onTap: count == 0 || topic == null
+            ? null
+            : () => context.go(InsightsScope.of(context).locationOf(topic!)),
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: context.hasMouse ? 44 : 52),
           child: Padding(
@@ -122,7 +122,7 @@ class FindingRow extends StatelessWidget {
     return AsButton(
       child: InkWell(
         borderRadius: AppTheme.cardRadius,
-        onTap: () => context.go(topicLocation(topic)),
+        onTap: () => context.go(InsightsScope.of(context).locationOf(topic)),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: Row(

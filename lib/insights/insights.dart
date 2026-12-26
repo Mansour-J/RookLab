@@ -5,7 +5,6 @@ import 'package:rooklab/insights/missed_chance.dart';
 import 'package:rooklab/insights/mistake_cause.dart';
 import 'package:rooklab/insights/tactics.dart';
 import 'package:rooklab/insights/topic.dart';
-import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/storage/game_table.dart';
 
 /// Where to look in a game: after how many moves of both sides.
@@ -134,12 +133,11 @@ final class Record {
 final class InsightGame {
   InsightGame._(this.row, this.facts, this.side, this.points);
 
-  /// Null if the game says nothing about the user: it has no result, nobody knows who they were, or it
-  /// did not begin at the start.
-  static InsightGame? of(GameRow row, GameFacts facts) {
-    final side = row.userSide;
+  /// Null if the game says nothing about the player who had [side]: it has no result, or it did not
+  /// begin at the start.
+  static InsightGame? of(GameRow row, Side side, GameFacts facts) {
     final outcome = Outcome.fromPgn(row.result);
-    if (side == null || outcome == null || !facts.isWhole) return null;
+    if (outcome == null || !facts.isWhole) return null;
     final points = switch (outcome.winner) {
       null => 0.5,
       final winner => winner == side ? 1.0 : 0.0,

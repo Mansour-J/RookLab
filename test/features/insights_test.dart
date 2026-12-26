@@ -15,6 +15,7 @@ import 'package:rooklab/insights/missed_chance.dart';
 import 'package:rooklab/insights/mistake_cause.dart';
 import 'package:rooklab/insights/topic.dart';
 import 'package:rooklab/l10n/app_localizations_en.dart';
+import 'package:rooklab/library/game_group.dart';
 
 import '../support/app.dart';
 import '../support/games.dart';
@@ -23,8 +24,7 @@ extension on WidgetTester {
   Future<void> openInsights(int games, {Side side = Side.black}) async {
     await startApp();
     addManyGames(games, side: side);
-    await openScreen('Games');
-    await tapAndSettle(find.byTooltip('What your games say'));
+    await goTo('/games/insights');
   }
 
   Future<void> goTo(String location) async {
@@ -74,26 +74,26 @@ void main() {
   group('a topic', () {
     testWidgets('leads to the moments, each to its game, and back', (tester) async {
       await tester.openInsights(12);
-      final insights = tester.container().read(insightsProvider);
+      final insights = tester.container().read(insightsProvider(const UserGames()));
       final cause = MistakeCause.values.firstWhere((cause) => insights.of(cause).isNotEmpty);
       final (:game, :ply) = insights.of(cause).first;
 
-      await tester.goTo(topicLocation(cause));
+      await tester.goTo('/games/insights/${cause.id}');
       await tester.tapAndSettle(find.textContaining('Paul Morphy').first);
       expect(tester.container().read(reportProvider(game))!.index, ply);
       expect(find.text('What did it cost?'), findsOneWidget);
 
       await tester.tapAndSettle(find.byTooltip('Back to the games'));
       expect(find.text('Practise'), findsOneWidget);
-      await tester.tapAndSettle(find.byTooltip('Back to what your games say'));
+      await tester.tapAndSettle(find.byTooltip('Back'));
       expect(find.widgetWithText(Tab, 'Overview'), findsOneWidget);
     });
 
     testWidgets('can be practised', (tester) async {
       await tester.openInsights(12);
-      final insights = tester.container().read(insightsProvider);
+      final insights = tester.container().read(insightsProvider(const UserGames()));
       final cause = MistakeCause.values.firstWhere((cause) => insights.of(cause).isNotEmpty);
-      await tester.goTo(topicLocation(cause));
+      await tester.goTo('/games/insights/${cause.id}');
       await tester.tapAndSettle(find.text('Practise'));
       expect(find.text('Mistake 1 of 10'), findsOneWidget);
       await tester.tapAndSettle(find.byTooltip('Stop practising'));

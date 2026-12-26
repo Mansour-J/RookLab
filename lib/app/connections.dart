@@ -4,7 +4,7 @@ import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chessboard/open_on_board.dart';
 import 'package:rooklab/chessboard/play_from.dart';
 import 'package:rooklab/features/board/board_controller.dart';
-import 'package:rooklab/features/games/games_screen.dart';
+import 'package:rooklab/features/games/group_location.dart';
 import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/library/analyse_game.dart';
 import 'package:rooklab/library/game_analyser.dart';
@@ -30,7 +30,7 @@ final connections = <Override>[
       if (!ref.read(gameLibraryProvider.notifier).row(id)!.isAnalysed) {
         ref.read(gameAnalyserProvider.notifier).analyse([id]);
       }
-      ref.read(routerProvider).go(gameLocation(id));
+      ref.read(routerProvider).go(ref.read(gameLocationProvider)(id));
     },
   ),
 ];

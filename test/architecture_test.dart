@@ -59,7 +59,14 @@ const _allowed = <String, Set<String>>{
     'storage',
   },
   'maia': {'package:dartchess/', 'package:flutter/', 'package:flutter_riverpod/'},
-  'library': {'package:dartchess/', 'package:flutter_riverpod/', 'chess', 'engine', 'storage'},
+  'library': {
+    'package:dartchess/',
+    'package:flutter_riverpod/',
+    'chess',
+    'engine',
+    'online',
+    'storage',
+  },
   'online': {
     'package:clock/',
     'package:dartchess/',

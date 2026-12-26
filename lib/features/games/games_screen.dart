@@ -1,24 +1,24 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:rooklab/chess/game_speed.dart';
+import 'package:rooklab/design/accents.dart';
 import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/notice.dart';
-import 'package:rooklab/features/games/game_card.dart';
+import 'package:rooklab/design/theme.dart';
+import 'package:rooklab/features/games/add_player_dialog.dart';
+import 'package:rooklab/features/games/group_location.dart';
 import 'package:rooklab/features/games/import_dialog.dart';
-import 'package:rooklab/features/games/player_strip.dart';
+import 'package:rooklab/features/games/site_icon.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_analyser.dart';
+import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/library/game_library.dart';
-import 'package:rooklab/notation/game_title.dart';
 import 'package:rooklab/online/online_game.dart';
+import 'package:rooklab/online/players.dart';
 import 'package:rooklab/storage/database.dart';
-import 'package:rooklab/storage/game_table.dart';
+import 'package:rooklab/storage/player_table.dart';
 
-/// The page with the report on a game.
-String gameLocation(String id) => '/games/$id';
-
-/// The games that the user keeps.
+/// The players whose games the user looks at. Each leads to a page about them.
 class GamesScreen extends ConsumerStatefulWidget {
   const GamesScreen({super.key});
 
@@ -27,132 +27,90 @@ class GamesScreen extends ConsumerStatefulWidget {
 }
 
 class _GamesScreenState extends ConsumerState<GamesScreen> {
-  final _search = TextEditingController();
-
-  /// With fewer games, looking is faster than searching.
-  static const _minToSearch = 8;
-
-  @override
-  void dispose() {
-    _search.dispose();
-    super.dispose();
+  Future<void> _addPlayer() async {
+    final player = await showAddPlayerDialog(context);
+    if (player != null && mounted) context.go(groupLocation(player));
   }
 
   Future<void> _import() async {
     final games = await showImportDialog(context);
     if (games == null || !mounted) return;
-    final added = ref.read(gameLibraryProvider.notifier).add(games);
+    final library = ref.read(gameLibraryProvider.notifier);
+    final added = library.add(games);
     if (added case [(:final id, isNew: _)]) {
       // Whoever imports one game wants to know about that game.
-      if (!ref.read(gameLibraryProvider.notifier).row(id)!.isAnalysed) {
-        ref.read(gameAnalyserProvider.notifier).analyse([id]);
-      }
-      context.go(gameLocation(id));
+      if (!library.row(id)!.isAnalysed) ref.read(gameAnalyserProvider.notifier).analyse([id]);
+      context.go(ref.read(gameLocationProvider)(id));
       return;
     }
     final l10n = AppLocalizations.of(context);
     final newGames = added.where((it) => it.isNew).length;
     final others = added.length - newGames;
-    _tell([l10n.gamesImported(newGames), if (others > 0) l10n.alreadyThere(others)].join('. '));
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            [l10n.gamesImported(newGames), if (others > 0) l10n.alreadyThere(others)].join('. '),
+          ),
+        ),
+      );
   }
-
-  void _delete(GameRow game) {
-    final l10n = AppLocalizations.of(context);
-    final library = ref.read(gameLibraryProvider.notifier);
-    ref.read(gameAnalyserProvider.notifier).cancel(game.id);
-    final deleted = library.delete(game.id);
-    if (deleted == null) return;
-    _tell(
-      l10n.gameDeleted,
-      action: SnackBarAction(label: l10n.undo, onPressed: () => library.restore(deleted)),
-    );
-  }
-
-  void _tell(String text, {SnackBarAction? action}) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(text), action: action, persist: false));
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final all = ref.watch(gameLibraryProvider);
+    final sites = GameSite.values.asNameMap();
+    final players = [
+      for (final row in ref.watch(playersProvider))
+        if (sites[row.site] case final site?) (row: row, group: GamesOfPlayer(site, row.name)),
+    ];
+    final others = ref.watch(groupedGamesProvider(const OtherGames()));
     final isTemporary = ref.watch(isDatabaseTemporaryProvider);
-    if (all.isEmpty) {
+    if (players.isEmpty && others.isEmpty) {
       return Scaffold(
-        body: _NoGames(isTemporary: isTemporary, onImport: _import),
+        body: _NoPlayers(isTemporary: isTemporary, onAdd: _addPlayer, onImport: _import),
       );
     }
 
-    final words = _search.text.toLowerCase().split(' ');
-    final games = all.where((game) {
-      final text = [?game.white, ?game.black, ?game.event].join(' ').toLowerCase();
-      return words.every(text.contains);
-    }).toList();
-    final open = [
-      for (final game in games)
-        if (!game.isAnalysed) game.id,
-    ];
-
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.destinationGames),
+        title: Text(l10n.players),
         actions: [
-          if (open.length > 1)
-            IconButton(
-              onPressed: () => ref.read(gameAnalyserProvider.notifier).analyse(open),
-              tooltip: l10n.analyseAll,
-              icon: const Icon(Icons.query_stats),
-            ),
           IconButton(
-            onPressed: () => context.go('/games/insights'),
-            tooltip: l10n.insightsTitle,
-            icon: const Icon(Icons.insights),
+            onPressed: _import,
+            tooltip: l10n.importGames,
+            icon: const Icon(Icons.file_open_outlined),
           ),
-          IconButton(
-            onPressed: () => context.go('/games/players'),
-            tooltip: l10n.findPlayer,
-            icon: const Icon(Icons.person_search_outlined),
-          ),
-          IconButton(onPressed: _import, tooltip: l10n.importGames, icon: const Icon(Icons.add)),
           const SizedBox(width: 4),
         ],
       ),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 840),
-          child: CustomScrollView(
-            slivers: [
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(4, 4, 4, 24),
+            children: [
               if (isTemporary)
-                SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  sliver: SliverToBoxAdapter(child: Notice.error(l10n.gamesNotOpened)),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Notice.error(l10n.gamesNotOpened),
                 ),
-              if (all.length >= _minToSearch)
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                  sliver: SliverToBoxAdapter(
-                    child: TextField(
-                      controller: _search,
-                      onChanged: (_) => setState(() {}),
-                      decoration: InputDecoration(
-                        hintText: l10n.searchPlayers,
-                        prefixIcon: const Icon(Icons.search),
-                      ),
-                    ),
-                  ),
-                ),
-              const SliverToBoxAdapter(child: PlayerStrip()),
-              if (games.isEmpty)
-                SliverToBoxAdapter(
-                  child: Padding(padding: const EdgeInsets.all(24), child: Text(l10n.nothingFound)),
-                ),
-              SliverList.builder(
-                itemCount: games.length,
-                itemBuilder: (context, index) =>
-                    _GameTile(games[index], onDelete: () => _delete(games[index])),
+              for (final (:row, :group) in players) _PlayerRow(row, group),
+              _Entry(
+                leading: const AccentIcon(Icons.add, accent: Accent.petrol),
+                title: l10n.addPlayer,
+                text: l10n.aboutAddPlayer,
+                onTap: _addPlayer,
               ),
-              const SliverToBoxAdapter(child: SizedBox(height: 24)),
+              if (others.isNotEmpty)
+                _Entry(
+                  leading: const AccentIcon(Icons.folder_outlined, accent: Accent.plum),
+                  title: l10n.otherGames,
+                  text: '${l10n.aboutOtherGames}\n${_countOf(l10n, others)}',
+                  onTap: () => context.go(groupLocation(const OtherGames())),
+                ),
             ],
           ),
         ),
@@ -161,12 +119,106 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
   }
 }
 
-class _NoGames extends StatelessWidget {
-  const _NoGames({required this.isTemporary, required this.onImport});
+String _countOf(AppLocalizations l10n, List<GroupedGame> games) => [
+  l10n.gameCount(games.length),
+  l10n.analysedCount(games.where((game) => game.row.isAnalysed).length),
+].join(', ');
+
+class _PlayerRow extends ConsumerWidget {
+  const _PlayerRow(this.row, this.group);
+
+  final PlayerRow row;
+  final GamesOfPlayer group;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final games = ref.watch(groupedGamesProvider(group));
+    return _Entry(
+      leading: SiteIcon(group.site),
+      title: row.name,
+      text: [
+        [group.site.title, if (row.isUser) l10n.you].join(' · '),
+        if (games.isNotEmpty) _countOf(l10n, games),
+      ].join('\n'),
+      onTap: () => context.go(groupLocation(group)),
+      trailing: IconButton(
+        onPressed: () => ref.read(playersProvider.notifier).delete(row),
+        tooltip: l10n.forgetPlayer(row.name),
+        icon: const Icon(Icons.close),
+      ),
+    );
+  }
+}
+
+class _Entry extends StatelessWidget {
+  const _Entry({
+    required this.leading,
+    required this.title,
+    required this.text,
+    required this.onTap,
+    this.trailing,
+  });
+
+  final Widget leading;
+  final String title;
+  final String text;
+  final VoidCallback onTap;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        Expanded(
+          child: AsButton(
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                borderRadius: AppTheme.cardRadius,
+                onTap: onTap,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  child: Row(
+                    children: [
+                      leading,
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(title, style: theme.textTheme.titleMedium),
+                            const SizedBox(height: 2),
+                            Text(
+                              text,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        ?trailing,
+      ],
+    );
+  }
+}
+
+class _NoPlayers extends StatelessWidget {
+  const _NoPlayers({required this.isTemporary, required this.onAdd, required this.onImport});
 
   /// Whether there may be games that could not be opened.
   final bool isTemporary;
 
+  final VoidCallback onAdd;
   final VoidCallback onImport;
 
   @override
@@ -195,94 +247,19 @@ class _NoGames extends StatelessWidget {
                 if (isTemporary) Notice.error(l10n.gamesNotOpened),
                 const SizedBox(height: 24),
                 FilledButton.icon(
-                  onPressed: () => context.go('/games/players'),
-                  icon: const Icon(Icons.person_search_outlined),
-                  label: Text(l10n.findPlayer),
+                  onPressed: onAdd,
+                  icon: const Icon(Icons.person_add_alt),
+                  label: Text(l10n.addPlayer),
                 ),
                 const SizedBox(height: 8),
                 TextButton.icon(
                   onPressed: onImport,
-                  icon: const Icon(Icons.add),
+                  icon: const Icon(Icons.file_open_outlined),
                   label: Text(l10n.importGames),
                 ),
-                const SizedBox(height: 16),
-                const PlayerStrip(),
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The last position of a game in the library, which is only read when it comes into sight.
-final _endProvider = Provider.family<GameEnd?, String>(
-  (ref, id) => switch (ref.read(gameLibraryProvider.notifier).pgnOf(id)) {
-    final pgn? => endOf(pgn),
-    null => null,
-  },
-);
-
-class _GameTile extends ConsumerWidget {
-  const _GameTile(this.game, {required this.onDelete});
-
-  final GameRow game;
-  final VoidCallback onDelete;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final faint = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
-    final progress = ref.watch(gameAnalyserProvider.select((it) => it.progressOf(game.id)));
-    final site = GameSite.ofLink(game.link);
-    // The sites call every game something like "Rated blitz game".
-    final occasion = {if (site == null) 'Event': ?game.event, 'Date': ?game.date}.occasion;
-    // A move of each side counts as one, as players do.
-    final moves = l10n.numberOfMoves((game.moves + 1) ~/ 2);
-
-    return GameCard(
-      end: ref.watch(_endProvider(game.id)),
-      white: (name: game.white ?? l10n.white, rating: null, accuracy: game.whiteAccuracy),
-      black: (name: game.black ?? l10n.black, rating: null, accuracy: game.blackAccuracy),
-      result: game.result,
-      side: game.userSide,
-      speed: GameSpeed.of(game.timeControl),
-      details: [?site?.title, ?occasion, moves].join(' · '),
-      onTap: () => context.go(gameLocation(game.id)),
-      below: progress != null
-          ? Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 6),
-                Text(
-                  progress == 0
-                      ? l10n.waitingForEngine
-                      : l10n.analysingGame((progress * 100).floor()),
-                  style: faint,
-                ),
-                const SizedBox(height: 4),
-                ExcludeSemantics(child: LinearProgressIndicator(value: progress)),
-              ],
-            )
-          : game.isAnalysed
-          ? null
-          : Text(l10n.notAnalysed, style: faint),
-      trailing: MenuAnchor(
-        menuChildren: [
-          AsButton(
-            child: MenuItemButton(
-              onPressed: onDelete,
-              leadingIcon: const Icon(Icons.delete_outline),
-              child: Text(l10n.deleteGame),
-            ),
-          ),
-        ],
-        builder: (context, menu, _) => IconButton(
-          onPressed: () => menu.isOpen ? menu.close() : menu.open(),
-          tooltip: l10n.moreActions,
-          icon: const Icon(Icons.more_vert),
         ),
       ),
     );

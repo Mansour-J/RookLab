@@ -376,7 +376,6 @@
   "explainImport": "Choose PGN files, or paste the text of one or more games. They stay on this device.",
   "chooseFiles": "Choose files",
   "readingGames": "Reading…",
-  "analyseAll": "Analyse all games",
   "searchPlayers": "Search for a player or event",
   "nothingFound": "No game matches.",
   "gamesNotOpened": "RookLab could not open your games. They may be from a newer version of the app. What you import now is gone when you close it.",
@@ -675,7 +674,6 @@
   "solvedPuzzles": "Puzzles solved",
   "daysInARow": "Days in a row",
   "doneToday": "Done today",
-  "ratingChart": "Puzzle rating",
   "ratingChartDescription": "Chart of your puzzle rating",
   "byTheme": "Your puzzles by theme",
   "knownItems": "What you know",
@@ -958,9 +956,7 @@
   "findPlayer": "Games from Lichess or Chess.com",
   "playerName": "Name of the player",
   "notAName": "A name has letters, digits, - and _ only.",
-  "showGames": "Show the games",
   "explainOnline": "RookLab asks the site you choose for the public games of this player. It sends the name and nothing else, and only when you ask for it.",
-  "knownPlayers": "Seen before",
   "forgetPlayer": "Remove {name}",
   "@forgetPlayer": {
     "placeholders": {
@@ -1012,7 +1008,6 @@
   },
   "noOnlineGames": "This player has no finished games yet.",
   "loadOlder": "Load older games",
-  "inYourGames": "In your games",
   "noSuchPlayer": "{site} has no player called {name}.",
   "@noSuchPlayer": {
     "placeholders": {
@@ -1722,7 +1717,6 @@
   },
   "practiseThese": "Practise",
   "noSuchTopic": "There are no such games any more.",
-  "backToInsights": "Back to what your games say",
   "whatDoesItDo": "What does this move do?",
   "whyExchange": "Nothing is lost, but this exchange helps the other side.",
   "showThreat": "Show the threat",
@@ -1808,5 +1802,56 @@
         "type": "String"
       }
     }
-  }
+  },
+  "players": "Players",
+  "addPlayer": "Add a player",
+  "aboutAddPlayer": "From Lichess or Chess.com",
+  "showPlayer": "Show the player",
+  "otherGames": "Other games",
+  "aboutOtherGames": "From files, and played here",
+  "analysedCount": "{count} analysed",
+  "@analysedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "keptCount": "{count, plural, one{1 game kept here} other{{count} games kept here}}",
+  "@keptCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "insightsTitleOf": "What the games of {name} say",
+  "@insightsTitleOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "youMeans": "“You” is {name} here.",
+  "@youMeans": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "insightsProgress": "{count} of {needed} games analysed. Then you can see what they have in common.",
+  "@insightsProgress": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "needed": {
+        "type": "int"
+      }
+    }
+  },
+  "seeAllInsights": "See everything",
+  "soundsStandard": "Standard"
 }

@@ -11,7 +11,6 @@ import 'package:rooklab/insights/mistake_cause.dart';
 import 'package:rooklab/insights/topic.dart';
 import 'package:rooklab/library/game_analysis.dart';
 import 'package:rooklab/library/game_report.dart';
-import 'package:rooklab/storage/game_table.dart';
 
 import '../support/chess.dart';
 import '../support/games.dart';
@@ -77,6 +76,7 @@ InsightGame _game(
     link: null,
     timeControl: '300+0',
   ),
+  Side.white,
   GameFacts(
     playedAt: playedAt,
     rating: ratings?.$1,
@@ -384,7 +384,8 @@ void main() {
   test('the filter', () {
     final game = _game(1);
     final now = DateTime(2024, 6, 1);
-    bool lets(InsightFilter filter) => filter.lets(game, now);
+    bool lets(InsightFilter filter) =>
+        filter.lets(side: game.side, speed: game.speed, date: game.facts.playedAt, now: now);
     expect(lets(const InsightFilter()), isTrue);
     expect(lets(const InsightFilter(side: Side.black)), isFalse);
     expect(lets(const InsightFilter(period: InsightPeriod.month)), isFalse);
@@ -406,25 +407,5 @@ void main() {
     expect(opera.turningPoint, isNull);
     expect(opera.mistakes, isNotEmpty);
     expect(opera.resigned, isFalse);
-  });
-
-  test('GameRow without a side says nothing', () {
-    final row = _game(1).row;
-    final GameRow nobody = (
-      id: row.id,
-      white: row.white,
-      black: row.black,
-      event: null,
-      date: null,
-      result: row.result,
-      moves: row.moves,
-      side: null,
-      isAnalysed: true,
-      whiteAccuracy: null,
-      blackAccuracy: null,
-      link: null,
-      timeControl: null,
-    );
-    expect(InsightGame.of(nobody, _game(1).facts), isNull);
   });
 }

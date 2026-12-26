@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/features/board/board_screen.dart';
 import 'package:rooklab/features/board/editor_screen.dart';
 import 'package:rooklab/features/games/games_screen.dart';
+import 'package:rooklab/features/games/group_location.dart';
 import 'package:rooklab/features/games/player_screen.dart';
-import 'package:rooklab/features/games/players_screen.dart';
+
 import 'package:rooklab/features/games/report_screen.dart';
+import 'package:rooklab/features/insights/insight_summary.dart';
 import 'package:rooklab/features/insights/insights_screen.dart';
 import 'package:rooklab/features/insights/topic_screen.dart';
 import 'package:rooklab/features/play/play_screen.dart';
@@ -18,6 +20,7 @@ import 'package:rooklab/features/training/repeat_openings_screen.dart';
 import 'package:rooklab/features/training/training_screen.dart';
 import 'package:rooklab/features/training/traps_screen.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/online/online_game.dart';
 
 /// The places the main navigation leads to, in order.
@@ -52,44 +55,107 @@ enum AppDestination {
     settings => const SettingsScreen(),
   };
 
-  static final _report = GoRoute(
-    path: ':id',
+  static GoRoute _report([String path = ':id']) => GoRoute(
+    path: path,
     builder: (_, state) => ReportScreen(
       state.pathParameters['id']!,
       ply: int.tryParse(state.uri.queryParameters['ply'] ?? ''),
     ),
   );
 
+  static PlayerScreen _pageAbout(GameGroup group) => PlayerScreen(
+    group,
+    insights: ({required count, required onAnalyse}) =>
+        InsightSummary(group, path: groupLocation(group), count: count, onAnalyse: onAnalyse),
+  );
+
+  /// The page about a topic at [path], and the games that it leads to.
+  static GoRoute _topic(
+    GameGroup Function(GoRouterState state) groupOf, {
+    required String path,
+    required String Function(GameGroup group) at,
+    required String Function(GameGroup group) parent,
+  }) => GoRoute(
+    path: path,
+    builder: (_, state) {
+      final group = groupOf(state);
+      return TopicScreen(
+        state.pathParameters['topic']!,
+        group: group,
+        path: at(group),
+        parent: parent(group),
+      );
+    },
+    routes: [_report()],
+  );
+
+  /// The pages below the one about a player. What is most important is on that page itself, and leads
+  /// to the topics as `about`.
+  static List<RouteBase> _pagesAbout(GameGroup Function(GoRouterState state) groupOf) => [
+    _topic(
+      groupOf,
+      path: 'about/:topic',
+      at: (group) => '${groupLocation(group)}/about',
+      parent: groupLocation,
+    ),
+    GoRoute(
+      path: 'insights',
+      builder: (_, state) {
+        final group = groupOf(state);
+        final parent = groupLocation(group);
+        return InsightsScreen(group, path: '$parent/insights', parent: parent);
+      },
+      routes: [
+        _topic(
+          groupOf,
+          path: ':topic',
+          at: (group) => '${groupLocation(group)}/insights',
+          parent: (group) => '${groupLocation(group)}/insights',
+        ),
+      ],
+    ),
+    _report('game/:id'),
+  ];
+
+  /// The player that an address is about. An unknown site leads to the games of nobody.
+  static GameGroup _playerIn(GoRouterState state) =>
+      switch (GameSite.values.asNameMap()[state.pathParameters['site']]) {
+        final site? => GamesOfPlayer(site, state.pathParameters['name']!),
+        null => const OtherGames(),
+      };
+
   /// The pages that the [screen] leads to.
   List<RouteBase> get pages => switch (this) {
     board => [GoRoute(path: 'editor', builder: (_, _) => const EditorScreen())],
     games => [
       GoRoute(
-        path: 'players',
-        builder: (_, _) => const PlayersScreen(),
-        routes: [
-          GoRoute(
-            path: ':site/:name',
-            builder: (_, state) =>
-                switch (GameSite.values.asNameMap()[state.pathParameters['site']]) {
-                  final site? => PlayerScreen((site: site, name: state.pathParameters['name']!)),
-                  null => const PlayersScreen(),
-                },
-          ),
-        ],
+        path: 'players/:site/:name',
+        builder: (_, state) => _pageAbout(_playerIn(state)),
+        routes: _pagesAbout(_playerIn),
       ),
       GoRoute(
+        path: 'other',
+        builder: (_, _) => _pageAbout(const OtherGames()),
+        routes: _pagesAbout((_) => const OtherGames()),
+      ),
+      // All games of the user, wherever they were played.
+      GoRoute(
         path: 'insights',
-        builder: (_, _) => const InsightsScreen(),
+        builder: (_, _) => InsightsScreen(
+          const UserGames(),
+          path: groupLocation(const UserGames()),
+          parent: games.path,
+        ),
         routes: [
-          GoRoute(
+          _topic(
+            (_) => const UserGames(),
             path: ':topic',
-            builder: (_, state) => TopicScreen(state.pathParameters['topic']!),
-            routes: [_report],
+            at: groupLocation,
+            parent: groupLocation,
           ),
         ],
       ),
-      _report,
+      _report(),
     ],
     training => [
       GoRoute(path: 'puzzles', builder: (_, _) => const PuzzleScreen()),

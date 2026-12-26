@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game_speed.dart';
 import 'package:rooklab/design/line_chart.dart';
 import 'package:rooklab/features/insights/insight_rows.dart';
+import 'package:rooklab/features/insights/insights_scope.dart';
 import 'package:rooklab/features/insights/topic_words.dart';
 import 'package:rooklab/insights/game_facts.dart';
 import 'package:rooklab/insights/insights.dart';
@@ -25,7 +26,7 @@ class ProgressTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final insights = ref.watch(insightsProvider);
+    final insights = ref.watch(insightsProvider(InsightsScope.of(context).group));
     final months = insights.months.values.where((it) => it.length >= _minInMonth).toList();
     final accuracies = [
       for (final month in months)

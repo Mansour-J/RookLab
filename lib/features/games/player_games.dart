@@ -1,9 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/online/game_source.dart';
 import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/online/players.dart';
-
-typedef PlayerId = ({GameSite site, String name});
 
 /// What has been loaded of the games of a player.
 final class PlayerGames {
@@ -29,14 +28,15 @@ final class PlayerGames {
 }
 
 /// The games of a player, for as long as the app is open.
-final playerGamesProvider = NotifierProvider.family<PlayerGamesController, PlayerGames, PlayerId>(
-  PlayerGamesController.new,
-);
+final playerGamesProvider =
+    NotifierProvider.family<PlayerGamesController, PlayerGames, GamesOfPlayer>(
+      PlayerGamesController.new,
+    );
 
 class PlayerGamesController extends Notifier<PlayerGames> {
   PlayerGamesController(this._player);
 
-  final PlayerId _player;
+  final GamesOfPlayer _player;
 
   @override
   PlayerGames build() {

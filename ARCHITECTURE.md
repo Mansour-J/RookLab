@@ -55,7 +55,7 @@ Stockfish.
 | `engine` | dartchess, multistockfish, Riverpod, `storage` |
 | `maia` | dartchess, Flutter, Riverpod |
 | `online` | dartchess, clock, Riverpod, `chess`, `storage` |
-| `library` | dartchess, Riverpod, `chess`, `engine`, `storage` |
+| `library` | dartchess, Riverpod, `chess`, `engine`, `online`, `storage` |
 | `training` | dartchess, Flutter, Riverpod, `chess`, `library`, `storage` |
 | `insights` | dartchess, Riverpod, `chess`, `engine`, `library`, `storage`, `training` |
 | `notation` | dartchess, Flutter, Material, `chess`, `design`, `engine`, `l10n` |

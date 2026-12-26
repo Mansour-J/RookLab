@@ -7,7 +7,7 @@ import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chessboard/play_from.dart';
 import 'package:rooklab/engine/engine_settings.dart';
-import 'package:rooklab/features/games/games_screen.dart';
+import 'package:rooklab/features/games/group_location.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
@@ -163,32 +163,49 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await tester.pumpAndSettle();
   await check('games');
 
-  Future<void> goToPlayers([String path = '']) async {
-    tester.container().read(routerProvider).go('/games/players$path');
+  Future<void> goToGames([String path = '']) async {
+    tester.container().read(routerProvider).go('/games$path');
     await tester.pumpAndSettle();
   }
 
-  await goToPlayers();
+  await tester.tapAndSettle(find.text('Add a player'));
   await tester.enterText(find.byType(TextField), 'not/a/name');
+  await tester.tapAndSettle(find.text('Show the player'));
   await showKeyboard();
-  await check('find a player');
+  await check('add a player');
   await hideKeyboard();
-  await goToPlayers('/lichess/nobody');
+  await tester.tapAndSettle(find.text('Cancel'));
+  await goToGames('/players/lichess/nobody');
   await check('no such player');
   web.pages['https://lichess.org/api/games/user/somebody'] = [
     lichessGame(id: 'aaaaaaaa', white: 'somebody_with_quite_a_long_name', black: 'somebody'),
     lichessGame(id: 'bbbbbbbb', white: 'somebody', timeControl: '1/1209600', winner: 'black'),
     lichessGame(id: 'cccccccc', white: 'somebody', winner: null),
   ].join('\n');
-  await goToPlayers('/lichess/somebody');
+  await goToGames('/players/lichess/somebody');
+  await check('a player');
+  await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
+  await tester.pumpAndSettle();
   await check('games of a player');
+  await tester.drag(find.byType(CustomScrollView), const Offset(0, 500));
+  await tester.pumpAndSettle();
   await tester.tapAndSettle(find.text('Any speed'));
   await check('filter');
   await tester.tapAndSettle(find.widgetWithText(MenuItemButton, 'Correspondence'));
+  await tester.scrollUntilVisible(
+    find.byType(Checkbox),
+    100,
+    scrollable: find
+        .descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable))
+        .first,
+  );
+  await tester.pumpAndSettle();
   await tester.tapAndSettle(find.byType(Checkbox).first);
   await check('chosen games of a player');
-  await goToPlayers();
+  await goToGames();
   await check('players');
+  await goToGames('/other');
+  await check('other games');
   tester.container().read(routerProvider).go(gameLocation(id));
   await tester.pumpAndSettle();
   await check('report');
@@ -226,6 +243,9 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await check('insights, too few games');
   tester.addManyGames(12);
   await tester.pumpAndSettle();
+  await goToGames('/other');
+  await check('other games, with what they say');
+  await goToInsights();
   await check('insights');
   await tester.tapAndSettle(find.widgetWithText(Tab, 'Mistakes'));
   await check('insights, mistakes');
