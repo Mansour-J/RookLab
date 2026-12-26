@@ -44,15 +44,17 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   // Not where the app has its own, which may be in use.
+  late Directory folder;
   late DownloadStore downloads;
   setUpAll(() async {
-    final folder = Directory('${(await getApplicationSupportDirectory()).path}/test-downloads');
+    folder = Directory('${(await getApplicationSupportDirectory()).path}/test-downloads');
     downloads = DownloadStore(folder);
   });
   tearDownAll(() async {
     for (final download in Download.values) {
       await downloads.delete(download);
     }
+    if (folder.existsSync()) await folder.delete();
   });
   final builtIn = {if (hasStockfish) Download.stockfish};
 
