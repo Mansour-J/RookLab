@@ -17,7 +17,20 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
-    fileSaver.listen(to: engineBridge.applicationRegistrar.messenger())
+    let messenger = engineBridge.applicationRegistrar.messenger()
+    fileSaver.listen(to: messenger)
+    // Opens the page of a new version in the browser. The other side is in lib/updates/open_page.dart.
+    FlutterMethodChannel(name: "app.rooklab/updates", binaryMessenger: messenger)
+      .setMethodCallHandler { call, result in
+        guard call.method == "open",
+          let arguments = call.arguments as? [String: Any],
+          let address = (arguments["address"] as? String).flatMap({ URL(string: $0) })
+        else {
+          result(FlutterMethodNotImplemented)
+          return
+        }
+        UIApplication.shared.open(address) { result($0) }
+      }
   }
 }
 

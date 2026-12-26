@@ -1,0 +1,400 @@
+// Replaces the files of a stand-in for the app, in real folders and with the real tar.
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rooklab/updates/app_release.dart';
+import 'package:rooklab/updates/file_swap.dart';
+import 'package:rooklab/updates/folder_installer.dart';
+import 'package:rooklab/updates/package_files.dart';
+import 'package:rooklab/updates/update_installer.dart';
+
+const _package = 'RookLab-test.tar.gz';
+final _program = Platform.isWindows ? 'rooklab.exe' : 'rooklab';
+
+/// What the old version has, and the user has put there.
+final _before = {
+  _program: 'old program',
+  'data/app.so': 'old code',
+  'data/flutter_assets/gone.txt': 'only in the old version',
+  'my games/ünïcode ♞.pgn': '1. e4',
+  'data/mine.txt': 'also of the user',
+};
+
+final _new = {
+  _program: 'new program',
+  'data/app.so': 'new code',
+  'data/flutter_assets/fresh/added.txt': 'only in the new version',
+  'extra.dll': 'new library',
+};
+
+final _after = {..._before, ..._new};
+
+/// An archive like ours, or a worse one. A value is the content of a file, or the header's kind and target
+/// of a link.
+List<int> _archive(Map<String, Object> entries) {
+  final out = BytesBuilder();
+  for (final MapEntry(key: name, :value) in entries.entries) {
+    final (kind, target) = value is (String, String) ? value : ('0', '');
+    final content = value is String ? value.codeUnits : const <int>[];
+    final header = Uint8List(512);
+    void write(int at, String text) => header.setAll(at, text.codeUnits);
+    write(0, name);
+    write(100, '0000755\u00000000000\u00000000000\u0000');
+    write(124, '${content.length.toRadixString(8).padLeft(11, '0')}\u000000000000000\u0000');
+    write(148, '        ');
+    write(156, kind);
+    write(157, target);
+    write(257, 'ustar\u000000');
+    final sum = header.fold(0, (sum, byte) => sum + byte);
+    write(148, '${sum.toRadixString(8).padLeft(6, '0')}\u0000 ');
+    out
+      ..add(header)
+      ..add(content)
+      ..add(Uint8List(-content.length % 512));
+  }
+  out.add(Uint8List(1024));
+  return gzip.encode(out.takeBytes());
+}
+
+Map<String, Object> _inFolder(Map<String, String> files) => {
+  for (final MapEntry(key: name, :value) in files.entries) '$packageRoot/$name': value,
+};
+
+/// A program that runs until it is stopped.
+Future<Process> _runs(File _) => Platform.isWindows
+    ? Process.start('ping', ['-n', '60', '127.0.0.1'])
+    : Process.start('sleep', ['60']);
+
+Future<Process> _crashes(File _) => Platform.isWindows
+    ? Process.start('cmd', ['/c', 'exit 3'])
+    : Process.start('sh', ['-c', 'exit 3']);
+
+void main() {
+  late Directory temporary;
+  late Directory app;
+  late File lock;
+
+  setUp(() {
+    temporary = Directory.systemTemp.createTempSync('rooklab-update');
+    lock = File('${temporary.path}/cache/open');
+  });
+  tearDown(() => temporary.deleteSync(recursive: true));
+
+  void makeApp([String name = 'RookLab']) {
+    app = Directory('${temporary.path}/$name')..createSync(recursive: true);
+    for (final MapEntry(key: file, :value) in _before.entries) {
+      File('${app.path}/$file')
+        ..createSync(recursive: true)
+        ..writeAsStringSync(value);
+    }
+  }
+
+  Map<String, String> filesOf(Directory folder) => {
+    for (final file in folder.listSync(recursive: true).whereType<File>())
+      file.path.substring(folder.path.length + 1).replaceAll(r'\', '/'): file.readAsStringSync(),
+  };
+
+  final open = <FolderInstaller>[];
+
+  FolderInstaller installerOf({
+    Future<Process> Function(File program)? launch,
+    void Function()? leave,
+    String? package = _package,
+    bool isDevelopment = false,
+    Map<String, String> environment = const {},
+    File? program,
+  }) {
+    final installer = FolderInstaller(
+      program: program ?? File('${app.path}/$_program'),
+      package: package,
+      lock: lock,
+      isDevelopment: isDevelopment,
+      environment: environment,
+      launch: launch ?? (_) => throw StateError('Started without a reason'),
+      leave: leave ?? () => throw StateError('Ended without a reason'),
+      patience: const Duration(seconds: 2),
+    );
+    open.add(installer);
+    return installer;
+  }
+
+  tearDown(() async {
+    for (final installer in open) {
+      await installer.close();
+    }
+    open.clear();
+  });
+
+  Future<void> prepare(FolderInstaller installer, [Map<String, Object>? entries]) async {
+    final file = await installer.placeFor(_package);
+    await file.writeAsBytes(_archive(entries ?? _inFolder(_new)));
+    await installer.prepare(file, const Version(9, 0, 0));
+  }
+
+  Matcher failsWith(UpdateProblem problem) =>
+      throwsA(isA<UpdateException>().having((it) => it.problem, 'problem', problem));
+
+  /// Starts the new version, which says that everything is all right.
+  Future<Process> startNext(File program) async {
+    final process = await _runs(program);
+    addTearDown(process.kill);
+    final next = installerOf();
+    await next.start();
+    await next.confirm();
+    return process;
+  }
+
+  for (final name in [
+    'RookLab',
+    "Program 'quoted' & %TEMP% \$HOME; (x86)",
+    'Schach ♞ żółć 国際',
+    '-rf ^ !x! `whoami`',
+  ]) {
+    test('replaces the app in the folder $name, and nothing else', () async {
+      makeApp(name);
+      var hasLeft = false;
+      final installer = installerOf(launch: startNext, leave: () => hasLeft = true);
+      await installer.start();
+      expect(await installer.plan(), (package: _package, byHand: null));
+      expect(filesOf(app), _before);
+      await prepare(installer);
+      // Everything is still as it was, apart from our own folder.
+      expect(filesOf(app), containsPair(_program, 'old program'));
+      await installer.install();
+      expect(hasLeft, isTrue);
+      for (var i = 0; i < 50 && Directory('${app.path}/rooklab-update').existsSync(); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+      expect(filesOf(app), _after);
+    });
+  }
+
+  for (final (name, launch) in [
+    ('ends at once', _crashes),
+    ('does not say that it works', _runs),
+    ('cannot be started', (File _) => Process.start('${temporary.path}/nothing', const [])),
+  ]) {
+    test('puts the old version back if the new one $name', () async {
+      makeApp();
+      final installer = installerOf(launch: launch);
+      await installer.start();
+      await prepare(installer);
+      await expectLater(installer.install(), failsWith(UpdateProblem.notStarted));
+      expect(Directory('${app.path}/data/flutter_assets/fresh').existsSync(), isFalse);
+      // The next start tidies up.
+      await installer.close();
+      await installerOf().start();
+      expect(filesOf(app), _before);
+    });
+  }
+
+  test('puts everything back if one file cannot be replaced', () async {
+    makeApp();
+    // Nothing can take the place of a folder that is not empty.
+    File('${app.path}/extra.dll/of the user').createSync(recursive: true);
+    final before = filesOf(app);
+    final swap = FileSwap(app);
+    final installer = installerOf();
+    await prepare(installer);
+    await expectLater(installer.install(), failsWith(UpdateProblem.notReplaced));
+    await swap.clear();
+    expect(filesOf(app), before);
+  });
+
+  test('can be tried again after it has failed', () async {
+    makeApp();
+    var launch = _crashes;
+    var hasLeft = false;
+    final installer = installerOf(launch: (it) => launch(it), leave: () => hasLeft = true);
+    await prepare(installer);
+    await expectLater(installer.install(), failsWith(UpdateProblem.notStarted));
+    launch = startNext;
+    await installer.install();
+    expect(hasLeft, isTrue);
+    expect(filesOf(app), containsPair(_program, 'new program'));
+  });
+
+  // The computer can be turned off at any time.
+  for (var moved = 0; moved <= _new.length; moved++) {
+    test('goes back to the old version if it stopped after $moved files', () async {
+      makeApp();
+      await prepare(installerOf());
+      final files = _new.keys.toList();
+      await _replaceSome(FileSwap(app), files, moved);
+      for (final installer in open) {
+        await installer.close();
+      }
+      final started = <String>[];
+      final installer = installerOf(
+        launch: (program) {
+          started.add(program.readAsStringSync());
+          return _crashes(program);
+        },
+        leave: () => started.add('end'),
+      );
+      await installer.start();
+      expect(started, ['old program', 'end']);
+      expect(filesOf(app), _before);
+    });
+  }
+
+  test('does not lose an old file when a new one has disappeared', () async {
+    makeApp();
+    final installer = installerOf();
+    await prepare(installer);
+    // As virus scanners do.
+    File('${app.path}/rooklab-update/new/RookLab/data/app.so').deleteSync();
+    await expectLater(installer.install(), failsWith(UpdateProblem.notReplaced));
+    await FileSwap(app).clear();
+    expect(filesOf(app), _before);
+  });
+
+  test('forgets a version that was never installed', () async {
+    makeApp();
+    final installer = installerOf();
+    await prepare(installer);
+    await installer.close();
+    final next = installerOf();
+    await next.start();
+    await next.confirm();
+    expect(filesOf(app), _before);
+  });
+
+  group('refuses a package with', () {
+    for (final (name, entries) in <(String, Map<String, Object>)>[
+      ('a file above the folder', {'../evil.txt': 'x'}),
+      ('a hidden way up', {'RookLab/data/../../../evil.txt': 'x'}),
+      ('an absolute path', {'/tmp/evil.txt': 'x'}),
+      ('a drive', {r'C:\evil.txt': 'x'}),
+      ('a stream', {'RookLab/data:evil': 'x'}),
+      ('another folder', {'evil/x': 'x'}),
+      ('a link to the outside', {'RookLab/link': ('2', '../../..')}),
+      ('a link in the way', {'RookLab/link': ('2', '/'), 'RookLab/link/evil.txt': 'x'}),
+      ('a hard link', {'RookLab/link': ('1', 'RookLab/data/app.so')}),
+      ('a pipe', {'RookLab/pipe': ('6', '')}),
+      ('a line break in a name', {'RookLab/a\n-b': 'x'}),
+    ]) {
+      test(name, () async {
+        makeApp();
+        final installer = installerOf();
+        final before = filesOf(temporary);
+        await expectLater(
+          prepare(installer, {..._inFolder(_new), ...entries}),
+          failsWith(UpdateProblem.wrongFile),
+        );
+        // It was not even unpacked.
+        expect(Directory('${app.path}/rooklab-update/new').existsSync(), isFalse);
+        await FileSwap(app).clear();
+        expect(filesOf(temporary)..removeWhere((name, _) => name.startsWith('cache')), before);
+      });
+    }
+
+    test('no program', () async {
+      makeApp();
+      await expectLater(
+        prepare(installerOf(), {'RookLab/readme.txt': 'x'}),
+        failsWith(UpdateProblem.wrongFile),
+      );
+    });
+
+    test('nothing that can be unpacked', () async {
+      makeApp();
+      final installer = installerOf();
+      final file = await installer.placeFor(_package);
+      await file.writeAsString('This is no archive');
+      await expectLater(
+        installer.prepare(file, const Version(9, 0, 0)),
+        throwsA(isA<UpdateException>()),
+      );
+    });
+  });
+
+  test('safe names', () {
+    expect(isSafeName('RookLab/'), isTrue);
+    expect(isSafeName('RookLab/data/flutter_assets/packages/a-b/2.0x/a@b.png'), isTrue);
+    for (final name in ['', '/', 'RookLab//x', 'RookLab/./x', 'RookLab/x.', 'RookLab/x ', 'x']) {
+      expect(isSafeName(name), isFalse, reason: name);
+    }
+  });
+
+  group('leaves it to the user', () {
+    Future<ByHand?> reasonOf(FolderInstaller installer) async => (await installer.plan()).byHand;
+
+    test('if the app was built here', () async {
+      makeApp();
+      expect(await reasonOf(installerOf(isDevelopment: true)), ByHand.development);
+      makeApp('build/${Platform.isWindows ? 'windows' : 'linux'}/x64/runner/Release');
+      expect(await reasonOf(installerOf()), ByHand.development);
+    });
+
+    test('if there is no package', () async {
+      makeApp();
+      expect(await reasonOf(installerOf(package: null)), ByHand.noPackage);
+    });
+
+    test('if something else manages the app', () async {
+      makeApp();
+      for (final path
+          in Platform.isWindows
+              ? [
+                  r'C:\Users\x\scoop\apps\rooklab\current\rooklab.exe',
+                  r'C:\ProgramData\chocolatey\lib\rooklab\rooklab.exe',
+                  r'C:\Users\x\AppData\Local\Microsoft\WinGet\Packages\RookLab\rooklab.exe',
+                  r'C:\Program Files\WindowsApps\RookLab\rooklab.exe',
+                ]
+              : ['/usr/lib/rooklab/rooklab', '/nix/store/x/rooklab', '/snap/rooklab/1/rooklab']) {
+        expect(await reasonOf(installerOf(program: File(path))), ByHand.store, reason: path);
+      }
+      if (!Platform.isWindows) {
+        expect(await reasonOf(installerOf(environment: {'FLATPAK_ID': 'x'})), ByHand.store);
+      }
+    });
+
+    test('if the folder cannot be written', () async {
+      makeApp();
+      // A file in the way has the same effect as a missing permission.
+      File('${app.path}/rooklab-update').writeAsStringSync('');
+      expect(await reasonOf(installerOf()), ByHand.folder);
+    });
+  });
+
+  test('notices another window', () async {
+    makeApp();
+    // Locks count for a whole process on Linux and macOS, so the other window has to be one.
+    final script = File('${temporary.path}/lock.dart')
+      ..writeAsStringSync('''
+import 'dart:io';
+void main(List<String> arguments) {
+  File(arguments.single).openSync(mode: FileMode.append).lockSync(FileLock.shared);
+  stdout.writeln('locked');
+  stdin.readLineSync();
+}
+''');
+    final installer = installerOf(launch: _crashes);
+    await installer.start();
+    await prepare(installer);
+    final dart = '${Platform.environment['FLUTTER_ROOT']}/bin/cache/dart-sdk/bin/dart';
+    final other = await Process.start(dart, [script.path, lock.path]);
+    await other.stdout.first;
+    await expectLater(installer.install(), failsWith(UpdateProblem.otherWindow));
+    await expectLater(installer.placeFor(_package), failsWith(UpdateProblem.otherWindow));
+    other.stdin.writeln();
+    await other.exitCode;
+    await expectLater(installer.install(), failsWith(UpdateProblem.notStarted));
+  });
+}
+
+/// Does the first [count] steps of a swap, as if the computer was turned off then.
+Future<void> _replaceSome(FileSwap swap, List<String> files, int count) async {
+  final next = '${swap.work.path}/new/$packageRoot';
+  final missing = count == files.length ? null : File('$next/${files[count]}');
+  final content = missing?.readAsStringSync();
+  missing?.deleteSync();
+  try {
+    await swap.replace(files);
+    File('${swap.work.path}/replaced').deleteSync();
+  } on FileSystemException {
+    missing!.writeAsStringSync(content!);
+  }
+}

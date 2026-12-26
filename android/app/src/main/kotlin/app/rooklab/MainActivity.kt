@@ -16,6 +16,8 @@ class MainActivity : FlutterActivity() {
     /** What to write to the file that the user is choosing, and whom to tell. */
     private var unsaved: Pair<ByteArray, MethodChannel.Result>? = null
 
+    private val updates = Updates(this)
+
     // On Android 15 and older, Flutter closes the app when the user goes back from the first screen.
     // Newer versions leave the app in the background, so do that.
     override fun popSystemNavigator(): Boolean = moveTaskToBack(false)
@@ -32,6 +34,7 @@ class MainActivity : FlutterActivity() {
                     result.notImplemented()
                 }
             }
+        updates.listen(flutterEngine.dartExecutor.binaryMessenger)
         // The other side is in lib/storage/files.dart.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.rooklab/files")
             .setMethodCallHandler { call, result ->
