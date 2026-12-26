@@ -37,7 +37,7 @@ void main() {
     await tester.startApp();
     final vibrations = _Vibrations(tester);
     await tester.tapMoves(['e2e4']);
-    expect(sounds.takePlayed(), ['sfx/move']);
+    expect(sounds.takePlayed(), ['wood/move']);
     // Picking up the piece is felt too.
     expect(vibrations.take(), ['selectionClick', 'lightImpact']);
 
@@ -45,14 +45,14 @@ void main() {
     sounds.takePlayed();
     vibrations.take();
     await tester.tapMoves(['e4d5']);
-    expect(sounds.takePlayed(), ['sfx/capture']);
+    expect(sounds.takePlayed(), ['wood/capture']);
     expect(vibrations.take(), ['selectionClick', 'mediumImpact']);
 
     await tester.show(readGame('1. e4 f5').game.toEnd());
     sounds.takePlayed();
     vibrations.take();
     await tester.tapMoves(['d1h5']);
-    expect(sounds.takePlayed(), ['sfx/move', 'sfx/check']);
+    expect(sounds.takePlayed(), ['wood/move', 'wood/check']);
     expect(vibrations.take(), ['selectionClick', 'heavyImpact']);
   });
 
@@ -61,12 +61,12 @@ void main() {
     await tester.show(readGame('1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5').game.toEnd());
     sounds.takePlayed();
     await tester.tapMoves(['e1g1']);
-    expect(sounds.takePlayed(), ['sfx/move']);
+    expect(sounds.takePlayed(), ['wood/move']);
 
     await tester.show(readGame('1. e4 a6 2. e5 d5').game.toEnd());
     sounds.takePlayed();
     await tester.tapMoves(['e5d6']);
-    expect(sounds.takePlayed(), ['sfx/capture']);
+    expect(sounds.takePlayed(), ['wood/capture']);
   });
 
   testWidgets('going back and opening another game are only felt', (tester) async {
@@ -78,7 +78,7 @@ void main() {
     expect(vibrations.take(), ['selectionClick']);
     expect(sounds.takePlayed(), isEmpty);
     await tester.pressKey(LogicalKeyboardKey.arrowRight);
-    expect(sounds.takePlayed(), ['sfx/move']);
+    expect(sounds.takePlayed(), ['wood/move']);
     await tester.show(readGame('1. d4 d5 2. c4').game.toEnd());
     expect(sounds.takePlayed(), isEmpty);
   });
@@ -93,10 +93,10 @@ void main() {
     );
     start(Side.white);
     await tester.pumpAndSettle();
-    expect(sounds.takePlayed(), ['sfx/genericNotify']);
+    expect(sounds.takePlayed(), ['wood/genericNotify']);
     play.resign();
     await tester.pumpAndSettle();
-    expect(sounds.takePlayed(), ['sfx/defeat']);
+    expect(sounds.takePlayed(), ['wood/defeat']);
     play.close();
     await tester.pumpAndSettle();
   });
@@ -129,7 +129,7 @@ void main() {
     for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(seconds: 1));
     }
-    expect(sounds.takePlayed(), ['sfx/lowTime']);
+    expect(sounds.takePlayed(), ['wood/lowTime']);
     play.close();
     await tester.pumpAndSettle();
   });
@@ -173,7 +173,7 @@ void main() {
     await tester.openScreen('Board');
     await tester.tapMoves(['e2e4']);
     expect(vibrations.take(), isEmpty);
-    expect(sounds.takePlayed(), contains('sfx/move'));
+    expect(sounds.takePlayed(), contains('wood/move'));
   });
 
   testWidgets('a computer does not vibrate, and does not offer it', (tester) async {

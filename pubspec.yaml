@@ -54,6 +54,7 @@ flutter:
     - assets/sounds/nes/
     - assets/sounds/piano/
     - assets/sounds/sfx/
+    - assets/sounds/wood/
     - assets/training/
   # Shown on the licence page, next to the licences of the packages.
   licenses:

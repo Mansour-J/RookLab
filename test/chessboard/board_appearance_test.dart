@@ -46,8 +46,8 @@ void main() {
     await tester.runAsync(PieceDesign.merida.load);
     final setting = container.read(pieceDesignProvider.notifier);
     for (final choices in [
-      [PieceDesign.celtic, PieceDesign.mpchess, PieceDesign.chessnut],
-      [PieceDesign.rhosgfx, PieceDesign.chessnut],
+      [PieceDesign.celtic, PieceDesign.staunty, PieceDesign.kosal],
+      [PieceDesign.monarchy, PieceDesign.kosal],
       [PieceDesign.cburnett, PieceDesign.merida, PieceDesign.cburnett],
     ]) {
       await tester.runAsync(() => Future.wait(choices.map(setting.select)));
@@ -72,7 +72,7 @@ void main() {
       ],
       [
         'petrol walnut blue green plum grey',
-        'merida cburnett chessnut mpchess celtic rhosgfx',
+        'cburnett merida kosal staunty monarchy celtic',
         'shown hidden',
         'instant fast normal slow',
       ],

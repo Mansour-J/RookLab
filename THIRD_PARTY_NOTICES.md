@@ -75,16 +75,20 @@ From [Lichess](https://database.lichess.org), which gives it to the public domai
 
 | Set | Designer | Licence |
 | --- | --- | --- |
-| `merida` | Armando Hernandez Marroquin | GPL-2.0-or-later |
 | `cburnett` | Colin M.L. Burnett | GPL-2.0-or-later |
-| `chessnut` | [Alexis Luengas](https://github.com/LexLuengas/chessnut-pieces) | Apache-2.0 |
-| `mpchess` | [Maxime Chupin](https://github.com/chupinmaxime) | GPL-3.0-or-later |
+| `merida` | Armando Hernandez Marroquin | GPL-2.0-or-later |
+| `kosal` | [Kosal Sen](https://github.com/philatype/kosal) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `staunty` | sadsnake1 | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
+| `monarchy` | [slither77](https://github.com/slither77) | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
 | `celtic` | [Maurizio Monge](https://github.com/maurimo/chess-art) | MIT |
-| `rhosgfx` | [RhosGFX](https://rhosgfx.itch.io/) | CC0-1.0 |
 
 The images come from `chessground`, for which Lichess converted them from SVG to WebP. Designers and
 licences are those recorded in
-[Lichess's COPYING.md](https://github.com/lichess-org/lila/blob/master/COPYING.md).
+[Lichess's COPYING.md](https://github.com/lichess-org/lila/blob/master/COPYING.md), and for `kosal` those
+of its designer.
+
+`staunty` and `monarchy` may not be used commercially, so they are not free software. They are separate
+works that the app only shows. Whoever wants to sell RookLab has to take them out first.
 
 ## Sounds
 
@@ -96,8 +100,9 @@ licences are those recorded in
 | `sfx` | Enigmahack | AGPL-3.0-or-later |
 
 They come from [Lichess](https://github.com/lichess-org/lila/tree/master/public/sound) and are unchanged.
-Section 13 of the GPL allows combining them with RookLab. The set that Lichess plays by default is not free
-software, so RookLab does not have it.
+Section 13 of the GPL allows combining them with RookLab. The set `wood` is RookLab's own, made by
+`tool/make_sounds.dart`. The set that Lichess plays by default is not free software, so RookLab does not
+have it.
 
 ## Fonts
 

@@ -1,4 +1,4 @@
-// Guards the promise that RookLab ships only free software and artwork, and credits all of it.
+// Guards the promise that RookLab credits everything it ships, and says what of it is not free.
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -48,16 +48,15 @@ void main() {
     }
   });
 
-  test('every set of sounds is complete, free, documented, and can be chosen', () {
+  test('every set of sounds is complete, documented, and can be chosen', () {
     final sets = Directory('assets/sounds').listSync().whereType<Directory>();
     final names = {
       for (final set in sets) set.uri.pathSegments.lastWhere((segment) => segment.isNotEmpty),
     };
-    // The set that Lichess itself uses is not free, so it cannot be here.
     expect(names, {for (final set in SoundSet.values) set.name});
     final licence = File('assets/sounds/LICENSE.txt').readAsStringSync();
     for (final set in SoundSet.values) {
-      expect(notices, contains('| `${set.name}` |'));
+      expect(notices, contains('`${set.name}`'));
       expect(licence, contains('"${set.name}"'));
       for (final sound in Sound.values) {
         // Some sounds of Lichess are only a reference to another one.

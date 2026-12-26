@@ -1,4 +1,7 @@
-The sounds of RookLab are the sound sets "futuristic", "nes", "piano" and "sfx" of Lichess
+The sound set "wood" is part of RookLab and under the same licence, the GNU General Public License,
+version 3 or later. It is made by tool/make_sounds.dart.
+
+The sound sets "futuristic", "nes", "piano" and "sfx" are those of Lichess
 (https://github.com/lichess-org/lila, folder public/sound), unchanged except for the file names.
 
 Copyright (c) Enigmahack (https://github.com/Enigmahack)

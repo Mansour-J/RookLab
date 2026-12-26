@@ -1,11 +1,11 @@
 # Changes made for RookLab
 
 This is chessground 11.1.2 by the Lichess contributors, licensed under GPL-3.0 (see `LICENSE`).
-It was modified for RookLab on 2026-12-25, by `tool/vendor_chessground.dart`:
+It was modified for RookLab on 2026-12-27, by `tool/vendor_chessground.dart`:
 
 - All board textures were removed, and all piece sets except these:
-  `cburnett`, `merida`, `chessnut`, `mpchess`, `celtic`, `rhosgfx`.
-  Not all of the artwork in the original package is freely licensed.
+  `cburnett`, `merida`, `kosal`, `staunty`, `monarchy`, `celtic`.
+  Not all of the artwork in the original package has a clear licence.
 - The example app, the tests and the Swift package were left out.
 - `pubspec.yaml` was replaced to declare only the remaining assets.
 - `NOTICES` was added, with the attribution of the remaining piece sets.

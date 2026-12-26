@@ -6,15 +6,15 @@ import 'package:flutter/widgets.dart';
 /// The pieces to choose from.
 ///
 /// This is the only place that refers to artwork from chessground. The package names many more piece
-/// sets than we ship, because not all of them are freely licensed, and naming one that is not there
-/// fails at run time. See `tool/vendor_chessground.dart`.
+/// sets than we ship, because some have no clear licence, and naming one that is not there fails at run
+/// time. See `tool/vendor_chessground.dart`.
 enum PieceDesign {
-  merida('Merida', PieceSet.meridaAssets),
   cburnett('Cburnett', PieceSet.cburnettAssets),
-  chessnut('Chessnut', PieceSet.chessnutAssets),
-  mpchess('MPChess', PieceSet.mpchessAssets),
-  celtic('Celtic', PieceSet.celticAssets),
-  rhosgfx('RhosGFX', PieceSet.rhosgfxAssets);
+  merida('Merida', PieceSet.meridaAssets),
+  kosal('Kosal', PieceSet.kosalAssets),
+  staunty('Staunty', PieceSet.stauntyAssets),
+  monarchy('Monarchy', PieceSet.monarchyAssets),
+  celtic('Celtic', PieceSet.celticAssets);
 
   const PieceDesign(this.label, this.assets);
 

@@ -12,8 +12,11 @@ final soundIsOnProvider = SettingProvider<bool>(
 );
 
 final soundSetProvider = SettingProvider<SoundSet>(
-  () =>
-      Setting(PreferenceKey.soundSet, choices: SoundSet.values.asNameMap(), fallback: SoundSet.sfx),
+  () => Setting(
+    PreferenceKey.soundSet,
+    choices: SoundSet.values.asNameMap(),
+    fallback: SoundSet.wood,
+  ),
 );
 
 final vibrationIsOnProvider = SettingProvider<bool>(
@@ -24,8 +27,10 @@ final vibrationIsOnProvider = SettingProvider<bool>(
   ),
 );
 
-/// The sounds of Lichess that are free software. The names are those of the folders.
+/// Our own sounds, and those of Lichess that are free software. The names are those of the folders.
 enum SoundSet {
+  /// Made by `tool/make_sounds.dart`.
+  wood,
   sfx,
   piano,
   nes,
@@ -48,7 +53,7 @@ enum Signal {
   lowTime(Sound.lowTime, HapticFeedback.warningNotification),
   solved(Sound.genericNotify, HapticFeedback.successNotification),
 
-  /// None of the free sets has a sound for this.
+  /// Not every set has a sound for this.
   wrong(null, HapticFeedback.errorNotification);
 
   const Signal(this._sound, this._vibrate);

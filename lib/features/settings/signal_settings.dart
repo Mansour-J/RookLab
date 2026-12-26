@@ -38,6 +38,7 @@ class SignalSettings extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: ChoiceBar(
               choices: [
+                (value: SoundSet.wood, label: l10n.soundsWood, icon: null),
                 (value: SoundSet.sfx, label: l10n.soundsSfx, icon: null),
                 (value: SoundSet.piano, label: l10n.soundsPiano, icon: null),
                 (value: SoundSet.nes, label: l10n.soundsNes, icon: null),
