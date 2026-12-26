@@ -131,6 +131,8 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
                   game.status.headline(l10n),
                   game.position.board.inWords(l10n),
                 ),
+                // As on Lichess. Undo brings them back.
+                onIdleTap: controller.clearDrawings,
                 onMove: game.status is GameOngoing
                     ? ref.read(boardControllerProvider.notifier).play
                     : null,
