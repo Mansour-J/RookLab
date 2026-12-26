@@ -105,10 +105,17 @@ class PlaySetup extends ConsumerWidget {
                             ),
                           ),
                           const SizedBox(height: 12),
+                          // The keys keep one slider from becoming the other: it would ask for the label of its
+                          // old place, which the other may not have.
                           if (isMaia)
-                            _Strength(provider: maiaRatingProvider, labelOf: l10n.ratingIs)
+                            _Strength(
+                              key: const ValueKey(OpponentKind.maia),
+                              provider: maiaRatingProvider,
+                              labelOf: l10n.ratingIs,
+                            )
                           else
                             _Strength(
+                              key: const ValueKey(OpponentKind.stockfish),
                               provider: stockfishLevelProvider,
                               labelOf: (level) => l10n.levelOf(level, StockfishOpponent.levels),
                             ),
@@ -274,7 +281,7 @@ class _Section extends StatelessWidget {
 
 /// A choice from numbers that go up in equal steps.
 class _Strength extends ConsumerWidget {
-  const _Strength({required this.provider, required this.labelOf});
+  const _Strength({super.key, required this.provider, required this.labelOf});
 
   final SettingProvider<int> provider;
   final String Function(int value) labelOf;

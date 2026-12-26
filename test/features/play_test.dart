@@ -85,6 +85,25 @@ void main() {
       expect(find.text('Rating 2600'), findsOneWidget);
     });
 
+    testWidgets('can go back and forth between the opponents', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.startApp();
+      await tester.openScreen('Play');
+      for (final toEnd in const [Offset(-600, 0), Offset(600, 0)]) {
+        await tester.drag(find.byType(Slider), toEnd);
+        await tester.pumpAndSettle();
+        for (var i = 0; i < 2; i++) {
+          await tester.tapAndSettle(find.text('Stockfish'));
+          expect(tester.takeException(), isNull);
+          expect(find.textContaining('Level 1'), findsOneWidget);
+          await tester.tapAndSettle(find.text('Maia'));
+          expect(tester.takeException(), isNull);
+          expect(find.textContaining('Rating'), findsOneWidget);
+        }
+      }
+      semantics.dispose();
+    });
+
     testWidgets('lead to Stockfish at a level', (tester) async {
       await tester.startApp(screen: Screens.tablet);
       await tester.openScreen('Play');

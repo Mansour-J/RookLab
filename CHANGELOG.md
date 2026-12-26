@@ -4,6 +4,12 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.3] - 2026-12-27
+
+### Fixed
+
+- The screen for a new game no longer turns grey when you switch between Maia and Stockfish
+
 ## [1.3.2] - 2026-12-27
 
 ### Added
