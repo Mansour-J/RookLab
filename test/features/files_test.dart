@@ -89,6 +89,8 @@ void main() {
     await tester.openScreen('Settings');
     await tester.container().read(themeModeProvider.notifier).select(ThemeMode.dark);
     await tester.scrollUntilVisible(find.text('Save a backup'), 200, scrollable: list);
+    await tester.ensureVisible(find.text('Save a backup'));
+    await tester.pumpAndSettle();
     await tester.tapAndSettle(find.text('Save a backup'));
     expect(find.text('Backup saved'), findsOneWidget);
     expect(saved.keys.single, matches(r'^RookLab \d{4}-\d\d-\d\d\.rooklab$'));
@@ -99,6 +101,8 @@ void main() {
     expect(tester.container().read(gameLibraryProvider), isEmpty);
     await tester.openScreen('Settings');
     await tester.scrollUntilVisible(find.text('Restore a backup'), 200, scrollable: list);
+    await tester.ensureVisible(find.text('Restore a backup'));
+    await tester.pumpAndSettle();
     // Changing one's mind does nothing.
     await tester.tapAndSettle(find.text('Restore a backup'));
     expect(find.byType(SnackBar), findsNothing);
@@ -113,6 +117,8 @@ void main() {
     await start(tester);
     await tester.openScreen('Settings');
     await tester.scrollUntilVisible(find.text('Restore a backup'), 200, scrollable: list);
+    await tester.ensureVisible(find.text('Restore a backup'));
+    await tester.pumpAndSettle();
     chosen = utf8.encode('Something else');
     await tester.tapAndSettle(find.text('Restore a backup'));
     expect(find.textContaining('is not a RookLab backup'), findsOneWidget);

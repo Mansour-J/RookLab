@@ -6,6 +6,7 @@ import 'package:dartchess/dartchess.dart' hide File;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/training/openings.dart';
+import 'package:rooklab/training/puzzle_source.dart';
 import 'package:rooklab/training/puzzles.dart';
 
 String _read(String name) => File('assets/training/$name').readAsStringSync();
@@ -42,25 +43,32 @@ void main() {
       }
     });
 
-    Puzzle? choose({int rating = 1500, Set<String> done = const {}, PuzzleTheme? theme}) =>
-        choosePuzzle(puzzles, rating: rating, done: done, theme: theme, random: Random(1));
+    Future<Puzzle?> choose({int rating = 1500, Set<String> done = const {}, PuzzleTheme? theme}) =>
+        choosePuzzle(
+          PuzzlesInMemory(() async => puzzles),
+          rating: rating,
+          done: done,
+          theme: theme,
+          random: Random(1),
+        );
 
-    test('are chosen to fit', () {
-      expect(choose()!.rating, inInclusiveRange(1425, 1575));
-      expect(choose(theme: PuzzleTheme.pin)!.themes, contains(PuzzleTheme.pin));
+    test('are chosen to fit', () async {
+      expect((await choose())!.rating, inInclusiveRange(1425, 1575));
+      expect((await choose(theme: PuzzleTheme.pin))!.themes, contains(PuzzleTheme.pin));
       // Nobody is too weak or too strong.
-      expect(choose(rating: 100)!.rating, lessThan(500));
-      expect(choose(rating: 3200)!.rating, greaterThan(2600));
+      expect((await choose(rating: 100))!.rating, lessThan(500));
+      expect((await choose(rating: 3200))!.rating, greaterThan(2600));
     });
 
-    test('do not come twice until all are done', () {
+    test('do not come twice until all are done', () async {
       final near = {
         for (final puzzle in puzzles)
           if ((puzzle.rating - 1500).abs() <= 75) puzzle.id,
       };
-      expect(near, isNot(contains(choose(done: near)!.id)));
-      expect(choose(done: {for (final puzzle in puzzles) puzzle.id}), isNotNull);
-      expect(choosePuzzle([], rating: 1500, done: {}, random: Random(1)), isNull);
+      expect(near, isNot(contains((await choose(done: near))!.id)));
+      expect(await choose(done: {for (final puzzle in puzzles) puzzle.id}), isNotNull);
+      final nothing = PuzzlesInMemory(() async => const []);
+      expect(await choosePuzzle(nothing, rating: 1500, done: {}, random: Random(1)), isNull);
     });
   });
 

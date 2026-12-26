@@ -1,17 +1,21 @@
 import 'package:dartchess/dartchess.dart';
 import 'package:rooklab/chess/game.dart';
-import 'package:rooklab/chess/game_status.dart';
 
 /// A line of moves in which the user has to find those of one side. The other side answers by itself.
 ///
 /// Puzzles, openings and traps are all of this kind. Exercises never change: every method returns
 /// another.
 final class Exercise {
-  Exercise(Position start, {required this.line, required this.side, this.acceptsAnyMate = false})
-    : game = Game(start),
-      wrong = null,
-      hasFailed = false,
-      _isOver = false;
+  Exercise(
+    Position start, {
+    required this.line,
+    required this.side,
+    this.acceptsAnyMate = false,
+    this.alternatives = const {},
+  }) : game = Game(start),
+       wrong = null,
+       hasFailed = false,
+       _isOver = false;
 
   Exercise._(
     Exercise from, {
@@ -21,7 +25,8 @@ final class Exercise {
     this._isOver = false,
   }) : line = from.line,
        side = from.side,
-       acceptsAnyMate = from.acceptsAnyMate;
+       acceptsAnyMate = from.acceptsAnyMate,
+       alternatives = from.alternatives;
 
   /// The moves of both sides.
   final List<Move> line;
@@ -31,6 +36,10 @@ final class Exercise {
 
   /// Whether another mate is as good as the one in the [line].
   final bool acceptsAnyMate;
+
+  /// Other moves that are as good as the one in the [line], by its place there, counted from 0. The line
+  /// does not go on after them, so the exercise is over.
+  final Map<int, Set<Move>> alternatives;
 
   /// What has been played so far, without the [wrong] move.
   final Game game;
@@ -64,13 +73,14 @@ final class Exercise {
   Exercise attempt(Move move) {
     final attempted = game.play(move);
     if (attempted.moves.last.move == solution.move) return _advance(attempted);
-    if (acceptsAnyMate) {
-      if (attempted.status case GameOver(ending: GameEnding.checkmate)) {
-        return Exercise._(this, game: attempted, hasFailed: hasFailed, isOver: true);
-      }
+    final isMate = attempted.position.isCheckmate;
+    if (acceptsAnyMate && isMate || _isAlternative(attempted.moves.last.move)) {
+      return Exercise._(this, game: attempted, hasFailed: hasFailed, isOver: true);
     }
     return Exercise._(this, game: game, wrong: attempted, hasFailed: true);
   }
+
+  bool _isAlternative(Move move) => alternatives[game.moves.length]?.contains(move) ?? false;
 
   /// The other side plays its move.
   Exercise answer() => _advance(game.play(_next));

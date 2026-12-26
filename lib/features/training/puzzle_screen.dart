@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,9 +6,12 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/exercises/exercise_view.dart';
+import 'package:rooklab/exercises/puzzle_collections.dart';
 import 'package:rooklab/features/training/training_page.dart';
 import 'package:rooklab/features/training/training_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/storage/report_storage_error.dart';
+import 'package:rooklab/training/puzzle_source.dart';
 import 'package:rooklab/training/puzzles.dart';
 import 'package:rooklab/training/training.dart';
 
@@ -29,21 +33,41 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
   /// By how much the rating changed after the current puzzle. Null until it is done.
   int? _change;
 
-  Puzzle? _choose() {
-    final state = ref.read(trainingProvider);
-    return choosePuzzle(
-      ref.read(puzzlesProvider).requireValue,
-      rating: state.puzzleRating,
-      done: {for (final attempt in state.puzzles) attempt.item, ?_puzzle?.id},
-      theme: _theme,
-      random: ref.read(puzzleRandomProvider),
-    );
+  /// Goes up with each choice, because the user may want something else before there is an answer.
+  int _choice = 0;
+
+  /// Whether there is no puzzle to be had.
+  bool _hasFailed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_next());
   }
 
-  void _next() => setState(() {
-    _puzzle = _choose();
-    _change = null;
-  });
+  /// The puzzle stays until there is another.
+  Future<void> _next() async {
+    final choice = ++_choice;
+    final state = ref.read(trainingProvider);
+    Puzzle? next;
+    try {
+      next = await choosePuzzle(
+        ref.read(puzzleSourceProvider),
+        rating: state.puzzleRating,
+        done: {for (final attempt in state.puzzles) attempt.item, ?_puzzle?.id},
+        theme: _theme,
+        random: ref.read(puzzleRandomProvider),
+      );
+    } on Object catch (error, stackTrace) {
+      reportStorageError(error, stackTrace, 'while choosing a puzzle');
+    }
+    if (!mounted || choice != _choice) return;
+    setState(() {
+      _puzzle = next;
+      _change = null;
+      _hasFailed = next == null;
+    });
+  }
 
   void _finish({required bool isSolved}) {
     final change = ref.read(trainingProvider.notifier).finishPuzzle(_puzzle!, isSolved: isSolved);
@@ -53,17 +77,16 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final puzzles = ref.watch(puzzlesProvider);
-    if (puzzles.hasError) {
+    final puzzle = _puzzle;
+    if (_hasFailed) {
       return TrainingPage(
         title: l10n.puzzles,
         child: TrainingMessage(l10n.noPuzzles, icon: Icons.error_outline),
       );
     }
     // This takes a moment the first time.
-    if (!puzzles.hasValue) return const Scaffold();
+    if (puzzle == null) return const Scaffold();
 
-    final puzzle = _puzzle ??= _choose()!;
     final exercise = puzzle.start();
     final faint = Theme.of(context).textTheme.bodyMedium
         ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
@@ -73,12 +96,18 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
       exercise: exercise,
       title: l10n.puzzles,
       subtitle: _theme?.label(l10n) ?? l10n.allThemes,
-      action: _ThemeMenu(
-        selected: _theme,
-        onSelected: (theme) {
-          _theme = theme;
-          _next();
-        },
+      action: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _CollectionButton(onChanged: () => unawaited(_next())),
+          _ThemeMenu(
+            selected: _theme,
+            onSelected: (theme) {
+              _theme = theme;
+              unawaited(_next());
+            },
+          ),
+        ],
       ),
       question: l10n.puzzleQuestion(exercise.side.name),
       detailsOf: (_) => [
@@ -101,8 +130,51 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
       ],
       onFinished: _finish,
       nextLabel: l10n.nextPuzzle,
-      onNext: _next,
+      onNext: () => unawaited(_next()),
       onClose: () => context.go('/training'),
+    );
+  }
+}
+
+/// Leads to other puzzles than those that come with the app.
+class _CollectionButton extends ConsumerWidget {
+  const _CollectionButton({required this.onChanged});
+
+  /// Called after the user has chosen another collection.
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return IconButton(
+      tooltip: l10n.chooseCollection,
+      icon: const Icon(Icons.library_books_outlined),
+      onPressed: () async {
+        final before = ref.read(usedCollectionProvider);
+        await showDialog<void>(
+          context: context,
+          builder: (context) => AlertDialog(
+            scrollable: true,
+            // A phone has no room for wide margins.
+            insetPadding: const EdgeInsets.all(16),
+            contentPadding: const EdgeInsets.fromLTRB(24, 16, 16, 16),
+            title: Text(l10n.chooseCollection),
+            content: SizedBox(
+              width: 420,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(l10n.aboutCollections),
+                  const SizedBox(height: 8),
+                  const PuzzleCollections(),
+                ],
+              ),
+            ),
+            actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.close))],
+          ),
+        );
+        if (context.mounted && ref.read(usedCollectionProvider) != before) onChanged();
+      },
     );
   }
 }

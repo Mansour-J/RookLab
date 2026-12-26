@@ -9,6 +9,9 @@ class FakeDownloads implements DownloadStore {
   FakeDownloads([Set<Download> existing = const {}]) : existing = {...existing};
 
   final Set<Download> existing;
+
+  /// Those of which there is only an older version.
+  final older = <Download>{};
   final _arriving = <Download, StreamController<int>>{};
 
   static const size = 80 << 20;
@@ -19,6 +22,7 @@ class FakeDownloads implements DownloadStore {
 
   void finish(Download download) {
     existing.add(download);
+    older.remove(download);
     unawaited(_arriving.remove(download)!.close());
   }
 
@@ -29,6 +33,14 @@ class FakeDownloads implements DownloadStore {
   int? sizeOf(Download download) => size;
 
   @override
+  int? unpackedSizeOf(Download download) =>
+      download.group == DownloadGroup.puzzles ? 2 * size : null;
+
+  @override
+  File? findOlder(Download download) =>
+      older.contains(download) ? File('${download.folder}-older') : null;
+
+  @override
   File? find(Download download) => existing.contains(download) ? File(download.folder) : null;
 
   @override
@@ -37,5 +49,8 @@ class FakeDownloads implements DownloadStore {
   )).stream;
 
   @override
-  Future<void> delete(Download download) async => existing.remove(download);
+  Future<void> delete(Download download) async {
+    existing.remove(download);
+    older.remove(download);
+  }
 }

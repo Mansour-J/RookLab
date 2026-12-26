@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/training/exercise.dart';
+import 'package:rooklab/training/puzzle_source.dart';
 import 'package:rooklab/training/read_asset.dart';
 
 /// What a puzzle is about. The names are those that Lichess uses, and those in the file.
@@ -37,10 +38,25 @@ final class Puzzle {
 
   factory Puzzle.parse(String line) {
     final [id, rating, fen, moves, themes] = line.split(',');
-    return Puzzle._(id, int.parse(rating), fen, moves, {
-      for (final theme in themes.split(' ')) PuzzleTheme.values.byName(theme),
-    });
+    return Puzzle.of(
+      id: id,
+      rating: int.parse(rating),
+      fen: fen,
+      moves: moves,
+      themes: themes.split(' '),
+    );
   }
+
+  /// Lichess has more [themes] than this app. The others are left out.
+  factory Puzzle.of({
+    required String id,
+    required int rating,
+    required String fen,
+    required String moves,
+    required Iterable<String> themes,
+  }) => Puzzle._(id, rating, fen, moves, {for (final theme in themes) ?_themes[theme]});
+
+  static final _themes = PuzzleTheme.values.asNameMap();
 
   /// The name of the puzzle on Lichess.
   final String id;
@@ -78,33 +94,31 @@ final puzzlesProvider = FutureProvider<List<Puzzle>>((ref) async {
 /// Chooses a puzzle for someone with this [rating] that is not among those [done], and is about the
 /// [theme] if there is one. Goes further away from the rating as long as there is none. When all are
 /// done, any of them will do. Returns null if there are no puzzles about the theme at all.
-Puzzle? choosePuzzle(
-  List<Puzzle> puzzles, {
+Future<Puzzle?> choosePuzzle(
+  PuzzleSource source, {
   required int rating,
   required Set<String> done,
   PuzzleTheme? theme,
   required math.Random random,
-}) {
-  final fitting = theme == null
-      ? puzzles
-      : [
-          for (final puzzle in puzzles)
-            if (puzzle.themes.contains(theme)) puzzle,
-        ];
-  if (fitting.isEmpty) return null;
-  final open = [
-    for (final puzzle in fitting)
-      if (!done.contains(puzzle.id)) puzzle,
-  ];
-  final candidates = open.isEmpty ? fitting : open;
-  for (var range = 75; ; range *= 2) {
-    final near = [
-      for (final puzzle in candidates)
-        if ((puzzle.rating - rating).abs() <= range) puzzle,
-    ];
-    if (near.isNotEmpty) return near[random.nextInt(near.length)];
+}) async {
+  for (final except in [done, const <String>{}]) {
+    for (var range = 75; range < 2 * _highestRating; range *= 2) {
+      final found = await source.choose(
+        lowest: rating - range,
+        highest: rating + range,
+        count: 1,
+        random: random,
+        theme: theme,
+        except: except,
+      );
+      if (found.isNotEmpty) return found.single;
+    }
   }
+  return null;
 }
+
+/// No puzzle is as hard as this.
+const _highestRating = 4000;
 
 /// Where everybody starts.
 const initialPuzzleRating = 1000;

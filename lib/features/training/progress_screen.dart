@@ -153,9 +153,12 @@ class _Themes extends ConsumerWidget {
     final puzzles = {
       for (final puzzle in ref.watch(puzzlesProvider).value ?? const <Puzzle>[]) puzzle.id: puzzle,
     };
+    final themes = ref.watch(trainingProvider).themes;
+    final names = PuzzleTheme.values.asNameMap();
     final counts = <PuzzleTheme, ({int solved, int count})>{};
     for (final attempt in attempts) {
-      for (final theme in puzzles[attempt.item]?.themes ?? const <PuzzleTheme>{}) {
+      final known = themes[attempt.item]?.split(' ').map((name) => names[name]).nonNulls;
+      for (final theme in known ?? puzzles[attempt.item]?.themes ?? const <PuzzleTheme>{}) {
         final (:solved, :count) = counts[theme] ?? (solved: 0, count: 0);
         counts[theme] = (solved: solved + (attempt.isSolved ? 1 : 0), count: count + 1);
       }

@@ -109,12 +109,15 @@ class GameTable {
     String analysis, {
     required double? whiteAccuracy,
     required double? blackAccuracy,
-  }) => _database.execute(
-    'UPDATE games SET mistakes_taken = 0, facts = NULL, analysis = ?, white_accuracy = ?, '
-    'black_accuracy = ?, changed_at = ? '
-    'WHERE id = ?',
-    [analysis, whiteAccuracy, blackAccuracy, _now, id],
-  );
+  }) => _database
+    ..execute(
+      'UPDATE games SET mistakes_taken = 0, facts = NULL, analysis = ?, white_accuracy = ?, '
+      'black_accuracy = ?, changed_at = ? '
+      'WHERE id = ?',
+      [analysis, whiteAccuracy, blackAccuracy, _now, id],
+    )
+    // There may be other puzzles in it now.
+    ..execute('DELETE FROM own_puzzle_searches WHERE game_id = ?', [id]);
 
   /// What is known about the games in the form in which it was written, by their identifiers.
   Map<String, String> readFacts() => {

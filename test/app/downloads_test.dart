@@ -7,8 +7,10 @@ import 'package:rooklab/downloads/download_store.dart';
 import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/features/play/play_controller.dart';
+import 'package:rooklab/features/settings/settings_screen.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_library.dart';
+import 'package:rooklab/training/puzzle_source.dart';
 
 import '../support/app.dart';
 import '../support/downloads.dart';
@@ -196,9 +198,81 @@ void main() {
     expect(popup, findsOneWidget);
   });
 
-  testWidgets('without something to download, the settings do not mention it', (tester) async {
+  testWidgets('an engine that is a part of the app is no download', (tester) async {
     await tester.startApp(screen: Screens.desktop);
     await tester.openScreen('Settings');
-    expect(find.text('Downloads'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text('Puzzle databases'),
+      200,
+      scrollable: find
+          .descendant(of: find.byType(SettingsScreen), matching: find.byType(Scrollable))
+          .first,
+    );
+    expect(find.text('Engine and bots'), findsNothing);
+  });
+
+  group('puzzle databases', () {
+    Future<FakeDownloads> open(WidgetTester tester, {Set<Download> existing = const {}}) async {
+      final downloads = FakeDownloads(existing);
+      await tester.startApp(screen: Screens.desktop, downloads: downloads);
+      await tester.openScreen('Training');
+      await tester.tapAndSettle(find.text('Puzzles'));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(downloads.running, isEmpty);
+      await tester.tapAndSettle(find.byTooltip('Where the puzzles come from'));
+      return downloads;
+    }
+
+    Download? used(WidgetTester tester) => tester.container().read(usedCollectionProvider);
+
+    testWidgets('are downloaded on request, and then used', (tester) async {
+      final downloads = await open(tester);
+      expect(find.text('12,000 puzzles from Lichess (CC0)'), findsOneWidget);
+      expect(find.textContaining('6,217,718 puzzles from Lichess (CC0)'), findsOneWidget);
+      expect(find.textContaining('Download 80 MB, takes 160 MB'), findsNWidgets(3));
+      await tester.tapAndSettle(find.byTooltip('Download Lichess 100K'));
+      expect(downloads.running, {Download.puzzles100k});
+      expect(used(tester), isNull);
+      downloads.finish(Download.puzzles100k);
+      await tester.pumpAndSettle();
+      expect(used(tester), Download.puzzles100k);
+      expect(find.textContaining('Takes 160 MB'), findsOneWidget);
+
+      await tester.tapAndSettle(find.text('With the app'));
+      expect(used(tester), isNull);
+      await tester.tapAndSettle(find.text('Lichess 100K'));
+      expect(used(tester), Download.puzzles100k);
+      await tester.tapAndSettle(find.byTooltip('Delete Lichess 100K'));
+      expect(used(tester), isNull);
+      expect(downloads.existing, isEmpty);
+    });
+
+    testWidgets('say what went wrong, and can be tried again', (tester) async {
+      final downloads = await open(tester);
+      await tester.tapAndSettle(find.byTooltip('Download Lichess 6M'));
+      downloads.fail(Download.puzzlesAll, DownloadProblem.noRoom);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('There is not enough room'), findsOneWidget);
+      await tester.tapAndSettle(find.byTooltip('Download Lichess 6M'));
+      await tester.tapAndSettle(find.byTooltip('Cancel the download of Lichess 6M'));
+      expect(downloads.running, isEmpty);
+    });
+
+    testWidgets('can be brought up to date', (tester) async {
+      final downloads = await open(tester);
+      await tester.container().read(puzzleCollectionProvider.notifier).select(Download.puzzles1m);
+      downloads.older.add(Download.puzzles1m);
+      tester.container().invalidate(downloadsProvider);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('There is a newer version'), findsOneWidget);
+      expect(used(tester), Download.puzzles1m);
+      await tester.tapAndSettle(find.byTooltip('Update Lichess 1M'));
+      expect(used(tester), Download.puzzles1m);
+      downloads.finish(Download.puzzles1m);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Update Lichess 1M'), findsNothing);
+      expect(used(tester), Download.puzzles1m);
+    });
   });
 }

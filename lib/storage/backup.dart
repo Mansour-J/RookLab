@@ -161,7 +161,29 @@ const _merges = [
     SET game_id = (SELECT ours FROM same_games WHERE theirs = game_id)
     WHERE game_id IN (SELECT theirs FROM same_games)
   ''',
+  '''
+  UPDATE OR IGNORE backup.own_puzzle_games
+    SET game_id = (SELECT ours FROM same_games WHERE theirs = game_id)
+    WHERE game_id IN (SELECT theirs FROM same_games)
+  ''',
+  '''
+  UPDATE OR IGNORE backup.own_puzzle_searches
+    SET game_id = (SELECT ours FROM same_games WHERE theirs = game_id)
+    WHERE game_id IN (SELECT theirs FROM same_games)
+  ''',
   'DROP TABLE same_games',
+  // Which games have been searched goes with their analysis, and that of the later one is kept.
+  '''
+  DELETE FROM main.own_puzzle_searches WHERE EXISTS (
+    SELECT 1 FROM main.games AS ours JOIN backup.games AS theirs USING (id)
+    WHERE id = game_id AND theirs.changed_at > ours.changed_at)
+  ''',
+  '''
+  INSERT OR IGNORE INTO main.own_puzzle_searches (game_id, side)
+    SELECT game_id, side FROM backup.own_puzzle_searches WHERE NOT EXISTS (
+      SELECT 1 FROM main.games AS ours JOIN backup.games AS theirs USING (id)
+      WHERE id = game_id AND ours.changed_at > theirs.changed_at)
+  ''',
   '''
   INSERT INTO main.games (id, pgn, white, black, event, date, result, moves, side, analysis,
       white_accuracy, black_accuracy, added_at, changed_at, mistakes_taken, link, time_control, facts)
@@ -188,8 +210,22 @@ const _merges = [
     FROM backup.reviews ORDER BY rowid
   ''',
   '''
-  INSERT OR IGNORE INTO main.attempts (id, kind, item, is_solved, rating, done_at)
-    SELECT id, kind, item, is_solved, rating, done_at FROM backup.attempts ORDER BY rowid
+  INSERT OR IGNORE INTO main.attempts (id, kind, item, is_solved, rating, done_at, themes)
+    SELECT id, kind, item, is_solved, rating, done_at, themes FROM backup.attempts ORDER BY rowid
+  ''',
+  // The name of a puzzle says what it is, so both devices call it the same.
+  '''
+  INSERT INTO main.own_puzzles (id, site, player, fen, line, alternatives, themes, difficulty, quality,
+      is_only_move, status, added_at, decided_at)
+    SELECT id, site, player, fen, line, alternatives, themes, difficulty, quality, is_only_move, status,
+      added_at, decided_at
+    FROM backup.own_puzzles WHERE true
+    ON CONFLICT (id) DO UPDATE SET status = excluded.status, decided_at = excluded.decided_at
+      WHERE excluded.decided_at > ifnull(decided_at, 0)
+  ''',
+  '''
+  INSERT OR IGNORE INTO main.own_puzzle_games (puzzle_id, game_id, side, ply, played)
+    SELECT puzzle_id, game_id, side, ply, played FROM backup.own_puzzle_games ORDER BY rowid
   ''',
   '''
   INSERT INTO main.players (site, name, is_user, seen_at, picture)
