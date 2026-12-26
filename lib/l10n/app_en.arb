@@ -365,7 +365,7 @@
       }
     }
   },
-  "aboutPrivacy": "Without an account, advertising or tracking. Works offline: only the games of players on Lichess and Chess.com, and what you download in the settings, come from the internet, when you ask for them.",
+  "aboutPrivacy": "Without an account, advertising or tracking. Works offline: only the games of players on Lichess and Chess.com, what you download, and new versions of the app come from the internet, when you ask for them.",
   "aboutLicence": "Free and open source, under the GNU General Public License, version 3 or later. Two sets of pieces, Staunty and Monarchy, are not for commercial use.",
   "openSourceLicences": "Open-source licences",
   "destinationGames": "Games",
@@ -1913,5 +1913,77 @@
   "downloadWrongFile": "What arrived is not the right file, so it was deleted. Try again.",
   "downloadNotSaved": "The file could not be saved. Is there enough room on the device?",
   "needsStockfish": "This needs Stockfish, which is not downloaded yet.",
-  "needsDownload": "Something that this game needs is not downloaded yet."
+  "needsDownload": "Something that this game needs is not downloaded yet.",
+  "updates": "Updates",
+  "checkForUpdates": "Check for updates",
+  "aboutUpdates": "The app asks GitHub for a new version only when you press the button.",
+  "installedVersion": "RookLab {version} is installed",
+  "@installedVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "checkingForUpdates": "Looking for a new version",
+  "upToDate": "RookLab {version} is the newest version",
+  "@upToDate": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateAvailable": "Version {version} is available",
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "whatIsNew": "What is new",
+  "showEverything": "Show everything",
+  "update": "Update",
+  "updateArriving": "Downloading version {version}",
+  "@updateArriving": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelUpdate": "Cancel the update",
+  "updatePreparing": "Checking the new version",
+  "updateReady": "Version {version} is ready",
+  "@updateReady": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutRestart": "RookLab closes and opens again. Your games and settings stay as they are.",
+  "restartToUpdate": "Restart to update",
+  "aboutSystemInstaller": "Android asks you to confirm. The first time, it also asks you to allow RookLab to install apps. Your games and settings stay as they are.",
+  "install": "Install",
+  "installingUpdate": "Installing the new version",
+  "updateByHandMac": "macOS does not let RookLab replace itself. Download the new version from its page, and put it in the place of this one. Then allow it once more under System Settings, Privacy & Security.",
+  "updateByHandSystem": "This system does not let an app replace itself. You find the new version on its page.",
+  "updateByHandStore": "RookLab was installed by a store or a package manager. Get the new version there.",
+  "updateByHandFolder": "RookLab may not change its own folder. Download the new version from its page, and unpack it in the place of this one.",
+  "updateByHandDevelopment": "This RookLab was built on this computer, so it does not replace itself.",
+  "updateByHandNoPackage": "This version has no package for this kind of device.",
+  "openReleasePage": "Open its page",
+  "addressCopied": "The browser cannot be opened. The address is copied, so that you can paste it there.",
+  "updateNotConnected": "The internet cannot be reached. Check the connection and try again.",
+  "updateSiteFailed": "GitHub does not answer the question at the moment. Try again later.",
+  "updateOddAnswer": "GitHub gave an answer that the app does not understand. Try again later.",
+  "updateWrongFile": "What arrived is not the right file, so it was not installed. Try again.",
+  "updateNotSaved": "The new version could not be saved. Is there enough room on the device?",
+  "updateOtherWindow": "RookLab is open in another window. Close that one, and try again.",
+  "updateNotReplaced": "The files of the app could not be replaced. Everything is as it was.",
+  "updateNotStarted": "The new version did not start, so the old one is back.",
+  "updateBroken": "The update stopped halfway. Before you close RookLab, download it again from the page. Your games are safe.",
+  "updateRefused": "The new version was not installed. RookLab may come from another source than its releases on GitHub."
 }

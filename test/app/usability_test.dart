@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../support/app.dart';
 import '../support/every_screen.dart';
+import '../support/updates.dart';
 
 void main() {
   for (final MapEntry(key: name, value: screen) in Screens.all.entries) {
@@ -16,10 +17,17 @@ void main() {
           addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
           await tester.startApp(screen: screen);
           // Text that overflows is reported as an exception.
-          await onEveryScreen(
-            tester,
-            (name) async => expect(tester.takeException(), isNull, reason: name),
+          Future<void> check(String name) async =>
+              expect(tester.takeException(), isNull, reason: name);
+          await onEveryScreen(tester, check);
+          final installer = FakeInstaller();
+          final site = FakeSite();
+          await tester.startApp(
+            screen: screen,
+            updateInstaller: installer,
+            overrides: site.overrides,
           );
+          await onEveryUpdate(tester, installer, site, check);
         },
       );
     }

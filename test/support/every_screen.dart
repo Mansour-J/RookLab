@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -16,14 +18,19 @@ import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/features/settings/settings_screen.dart';
+import 'package:rooklab/features/settings/update_section.dart';
 import 'package:rooklab/features/training/openings_screen.dart';
 import 'package:rooklab/library/game_analyser.dart';
+import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/training/openings.dart';
+import 'package:rooklab/updates/update_installer.dart';
+import 'package:rooklab/updates/updates.dart';
 
 import 'app.dart';
 import 'chess.dart';
 import 'downloads.dart';
 import 'games.dart';
+import 'updates.dart';
 import 'web.dart';
 
 /// A game with everything that the move list can show.
@@ -447,4 +454,102 @@ Future<void> onEveryDownload(
   );
   await tester.pumpAndSettle();
   await check('download, settings');
+}
+
+/// Visits what the app shows about new versions. Needs an app that was started with [installer], and with
+/// the overrides of [site].
+Future<void> onEveryUpdate(
+  WidgetTester tester,
+  FakeInstaller installer,
+  FakeSite site,
+  Future<void> Function(String name) check,
+) async {
+  final updates = tester.container().read(updatesProvider.notifier);
+  // The end of a stream does not wait for the clock of the test.
+  Future<void> letStreamsEnd() async {
+    await tester.pump();
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump();
+  }
+
+  Future<void> show(String name) async {
+    await letStreamsEnd();
+    // Some of the bars never stop moving.
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.scrollToUpdates();
+    await check('update, $name');
+  }
+
+  await tester.openScreen('Settings');
+  await show('not checked');
+  web.pages.addAll(releasePages('1.0.0'));
+  await updates.check('1.0.0');
+  await show('none');
+  web.problem = OnlineProblem.notConnected;
+  await updates.check('1.0.0');
+  await show('not connected');
+  web
+    ..problem = null
+    ..pages.clear()
+    ..pages.addAll(releasePages('10.20.30', bytes: 30 << 20, notes: releaseNotes * 5));
+  for (final reason in ByHand.values) {
+    installer.byHand = reason;
+    await updates.check('1.0.0');
+    await show('by hand, ${reason.name}');
+  }
+  installer.byHand = null;
+  await updates.check('1.0.0');
+  await show('available');
+  await tester.tapAndSettle(find.text('Show everything'));
+  await show('available, with everything that is new');
+  updates.download();
+  await tester.pump();
+  site.arriving.add(List.filled(10 << 20, 0));
+  await show('arriving');
+  updates.cancel();
+  unawaited(site.arriving.close());
+  await letStreamsEnd();
+
+  web.pages
+    ..clear()
+    ..addAll(releasePages('10.20.30'));
+  installer.preparing = Completer();
+  await updates.check('1.0.0');
+  updates.download();
+  await tester.pump();
+  site.arriving.add([1, 2, 3]);
+  unawaited(site.arriving.close());
+  await show('preparing');
+  installer.preparing.complete();
+  await show('ready');
+  final button = find.text(installer.restarts ? 'Restart to update' : 'Install');
+  await tester.tap(button);
+  await show('restarting');
+  installer.installing.completeError(const UpdateException(UpdateProblem.broken));
+  await tester.pumpAndSettle();
+  await show('broken');
+  for (final problem in UpdateProblem.values) {
+    installer.installing = Completer();
+    unawaited(updates.install());
+    await tester.pump();
+    installer.installing.completeError(UpdateException(problem));
+    await show('failed, ${problem.name}');
+  }
+}
+
+extension UpdateTester on WidgetTester {
+  Future<void> scrollToUpdates() async {
+    final section = find.byType(UpdateSection, skipOffstage: false);
+    if (section.evaluate().isEmpty) {
+      await scrollUntilVisible(
+        find.byType(UpdateSection),
+        200,
+        scrollable: find
+            .descendant(of: find.byType(SettingsScreen), matching: find.byType(Scrollable))
+            .first,
+      );
+    }
+    await ensureVisible(section);
+    await pump();
+  }
 }

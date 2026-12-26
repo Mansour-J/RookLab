@@ -20,13 +20,14 @@ import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/storage/report_storage_error.dart';
 import 'package:rooklab/storage/saved_text.dart';
+import 'package:rooklab/updates/update_installer.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 /// The app, with everything loaded that its first frame needs. Otherwise it would start in the wrong
 /// colours, without pieces, and with another game.
 ///
 /// Tests pass their own [openText], [openGames], [connectToEngine], [getMaia], [openDownloads],
-/// [builtIn], [getText], [getBytes], [soundPlayer], [findFacts] and [overrides], because files, other
+/// [builtIn], [getText], [getBytes], [soundPlayer], [findFacts], [updateInstaller] and [overrides], because files, other
 /// programs, the internet, the loudspeaker and calculating in the background take real time, which stands still in a test.
 Future<Widget> loadApp({
   Future<SavedText> Function(String name) openText = SavedText.open,
@@ -39,8 +40,11 @@ Future<Widget> loadApp({
   GetBytes? getBytes,
   SoundPlayer? soundPlayer,
   FactsFinder? findFacts,
+  UpdateInstaller? updateInstaller,
   List<Override> overrides = const [],
 }) async {
+  final installer = updateInstaller ?? await _openInstaller();
+  await _tryUpdateStep(installer.start);
   final (preferences, board, play, database, downloads) = await (
     openPreferences(),
     openText('board.json'),
@@ -63,15 +67,36 @@ Future<Widget> loadApp({
       if (getBytes != null) getBytesProvider.overrideWithValue(getBytes),
       if (soundPlayer != null) soundPlayerProvider.overrideWithValue(soundPlayer),
       if (findFacts != null) factsFinderProvider.overrideWithValue(findFacts),
+      updateInstallerProvider.overrideWithValue(installer),
       ...connections,
       ...overrides,
     ],
   );
   await container.read(pieceDesignProvider).load();
+  await _tryUpdateStep(installer.confirm);
   return UncontrolledProviderScope(
     container: container,
     child: const SaveOnExit(child: RookLabApp()),
   );
+}
+
+Future<UpdateInstaller> _openInstaller() async {
+  try {
+    return await UpdateInstaller.forThisDevice();
+  } on Exception {
+    return const NoInstaller();
+  }
+}
+
+/// Whatever is wrong with an update, the app can be used without it.
+Future<void> _tryUpdateStep(Future<void> Function() step) async {
+  try {
+    await step();
+  } on Exception catch (error, stackTrace) {
+    FlutterError.reportError(
+      FlutterErrorDetails(exception: error, stack: stackTrace, library: 'rooklab updates'),
+    );
+  }
 }
 
 /// Null if the database cannot be opened, for example because it is from a newer version of the app. The

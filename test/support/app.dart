@@ -16,6 +16,7 @@ import 'package:rooklab/notation/move_list.dart';
 import 'package:rooklab/signals/sound_player.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/saved_text.dart';
+import 'package:rooklab/updates/update_installer.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
@@ -109,6 +110,7 @@ extension AppTester on WidgetTester {
     Size screen = Screens.phone,
     Future<Database> Function()? openGames,
     DownloadStore? downloads,
+    UpdateInstaller? updateInstaller,
     List<Override> overrides = const [],
   }) async {
     if (SharedPreferencesAsyncPlatform.instance == null) storePreferences({});
@@ -139,6 +141,7 @@ extension AppTester on WidgetTester {
         getBytes: web.getBytes,
         soundPlayer: sounds,
         findFacts: (jobs, openings) async => findFacts(jobs, openings),
+        updateInstaller: updateInstaller ?? const NoInstaller(),
         overrides: overrides,
       ),
     );

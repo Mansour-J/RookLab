@@ -65,6 +65,9 @@ macOS puts it into the app (`tool/stockfish`), and those for phones build it as 
 `multistockfish`. Update them together, so that every platform has the same version. The integration test
 downloads and starts it.
 
+The names of the packages in `.github/workflows/ci.yml`, the folder `RookLab` in them, and `SHA256SUMS` must stay
+as they are: every version that people have looks for them when it updates itself.
+
 The file of Maia that users download is the one in `assets/maia` at the tag in `lib/downloads/download.dart`. A
 new one needs a release before the app can point to it.
 

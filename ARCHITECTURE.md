@@ -19,9 +19,10 @@ lib/
   notation/        chess in words and signs: the move list, scores, titles, the evaluation bar
   chessboard/      the board, how it looks, and the layout of a board with a panel
   downloads/       what is not part of the app: getting it, asking for it, deleting it
+  updates/         a new version of the app itself: finding it, checking it, putting it in place
   engine/          Stockfish: the connection to it, its answers, the settings
   online/          players on Lichess and Chess.com, and their games. Only this uses the internet, for
-                   `downloads` too
+                   `downloads` and `updates` too
   maia/            Maia, which plays like people do: the network, and choosing a move with it
   chess/           games, their status, and games and moves as text, on top of dartchess
   signals/         what can be heard and felt: the sounds, the vibration, and their settings
@@ -40,9 +41,9 @@ site/              the web page
 ```
 
 `android`, `ios`, `linux`, `macos` and `windows` are Flutter's own projects. We changed only what Dart
-cannot reach: names, icons, launch screens, the smallest size of a window, how Android goes back, that sounds go
-along with other music on iOS, how the
-Android app is signed, that the Windows app brings its C++ runtime along, and that the Mac app contains
+cannot reach: names, icons, launch screens, the smallest size of a window, how Android goes back, how it
+gets a new version of the app, that a page can be opened in the browser, that sounds go along with other music
+on iOS, how the Android app is signed, that the Windows app brings its C++ runtime along, and that the Mac app contains
 Stockfish.
 
 ## Who may use what
@@ -55,6 +56,7 @@ Stockfish.
 | `signals` | Flutter, Riverpod, flutter_soloud, `storage` |
 | `chessboard` | `chess`, `design`, `signals`, `storage`, chessground, Riverpod |
 | `downloads` | crypto, path_provider, Material, Riverpod, `l10n`, `online` |
+| `updates` | crypto, path_provider, Flutter, Riverpod, `online` |
 | `engine` | dartchess, multistockfish, Riverpod, `downloads`, `storage` |
 | `maia` | dartchess, Riverpod, `downloads` |
 | `online` | dartchess, clock, Riverpod, `chess`, `storage` |
@@ -154,6 +156,64 @@ Scores are turned around as soon as they are read: in the app they are always se
 
 The engine runs only while someone watches `engineProvider`. While another screen is open or the app is
 hidden, it rests. It leaves half of the processor alone unless the user decides otherwise.
+
+## Updates
+
+```
+UpdateSection      what the user sees                                    features/settings
+Updates            what is known, and the next step                      updates
+AppRelease         what GitHub says, and what of it is believed          updates
+UpdateInstaller    one for each kind of system                           updates
+```
+
+**Nothing happens unless the user presses a button**: not the question whether there is a new version, not the
+download, and not the installation. The app does not look for updates when it starts.
+
+What is downloaded comes over HTTPS from the releases of this repository. If the answer names a file anywhere
+else, the whole answer is refused. The size and the SHA-256 have to be those in `SHA256SUMS`, and those that
+GitHub has worked out, before anything is unpacked. The notes of a release are shown as text, and links in them
+cannot be followed.
+
+This protects from a damaged file, and from somebody between GitHub and the user. It does **not** protect from
+somebody who can publish releases in the repository, because the checksums come from the same place as the
+files. On Android there is a second lock: the system refuses a package that is not signed with our key. Windows
+and Linux have nothing like that, because our packages for them are not signed. Whoever wants to be sure can
+check where a file was built with `gh attestation verify`. Because the app downloads the file and not a browser,
+Windows does not mark it as coming from the internet, so SmartScreen does not ask about the new version.
+
+| System | How |
+| --- | --- |
+| Windows, Linux | `FolderInstaller` replaces the files of the app, and starts it again |
+| Android | `AndroidInstaller` hands the package for the same kinds of processors to the system, which asks the user |
+| macOS | Only the page of the release. The app runs in a sandbox and cannot change itself, and what it writes is quarantined. We do not try to get round that |
+| iOS | Only the page of the release |
+
+Where a store or a package manager has installed the app, where it may not write in its folder, and in a build
+of one's own, there is only the page too.
+
+**On Windows and Linux** `tar` lists the archive before it unpacks it, and only plain files and folders with
+simple names are accepted: no links, and no way out of the folder. Then `FileSwap` does the rest:
+
+1. The new files wait in the folder `rooklab-update` in that of the app, so on the same disk. A list of them
+   is written down.
+2. The old files are moved in there, and the new ones to their places. Windows allows this with a program
+   that runs, although it does not let anybody overwrite or delete it. Only the files in the list are touched.
+   So files of the user stay, and also old files that the new version no longer has, which do no harm.
+3. The old version starts the new one and waits. When the new one has loaded everything, it says so with the
+   file `started`, and the old one ends. Then the new one deletes the old files.
+
+If a file cannot be moved, or the new version ends or says nothing for a minute, everything is moved back,
+and the user can go on with the old version. If the computer is turned off during step 2, the next start sees
+the list and moves everything back. That needs a program that can start: in the fraction of a second in which
+the files change places, a power cut can leave a mix that does not. Then the package has to be unpacked again
+by hand. Games and settings are at another place, and nothing here touches them.
+
+A script that does this after the app has ended would be simpler, but it would need the paths of the user in
+the language of a shell, and nobody would notice if it failed. Every window of the app holds a lock, so an
+update does not begin while a second one is open.
+
+One version begins an update and the next one finishes it. So the names in `FileSwap`, those of the packages,
+and the folder `RookLab` in them must stay the same.
 
 ## Analysing a game
 
