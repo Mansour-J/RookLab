@@ -25,10 +25,12 @@ void main() {
   testWidgets('nothing is asked before something is needed', (tester) async {
     final downloads = FakeDownloads();
     await tester.startApp(downloads: downloads);
-    for (final screen in ['Play', 'Games', 'Settings', 'Board']) {
+    for (final screen in ['Play', 'Games', 'Settings']) {
       await tester.openScreen(screen);
       expect(popup, findsNothing, reason: screen);
     }
+    await tester.openBoard();
+    expect(popup, findsNothing);
     expect(downloads.running, isEmpty);
   });
 
@@ -192,7 +194,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(popup, findsNothing);
     // It is needed again there.
-    await tester.openScreen('Board');
+    await tester.openBoard();
     expect(popup, findsOneWidget);
   });
 

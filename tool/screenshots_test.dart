@@ -12,6 +12,7 @@ import 'dart:ui' as ui;
 import 'package:dartchess/dartchess.dart' show CommentShapeColor, Side, Square;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart'
@@ -218,6 +219,10 @@ void main() {
           ..see(GameSite.lichess, 'rookie');
         await tester.openScreen('Games');
         await _save(tester, '$prefix-games');
+        await tester.tapAndSettle(find.byTooltip('Board'));
+        await _save(tester, '$prefix-games-board-menu');
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
         // The next pictures are about the first visit.
         container.read(playersProvider).forEach(players.delete);
         web.pages['https://lichess.org/api/games/user/'] = [

@@ -56,7 +56,7 @@ void main() {
 
   Future<void> openOtherGames(WidgetTester tester) async {
     await tester.openScreen('Games');
-    await tester.tapAndSettle(find.text('Other games'));
+    await tester.tapAndSettle(find.byTooltip('Other games'));
   }
 
   Future<void> openReport(WidgetTester tester, {Size screen = Screens.phone, Side? side}) async {
@@ -90,7 +90,7 @@ void main() {
       await paste(tester, games);
       await tester.tapAndSettle(find.text('Import 2 games'));
       expect(find.text('2 games imported'), findsOneWidget);
-      await tester.tapAndSettle(find.text('Other games'));
+      await tester.tapAndSettle(find.byTooltip('Other games'));
       expect(find.text('A'), findsOneWidget);
       expect(find.text('B'), findsOneWidget);
       expect(find.text('Not analysed yet'), findsNWidgets(2));
@@ -100,7 +100,7 @@ void main() {
       await tester.tapAndSettle(find.text('Import 3 games'));
       expect(find.text('1 game imported. 2 were there already'), findsOneWidget);
 
-      await tester.tapAndSettle(find.text('Other games'));
+      await tester.tapAndSettle(find.byTooltip('Other games'));
       await tester.tap(find.text('Analyse 3 games'));
       await tester.pump();
       await tester.pump();
@@ -140,7 +140,7 @@ void main() {
       ];
       await tester.tapAndSettle(find.text('Choose files'));
       await tester.tapAndSettle(find.text('Import 2 games'));
-      await tester.tapAndSettle(find.text('Other games'));
+      await tester.tapAndSettle(find.byTooltip('Other games'));
       expect(find.text('Jürgen'), findsOneWidget);
       expect(find.text('José'), findsOneWidget);
     });

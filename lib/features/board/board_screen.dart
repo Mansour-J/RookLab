@@ -27,7 +27,10 @@ import 'package:rooklab/notation/position_words.dart';
 
 /// A board for playing through a game, for both sides.
 class BoardScreen extends ConsumerStatefulWidget {
-  const BoardScreen({super.key});
+  const BoardScreen({super.key, required this.onBack});
+
+  /// Leads to the page that opened the board.
+  final VoidCallback onBack;
 
   @override
   ConsumerState<BoardScreen> createState() => _BoardScreenState();
@@ -112,7 +115,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
             autofocus: true,
             onKeyEvent: _onKeyEvent,
             child: BoardLayout(
-              header: const BoardHeader(),
+              header: BoardHeader(onBack: widget.onBack),
               evaluationBar: hasEngine ? const _EvaluationBar() : null,
               engine: hasEngine ? const EnginePanel() : null,
               board: BoardView(

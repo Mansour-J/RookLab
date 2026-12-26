@@ -12,7 +12,10 @@ import 'package:rooklab/training/traps.dart';
 
 /// Leads to everything that can be trained, and says what is due.
 class TrainingScreen extends ConsumerStatefulWidget {
-  const TrainingScreen({super.key});
+  const TrainingScreen({super.key, required this.boardMenu});
+
+  /// Leads to the board. The training does not know the feature that has it.
+  final Widget boardMenu;
 
   @override
   ConsumerState<TrainingScreen> createState() => _TrainingScreenState();
@@ -100,7 +103,10 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
     ];
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.destinationTraining)),
+      appBar: AppBar(
+        title: Text(l10n.destinationTraining),
+        actions: [widget.boardMenu, const SizedBox(width: 4)],
+      ),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(

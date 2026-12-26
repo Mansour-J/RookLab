@@ -1,5 +1,6 @@
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -125,7 +126,7 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await tester.pumpAndSettle();
 
   await _playAgainstTheComputer(tester, check);
-  await tester.openScreen('Board');
+  await tester.openBoard();
 
   final hasLabel = find.text('Engine').evaluate().isNotEmpty;
   await tester.tapAndSettle(hasLabel ? find.text('Engine') : find.byIcon(Icons.memory));
@@ -148,8 +149,16 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await tester.pumpAndSettle();
   await check('engine, broken');
 
+  await tester.tapAndSettle(find.byTooltip('Back to where you were'));
   await tester.openScreen('Games');
   await check('no games');
+  await tester.tapAndSettle(find.byTooltip('Board'));
+  await check('ways to the board');
+  await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+  await tester.pumpAndSettle();
+  await tester.tapAndSettle(find.byTooltip('Other games'));
+  await check('no other games');
+  await tester.tapAndSettle(find.byTooltip('Back to the players'));
   await tester.ensureVisible(find.text('Import games'));
   await tester.pumpAndSettle();
   await tester.tapAndSettle(find.text('Import games'));
@@ -173,7 +182,7 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
     await tester.pumpAndSettle();
   }
 
-  await tester.tapAndSettle(find.text('Add a player'));
+  await tester.tapAndSettle(find.byTooltip('Add a player'));
   await tester.enterText(find.byType(TextField), 'not/a/name');
   await tester.tapAndSettle(find.text('Show the player'));
   await showKeyboard();

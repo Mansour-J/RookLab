@@ -7,10 +7,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/app.dart';
 import 'package:rooklab/app/load_app.dart';
+import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/download_store.dart';
 import 'package:rooklab/features/board/board_controller.dart';
+import 'package:rooklab/features/board/board_location.dart';
 import 'package:rooklab/insights/insights_provider.dart';
 import 'package:rooklab/notation/move_list.dart';
 import 'package:rooklab/signals/sound_player.dart';
@@ -104,12 +106,14 @@ class FakeSoundPlayer implements SoundPlayer {
 extension AppTester on WidgetTester {
   /// Starts the app like `main`. Starting it a second time is like closing and opening it.
   ///
-  /// With [downloads], the engine and Maia are no part of the app.
+  /// With [downloads], the engine and Maia are no part of the app. Most tests are about the board, so
+  /// this opens it, unless [onBoard] is false. Then the app is on its first page.
   Future<void> startApp({
     Size screen = Screens.phone,
     Future<Database> Function()? openGames,
     DownloadStore? downloads,
     List<Override> overrides = const [],
+    bool onBoard = true,
   }) async {
     if (SharedPreferencesAsyncPlatform.instance == null) storePreferences({});
     addTearDown(() => SharedPreferencesAsyncPlatform.instance = null);
@@ -144,6 +148,15 @@ extension AppTester on WidgetTester {
     );
     await pumpWidget(app!);
     addTearDown(container().dispose);
+    await pumpAndSettle();
+    if (onBoard) await openBoard();
+  }
+
+  /// Opens the board as it was left. It is not in the navigation.
+  Future<void> openBoard() => openAt(boardLocation);
+
+  Future<void> openAt(String location) async {
+    container().read(routerProvider).go(location);
     await pumpAndSettle();
   }
 
