@@ -145,6 +145,13 @@ void main() {
     return process;
   }
 
+  /// The new version deletes the old files while it goes on.
+  Future<void> tidiedUp() async {
+    for (var i = 0; i < 50 && Directory('${app.path}/rooklab-update').existsSync(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+  }
+
   for (final name in [
     'RookLab',
     "Program 'quoted' & %TEMP% \$HOME; (x86)",
@@ -163,9 +170,7 @@ void main() {
       expect(filesOf(app), containsPair(_program, 'old program'));
       await installer.install();
       expect(hasLeft, isTrue);
-      for (var i = 0; i < 50 && Directory('${app.path}/rooklab-update').existsSync(); i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-      }
+      await tidiedUp();
       expect(filesOf(app), _after);
     });
   }
@@ -212,7 +217,8 @@ void main() {
     launch = startNext;
     await installer.install();
     expect(hasLeft, isTrue);
-    expect(filesOf(app), containsPair(_program, 'new program'));
+    await tidiedUp();
+    expect(filesOf(app), _after);
   });
 
   // The computer can be turned off at any time.

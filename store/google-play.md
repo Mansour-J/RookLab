@@ -15,7 +15,7 @@ RookLab: Chess Analysis
 
 ## Short description (80 characters)
 
-Learn from your own chess games: analysis, puzzles and bots. Free, without ads.
+Learn from your own chess games with reports, puzzles and human-like opponents
 
 ## Full description (4,000 characters)
 
