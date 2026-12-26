@@ -92,6 +92,22 @@ const _steps = [
   'ALTER TABLE games ADD COLUMN facts TEXT;',
   // As the site sent it, so that it is there without the internet.
   'ALTER TABLE players ADD COLUMN picture BLOB;',
+  '''
+  CREATE TABLE runs (
+    id TEXT NOT NULL PRIMARY KEY,
+    kind TEXT NOT NULL,
+    score INTEGER NOT NULL,
+    highest INTEGER NOT NULL,
+    moves INTEGER NOT NULL,
+    errors INTEGER NOT NULL,
+    best_combo INTEGER,
+    time INTEGER,
+    started_at INTEGER NOT NULL,
+    changed_at INTEGER NOT NULL,
+    open TEXT
+  ) STRICT;
+  CREATE INDEX runs_by_score ON runs (kind, score);
+  ''',
   // Puzzles from the user's own games. The same puzzle can come up in more than one of them.
   '''
   CREATE TABLE own_puzzles (

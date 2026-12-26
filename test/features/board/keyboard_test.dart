@@ -24,10 +24,10 @@ final _iconNames = {
   Icons.last_page: 'end',
   Icons.swap_vert: 'flip',
   Icons.memory: 'engine',
-  Icons.grid_on: 'Board',
+  Icons.arrow_back: 'leave',
   Icons.play_circle_outline: 'Play',
   Icons.query_stats_outlined: 'Games',
-  Icons.school_outlined: 'Training',
+  Icons.school: 'Training',
   Icons.settings_outlined: 'Settings',
 };
 
@@ -101,7 +101,7 @@ void main() {
     await tester.show(_game);
     await tester.openScreen('Settings');
     await tester.pressKey(_left);
-    await tester.openScreen('Board');
+    await tester.openBoard();
     expect(tester.currentMove, '♞c6');
     await tester.pressKey(_left);
     expect(tester.currentMove, '♞f3');
@@ -129,6 +129,7 @@ void main() {
   testWidgets('works while the focus is on a button', (tester) async {
     await tester.startApp(screen: Screens.desktop);
     await tester.show(_game);
+    await tester.pressKey(LogicalKeyboardKey.tab);
     await tester.pressKey(LogicalKeyboardKey.tab);
     await tester.pressKey(_left);
     expect(tester.currentMove, '♞f3');
@@ -205,6 +206,7 @@ void main() {
       stops.add(icon.semanticLabel ?? _iconNames[icon.icon] ?? '${icon.icon}');
     }
     expect(stops, [
+      'leave',
       'undo',
       'more',
       'start',
@@ -213,13 +215,12 @@ void main() {
       'end',
       'flip',
       'engine',
-      'Board',
+      'Training',
       'Play',
       'Games',
-      'Training',
       'Settings',
+      'leave',
       'undo',
-      'more',
     ]);
   });
 }

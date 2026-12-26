@@ -123,7 +123,7 @@ void main() {
     await tester.show(_longGame);
     await tester.openScreen('Settings');
     tester.container().read(boardControllerProvider.notifier).goTo(_longGame.moves[40]);
-    await tester.openScreen('Board');
+    await tester.openBoard();
     expect(tester.currentMove, '♞f3');
   });
 

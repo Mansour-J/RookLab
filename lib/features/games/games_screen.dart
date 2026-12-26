@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:rooklab/design/accents.dart';
 import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/notice.dart';
 import 'package:rooklab/design/theme.dart';
@@ -20,7 +19,10 @@ import 'package:rooklab/storage/player_table.dart';
 
 /// The players whose games the user looks at. Each leads to a page about them.
 class GamesScreen extends ConsumerStatefulWidget {
-  const GamesScreen({super.key});
+  const GamesScreen({super.key, required this.boardMenu});
+
+  /// Leads to the board. The games do not know the feature that has it.
+  final Widget boardMenu;
 
   @override
   ConsumerState<GamesScreen> createState() => _GamesScreenState();
@@ -67,11 +69,7 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
     ];
     final others = ref.watch(groupedGamesProvider(const OtherGames()));
     final isTemporary = ref.watch(isDatabaseTemporaryProvider);
-    if (players.isEmpty && others.isEmpty) {
-      return Scaffold(
-        body: _NoPlayers(isTemporary: isTemporary, onAdd: _addPlayer, onImport: _import),
-      );
-    }
+    void openOthers() => context.go(groupLocation(const OtherGames()));
 
     return Scaffold(
       appBar: AppBar(
@@ -82,39 +80,45 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
             tooltip: l10n.importGames,
             icon: const Icon(Icons.file_open_outlined),
           ),
+          IconButton(
+            onPressed: _addPlayer,
+            tooltip: l10n.addPlayer,
+            icon: const Icon(Icons.person_add_alt),
+          ),
+          IconButton(
+            onPressed: openOthers,
+            tooltip: l10n.otherGames,
+            icon: const Icon(Icons.folder_outlined),
+          ),
+          widget.boardMenu,
           const SizedBox(width: 4),
         ],
       ),
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 640),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(4, 4, 4, 24),
-            children: [
-              if (isTemporary)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Notice.error(l10n.gamesNotOpened),
+      body: players.isEmpty
+          ? _NoPlayers(
+              isTemporary: isTemporary,
+              others: others,
+              onAdd: _addPlayer,
+              onImport: _import,
+              onOthers: openOthers,
+            )
+          : Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(4, 4, 4, 24),
+                  children: [
+                    if (isTemporary)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Notice.error(l10n.gamesNotOpened),
+                      ),
+                    for (final (:row, :group) in players) _PlayerRow(row, group),
+                  ],
                 ),
-              for (final (:row, :group) in players) _PlayerRow(row, group),
-              _Entry(
-                leading: const AccentIcon(Icons.add, accent: Accent.petrol),
-                title: l10n.addPlayer,
-                text: l10n.aboutAddPlayer,
-                onTap: _addPlayer,
               ),
-              if (others.isNotEmpty)
-                _Entry(
-                  leading: const AccentIcon(Icons.folder_outlined, accent: Accent.plum),
-                  title: l10n.otherGames,
-                  text: '${l10n.aboutOtherGames}\n${_countOf(l10n, others)}',
-                  onTap: () => context.go(groupLocation(const OtherGames())),
-                ),
-            ],
-          ),
-        ),
-      ),
+            ),
     );
   }
 }
@@ -213,13 +217,23 @@ class _Entry extends StatelessWidget {
 }
 
 class _NoPlayers extends StatelessWidget {
-  const _NoPlayers({required this.isTemporary, required this.onAdd, required this.onImport});
+  const _NoPlayers({
+    required this.isTemporary,
+    required this.others,
+    required this.onAdd,
+    required this.onImport,
+    required this.onOthers,
+  });
 
   /// Whether there may be games that could not be opened.
   final bool isTemporary;
 
+  /// The games that belong to no player. Without players they are all that there is.
+  final List<GroupedGame> others;
+
   final VoidCallback onAdd;
   final VoidCallback onImport;
+  final VoidCallback onOthers;
 
   @override
   Widget build(BuildContext context) {
@@ -257,6 +271,17 @@ class _NoPlayers extends StatelessWidget {
                   icon: const Icon(Icons.file_open_outlined),
                   label: Text(l10n.importGames),
                 ),
+                if (others.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  TextButton.icon(
+                    onPressed: onOthers,
+                    icon: const Icon(Icons.folder_outlined),
+                    label: Text(
+                      '${l10n.otherGames}: ${_countOf(l10n, others)}',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

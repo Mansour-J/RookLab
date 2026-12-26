@@ -12,7 +12,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:sqlite3/sqlite3.dart';
 
-import '../support/puzzles.dart';
+import '../support/own_puzzles.dart';
 
 /// A device with the app on it.
 class _Device {
@@ -85,7 +85,8 @@ void main() {
       ..addReview('r', gameId: 'a', level: 2);
     old.database
       ..execute("INSERT INTO attempts VALUES ('t', 'puzzle', 'x', 1, 1500, 5, 'fork pin')")
-      ..execute("INSERT INTO players VALUES ('lichess', 'Somebody', 1, 5, x'0102')");
+      ..execute("INSERT INTO players VALUES ('lichess', 'Somebody', 1, 5, x'0102')")
+      ..execute("INSERT INTO runs VALUES ('s', 'storm', 9, 1500, 20, 1, 12, 180000, 1, 2, NULL)");
     old.findPuzzles('a', ['p', 'q']);
     old.puzzles.setStatus('p', PuzzleStatus.blocked, now: DateTime(2026));
     final bytes = old.backup.make();
@@ -93,7 +94,7 @@ void main() {
     final fresh = await _Device.make();
     expect(await fresh.backup.restore(bytes), 2);
     for (final table in [
-      ...['games', 'reviews', 'attempts', 'players'],
+      ...['games', 'reviews', 'attempts', 'players', 'runs'],
       ...['own_puzzles', 'own_puzzle_games', 'own_puzzle_searches'],
     ]) {
       expect(
@@ -107,6 +108,28 @@ void main() {
     // Once more changes nothing.
     expect(await fresh.backup.restore(bytes), 0);
     expect(fresh.read('SELECT count(*) FROM attempts'), [1]);
+  });
+
+  test('a streak cannot go on somewhere else, and nothing puts it back', () async {
+    void addRun(_Device device, {required int score, required int changedAt}) =>
+        device.database.execute(
+          "INSERT INTO runs VALUES ('s', 'streak', ?, 0, 0, 0, NULL, NULL, 1, ?, 'open')",
+          [score, changedAt],
+        );
+    final other = await _Device.make();
+    addRun(other, score: 5, changedAt: 5);
+    final bytes = other.backup.make();
+
+    final fresh = await _Device.make();
+    await fresh.backup.restore(bytes);
+    expect(fresh.read('SELECT score FROM runs'), [5]);
+    expect(fresh.read('SELECT open FROM runs'), [null]);
+
+    final further = await _Device.make();
+    addRun(further, score: 7, changedAt: 7);
+    await further.backup.restore(bytes);
+    expect(further.read('SELECT score FROM runs'), [7]);
+    expect(further.read('SELECT open FROM runs'), ['open']);
   });
 
   test('keeps what was changed last, and what only this device has', () async {

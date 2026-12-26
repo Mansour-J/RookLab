@@ -15,7 +15,7 @@ import 'package:rooklab/training/training.dart';
 
 import '../support/app.dart';
 import '../support/games.dart';
-import '../support/puzzles.dart';
+import '../support/own_puzzles.dart';
 
 const _link = 'https://lichess.org/abcdefgh';
 

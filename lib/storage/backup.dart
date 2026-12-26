@@ -213,6 +213,17 @@ const _merges = [
   INSERT OR IGNORE INTO main.attempts (id, kind, item, is_solved, rating, done_at, themes)
     SELECT id, kind, item, is_solved, rating, done_at, themes FROM backup.attempts ORDER BY rowid
   ''',
+  // A run can only be continued where it was begun. Elsewhere it is over.
+  '''
+  INSERT INTO main.runs (id, kind, score, highest, moves, errors, best_combo, time, started_at,
+      changed_at, open)
+    SELECT id, kind, score, highest, moves, errors, best_combo, time, started_at, changed_at, NULL
+    FROM backup.runs WHERE true ORDER BY rowid
+    ON CONFLICT (id) DO UPDATE SET score = excluded.score, highest = excluded.highest,
+      moves = excluded.moves, errors = excluded.errors, best_combo = excluded.best_combo,
+      time = excluded.time, changed_at = excluded.changed_at, open = NULL
+      WHERE excluded.changed_at > changed_at
+  ''',
   // The name of a puzzle says what it is, so both devices call it the same.
   '''
   INSERT INTO main.own_puzzles (id, site, player, fen, line, alternatives, themes, difficulty, quality,

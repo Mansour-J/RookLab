@@ -323,7 +323,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
               ),
               SliverToBoxAdapter(
                 child: player == null
-                    ? _End(isEmpty: shown.isEmpty)
+                    ? _End(isEmpty: shown.isEmpty, hasGames: all.isNotEmpty)
                     : _OnlineEnd(player, online, isEmpty: shown.isEmpty),
               ),
             ],
@@ -516,15 +516,28 @@ class _ChosenBar extends StatelessWidget {
 }
 
 class _End extends StatelessWidget {
-  const _End({required this.isEmpty});
+  const _End({required this.isEmpty, required this.hasGames});
 
   final bool isEmpty;
 
+  /// Whether there are some that the search and the filter leave out.
+  final bool hasGames;
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-    child: isEmpty ? Center(child: Text(AppLocalizations.of(context).nothingFound)) : null,
-  );
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      child: isEmpty
+          ? Center(
+              child: Text(
+                hasGames ? l10n.nothingFound : l10n.noOtherGames,
+                textAlign: TextAlign.center,
+              ),
+            )
+          : null,
+    );
+  }
 }
 
 /// Below the games: older ones, and what went wrong.

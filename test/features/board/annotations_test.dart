@@ -1,6 +1,7 @@
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -108,5 +109,104 @@ void main() {
     await tester.tapAt(tester.at(Square.a1, bottom: Side.black));
     await tester.pumpAndSettle();
     expect(tester.game.current.drawings.single.from, Square.a1);
+  });
+
+  group('a click on the board', () {
+    /// An arrow and a circle, after 1. e4 e5.
+    Future<void> showDrawings(WidgetTester tester) async {
+      await tester.startApp(screen: Screens.desktop);
+      await tester.show(gameFrom(Chess.initial.fen, ['e2e4', 'e7e5']));
+      await tester.stroke(Square.g1, Square.f3, buttons: kSecondaryMouseButton);
+      await tester.stroke(Square.d5, Square.d5, buttons: kSecondaryMouseButton);
+      expect(tester.game.current.drawings, hasLength(2));
+    }
+
+    Future<void> click(WidgetTester tester, Square square) async {
+      await tester.tapAt(tester.at(square), kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
+    }
+
+    for (final (name, square) in [
+      ('an empty square', Square.d5),
+      ('a piece of the other side', Square.d7),
+    ]) {
+      testWidgets('on $name removes the drawings, and nothing else', (tester) async {
+        await showDrawings(tester);
+        tester
+            .container()
+            .read(boardControllerProvider.notifier)
+            .annotate(note: 'Mine', glyphs: []);
+        await tester.pumpAndSettle();
+        await click(tester, square);
+        expect(tester.shapes, isEmpty);
+        expect(tester.game.current.note, 'Mine');
+        expect(tester.game.moves, hasLength(2));
+        await tester.tapAndSettle(find.byTooltip('Undo'));
+        expect(tester.game.current.drawings, hasLength(2));
+      });
+    }
+
+    testWidgets('without drawings is nothing to undo', (tester) async {
+      await tester.startApp(screen: Screens.desktop);
+      await tester.tapMoves(['e2e4']);
+      await click(tester, Square.d5);
+      await tester.tapAndSettle(find.byTooltip('Undo'));
+      expect(tester.game.moves, isEmpty);
+    });
+
+    testWidgets('keeps them when it chooses a piece or lets it go', (tester) async {
+      await showDrawings(tester);
+      await click(tester, Square.g1);
+      expect(tester.game.current.drawings, hasLength(2));
+      // This piece cannot go there.
+      await click(tester, Square.g5);
+      expect(tester.game.current.drawings, hasLength(2));
+      await click(tester, Square.g1);
+      await click(tester, Square.g1);
+      expect(tester.game.current.drawings, hasLength(2));
+      await click(tester, Square.g5);
+      expect(tester.game.current.drawings, isEmpty);
+    });
+
+    testWidgets('keeps them when it moves', (tester) async {
+      await showDrawings(tester);
+      await tester.tapMoves(['g1f3']);
+      expect(tester.game.moves, hasLength(3));
+      await tester.pressKey(LogicalKeyboardKey.arrowLeft);
+      expect(tester.game.current.drawings, hasLength(2));
+    });
+
+    testWidgets('keeps them when it was a drag, or came from the right button', (tester) async {
+      await showDrawings(tester);
+      await tester.stroke(Square.d5, Square.f5);
+      expect(tester.game.current.drawings, hasLength(2));
+      await tester.dragMove('b1b5');
+      expect(tester.game.current.drawings, hasLength(2));
+      await tester.stroke(Square.c5, Square.c5, buttons: kSecondaryMouseButton);
+      expect(tester.game.current.drawings, hasLength(3));
+    });
+
+    testWidgets('draws while the pen is out', (tester) async {
+      await showDrawings(tester);
+      await tester.chooseFromMenu('Draw on the board');
+      await click(tester, Square.c5);
+      expect(tester.game.current.drawings, hasLength(3));
+    });
+
+    testWidgets('keeps them when it answers what a pawn becomes', (tester) async {
+      await tester.startApp(screen: Screens.desktop);
+      await tester.show(gameFrom('7k/P7/8/8/8/8/8/K7 w - - 0 1', []));
+      await tester.stroke(Square.d5, Square.d5, buttons: kSecondaryMouseButton);
+      await tester.tapMoves(['a7a8']);
+      // Beside the choices.
+      await click(tester, Square.e4);
+      expect(tester.game.moves, isEmpty);
+      expect(tester.game.current.drawings, hasLength(1));
+      await tester.tapMoves(['a7a8']);
+      await click(tester, Square.a8);
+      expect(tester.game.moves.single.san, startsWith('a8=Q'));
+      await tester.pressKey(LogicalKeyboardKey.arrowLeft);
+      expect(tester.game.current.drawings, hasLength(1));
+    });
   });
 }

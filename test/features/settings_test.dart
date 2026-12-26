@@ -110,7 +110,7 @@ void main() {
         speed: MoveSpeed.slow,
       );
       expectChosen();
-      await tester.openScreen('Board');
+      await tester.openBoard();
       expectChosen();
 
       await tester.startApp(screen: Screens.tablet);

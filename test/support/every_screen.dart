@@ -1,5 +1,6 @@
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,6 +19,8 @@ import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/features/settings/settings_screen.dart';
 import 'package:rooklab/features/training/openings_screen.dart';
+import 'package:rooklab/features/training/storm_controller.dart';
+import 'package:rooklab/features/training/streak_controller.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/online/players.dart';
@@ -25,12 +28,14 @@ import 'package:rooklab/own_puzzles/own_puzzles.dart';
 import 'package:rooklab/own_puzzles/puzzle_finder.dart';
 import 'package:rooklab/storage/own_puzzle_table.dart';
 import 'package:rooklab/training/openings.dart';
+import 'package:rooklab/training/storm.dart';
 import 'package:rooklab/training/training.dart';
 
 import 'app.dart';
 import 'chess.dart';
 import 'downloads.dart';
 import 'games.dart';
+import 'own_puzzles.dart';
 import 'puzzles.dart';
 import 'web.dart';
 
@@ -133,7 +138,7 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await tester.pumpAndSettle();
 
   await _playAgainstTheComputer(tester, check);
-  await tester.openScreen('Board');
+  await tester.openBoard();
 
   final hasLabel = find.text('Engine').evaluate().isNotEmpty;
   await tester.tapAndSettle(hasLabel ? find.text('Engine') : find.byIcon(Icons.memory));
@@ -156,8 +161,16 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await tester.pumpAndSettle();
   await check('engine, broken');
 
+  await tester.tapAndSettle(find.byTooltip('Back to where you were'));
   await tester.openScreen('Games');
   await check('no games');
+  await tester.tapAndSettle(find.byTooltip('Board'));
+  await check('ways to the board');
+  await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+  await tester.pumpAndSettle();
+  await tester.tapAndSettle(find.byTooltip('Other games'));
+  await check('no other games');
+  await tester.tapAndSettle(find.byTooltip('Back to the players'));
   await tester.ensureVisible(find.text('Import games'));
   await tester.pumpAndSettle();
   await tester.tapAndSettle(find.text('Import games'));
@@ -181,7 +194,7 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
     await tester.pumpAndSettle();
   }
 
-  await tester.tapAndSettle(find.text('Add a player'));
+  await tester.tapAndSettle(find.byTooltip('Add a player'));
   await tester.enterText(find.byType(TextField), 'not/a/name');
   await tester.tapAndSettle(find.text('Show the player'));
   await showKeyboard();
@@ -308,6 +321,63 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await tester.tapAndSettle(find.byTooltip('Choose a theme'));
   await check('themes');
   await tester.tapAndSettle(find.text('Mate in 1'));
+
+  final storm = tester.container().read(stormProvider.notifier);
+  StormRun stormRun() => tester.container().read(stormProvider).run!;
+  await go('storm');
+  await check('storm');
+  for (var i = 0; i < 6; i++) {
+    await storm.attempt(stormRun().exercise.solution.move);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+  }
+  await check('storm, some moves later');
+  // Not every position has a wrong move.
+  for (var isWrong = false; !isWrong;) {
+    final exercise = stormRun().exercise;
+    final wrong = wrongMoveIn(exercise);
+    isWrong = wrong != null;
+    await storm.attempt(wrong ?? exercise.solution.move);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+  }
+  await check('storm, after a mistake');
+  await tester.tapAndSettle(find.byTooltip('Stop training'));
+  await check('storm, stop');
+  await tester.tapAndSettle(find.widgetWithText(FilledButton, 'End the run'));
+  await check('storm, over');
+  await tester.scrollUntilVisible(
+    find.text('Not finished'),
+    200,
+    scrollable: find.byType(Scrollable).last,
+  );
+  await tester.pumpAndSettle();
+  await check('storm, puzzles to look at');
+  await tester.tapAndSettle(find.text('Not finished'));
+  await check('storm, a puzzle again');
+
+  final streak = tester.container().read(streakProvider.notifier);
+  await go('streak');
+  await check('streak');
+  streak.skip();
+  await tester.pump(const Duration(seconds: 1));
+  await tester.pump(const Duration(seconds: 1));
+  await tester.pumpAndSettle();
+  await check('streak, after skipping');
+  for (var isWrong = false; !isWrong;) {
+    final exercise = tester.container().read(streakProvider).run!.exercise;
+    final wrong = wrongMoveIn(exercise);
+    isWrong = wrong != null;
+    streak.attempt(wrong ?? exercise.solution.move);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+  }
+  await check('streak, a mistake');
+  await tester.tapAndSettle(find.text('See the result'));
+  await check('streak, over');
+  await go('');
+  await check('training, with runs');
 
   await go('mistakes');
   await check('mistakes');

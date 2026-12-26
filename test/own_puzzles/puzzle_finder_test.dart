@@ -17,7 +17,7 @@ import 'package:sqlite3/sqlite3.dart';
 import '../support/app.dart' show storePreferences;
 import '../support/downloads.dart';
 import '../support/engine.dart';
-import '../support/puzzles.dart';
+import '../support/own_puzzles.dart';
 
 void main() {
   late Database database;

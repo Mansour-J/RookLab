@@ -103,7 +103,7 @@ void main() {
     await tester.startApp();
     await tester.openScreen('Settings');
     expect(_areas, isEmpty);
-    await tester.openScreen('Board');
+    await tester.openBoard();
     expect(_excluded(tester), _white);
     await tester.chooseFromMenu('Load a game or position');
     expect(_areas, isEmpty);

@@ -4,16 +4,20 @@ import 'package:rooklab/l10n/app_localizations.dart';
 
 /// A page that is reached from the Training screen, with a way back.
 class TrainingPage extends StatelessWidget {
-  const TrainingPage({super.key, required this.title, required this.child});
+  const TrainingPage({super.key, required this.title, this.onBack, required this.child});
 
   final String title;
+
+  /// For a page that has something to do before it is left.
+  final VoidCallback? onBack;
+
   final Widget child;
 
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
       leading: IconButton(
-        onPressed: () => context.go('/training'),
+        onPressed: onBack ?? () => context.go('/training'),
         tooltip: AppLocalizations.of(context).backToTraining,
         icon: const Icon(Icons.arrow_back),
       ),

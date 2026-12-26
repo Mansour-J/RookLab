@@ -4,6 +4,7 @@ import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chessboard/open_on_board.dart';
 import 'package:rooklab/chessboard/play_from.dart';
 import 'package:rooklab/features/board/board_controller.dart';
+import 'package:rooklab/features/board/board_location.dart';
 import 'package:rooklab/features/games/group_location.dart';
 import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/library/analyse_game.dart';
@@ -16,7 +17,7 @@ final connections = <Override>[
   openOnBoardProvider.overrideWith(
     (ref) => (game, orientation) {
       ref.read(boardControllerProvider.notifier).load(game, orientation: orientation);
-      ref.read(routerProvider).go(AppDestination.board.path);
+      ref.read(routerProvider).go(boardLocation);
     },
   ),
   playFromProvider.overrideWith(

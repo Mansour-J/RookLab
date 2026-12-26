@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/accents.dart';
 import 'package:rooklab/design/as_button.dart';
-import 'package:rooklab/design/theme.dart';
 import 'package:rooklab/features/training/own_puzzle_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/own_puzzles/own_puzzles.dart';
@@ -23,12 +22,9 @@ class OwnPuzzlesEntry extends ConsumerWidget {
     final isWaiting = puzzles.having(PuzzleStatus.ready).isNotEmpty;
     return AsButton(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-        child: Material(
-          color: colors.surfaceContainerLow,
-          borderRadius: AppTheme.cardRadius,
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        child: Card(
           child: InkWell(
-            borderRadius: AppTheme.cardRadius,
             onTap: () => context.go(ownPuzzlesLocation),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),

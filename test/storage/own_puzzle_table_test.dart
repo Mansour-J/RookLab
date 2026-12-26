@@ -5,7 +5,7 @@ import 'package:rooklab/storage/own_puzzle_table.dart';
 import 'package:rooklab/storage/training_table.dart';
 import 'package:sqlite3/sqlite3.dart';
 
-import '../support/puzzles.dart';
+import '../support/own_puzzles.dart';
 
 void main() {
   late Database database;
@@ -98,7 +98,7 @@ void main() {
   test('comes to a database from before, and leaves the rest alone', () {
     final old = sqlite3.openInMemory();
     addTearDown(old.close);
-    prepareDatabase(old, upTo: 5);
+    prepareDatabase(old, upTo: 6);
     old
       ..execute(
         'INSERT INTO games (id, pgn, result, moves, added_at, changed_at) '
