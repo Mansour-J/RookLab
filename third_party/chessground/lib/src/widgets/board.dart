@@ -973,7 +973,7 @@ class _BoardState extends State<Chessboard> with TickerProviderStateMixin {
       final upsideDown = _isUpsideDown(piece.color);
 
       _dragAvatar = _DragAvatar(
-        overlayState: Overlay.of(context, debugRequiredFor: widget),
+        overlayState: Overlay.of(context, rootOverlay: true, debugRequiredFor: widget),
         initialPosition: origin.position,
         initialTargetPosition: _squareTargetGlobalOffset(
           origin.localPosition,
@@ -1027,7 +1027,7 @@ class _BoardState extends State<Chessboard> with TickerProviderStateMixin {
             ? DragTargetKind.square
             : widget.settings.dragTargetKind;
     _releaseMoveTarget = _DragAvatar(
-      overlayState: Overlay.of(context, debugRequiredFor: widget),
+      overlayState: Overlay.of(context, rootOverlay: true, debugRequiredFor: widget),
       initialPosition: origin.position,
       initialTargetPosition: _squareTargetGlobalOffset(
         origin.localPosition,

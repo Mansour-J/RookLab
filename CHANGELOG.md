@@ -4,6 +4,13 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.1] - 2026-12-26
+
+### Fixed
+
+- A piece that you drag stays under the pointer or finger. With the navigation at the side, as on computers and
+  tablets, it was drawn too far to the right, and so was the mark on the square below it
+
 ## [1.2.0] - 2026-12-26
 
 ### Changed

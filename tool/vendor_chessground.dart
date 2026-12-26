@@ -7,7 +7,8 @@
 // them in every RookLab build. Two of the sets that we keep, staunty and monarchy, are not for commercial
 // use (CC BY-NC-SA). Whoever wants to sell RookLab has to take them out.
 //
-// This copies the Dart code unmodified and keeps only the piece sets listed in [_pieceSets]. To
+// This copies the Dart code with the few changes in [_repairs], and keeps only the piece sets listed in
+// [_pieceSets]. To
 // upgrade, change [_version] and [_changedOn], run the tool and review the diff.
 //
 // To add a piece set, look up its author and licence in
@@ -19,7 +20,7 @@ import 'dart:io';
 const _version = '11.1.2';
 
 /// When the package was last changed for RookLab. The GPL requires a modified copy to state it.
-const _changedOn = '2026-12-27';
+const _changedOn = '2026-12-26';
 
 /// The piece sets to keep, each with the attribution that the app shows among its licences.
 ///
@@ -51,6 +52,17 @@ const _pieceSets = {
       'Converted from SVG to WebP by the Lichess contributors.',
 };
 
+/// What we change in the code: the file, the old text and the new one.
+const _repairs = [
+  // A dragged piece is drawn at its place in the window. The nearest overlay is the one of the screen, which
+  // begins to the right of the navigation, so there the piece was that far away from the pointer.
+  (
+    'lib/src/widgets/board.dart',
+    'Overlay.of(context, debugRequiredFor: widget)',
+    'Overlay.of(context, rootOverlay: true, debugRequiredFor: widget)',
+  ),
+];
+
 const _target = 'third_party/chessground';
 
 Future<void> main() async {
@@ -77,6 +89,14 @@ Future<void> main() async {
       _copyFile(File('${source.path}/$file'), '$_target/$file');
     }
     _copyDirectory(Directory('${source.path}/lib'), '$_target/lib');
+    for (final (path, before, after) in _repairs) {
+      final file = File('$_target/$path');
+      final code = file.readAsStringSync();
+      if (!code.contains(before)) {
+        throw StateError('$path has changed. Is this still needed: $after?');
+      }
+      file.writeAsStringSync(code.replaceAll(before, after));
+    }
     for (final set in _pieceSets.keys) {
       final assets = Directory('${source.path}/assets/piece_sets/$set');
       if (!assets.existsSync()) throw StateError('chessground has no piece set named "$set".');
@@ -143,8 +163,10 @@ It was modified for RookLab on $_changedOn, by `tool/vendor_chessground.dart`:
 - The example app, the tests and the Swift package were left out.
 - `pubspec.yaml` was replaced to declare only the remaining assets.
 - `NOTICES` was added, with the attribution of the remaining piece sets.
+- A dragged piece is drawn in the root overlay, in `lib/src/widgets/board.dart`. In the nearest one it was
+  drawn away from the pointer when that did not begin at the corner of the window.
 
-The Dart code in `lib/` is unmodified. It still names the removed piece sets and textures, which
+The Dart code in `lib/` is otherwise unmodified. It still names the removed piece sets and textures, which
 cannot be used: RookLab only refers to artwork through `lib/chessboard/piece_design.dart`.
 
 Do not edit these files by hand. Change the tool and run it again.

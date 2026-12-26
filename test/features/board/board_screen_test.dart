@@ -1,4 +1,6 @@
+import 'package:chessground/chessground.dart' show DragPiecePainter, DragSquareTargetPainter;
 import 'package:dartchess/dartchess.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
@@ -54,6 +56,44 @@ void main() {
       await tester.dragMove('g1f3');
       expect(tester.currentMove, '♞f3');
     });
+
+    for (final MapEntry(key: name, value: screen) in Screens.all.entries) {
+      testWidgets('keep the piece under the pointer on a $name', (tester) async {
+        await tester.startApp(screen: screen);
+        final gesture = await tester.startGesture(
+          tester.centerOf(Square.g1),
+          kind: PointerDeviceKind.mouse,
+        );
+        await tester.pump();
+        await gesture.moveTo(tester.centerOf(Square.f3));
+        await tester.pump();
+
+        // Where it is drawn in the window, beside the navigation or not.
+        (T, Offset Function(Offset)) painter<T extends CustomPainter>() {
+          final paint = find.byWidgetPredicate((it) => it is CustomPaint && it.painter is T);
+          return (
+            tester.widget<CustomPaint>(paint).painter! as T,
+            tester.renderObject<RenderBox>(paint).localToGlobal,
+          );
+        }
+
+        final (piece, pieceInWindow) = painter<DragPiecePainter>();
+        expect(
+          pieceInWindow(piece.positionNotifier.value),
+          offsetMoreOrLessEquals(tester.centerOf(Square.f3)),
+        );
+        final (target, targetInWindow) = painter<DragSquareTargetPainter>();
+        expect(
+          targetInWindow(target.positionNotifier.value!) +
+              Offset(target.squareSize / 2, target.squareSize / 2),
+          offsetMoreOrLessEquals(tester.centerOf(Square.f3)),
+        );
+
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(tester.currentMove, '♞f3');
+      });
+    }
 
     testWidgets('that are illegal are refused', (tester) async {
       await tester.startApp();
