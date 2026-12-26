@@ -171,6 +171,7 @@ class _OwnPuzzleScreenState extends ConsumerState<OwnPuzzleScreen> {
             ],
             if (exercise.isDone) _Answer(puzzle),
           ],
+          seenText: isPublished ? null : l10n.puzzleSeen,
           // To look at it before deciding is no training.
           onFinished: ({required isSolved}) {
             if (isPublished) {

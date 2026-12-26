@@ -622,6 +622,7 @@
   },
   "notTheMove": "That is not the move here.",
   "exerciseSeen": "That is how it goes. It comes back, so that you can try again.",
+  "puzzleSeen": "That is how it goes.",
   "exerciseSolved": "Well done!",
   "goOn": "Right! Go on.",
   "showMove": "Show the move",
