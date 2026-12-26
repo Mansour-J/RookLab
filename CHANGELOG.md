@@ -4,7 +4,7 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [1.3.0] - Unreleased
+## [1.3.0] - 2026-12-26
 
 ### Added
 
@@ -27,8 +27,6 @@ What has changed in each release, for the people who use RookLab. The format fol
 - The board has left the navigation. It opens from your games, your training and the button with the small
   board, and going back leads to where you were. The app now starts with the training
 - Import, adding a player and "Other games" are buttons at the top of the Games page
-
-## [1.2.1] - 2026-12-26
 
 ### Fixed
 

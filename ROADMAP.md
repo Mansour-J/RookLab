@@ -27,7 +27,7 @@ screens.
 | 9. Production readiness | 1.0.0 | done |
 | 10. Players first | 1.1.0 | done |
 | 11. A smaller app | 1.2.0 | done |
-| 12. Puzzles without end | 1.3.0 | in progress |
+| 12. Puzzles without end | 1.3.0 | done |
 
 ## Release 7: What your games tell you
 
