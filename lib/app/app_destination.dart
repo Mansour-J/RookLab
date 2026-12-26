@@ -16,6 +16,8 @@ import 'package:rooklab/features/training/openings_screen.dart';
 import 'package:rooklab/features/training/progress_screen.dart';
 import 'package:rooklab/features/training/puzzle_screen.dart';
 import 'package:rooklab/features/training/repeat_openings_screen.dart';
+import 'package:rooklab/features/training/storm_screen.dart';
+import 'package:rooklab/features/training/streak_screen.dart';
 import 'package:rooklab/features/training/training_screen.dart';
 import 'package:rooklab/features/training/traps_screen.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -158,6 +160,8 @@ enum AppDestination {
     ],
     training => [
       GoRoute(path: 'puzzles', builder: (_, _) => const PuzzleScreen()),
+      GoRoute(path: 'streak', builder: (_, _) => const StreakScreen()),
+      GoRoute(path: 'storm', builder: (_, _) => const StormScreen()),
       GoRoute(path: 'mistakes', builder: (_, _) => const MistakesScreen()),
       GoRoute(
         path: 'openings',

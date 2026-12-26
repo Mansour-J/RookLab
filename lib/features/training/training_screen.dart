@@ -5,6 +5,7 @@ import 'package:rooklab/design/accents.dart';
 import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/theme.dart';
 import 'package:rooklab/design/window_size.dart';
+import 'package:rooklab/features/training/streak_and_storm.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/storage/training_table.dart';
 import 'package:rooklab/training/training.dart';
@@ -114,6 +115,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(4, 4, 4, 24),
             children: [
+              const StreakAndStorm(),
               if (hasRoom)
                 for (var i = 0; i < entries.length; i += 2)
                   Padding(

@@ -29,6 +29,8 @@ import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/settings/theme_mode.dart';
 import 'package:rooklab/features/training/openings_screen.dart';
+import 'package:rooklab/features/training/storm_controller.dart';
+import 'package:rooklab/features/training/streak_controller.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/online/players.dart';
@@ -41,6 +43,7 @@ import 'package:rooklab/training/traps.dart';
 import '../test/flutter_test_config.dart';
 import '../test/support/app.dart';
 import '../test/support/games.dart';
+import '../test/support/puzzles.dart';
 import '../test/support/web.dart';
 
 /// Morphy's opera game, with notes to show what the move list can do.
@@ -321,6 +324,37 @@ void main() {
         }
 
         await saveTraining('puzzles');
+        await saveTraining('storm');
+        final storm = container.read(stormProvider.notifier);
+        for (var i = 0; i < 9; i++) {
+          final exercise = container.read(stormProvider).run!.exercise;
+          final wrong = i == 6 ? wrongMoveIn(exercise) : null;
+          await storm.attempt(wrong ?? exercise.solution.move);
+          await tester.pump(const Duration(seconds: 1));
+          await tester.pumpAndSettle();
+        }
+        await _save(tester, '$prefix-storm-running');
+        storm.stop();
+        await tester.pumpAndSettle();
+        await _save(tester, '$prefix-storm-over');
+        await saveTraining('streak');
+        final streak = container.read(streakProvider.notifier);
+        // Not every position has a wrong move.
+        for (var i = 0; container.read(streakProvider).run!.end == null; i++) {
+          final exercise = container.read(streakProvider).run!.exercise;
+          final wrong = i >= 3 ? wrongMoveIn(exercise) : null;
+          streak.attempt(wrong ?? exercise.solution.move);
+          await tester.pump(const Duration(seconds: 1));
+          await tester.pump(const Duration(seconds: 1));
+          await tester.pumpAndSettle();
+        }
+        await _save(tester, '$prefix-streak-mistake');
+        await tester.tapAndSettle(find.text('See the result'));
+        await _save(tester, '$prefix-streak-over');
+        await tester.openScreen('Training');
+        await tester.openScreen('Training');
+        await _save(tester, '$prefix-training-runs');
+
         container.read(explorerProvider.notifier).open(Opening.gameOf('e4 e5 Nf3 Nc6 Bc4'));
         for (final path in ['openings', 'traps', 'traps/legal', 'progress']) {
           await saveTraining(path);

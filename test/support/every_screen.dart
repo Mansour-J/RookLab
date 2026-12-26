@@ -18,13 +18,17 @@ import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/features/settings/settings_screen.dart';
 import 'package:rooklab/features/training/openings_screen.dart';
+import 'package:rooklab/features/training/storm_controller.dart';
+import 'package:rooklab/features/training/streak_controller.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/training/openings.dart';
+import 'package:rooklab/training/storm.dart';
 
 import 'app.dart';
 import 'chess.dart';
 import 'downloads.dart';
 import 'games.dart';
+import 'puzzles.dart';
 import 'web.dart';
 
 /// A game with everything that the move list can show.
@@ -306,6 +310,63 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await tester.tapAndSettle(find.byTooltip('Choose a theme'));
   await check('themes');
   await tester.tapAndSettle(find.text('Mate in 1'));
+
+  final storm = tester.container().read(stormProvider.notifier);
+  StormRun stormRun() => tester.container().read(stormProvider).run!;
+  await go('storm');
+  await check('storm');
+  for (var i = 0; i < 6; i++) {
+    await storm.attempt(stormRun().exercise.solution.move);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+  }
+  await check('storm, some moves later');
+  // Not every position has a wrong move.
+  for (var isWrong = false; !isWrong;) {
+    final exercise = stormRun().exercise;
+    final wrong = wrongMoveIn(exercise);
+    isWrong = wrong != null;
+    await storm.attempt(wrong ?? exercise.solution.move);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+  }
+  await check('storm, after a mistake');
+  await tester.tapAndSettle(find.byTooltip('Stop training'));
+  await check('storm, stop');
+  await tester.tapAndSettle(find.widgetWithText(FilledButton, 'End the run'));
+  await check('storm, over');
+  await tester.scrollUntilVisible(
+    find.text('Not finished'),
+    200,
+    scrollable: find.byType(Scrollable).last,
+  );
+  await tester.pumpAndSettle();
+  await check('storm, puzzles to look at');
+  await tester.tapAndSettle(find.text('Not finished'));
+  await check('storm, a puzzle again');
+
+  final streak = tester.container().read(streakProvider.notifier);
+  await go('streak');
+  await check('streak');
+  streak.skip();
+  await tester.pump(const Duration(seconds: 1));
+  await tester.pump(const Duration(seconds: 1));
+  await tester.pumpAndSettle();
+  await check('streak, after skipping');
+  for (var isWrong = false; !isWrong;) {
+    final exercise = tester.container().read(streakProvider).run!.exercise;
+    final wrong = wrongMoveIn(exercise);
+    isWrong = wrong != null;
+    streak.attempt(wrong ?? exercise.solution.move);
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+  }
+  await check('streak, a mistake');
+  await tester.tapAndSettle(find.text('See the result'));
+  await check('streak, over');
+  await go('');
+  await check('training, with runs');
 
   await go('mistakes');
   await check('mistakes');

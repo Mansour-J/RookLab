@@ -8,10 +8,10 @@ lib/
   main.dart        starts the app
   app/             loading what the first frame needs, the shell around the screens, the routes
   features/
-    board/         the Board screen: the game on it, the move list, the commands
+    board/         the Board screen, which other pages open: the game on it, the move list, the commands
     games/         the list of games, importing, players online, the report on a game, practising mistakes
     play/          games against the computer: the choices, the clock, the opponent, hints
-    training/      puzzles, repeating mistakes, the opening explorer, traps, progress
+    training/      puzzles, Streak and Storm, repeating mistakes, the opening explorer, traps, progress
     settings/      the Settings screen
   exercises/       pages on which the user has to find a move, shared by games and training
   training/        what can be trained, when it comes back, and how it went
@@ -277,6 +277,13 @@ needed. Positions in the book are found by the first four fields of their FEN, s
 moves they were reached. `test/training/training_data_test.dart` plays through every puzzle, every named
 opening and every move in the book.
 
+**Puzzle Streak and Puzzle Storm** follow the rules of Lichess, from the source of its app. `StreakRun` and
+`StormRun` are values without timers. A run of Storm knows *when* its time is up, not how much is left, so the
+clock is right after the app was hidden, and a move that comes too late does not count. `PuzzleLadder` makes
+the puzzles harder step by step, and reads the next ones from the `PuzzleSource` before they are needed. Every
+run is in the database from its first puzzle on, so closing the app loses no score. A streak also keeps what it
+takes to go on with it.
+
 ## The rules of chess
 
 dartchess decides everything that follows from a single position: legal moves, check, mate, stalemate
@@ -305,6 +312,9 @@ They are kept where PGN keeps them: in the comments of a position, together with
 `Annotations` takes a comment apart and puts it together again, so that a changed note does not lose the time
 on the clock. A drawing is a change of the game like a move, and can be undone. chessground can draw too, but
 keeps what is drawn to itself and forgets it at the next move, so `DrawingLayer` listens above the board.
+
+A click on the board that neither chooses a piece nor moves one removes the drawings of the position, as on
+Lichess. `BoardView` finds out by comparing what is chosen before and after the click (`onIdleTap`). Notes stay.
 
 ## Threats
 
@@ -335,7 +345,7 @@ include it too.
   is never half written. What could be undone is not kept.
 - **The game against the computer** is in `play.json` in the same way, with its clock. Once it is over, it is also
   in the library.
-- **Games, reviews and training results** are in `rooklab.db`, an SQLite database. A game is
+- **Games, reviews, training results and runs of Streak and Storm** are in `rooklab.db`, an SQLite database. A game is
   its PGN, what the list shows of it, and the analysis.
   `database.dart` has the steps that bring an older file up to date. A damaged file is set aside. If it
   cannot be opened for another reason, the app starts without it and says so.
@@ -361,8 +371,14 @@ gives way before the buttons do.
 Changing the size of the window never loses anything: the navigation state moves along when the shell
 changes shape.
 
-Going back leads from the other destinations to the board. From the board it leaves the app, which stays
-in the background with the game as it was.
+Training is the first destination, because it has something for everybody from the first minute, without games
+of their own, downloads or the internet, and because it says what is due today. The board is not a destination
+but a place to work that other pages open: `BoardMenu` on Training and Games, and "Open on the board" in reports
+and exercises. It has a branch of its own in the router, so it stays as it was. The shell remembers which
+destination it was opened from, keeps that one marked, and leads back to the very page.
+
+Going back leads from the board to where it was opened, and from the other destinations to Training. From there
+it leaves the app, which stays in the background.
 
 On a phone the board reaches the edges of the screen, where a swipe means "back" on Android. `EdgePieces`
 asks Android for the squares with a piece that can be dragged. It cannot ask for the whole board: an app
