@@ -6,10 +6,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/storage/backup.dart';
 import 'package:rooklab/storage/database.dart';
+import 'package:rooklab/storage/own_puzzle_table.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:sqlite3/sqlite3.dart';
+
+import '../support/own_puzzles.dart';
 
 /// A device with the app on it.
 class _Device {
@@ -54,6 +57,12 @@ class _Device {
     [id, gameId, level, changedAt],
   );
 
+  OwnPuzzleTable get puzzles => OwnPuzzleTable(database);
+
+  /// Finds the puzzles with these names in a game.
+  void findPuzzles(String gameId, List<String> ids) =>
+      puzzles.setFound(gameId, 'white', ids.map(ownPuzzle), now: DateTime(2026));
+
   List<Object?> read(String sql) => [for (final row in database.select(sql)) row.values.single];
 }
 
@@ -75,14 +84,19 @@ void main() {
       ..addGame('b', pgn: '1. d4 *')
       ..addReview('r', gameId: 'a', level: 2);
     old.database
-      ..execute("INSERT INTO attempts VALUES ('t', 'puzzle', 'x', 1, 1500, 5)")
+      ..execute("INSERT INTO attempts VALUES ('t', 'puzzle', 'x', 1, 1500, 5, 'fork pin')")
       ..execute("INSERT INTO players VALUES ('lichess', 'Somebody', 1, 5, x'0102')")
       ..execute("INSERT INTO runs VALUES ('s', 'storm', 9, 1500, 20, 1, 12, 180000, 1, 2, NULL)");
+    old.findPuzzles('a', ['p', 'q']);
+    old.puzzles.setStatus('p', PuzzleStatus.blocked, now: DateTime(2026));
     final bytes = old.backup.make();
 
     final fresh = await _Device.make();
     expect(await fresh.backup.restore(bytes), 2);
-    for (final table in ['games', 'reviews', 'attempts', 'players', 'runs']) {
+    for (final table in [
+      ...['games', 'reviews', 'attempts', 'players', 'runs'],
+      ...['own_puzzles', 'own_puzzle_games', 'own_puzzle_searches'],
+    ]) {
       expect(
         fresh.database.select('SELECT * FROM $table').rows,
         old.database.select('SELECT * FROM $table').rows,
@@ -153,6 +167,52 @@ void main() {
     expect(here.read('SELECT id FROM games ORDER BY id'), ['ours', 'same']);
     expect(here.read("SELECT pgn FROM games WHERE id = 'ours'"), ['1. e4 {a} *']);
     expect(here.read('SELECT game_id FROM reviews'), ['ours']);
+  });
+
+  test('puts puzzles together, and keeps the last decision about each', () async {
+    PuzzleStatus status(_Device device, String id) =>
+        device.puzzles.readAll().firstWhere((it) => it.puzzle.id == id).status;
+
+    final other = await _Device.make();
+    other
+      ..addGame('theirs', link: 'https://lichess.org/abcdefgh')
+      ..addGame('g', pgn: '1. d4 *')
+      ..findPuzzles('theirs', ['earlier', 'later', 'open', 'new']);
+    other.puzzles
+      ..setStatus('earlier', PuzzleStatus.blocked, now: DateTime(2026, 2))
+      ..setStatus('later', PuzzleStatus.blocked, now: DateTime(2026, 4));
+    final here = await _Device.make();
+    here
+      ..addGame('ours', link: 'https://lichess.org/abcdefgh')
+      ..findPuzzles('ours', ['earlier', 'later', 'open']);
+    for (final id in ['earlier', 'later', 'open']) {
+      here.puzzles.setStatus(id, PuzzleStatus.published, now: DateTime(2026, 3));
+    }
+
+    await here.backup.restore(other.backup.make());
+    expect(status(here, 'earlier'), PuzzleStatus.published);
+    expect(status(here, 'later'), PuzzleStatus.blocked);
+    // Nobody has decided about it there.
+    expect(status(here, 'open'), PuzzleStatus.published);
+    expect(status(here, 'new'), PuzzleStatus.ready);
+    // The game has another identifier here.
+    expect(here.read('SELECT DISTINCT game_id FROM own_puzzle_games'), ['ours']);
+    expect(here.puzzles.readSearched(), {('ours', 'white')});
+  });
+
+  test('searches a game again if its later analysis comes from elsewhere', () async {
+    final other = await _Device.make();
+    other
+      ..addGame('newer', changedAt: 9)
+      ..addGame('older', pgn: '1. d4 *', changedAt: 2)
+      ..findPuzzles('older', []);
+    final here = await _Device.make();
+    here
+      ..addGame('newer', changedAt: 5)
+      ..addGame('older', pgn: '1. d4 *', changedAt: 5)
+      ..findPuzzles('newer', []);
+    await here.backup.restore(other.backup.make());
+    expect(here.puzzles.readSearched(), isEmpty);
   });
 
   test('refuses anything else, and changes nothing', () async {

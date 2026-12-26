@@ -17,7 +17,9 @@ import 'package:rooklab/insights/insights_provider.dart';
 import 'package:rooklab/notation/move_list.dart';
 import 'package:rooklab/signals/sound_player.dart';
 import 'package:rooklab/storage/database.dart';
+import 'package:rooklab/storage/puzzle_file.dart';
 import 'package:rooklab/storage/saved_text.dart';
+import 'package:rooklab/training/puzzle_source.dart';
 import 'package:rooklab/updates/update_installer.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
@@ -138,7 +140,7 @@ extension AppTester on WidgetTester {
         openGames: openGames ?? () async => database,
         openDownloads: () async => downloads ?? FakeDownloads(),
         // Most tests are about something else.
-        builtIn: downloads == null ? Download.values.toSet() : const {},
+        builtIn: downloads == null ? Download.of(DownloadGroup.players).toSet() : const {},
         connectToEngine: () async => engine = FakeEngine(),
         getMaia: () async => maia.choose,
         getText: web.getText,
@@ -146,7 +148,10 @@ extension AppTester on WidgetTester {
         soundPlayer: sounds,
         findFacts: (jobs, openings) async => findFacts(jobs, openings),
         updateInstaller: updateInstaller ?? const NoInstaller(),
-        overrides: overrides,
+        overrides: [
+          puzzleReaderProvider.overrideWithValue((query) async => choosePuzzles(query)),
+          ...overrides,
+        ],
       ),
     );
     await pumpWidget(app!);

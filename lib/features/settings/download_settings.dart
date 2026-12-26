@@ -1,9 +1,9 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:rooklab/downloads/download_progress.dart';
+import 'package:rooklab/downloads/download.dart';
+import 'package:rooklab/downloads/download_tile.dart';
 import 'package:rooklab/downloads/downloads.dart';
+import 'package:rooklab/exercises/puzzle_collections.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 
 /// What can be downloaded, how far it is, and a way to have the room back.
@@ -13,49 +13,40 @@ class DownloadSettings extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
     final downloads = ref.watch(downloadsProvider);
-    final controller = ref.read(downloadsProvider.notifier);
+    final players = [
+      for (final download in Download.of(DownloadGroup.players))
+        if (downloads[download] is! BuiltIn) download,
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final MapEntry(key: download, value: status) in downloads.entries)
-          if (status is! BuiltIn)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(download.name, style: theme.textTheme.bodyLarge),
-                        DownloadProgress(download),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  switch (status) {
-                    Downloading() => IconButton(
-                      onPressed: () => controller.cancel(download),
-                      tooltip: l10n.cancelDownload(download.name),
-                      icon: const Icon(Icons.close),
-                    ),
-                    Downloaded() => IconButton(
-                      onPressed: () => unawaited(controller.clear(download)),
-                      tooltip: l10n.clearDownload(download.name),
-                      icon: const Icon(Icons.delete_outline),
-                    ),
-                    NotDownloaded() || BuiltIn() => IconButton.filledTonal(
-                      onPressed: () => controller.start(download),
-                      tooltip: l10n.downloadTitle(download.name),
-                      icon: const Icon(Icons.download),
-                    ),
-                  },
-                ],
-              ),
-            ),
+        if (players.isNotEmpty) ...[
+          _Group(l10n.downloadGroupPlayers),
+          for (final download in players) DownloadTile(download),
+          const SizedBox(height: 16),
+        ],
+        if (Download.of(DownloadGroup.puzzles).any((it) => downloads[it] is! BuiltIn)) ...[
+          _Group(l10n.downloadGroupPuzzles),
+          Text(
+            l10n.aboutCollections,
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 4),
+          const PuzzleCollections(),
+        ],
       ],
     );
   }
+}
+
+class _Group extends StatelessWidget {
+  const _Group(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) =>
+      Semantics(header: true, child: Text(title, style: Theme.of(context).textTheme.titleMedium));
 }

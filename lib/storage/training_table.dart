@@ -1,7 +1,7 @@
 import 'package:sqlite3/sqlite3.dart';
 
 /// What can be trained. The names are stored. Never change them.
-enum TrainingKind { puzzle, mistake, opening, trap }
+enum TrainingKind { puzzle, mistake, opening, trap, ownPuzzle }
 
 /// Something that comes back until the user knows it.
 typedef ReviewRow = ({
@@ -99,8 +99,10 @@ class TrainingTable {
       row['item'] as String,
   ];
 
-  void addAttempt(AttemptRow attempt, {required String id}) => _database.execute(
-    'INSERT INTO attempts (id, kind, item, is_solved, rating, done_at) VALUES (?, ?, ?, ?, ?, ?)',
+  /// The [themes] are the names of what a puzzle was about, separated by spaces.
+  void addAttempt(AttemptRow attempt, {required String id, String? themes}) => _database.execute(
+    'INSERT INTO attempts (id, kind, item, is_solved, rating, done_at, themes) '
+    'VALUES (?, ?, ?, ?, ?, ?, ?)',
     [
       id,
       attempt.kind.name,
@@ -108,8 +110,19 @@ class TrainingTable {
       attempt.isSolved ? 1 : 0,
       attempt.rating,
       attempt.doneAt.millisecondsSinceEpoch,
+      themes,
     ],
   );
+
+  /// What the puzzles that the user has done were about, by their names. Without those that were done
+  /// before this was stored.
+  Map<String, String> readThemes() => {
+    for (final row in _database.select(
+      'SELECT item, themes FROM attempts WHERE kind = ? AND themes IS NOT NULL',
+      [TrainingKind.puzzle.name],
+    ))
+      row['item'] as String: row['themes'] as String,
+  };
 
   /// Everything that the user did, the oldest first.
   List<AttemptRow> readAttempts() => [

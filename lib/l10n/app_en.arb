@@ -1910,7 +1910,7 @@
   "downloadNotConnected": "The internet cannot be reached. Check the connection and try again.",
   "downloadSiteFailed": "The file cannot be had at the moment. Try again later.",
   "downloadWrongFile": "What arrived is not the right file, so it was deleted. Try again.",
-  "downloadNotSaved": "The file could not be saved. Is there enough room on the device?",
+  "downloadNotSaved": "The file could not be saved. Try again.",
   "needsStockfish": "This needs Stockfish, which is not downloaded yet.",
   "needsDownload": "Something that this game needs is not downloaded yet.",
   "leaveBoard": "Back to where you were",
@@ -2163,5 +2163,215 @@
   "updateNotReplaced": "The files of the app could not be replaced. Everything is as it was.",
   "updateNotStarted": "The new version did not start, so the old one is back.",
   "updateBroken": "The update stopped halfway. Before you close RookLab, download it again from the page. Your games are safe.",
-  "updateRefused": "The new version was not installed. RookLab may come from another source than its releases on GitHub."
+  "updateRefused": "The new version was not installed. RookLab may come from another source than its releases on GitHub.",
+  "downloadNoRoom": "There is not enough room on the device. Delete something and try again.",
+  "downloadGroupPlayers": "Engine and bots",
+  "downloadGroupPuzzles": "Puzzle databases",
+  "aboutSmallCollection": "The best of every level and theme",
+  "aboutMediumCollection": "Good puzzles for every level and theme",
+  "aboutWholeCollection": "Everything there is",
+  "collectionSource": "{count} puzzles from Lichess (CC0)",
+  "@collectionSource": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "collectionOfApp": "With the app",
+  "collectionSizes": "Download {download} MB, takes {installed} MB",
+  "@collectionSizes": {
+    "placeholders": {
+      "download": {
+        "type": "String"
+      },
+      "installed": {
+        "type": "String"
+      }
+    }
+  },
+  "collectionTakes": "Takes {size} MB",
+  "@collectionTakes": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "collectionOutdated": "There is a newer version. You can use this one until it has arrived.",
+  "updateDownload": "Update {name}",
+  "@updateDownload": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseCollection": "Where the puzzles come from",
+  "aboutCollections": "Train with the puzzles that come with the app, or download more. The download is optional, and works without the internet afterwards.",
+  "ownPuzzles": "Puzzles from your analysed games",
+  "ownPuzzlesIntro": "The chances that were missed, to find them now",
+  "ownPuzzlesStatus": "{review} to review · {published} published",
+  "@ownPuzzlesStatus": {
+    "placeholders": {
+      "review": {
+        "type": "int"
+      },
+      "published": {
+        "type": "int"
+      }
+    }
+  },
+  "analysedGamesOf": "{count, plural, =1{1 analysed game} other{{count} analysed games}}",
+  "@analysedGamesOf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "yourOtherGames": "Your other games",
+  "noAnalysedGames": "Puzzles are made from the chances that were missed in analysed games. Add a player on the Games page, or say which side you played in a game, and have the games analysed.",
+  "searchingGames": "Looking for puzzles: {done} of {total, plural, =1{1 game} other{{total} games}}",
+  "@searchingGames": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "unsearchedGames": "{count, plural, =1{1 analysed game has not been searched for puzzles yet.} other{{count} analysed games have not been searched for puzzles yet.}}",
+  "@unsearchedGames": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchFailed": "The engine stopped, so the search for puzzles did too.",
+  "findPuzzles": "Look for puzzles",
+  "stopSearching": "Stop",
+  "moderateTab": "Moderate",
+  "publishedTab": "Published",
+  "blockedTab": "Blocked",
+  "tabWithCount": "{label} ({count})",
+  "@tabWithCount": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aboutModerating": "New puzzles wait here. Publish those that you want to train, and block the others: a blocked puzzle does not come back by itself.",
+  "nothingToModerate": "Nothing is waiting for a decision. New puzzles appear here after a game is analysed.",
+  "noPuzzlesFound": "No chance was missed in these games that makes a good puzzle. Analyse more games, and new ones appear here.",
+  "notSearchedYet": "These games have not been searched for puzzles yet.",
+  "nothingPublished": "Nothing is published yet. Publish a puzzle under “Moderate”, and you can train it here.",
+  "nothingBlocked": "Nothing is blocked.",
+  "publishedSolved": "{solved} of {count} solved",
+  "@publishedSolved": {
+    "placeholders": {
+      "solved": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trainPublished": "Solve them",
+  "easyPuzzle": "Easy",
+  "mediumPuzzle": "Medium",
+  "hardPuzzle": "Hard",
+  "ownPuzzleTile": "{side, select, white{White} other{Black}} to move, {difficulty}, {game}",
+  "@ownPuzzleTile": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      },
+      "difficulty": {
+        "type": "String"
+      },
+      "game": {
+        "type": "String"
+      }
+    }
+  },
+  "puzzleSolvedLast": "solved",
+  "puzzleFailedLast": "not solved the last time",
+  "publishPuzzle": "Publish",
+  "blockPuzzle": "Block",
+  "backToReview": "Back to review",
+  "withKey": "{action} ({key})",
+  "@withKey": {
+    "placeholders": {
+      "action": {
+        "type": "String"
+      },
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "aboutPublish": "Adds the puzzle to those that you train",
+  "aboutBlock": "Keeps the puzzle away until you restore it",
+  "puzzlePublished": "Published",
+  "puzzleBlocked": "Blocked",
+  "puzzleBackInReview": "Back in review",
+  "playedInstead": "Played in the game: {move}",
+  "@playedInstead": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "bestInPuzzle": "Best: {move}",
+  "@bestInPuzzle": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "onlyWinningMoves": "Nothing else wins.",
+  "openInReport": "Show it in the game",
+  "decidePuzzle": "Decide about this puzzle",
+  "puzzleNumber": "{number} of {count}",
+  "@puzzleNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "backToPuzzles": "Back to the puzzles",
+  "againstOpponent": "against {name}",
+  "@againstOpponent": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "showBlocked": "Show what is blocked ({count})",
+  "@showBlocked": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aboutBlocked": "These puzzles are kept away. Open one to restore it.",
+  "puzzleGone": "This puzzle is no longer there."
 }

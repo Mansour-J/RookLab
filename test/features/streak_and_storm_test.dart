@@ -1,15 +1,22 @@
+import 'dart:io';
+
 import 'package:dartchess/dartchess.dart' show Side, Square;
 import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/exercises/exercise_layout.dart';
 import 'package:rooklab/exercises/exercise_view.dart';
 import 'package:rooklab/features/training/run_result.dart';
+import 'package:rooklab/features/training/streak_controller.dart';
 import 'package:rooklab/features/training/training_screen.dart';
 import 'package:rooklab/training/puzzle_source.dart';
 import 'package:rooklab/training/puzzles.dart';
 import 'package:rooklab/training/training.dart';
 
 import '../support/app.dart';
+import '../support/downloads.dart';
+import '../support/own_puzzles.dart';
 import '../support/puzzles.dart';
 
 /// The time on the device. It only passes when a test says so.
@@ -57,6 +64,15 @@ extension on WidgetTester {
     final row = find.ancestor(of: find.text(label), matching: find.byType(Row)).first;
     return widget<Text>(find.descendant(of: row, matching: find.byType(Text)).last).data!;
   }
+}
+
+class _PuzzlesAt extends FakeDownloads {
+  _PuzzlesAt(this._path, super.existing);
+
+  final String _path;
+
+  @override
+  File? find(Download download) => super.find(download) == null ? null : File(_path);
 }
 
 List<Puzzle> _puzzles(int count) => [for (var i = 0; i < count; i++) shortPuzzle('$i')];
@@ -317,6 +333,44 @@ void main() {
       expect(find.text('0'), findsOneWidget);
       await tester.goBack();
       expect(find.text('Your best: 3'), findsOneWidget, reason: 'the new one has not begun');
+    });
+
+    testWidgets('goes on with a puzzle from a database that was downloaded', (tester) async {
+      final folder = Directory.systemTemp.createTempSync('rooklab-test');
+      addTearDown(() => folder.deleteSync(recursive: true));
+      final path = '${folder.path}/puzzles.db';
+      writePuzzleFile(
+        path,
+        [
+          for (var i = 0; i < 60; i++)
+            (id: 'file$i', rating: 1000, themes: {'mateIn1', 'someNewTheme'}),
+        ],
+        fen: '6k1/5ppp/8/8/8/8/r4PPP/3R2K1 b - - 0 1',
+        moves: 'a2b2 d1d8',
+      );
+      storePreferences({'training.puzzleCollection': 'small'});
+      Future<void> start(Set<Download> downloads) => tester.startApp(
+        onBoard: false,
+        downloads: _PuzzlesAt(path, downloads),
+        overrides: [clockProvider.overrideWithValue(() => _now)],
+      );
+      Puzzle current() => tester.container().read(streakProvider).run!.puzzle;
+
+      await start({Download.puzzles100k});
+      await tester.open('Streak');
+      await tester.play(_solution);
+      final puzzle = current();
+      expect(puzzle.id, startsWith('file'));
+
+      // The database is gone, but not the puzzle that was next.
+      await start({});
+      expect(find.text('Go on at 1'), findsOneWidget);
+      await tester.open('Streak');
+      expect(current().id, puzzle.id);
+      expect(current().themes, {PuzzleTheme.mateIn1});
+      await tester.play(_solution);
+      expect(tester.container().read(streakProvider).run!.score, 2);
+      expect(current().id, isNot(startsWith('file')));
     });
 
     testWidgets('begins again if what was kept cannot be read', (tester) async {

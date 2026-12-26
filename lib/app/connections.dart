@@ -10,6 +10,7 @@ import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/library/analyse_game.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_library.dart';
+import 'package:rooklab/library/open_report.dart';
 
 /// What leads from one feature to another. The features do not know each other.
 final connections = <Override>[
@@ -24,6 +25,11 @@ final connections = <Override>[
       ref.read(playStartProvider.notifier).select(position, side);
       ref.read(routerProvider).go(AppDestination.play.path);
     },
+  ),
+  openReportProvider.overrideWith(
+    (ref) =>
+        (id, {required ply}) =>
+            ref.read(routerProvider).go('${ref.read(gameLocationProvider)(id)}?ply=$ply'),
   ),
   analyseGameProvider.overrideWith(
     (ref) => (game) {

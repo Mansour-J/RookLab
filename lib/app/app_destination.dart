@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/features/board/board_menu.dart';
 import 'package:rooklab/features/games/games_screen.dart';
 import 'package:rooklab/features/games/group_location.dart';
+import 'package:rooklab/features/games/player_icon.dart';
 import 'package:rooklab/features/games/player_screen.dart';
-
 import 'package:rooklab/features/games/report_screen.dart';
 import 'package:rooklab/features/insights/insight_summary.dart';
 import 'package:rooklab/features/insights/insights_screen.dart';
@@ -13,6 +13,9 @@ import 'package:rooklab/features/play/play_screen.dart';
 import 'package:rooklab/features/settings/settings_screen.dart';
 import 'package:rooklab/features/training/mistakes_screen.dart';
 import 'package:rooklab/features/training/openings_screen.dart';
+import 'package:rooklab/features/training/own_puzzle_list.dart';
+import 'package:rooklab/features/training/own_puzzle_screen.dart';
+import 'package:rooklab/features/training/own_puzzles_screen.dart';
 import 'package:rooklab/features/training/progress_screen.dart';
 import 'package:rooklab/features/training/puzzle_screen.dart';
 import 'package:rooklab/features/training/repeat_openings_screen.dart';
@@ -126,6 +129,26 @@ enum AppDestination {
         null => const OtherGames(),
       };
 
+  /// The puzzles from the games of somebody.
+  static GoRoute _ownPuzzles(String path, GameGroup Function(GoRouterState state) groupOf) =>
+      GoRoute(
+        path: path,
+        builder: (_, state) =>
+            OwnPuzzleList(groupOf(state), shown: PuzzleLane.of(state.uri.queryParameters['show'])),
+        routes: [
+          GoRoute(
+            path: 'puzzle',
+            builder: (_, state) => OwnPuzzleScreen(
+              groupOf(state),
+              // Another address is another puzzle, even while one is open.
+              key: ValueKey(state.uri),
+              id: state.uri.queryParameters['id'] ?? '',
+              lane: PuzzleLane.of(state.uri.queryParameters['show']) ?? PuzzleLane.published,
+            ),
+          ),
+        ],
+      );
+
   /// The pages that the [screen] leads to.
   List<RouteBase> get pages => switch (this) {
     games => [
@@ -162,6 +185,16 @@ enum AppDestination {
       GoRoute(path: 'puzzles', builder: (_, _) => const PuzzleScreen()),
       GoRoute(path: 'streak', builder: (_, _) => const StreakScreen()),
       GoRoute(path: 'storm', builder: (_, _) => const StormScreen()),
+      GoRoute(
+        path: 'own',
+        builder: (_, _) => OwnPuzzlesScreen(
+          iconOf: (player) => PlayerIcon(site: player.site, name: player.name),
+        ),
+        routes: [
+          _ownPuzzles('other', (_) => const OtherGames()),
+          _ownPuzzles('players/:site/:name', _playerIn),
+        ],
+      ),
       GoRoute(path: 'mistakes', builder: (_, _) => const MistakesScreen()),
       GoRoute(
         path: 'openings',

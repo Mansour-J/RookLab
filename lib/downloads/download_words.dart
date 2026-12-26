@@ -7,6 +7,9 @@ extension DownloadWords on Download {
   String purpose(AppLocalizations l10n) => switch (this) {
     Download.stockfish => l10n.aboutStockfishDownload,
     Download.maia => l10n.aboutMaiaDownload,
+    Download.puzzles100k => l10n.aboutSmallCollection,
+    Download.puzzles1m => l10n.aboutMediumCollection,
+    Download.puzzlesAll => l10n.aboutWholeCollection,
   };
 }
 
@@ -15,6 +18,7 @@ extension DownloadProblemWords on DownloadProblem {
     DownloadProblem.notConnected => l10n.downloadNotConnected,
     DownloadProblem.siteFailed => l10n.downloadSiteFailed,
     DownloadProblem.wrongFile => l10n.downloadWrongFile,
+    DownloadProblem.noRoom => l10n.downloadNoRoom,
     DownloadProblem.notSaved => l10n.downloadNotSaved,
   };
 }

@@ -22,16 +22,25 @@ final class BuiltIn extends DownloadStatus {
 }
 
 final class Downloaded extends DownloadStatus {
-  const Downloaded(this.file);
+  const Downloaded(this.file, {this.isOlder = false, this.problem});
 
   final File file;
+
+  /// Whether there is a newer version to download. Until then this one will do.
+  final bool isOlder;
+
+  /// Why the last attempt to get the newer version failed.
+  final DownloadProblem? problem;
 }
 
 final class Downloading extends DownloadStatus {
-  const Downloading(this.received);
+  const Downloading(this.received, {this.older});
 
   /// In bytes. When it is all there, it is still being unpacked.
   final int received;
+
+  /// The version that can be used until the newer one is there.
+  final File? older;
 }
 
 final class NotDownloaded extends DownloadStatus {
@@ -57,7 +66,17 @@ final downloadsProvider = NotifierProvider<Downloads, Map<Download, DownloadStat
 final isReadyProvider = Provider.family<bool, Download>(
   (ref, download) => switch (ref.watch(downloadsProvider)[download]!) {
     BuiltIn() || Downloaded() => true,
-    Downloading() || NotDownloaded() => false,
+    Downloading(:final older) => older != null,
+    NotDownloaded() => false,
+  },
+);
+
+/// The file of a [Download], as long as it can be used.
+final downloadedFileProvider = Provider.family<File?, Download>(
+  (ref, download) => switch (ref.watch(downloadsProvider)[download]!) {
+    Downloaded(:final file) => file,
+    Downloading(:final older) => older,
+    NotDownloaded() || BuiltIn() => null,
   },
 );
 
@@ -82,13 +101,21 @@ class Downloads extends Notifier<Map<Download, DownloadStatus>> {
     final store = ref.watch(downloadStoreProvider);
     return {
       for (final download in Download.values)
-        download: builtIn.contains(download)
-            ? const BuiltIn()
-            : switch (store.find(download)) {
-                final file? => Downloaded(file),
-                null => const NotDownloaded(),
-              },
+        download: builtIn.contains(download) ? const BuiltIn() : _statusIn(store, download),
     };
+  }
+
+  /// What there is while nothing is on its way.
+  static DownloadStatus _statusIn(
+    DownloadStore store,
+    Download download, [
+    DownloadProblem? problem,
+  ]) {
+    if (store.find(download) case final file?) return Downloaded(file);
+    if (store.findOlder(download) case final file?) {
+      return Downloaded(file, isOlder: true, problem: problem);
+    }
+    return NotDownloaded(problem);
   }
 
   void _set(Download download, DownloadStatus status) {
@@ -97,29 +124,37 @@ class Downloads extends Notifier<Map<Download, DownloadStatus>> {
 
   /// Does nothing if it is there, or on its way.
   void start(Download download) {
-    if (state[download] is! NotDownloaded) return;
-    _set(download, const Downloading(0));
+    final File? older;
+    switch (state[download]!) {
+      case NotDownloaded():
+        older = null;
+      case Downloaded(:final file, isOlder: true):
+        older = file;
+      case Downloaded() || Downloading() || BuiltIn():
+        return;
+    }
+    _set(download, Downloading(0, older: older));
     final arriving = switch (_cleaning[download]) {
       null => _store.fetch(download),
       final cleaning => Stream.fromFuture(cleaning).asyncExpand((_) => _store.fetch(download)),
     };
     _running[download] = arriving.listen(
-      (received) => _set(download, Downloading(received)),
+      (received) => _set(download, Downloading(received, older: older)),
       onError: (Object error) {
         _running.remove(download);
         _set(
           download,
-          NotDownloaded(error is DownloadException ? error.problem : DownloadProblem.siteFailed),
+          _statusIn(
+            _store,
+            download,
+            error is DownloadException ? error.problem : DownloadProblem.siteFailed,
+          ),
         );
       },
       onDone: () {
         // An error has been told already.
         if (_running.remove(download) == null) return;
-        final file = _store.find(download);
-        _set(
-          download,
-          file == null ? const NotDownloaded(DownloadProblem.notSaved) : Downloaded(file),
-        );
+        _set(download, _statusIn(_store, download, DownloadProblem.notSaved));
       },
       cancelOnError: true,
     );
@@ -127,7 +162,7 @@ class Downloads extends Notifier<Map<Download, DownloadStatus>> {
 
   void cancel(Download download) {
     if (_running.remove(download)?.cancel() case final ending?) _cleanUp(download, ending);
-    if (state[download] is Downloading) _set(download, const NotDownloaded());
+    if (state[download] is Downloading) _set(download, _statusIn(_store, download));
   }
 
   /// Deletes it, to have the room for something else.
@@ -142,8 +177,7 @@ class Downloads extends Notifier<Map<Download, DownloadStatus>> {
     try {
       await deleting;
     } on DownloadException {
-      if (state[download] is! NotDownloaded) return;
-      if (_store.find(download) case final file?) _set(download, Downloaded(file));
+      if (state[download] is NotDownloaded) _set(download, _statusIn(_store, download));
     }
   }
 

@@ -32,6 +32,7 @@ void main() {
     Stream<List<int>> Function() arriving, {
     String name = 'network.bin',
     String? member,
+    int? unpackedBytes,
   }) => DownloadStore(
     folder,
     fetch: (_) => arriving(),
@@ -40,6 +41,7 @@ void main() {
       bytes: expected.length,
       sha256: '${sha256.convert(expected)}',
       member: member,
+      unpackedBytes: unpackedBytes,
     ),
   );
 
@@ -173,14 +175,118 @@ void main() {
     );
   });
 
+  group('a file that is only compressed', () {
+    final packed = gzip.encode(content);
+    DownloadStore packedStore(List<int> arriving, {int? unpackedBytes}) => storeOf(
+      packed,
+      () => Stream.fromIterable([arriving.sublist(0, 20), arriving.sublist(20)]),
+      name: 'puzzles.db.gz',
+      member: 'puzzles.db',
+      unpackedBytes: unpackedBytes ?? content.length,
+    );
+
+    test('is unpacked while it arrives', () async {
+      final store = packedStore(packed);
+      expect((await store.fetch(Download.puzzles100k).toList()).last, packed.length);
+      final file = store.find(Download.puzzles100k)!;
+      expect(file.readAsBytesSync(), content);
+      expect(file.parent.listSync(), hasLength(1));
+      expect(store.unpackedSizeOf(Download.puzzles100k), content.length);
+    });
+
+    for (final (name, arriving, unpackedBytes) in [
+      ('is not compressed', List.filled(gzip.encode(content).length, 7), null),
+      ('ends too soon', packed.sublist(0, packed.length - 30), null),
+      ('gets larger than it should', packed, content.length - 1),
+      ('gets smaller than it should', packed, content.length + 1),
+    ]) {
+      test('is not accepted if it $name', () async {
+        final store = packedStore(arriving, unpackedBytes: unpackedBytes);
+        await expectLater(
+          store.fetch(Download.puzzles100k).drain<void>(),
+          failsWith(DownloadProblem.wrongFile),
+        );
+        expect(store.find(Download.puzzles100k), isNull);
+        expect(folder.listSync(), isEmpty);
+      });
+    }
+  });
+
+  group('an older version', () {
+    File older(String date) =>
+        File('${folder.path}/${Download.puzzles100k.olderFolders}$date/puzzles.db')
+          ..createSync(recursive: true)
+          ..writeAsStringSync(date);
+
+    DownloadStore store(List<int> arriving) => storeOf(
+      gzip.encode(content),
+      () => Stream.value(arriving),
+      name: 'puzzles.db.gz',
+      member: 'puzzles.db',
+      unpackedBytes: content.length,
+    );
+
+    Future<DownloadStatus> update(List<int> arriving) async {
+      final container = ProviderContainer(
+        overrides: [downloadStoreProvider.overrideWithValue(store(arriving))],
+      );
+      addTearDown(container.dispose);
+      DownloadStatus status() => container.read(downloadsProvider)[Download.puzzles100k]!;
+      final before = status() as Downloaded;
+      expect(before.isOlder, isTrue);
+      container.read(downloadsProvider.notifier).start(Download.puzzles100k);
+      expect(status(), isA<Downloading>());
+      // It is still of use in the meantime.
+      expect(container.read(isReadyProvider(Download.puzzles100k)), isTrue);
+      expect(container.read(downloadedFileProvider(Download.puzzles100k))!.path, before.file.path);
+      while (status() is Downloading) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      return status();
+    }
+
+    test('is used until the newer one is there', () async {
+      older('2025-01');
+      older('2025-06');
+      expect(store([]).findOlder(Download.puzzles100k)!.readAsStringSync(), '2025-06');
+      final after = await update(gzip.encode(content)) as Downloaded;
+      expect(after.isOlder, isFalse);
+      expect(after.file.readAsBytesSync(), content);
+      expect(folder.listSync(), hasLength(1));
+    });
+
+    test('stays if the newer one does not arrive', () async {
+      older('2025-06');
+      final after = await update([1, 2, 3]) as Downloaded;
+      expect(after.isOlder, isTrue);
+      expect(after.problem, DownloadProblem.wrongFile);
+      expect(after.file.readAsStringSync(), '2025-06');
+    });
+
+    test('can be deleted, and does not belong to the others', () async {
+      older('2025-06');
+      expect(store([]).findOlder(Download.puzzles1m), isNull);
+      await store([]).delete(Download.puzzles100k);
+      expect(folder.listSync(), isEmpty);
+    });
+  });
+
   test('removes old versions and unfinished downloads when the app starts', () async {
     PathProviderPlatform.instance = _Paths(folder.path);
     for (final name in ['stockfish-18', 'maia3-5m.unfinished', Download.maia.folder]) {
       Directory('${folder.path}/downloads/$name').createSync(recursive: true);
     }
+    // An older collection of puzzles can still be used.
+    for (final date in ['2025-01', '2025-06']) {
+      File('${folder.path}/downloads/${Download.puzzles1m.olderFolders}$date/puzzles.db')
+          .createSync(recursive: true);
+    }
     await DownloadStore.open();
     final left = Directory('${folder.path}/downloads').listSync();
-    expect(left.single.path, endsWith(Download.maia.folder));
+    expect(left.map((it) => it.uri.pathSegments.reversed.skip(1).first).toSet(), {
+      Download.maia.folder,
+      '${Download.puzzles1m.olderFolders}2025-06',
+    });
   });
 
   test('the engine and Maia come from fixed versions, over a safe connection', () {

@@ -108,6 +108,39 @@ const _steps = [
   ) STRICT;
   CREATE INDEX runs_by_score ON runs (kind, score);
   ''',
+  // Puzzles from the user's own games. The same puzzle can come up in more than one of them.
+  '''
+  CREATE TABLE own_puzzles (
+    id TEXT NOT NULL PRIMARY KEY,
+    site TEXT NOT NULL,
+    player TEXT NOT NULL,
+    fen TEXT NOT NULL,
+    line TEXT NOT NULL,
+    alternatives TEXT NOT NULL,
+    themes TEXT NOT NULL,
+    difficulty INTEGER NOT NULL,
+    quality REAL NOT NULL,
+    is_only_move INTEGER NOT NULL,
+    status TEXT NOT NULL,
+    added_at INTEGER NOT NULL,
+    decided_at INTEGER
+  ) STRICT;
+  CREATE TABLE own_puzzle_games (
+    puzzle_id TEXT NOT NULL,
+    game_id TEXT NOT NULL,
+    side TEXT NOT NULL,
+    ply INTEGER NOT NULL,
+    played TEXT NOT NULL,
+    PRIMARY KEY (puzzle_id, game_id, ply)
+  ) STRICT;
+  CREATE INDEX own_puzzles_by_game ON own_puzzle_games (game_id, side);
+  CREATE TABLE own_puzzle_searches (
+    game_id TEXT NOT NULL,
+    side TEXT NOT NULL,
+    PRIMARY KEY (game_id, side)
+  ) STRICT, WITHOUT ROWID;
+  ALTER TABLE attempts ADD COLUMN themes TEXT;
+  ''',
 ];
 
 /// The version that this app makes.

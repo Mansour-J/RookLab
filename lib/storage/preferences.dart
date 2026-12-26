@@ -29,7 +29,9 @@ enum PreferenceKey {
   playStart('play.start'),
   playSide('play.side'),
   playTime('play.time'),
-  playFeedback('play.feedback');
+  playFeedback('play.feedback'),
+  puzzleCollection('training.puzzleCollection'),
+  findsPuzzles('training.findsPuzzles');
 
   const PreferenceKey(this.storageKey);
 

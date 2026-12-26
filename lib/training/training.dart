@@ -18,10 +18,17 @@ const _daysUntilNext = [1, 3, 7, 21];
 
 /// Everything that the user trains, and how it went.
 final class TrainingState {
-  TrainingState({required this._reviews, required this.attempts, required DateTime now})
-    : today = _dayOf(now);
+  TrainingState({
+    required this._reviews,
+    required this.attempts,
+    this.themes = const {},
+    required DateTime now,
+  }) : today = _dayOf(now);
 
   final Map<TrainingKind, List<ReviewRow>> _reviews;
+
+  /// What the puzzles that the user has done were about, where that is known, by their names.
+  final Map<String, String> themes;
 
   /// The oldest first.
   final List<AttemptRow> attempts;
@@ -47,6 +54,12 @@ final class TrainingState {
   late final int puzzleRating = puzzles.lastOrNull?.rating ?? initialPuzzleRating;
 
   late final int doneToday = attempts.where((it) => !it.doneAt.isBefore(today)).length;
+
+  /// Whether the user solved each of the puzzles from their games the last time they tried it.
+  late final Map<String, bool> ownPuzzles = {
+    for (final attempt in attempts)
+      if (attempt.kind == TrainingKind.ownPuzzle) attempt.item: attempt.isSolved,
+  };
 
   /// How many days in a row the user has trained, up to today or yesterday.
   late final int daysInARow = () {
@@ -88,6 +101,7 @@ class Training extends Notifier<TrainingState> {
   TrainingState _read() => TrainingState(
     reviews: {for (final kind in TrainingKind.values) kind: _table.readReviews(kind)},
     attempts: _table.readAttempts(),
+    themes: _table.readThemes(),
     now: _now,
   );
 
@@ -179,14 +193,24 @@ class Training extends Notifier<TrainingState> {
       isSolved: isSolved,
       puzzlesDone: state.puzzles.length,
     );
+    _table.addAttempt(
+      (kind: TrainingKind.puzzle, item: puzzle.id, isSolved: isSolved, rating: after, doneAt: _now),
+      id: newId(),
+      themes: puzzle.themes.map((theme) => theme.name).join(' '),
+    );
+    refresh();
+    return after - before;
+  }
+
+  /// A puzzle from the games of the user. It has no rating, so that of the user stays the same.
+  void finishOwnPuzzle(String id, {required bool isSolved}) {
     _table.addAttempt((
-      kind: TrainingKind.puzzle,
-      item: puzzle.id,
+      kind: TrainingKind.ownPuzzle,
+      item: id,
       isSolved: isSolved,
-      rating: after,
+      rating: null,
       doneAt: _now,
     ), id: newId());
     refresh();
-    return after - before;
   }
 }

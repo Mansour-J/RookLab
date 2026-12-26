@@ -5,6 +5,7 @@ import 'package:rooklab/design/accents.dart';
 import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/theme.dart';
 import 'package:rooklab/design/window_size.dart';
+import 'package:rooklab/features/training/own_puzzles_entry.dart';
 import 'package:rooklab/features/training/streak_and_storm.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/storage/training_table.dart';
@@ -116,6 +117,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
             padding: const EdgeInsets.fromLTRB(4, 4, 4, 24),
             children: [
               const StreakAndStorm(),
+              const OwnPuzzlesEntry(),
               if (hasRoom)
                 for (var i = 0; i < entries.length; i += 2)
                   Padding(

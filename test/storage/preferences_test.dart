@@ -67,6 +67,8 @@ void main() {
         'playSide': 'play.side',
         'playTime': 'play.time',
         'playFeedback': 'play.feedback',
+        'puzzleCollection': 'training.puzzleCollection',
+        'findsPuzzles': 'training.findsPuzzles',
       },
     );
   });

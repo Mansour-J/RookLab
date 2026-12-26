@@ -81,6 +81,9 @@ From [Lichess](https://database.lichess.org), which gives it to the public domai
 
 `tool/select_puzzles.py` and `tool/build_openings.dart` make the files in `assets/training` from these.
 
+The puzzle databases that the app can download are from the same puzzle database, in the version of December
+2026, and are in the public domain (CC0-1.0) too. `tool/build_puzzle_files.py` makes them.
+
 ## Chess pieces
 
 | Set | Designer | Licence |
