@@ -11,7 +11,8 @@ page also says how to install it.
 RookLab is being built one [release](ROADMAP.md) at a time. **This is what it does today:**
 
 - reports on your own games: where they turned, how accurately you played, and what would have been better
-- what your games have in common: what costs you points, what you do well, and the games behind every number
+- what your games have in common, or those of any player: what costs points, what goes well, and the games behind
+  every number
 - games against [Maia](https://www.maiachess.com), which plays like people rated 600 to 2600 do, and against
   Stockfish on eight levels, with clocks, hints, and comments on your moves
 - your own mistakes as exercises, which come back until you know better
@@ -30,7 +31,7 @@ RookLab is being built one [release](ROADMAP.md) at a time. **This is what it do
 - a backup of everything in one file, which can also be added to what is on another device
 - six board colours and six designs of the pieces
 - light and black themes in five colours, and layouts for phones, tablets and desktops
-- four sets of sounds from Lichess, and vibration on phones and tablets
+- wooden sounds of its own, four sets of sounds from Lichess, and vibration on phones and tablets
 - works with a mouse, with fingers or with only a keyboard (press F1 to see the keys), and tells screen
   readers the moves and the position in words
 
@@ -65,8 +66,12 @@ RookLab is free software: you can redistribute it and/or modify it under the ter
 Public License as published by the Free Software Foundation, either version 3 of the
 [licence](LICENSE), or (at your option) any later version. It comes without any warranty.
 
-Maia, in `assets/maia` and `lib/maia/network.dart`, and the sounds in `assets/sounds` are under the GNU Affero
-General Public License, version 3, which the GPL allows us to combine with.
+Maia, in `assets/maia` and `lib/maia/network.dart`, and the sounds from Lichess in `assets/sounds` are under the
+GNU Affero General Public License, version 3, which the GPL allows us to combine with.
+
+**Two of the six designs of the pieces are not free software:** Staunty and Monarchy are under
+[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), which does not allow commercial use. Take
+them out if you want to sell RookLab or something made from it.
 
 It builds on the work of others, above all [Lichess](https://github.com/lichess-org). See
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). RookLab is not affiliated with Lichess or Chessis.

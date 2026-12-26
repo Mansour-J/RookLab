@@ -4,6 +4,26 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-26
+
+### Added
+
+- A page for every player: their ratings, what their games have in common, and below it all their games, those
+  of the site together with those that you have. One filter is for all of it. It works for anybody, not only
+  for you
+- Wooden sounds, soft and low, which are now what RookLab plays unless you choose others
+- Three designs of the pieces: Kosal, Staunty and Monarchy. The last two are not for commercial use
+
+### Changed
+
+- Games start with the players. Choose one to see what their games say, and then a game. Games from files and
+  against the computer are under "Other games"
+- Games are analysed twenty at a time, from the page of the player. The button for all of them is gone
+
+### Removed
+
+- The designs Chessnut, MPChess and RhosGFX. Who used one of them gets Merida
+
 ## [1.0.0] - 2026-12-26
 
 ### Added

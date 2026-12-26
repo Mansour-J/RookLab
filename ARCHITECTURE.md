@@ -27,7 +27,7 @@ lib/
   storage/         what is kept on the device
   l10n/            the texts, in .arb files
 assets/maia/       the network
-assets/sounds/     four sets of sounds from Lichess
+assets/sounds/     our own sounds, made by tool/make_sounds.dart, and four sets from Lichess
 assets/training/   puzzles and the opening book
 test/              follows the structure of lib
 integration_test/  the real app on a real device
@@ -170,12 +170,17 @@ it with the same depth as at the game.
 Punishment, MoveIdeas   what the best answer to a move does, from the rules of chess   insights
 GameFacts               what counts about one game. This is kept                       insights
 Insights                what many games have in common, worked out when it is needed   insights
+GameGroup               whose games: the user's, those of a player, or the others     library
 ```
 
 Reading a game takes a few milliseconds, which is too long for a thousand of them each time. So `GameFacts`
 are kept next to the analysis, as JSON. They are thrown away when the analysis or the side of the user
 changes, and when `GameFacts.version` goes up. `InsightGames` finds those that are missing in the
 background, forty at a time.
+
+Everything about insights belongs to a `GameGroup`. What is kept in the database is only about the side of the
+user. The facts about other players are worked out again each time the app is started. `features/games` may not
+know `features/insights`, so `app` hands the summary to the page of a player.
 
 Everything that can be counted is a `Topic`: a habit, a strength, a cause, an idea. `Insights.occurrences`
 says for each at which moves of which games it was. A number on the page is the length of such a list, so it
@@ -220,7 +225,8 @@ Web                     one request at a time, waiting when told to        onlin
 - **Nothing is loaded unless the user asks.** `Web` is the only code that connects to anything, and a test goes
   through the app and checks that it was not used.
 - **A page** is fifty games on Lichess and a month on Chess.com. The list of a player is kept until the app
-  closes. Only games that the user chooses go into the library.
+  closes. Only games that the user chooses go into the library. The page of a player puts them together with
+  the games of this player in the library, by date, and shows each only once.
 - **The link of a game** says whether it is in the library already. It is read from the PGN by `linkOf`, because
   the lists of both sites write it in another way.
 - What the sites send is not trusted: an answer in another form is an error that the user sees, and an address
@@ -393,9 +399,10 @@ board. The price is the GPL, which we want anyway.
 
 ### A copy of chessground in the repository
 
-The published package contains every Lichess piece set, and Flutter puts all of them in the app. About
-half are not free: licensed for non-commercial use only, or without a clear licence.
-`tool/vendor_chessground.dart` copies the package without them, and leaves the code as it is.
+The published package contains every Lichess piece set, and Flutter puts all of them in the app. Some have no
+clear licence. `tool/vendor_chessground.dart` copies the package with only the six that we offer, and leaves
+the code as it is. Two of those, Staunty and Monarchy, are for non-commercial use only. That is a compromise:
+they can be taken out by removing them from the tool and from `PieceDesign`.
 *Reconsider* if chessground publishes its artwork separately.
 
 ### The official Stockfish on desktops, multistockfish on phones

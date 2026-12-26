@@ -14,7 +14,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show Checkbox, Icons, Scaffold, Scrollable, Tab;
+import 'package:material_ui/material_ui.dart'
+    show Checkbox, CustomScrollView, Icons, Scaffold, Scrollable, Tab;
 import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chessboard/board_colors.dart';
@@ -229,12 +230,23 @@ void main() {
         final router = container.read(routerProvider)..go('/games/players/lichess/rookie');
         await tester.pumpAndSettle();
         await tester.pumpAndSettle();
-        await tester.tapAndSettle(find.byType(Checkbox).at(1));
-        await _save(tester, '$prefix-player');
-        router.go('/games/players');
+        // On a small screen they are not there before somebody scrolls.
+        Future<void> scrollTo(Finder finder) => tester.scrollUntilVisible(
+          finder,
+          100,
+          scrollable: find
+              .descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable))
+              .first,
+        );
+        await scrollTo(find.byType(Checkbox));
+        await tester.ensureVisible(find.byType(Checkbox).first);
         await tester.pumpAndSettle();
-        await _save(tester, '$prefix-players');
-        router.go('/games');
+        await tester.tapAndSettle(find.byType(Checkbox).first);
+        await _save(tester, '$prefix-player');
+        router.go('/games/other');
+        await tester.pumpAndSettle();
+        await scrollTo(find.text('Paul Morphy'));
+        await tester.ensureVisible(find.text('Paul Morphy'));
         await tester.pumpAndSettle();
         await tester.tapAndSettle(find.text('Paul Morphy'));
         final report =
@@ -263,6 +275,11 @@ void main() {
           ..addManyGames(6, side: Side.white, result: '1/2-1/2');
         await tester.pumpAndSettle();
         await _save(tester, '$prefix-insights');
+        router.go('/games/other');
+        await tester.pumpAndSettle();
+        await _save(tester, '$prefix-games-with-insights');
+        router.go('/games/insights');
+        await tester.pumpAndSettle();
         for (final tab in ['Mistakes', 'Progress']) {
           await tester.tapAndSettle(find.widgetWithText(Tab, tab));
           await _save(tester, '$prefix-insights-${tab.toLowerCase()}');

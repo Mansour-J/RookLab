@@ -25,6 +25,7 @@ screens.
 | 7. What your games tell you | 0.8.0 | done |
 | 8. Advanced features | 0.9.0 | done |
 | 9. Production readiness | 1.0.0 | done |
+| 10. Players first | 1.1.0 | done |
 
 ## Release 7: What your games tell you
 
@@ -52,6 +53,12 @@ Maia does not play Chess960, because it has only seen ordinary games.
 - A review of what screen readers are told, and a test that keeps every screen to it
 - Remembering the window on desktops
 - Saving files on iOS, and a launch screen there that is dark when the system is
+
+## Release 10: Players first
+
+- Games start with a list of players. Each has a page with what their games say, and the games below it
+- Wooden sounds of our own, because those that Lichess plays by default have no free licence
+- The designs Cburnett, Merida, Kosal, Staunty, Monarchy and Celtic
 
 ## Later
 
