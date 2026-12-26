@@ -59,7 +59,8 @@ void main() {
   final builtIn = {if (hasStockfish) Download.stockfish};
 
   testWidgets('the engine and Maia can be downloaded', (tester) async {
-    for (final download in Download.values.toSet().difference(builtIn)) {
+    // The puzzles are too large to be loaded every time, and are nothing special for the system.
+    for (final download in Download.of(DownloadGroup.players).toSet().difference(builtIn)) {
       expect(downloads.find(download), isNull);
       expect(await downloads.fetch(download).last, downloads.sizeOf(download));
       expect(downloads.find(download), isNotNull);
