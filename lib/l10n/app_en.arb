@@ -367,6 +367,7 @@
   },
   "aboutPrivacy": "Without an account, advertising or tracking. Works offline: only the games of players on Lichess and Chess.com, what you download, and new versions of the app come from the internet, when you ask for them.",
   "aboutLicence": "Free and open source, under the GNU General Public License, version 3 or later. Two sets of pieces, Staunty and Monarchy, are not for commercial use.",
+  "privacyPolicy": "Privacy policy",
   "openSourceLicences": "Open-source licences",
   "destinationGames": "Games",
   "analyseThisGame": "Analyse this game",

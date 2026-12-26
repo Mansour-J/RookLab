@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:chessground/chessground.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +9,7 @@ import 'package:rooklab/chessboard/piece_design.dart';
 import 'package:rooklab/storage/preferences.dart';
 
 import '../support/app.dart';
+import '../support/updates.dart';
 
 final _themeKey = PreferenceKey.themeMode.storageKey;
 
@@ -173,6 +176,19 @@ void main() {
       }
       semantics.dispose();
     });
+  });
+
+  testWidgets('leads to the privacy policy', (tester) async {
+    final site = FakeSite();
+    await tester.startApp(overrides: site.overrides);
+    await tester.openScreen('Settings');
+    final entry = find.text('Privacy policy');
+    await tester.scrollUntilVisible(entry, 200, scrollable: find.byType(Scrollable).last);
+    await tester.pumpAndSettle();
+    await tester.tapAndSettle(entry);
+    expect('${site.opened.single}', 'https://rooklab.netlify.app/privacy.html');
+    // It has to stay where Google Play looks for it.
+    expect(File('site/privacy.html').existsSync(), isTrue);
   });
 
   // What the page lists is only known in a real build, so the integration test checks that.

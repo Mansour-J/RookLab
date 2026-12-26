@@ -14,6 +14,7 @@ import 'package:rooklab/features/settings/backup_section.dart';
 import 'package:rooklab/features/settings/board_settings.dart';
 import 'package:rooklab/features/settings/download_settings.dart';
 import 'package:rooklab/features/settings/engine_settings_section.dart';
+import 'package:rooklab/features/settings/open_or_copy.dart';
 import 'package:rooklab/features/settings/picture_choice.dart';
 import 'package:rooklab/features/settings/signal_settings.dart';
 import 'package:rooklab/features/settings/theme_mode.dart';
@@ -144,11 +145,13 @@ class _ThemeSetting extends ConsumerWidget {
   }
 }
 
-class _About extends StatelessWidget {
+class _About extends ConsumerWidget {
   const _About();
 
+  static final _privacyPolicy = Uri.https('rooklab.netlify.app', '/privacy.html');
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final detailStyle = theme.textTheme.bodyMedium?.copyWith(
@@ -183,6 +186,12 @@ class _About extends StatelessWidget {
               Text(l10n.aboutLicence, style: detailStyle),
             ],
           ),
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(l10n.privacyPolicy),
+          trailing: const Icon(Icons.open_in_new),
+          onTap: () => openOrCopy(context, ref, _privacyPolicy),
         ),
         ListTile(
           contentPadding: EdgeInsets.zero,

@@ -1,14 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/downloads/download_words.dart' show megabytes;
 import 'package:rooklab/features/settings/app_version.dart';
+import 'package:rooklab/features/settings/open_or_copy.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/updates/app_release.dart';
-import 'package:rooklab/updates/open_page.dart';
 import 'package:rooklab/updates/update_installer.dart';
 import 'package:rooklab/updates/updates.dart';
 
@@ -252,14 +251,7 @@ class _PageButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     return OutlinedButton.icon(
-      onPressed: () async {
-        final messenger = ScaffoldMessenger.of(context);
-        if (await ref.read(openPageProvider)(release.page)) return;
-        await Clipboard.setData(ClipboardData(text: '${release.page}'));
-        messenger
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(l10n.addressCopied)));
-      },
+      onPressed: () => openOrCopy(context, ref, release.page),
       icon: const Icon(Icons.open_in_new),
       label: Text(l10n.openReleasePage),
     );

@@ -5,12 +5,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/updates/android_installer.dart' show updatesChannel;
 
-/// Opens a page of a release in the browser. Returns whether that worked. Tests replace it.
+/// Opens a page of RookLab in the browser. Returns whether that worked. Tests replace it.
 final openPageProvider = Provider<Future<bool> Function(Uri page)>((ref) => _openPage);
+
+const _hosts = {'github.com', 'rooklab.netlify.app'};
 
 Future<bool> _openPage(Uri page) async {
   // What is opened this way could also be a program.
-  if (!page.isScheme('https') || page.host != 'github.com') return false;
+  if (!page.isScheme('https') || !_hosts.contains(page.host)) return false;
   try {
     if (Platform.isWindows) {
       final windows = Platform.environment['SystemRoot'];

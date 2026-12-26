@@ -4,6 +4,12 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.2] - 2026-12-27
+
+### Added
+
+- A link to the privacy policy, at the end of the settings
+
 ## [1.3.1] - 2026-12-26
 
 ### Added
