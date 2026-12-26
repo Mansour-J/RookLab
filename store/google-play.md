@@ -1,0 +1,63 @@
+# RookLab on Google Play
+
+What the page in the store says, so that a change to it can be reviewed like one to the app. The package is
+made with `flutter build appbundle --dart-define=PLAY=true`, which leaves out the app's own updates: Google
+Play forbids them.
+
+- Category: Game, Board
+- Website: https://rooklab.netlify.app
+- Privacy policy: https://rooklab.netlify.app/privacy.html
+- Free, no advertisements, no purchases
+
+## Name (30 characters)
+
+RookLab: Chess Analysis
+
+## Short description (80 characters)
+
+Learn from your own chess games: analysis, puzzles and bots. Free, without ads.
+
+## Full description (4,000 characters)
+
+RookLab helps you to get better at chess with the games you have played. It shows where a game turned, why a move was a mistake, and makes puzzles from the chances you missed.
+
+It is free, without advertisements, purchases or an account. The analysis runs on your own device. The source code is public.
+
+GO THROUGH YOUR GAMES
+• Get the games of any player on Lichess or Chess.com, or load PGN files
+• A report on every game: accuracy, mistakes and blunders, with a chart of who was winning
+• Why was it a mistake? RookLab says what it cost, and what was better
+• Try again at the moments that went wrong
+
+PUZZLES FROM YOUR OWN GAMES
+• RookLab finds the positions in which you missed a chance, and makes puzzles from them
+• You decide which ones to keep
+• It works for every player you follow
+
+TRAINING
+• 12,000 puzzles from Lichess that fit your strength, and up to 6.2 million more to download
+• Puzzle Streak: ever harder puzzles until the first mistake
+• Puzzle Storm: as many as you can solve in three minutes
+• Openings with the moves that people really play, and the traps to know
+• Your own mistakes come back until you know better
+
+PLAY
+• Against Stockfish, at any strength
+• Against Maia, which learnt from people and makes mistakes like them
+• With or without a clock, with hints if you like, and with a review afterwards
+
+WHAT YOUR GAMES SAY
+• What to work on first: openings, phases of the game, and the mistakes you repeat
+• How your play changes over time
+
+BOARD AND ENGINE
+• Analysis with Stockfish, with several lines at once
+• Variations, comments, arrows, PGN and FEN
+• Several boards, sets of pieces and colours, light and dark
+• Made for phones and tablets
+
+Most of the app works without the internet. It needs a connection to get games from Lichess and Chess.com, and to download Maia or more puzzles, which it asks you about first.
+
+RookLab is free software under the GNU General Public License, version 3: https://github.com/Mansour-J/RookLab
+
+RookLab is not affiliated with Lichess, Chess.com, Stockfish or Maia.

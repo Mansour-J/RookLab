@@ -68,9 +68,14 @@ class UpdateException implements Exception {
 /// The name of the package that fits, or why the app cannot install one.
 typedef UpdatePlan = ({String? package, ByHand? byHand});
 
+/// Google Play forbids its apps to replace themselves, so the package for it is built with this. The Gradle
+/// script looks at it too, and leaves the permission out.
+const isForPlay = bool.fromEnvironment('PLAY');
+
 /// Puts a new version in the place of this one. Every kind of system has its own way. Tests replace it.
 abstract class UpdateInstaller {
   static Future<UpdateInstaller> forThisDevice() async {
+    if (isForPlay) return const NoInstaller();
     if (Platform.isAndroid) return AndroidInstaller(await getTemporaryDirectory());
     if (Platform.isWindows || Platform.isLinux) {
       return FolderInstaller(
@@ -138,3 +143,6 @@ class NoInstaller implements UpdateInstaller {
 
 /// Overridden in `loadApp`.
 final updateInstallerProvider = Provider<UpdateInstaller>((ref) => const NoInstaller());
+
+/// Whether the settings offer updates. Tests replace it.
+final offersUpdatesProvider = Provider<bool>((ref) => !isForPlay);

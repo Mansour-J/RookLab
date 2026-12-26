@@ -61,7 +61,9 @@ jobs:
               flutter build apk --split-per-abi --target-platform android-arm,android-arm64 \
                 -P force-version-code-ignoring-abi=true
               flutter build apk
+              flutter build appbundle --dart-define=PLAY=true
             package: |
+              cp build/app/outputs/bundle/release/app-release.aab packages/RookLab-google-play.aab
               cd build/app/outputs/flutter-apk
               cp app-arm64-v8a-release.apk ../../../../packages/RookLab-android-arm64.apk
               cp app-armeabi-v7a-release.apk ../../../../packages/RookLab-android-arm32.apk
@@ -186,7 +188,8 @@ jobs:
           merge-multiple: true
       - name: Prepare the files and the description
         run: |
-          rm packages/*.ipa
+          # These are of no use to anybody but the stores.
+          rm packages/*.ipa packages/*.aab
           (cd packages && sha256sum RookLab-* | tee SHA256SUMS)
           awk --assign heading="## [${GITHUB_REF_NAME#v}]" '
             /^## \[/ { found = index($0, heading) == 1; next }

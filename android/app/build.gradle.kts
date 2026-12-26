@@ -1,8 +1,14 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// What the app was built with. Flutter passes it on as a list of texts in Base64.
+val isForPlay = (findProperty("dart-defines") as String?).orEmpty().split(",")
+    .any { String(Base64.getDecoder().decode(it)) == "PLAY=true" }
 
 android {
     namespace = "app.rooklab"
@@ -40,6 +46,9 @@ android {
             }
         }
     }
+
+    // Google Play installs new versions itself, and forbids the permission for it.
+    if (isForPlay) sourceSets["release"].manifest.srcFile("src/play/AndroidManifest.xml")
 
     packaging {
         // multistockfish brings three engines. These are for Lichess's variants and for a larger net.

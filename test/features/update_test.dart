@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/features/settings/app_version.dart';
+import 'package:rooklab/features/settings/settings_screen.dart';
 import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/updates/android_installer.dart';
 import 'package:rooklab/updates/app_release.dart';
@@ -49,6 +50,21 @@ void main() {
     expect(web.asked, isEmpty);
     // What was left behind is put in order when the app starts, and it has said that it works.
     expect(installer.asked, ['start', 'confirm']);
+  });
+
+  testWidgets('leaves updates to Google Play in the package for it', (tester) async {
+    await tester.startApp(overrides: [offersUpdatesProvider.overrideWithValue(false)]);
+    await tester.openScreen('Settings');
+    await tester.scrollUntilVisible(
+      find.text('About'),
+      300,
+      scrollable: find
+          .descendant(of: find.byType(SettingsScreen), matching: find.byType(Scrollable))
+          .first,
+    );
+    expect(find.text('Backup'), findsWidgets);
+    expect(find.text('Updates', skipOffstage: false), findsNothing);
+    expect(find.text('Check for updates', skipOffstage: false), findsNothing);
   });
 
   for (final version in [appVersion, '0.9.9']) {

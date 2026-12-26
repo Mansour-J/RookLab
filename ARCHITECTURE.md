@@ -40,6 +40,7 @@ third_party/       chessground, with only freely licensed artwork
 tool/              vendoring chessground, downloading Stockfish, choosing puzzles, drawing the app icons,
                    taking screenshots
 site/              the web page
+store/             what the page on Google Play says
 ```
 
 `android`, `ios`, `linux`, `macos` and `windows` are Flutter's own projects. We changed only what Dart

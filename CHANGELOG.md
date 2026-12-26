@@ -4,6 +4,13 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.1] - 2026-12-26
+
+### Added
+
+- A package for Google Play. It leaves updates to Google Play, and is otherwise the same app
+- A page that says which data the app uses: https://rooklab.netlify.app/privacy.html
+
 ## [1.3.0] - 2026-12-26
 
 ### Added
