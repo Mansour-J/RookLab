@@ -7,6 +7,7 @@ import 'package:rooklab/storage/preferences.dart';
 
 import '../support/app.dart';
 import '../support/contrast.dart';
+import '../support/downloads.dart';
 import '../support/every_screen.dart';
 import '../support/roles.dart';
 
@@ -25,7 +26,7 @@ void main() {
           final semantics = tester.ensureSemantics();
           storePreferences({PreferenceKey.themeMode.storageKey: theme.name});
           await tester.startApp(screen: screen);
-          await onEveryScreen(tester, (name) async {
+          Future<void> check(String name) async {
             if (screen != Screens.desktop) {
               // The tabs and the moves are lower while playing on a phone, to have room for more of them. Swiping
               // and the buttons for back and forward do the same.
@@ -40,7 +41,12 @@ void main() {
             await expectLater(tester, meetsGuideline(labeledTapTargetGuideline), reason: name);
             await expectEnoughContrast(tester, reason: name);
             expect(tappableWithoutRole(tester), isEmpty, reason: name);
-          });
+          }
+
+          await onEveryScreen(tester, check);
+          final downloads = FakeDownloads();
+          await tester.startApp(screen: screen, downloads: downloads);
+          await onEveryDownload(tester, downloads, check);
           semantics.dispose();
         },
       );

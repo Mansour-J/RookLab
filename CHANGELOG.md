@@ -4,6 +4,16 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - Unreleased
+
+### Changed
+
+- RookLab is much smaller. Maia is no longer part of it, and neither is Stockfish on Windows and Linux. The app
+  asks when you need one of them, downloads it once, and then works without the internet as before
+- Under Settings → Downloads you see what you have, can download it ahead of time, and can delete it
+
+If you update from an older version, you download them once too. Your games and settings stay as they are.
+
 ## [1.1.0] - 2026-12-26
 
 ### Added

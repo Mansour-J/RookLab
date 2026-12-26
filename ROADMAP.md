@@ -26,6 +26,7 @@ screens.
 | 8. Advanced features | 0.9.0 | done |
 | 9. Production readiness | 1.0.0 | done |
 | 10. Players first | 1.1.0 | done |
+| 11. A smaller app | 1.2.0 | done |
 
 ## Release 7: What your games tell you
 
@@ -61,6 +62,10 @@ Maia does not play Chess960, because it has only seen ordinary games.
 - A tab for the moves when playing on a phone
 - Wooden sounds of our own, because those that Lichess plays by default have no free licence
 - The designs Cburnett, Merida, Kosal, Staunty, Monarchy and Celtic
+
+## Release 11: A smaller app
+
+- Stockfish and Maia are downloaded when they are needed, with a question first, and can be deleted again
 
 ## Later
 

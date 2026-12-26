@@ -1,8 +1,8 @@
 # RookLab
 
 A chess app for getting better at chess. Free and open source, without accounts, advertising or
-tracking. It works offline, and goes online only to load the games and picture of
-a player from Lichess or Chess.com, when you ask for them.
+tracking. It works offline. It goes online only when you ask for something: the games and picture of a
+player from Lichess or Chess.com, or the engine and the bots, which you download once.
 
 ![The board on a desktop](site/img/desktop-2000.webp)
 
@@ -49,7 +49,8 @@ flutter pub get
 flutter run -d windows    # or macos, linux, or a device from `flutter devices`
 ```
 
-The first build downloads Stockfish, and checks that it is the right file.
+The app downloads Maia when you first need it, and on Windows and Linux Stockfish too. The first build for
+macOS downloads Stockfish, and checks that it is the right file.
 
 ## Documentation
 

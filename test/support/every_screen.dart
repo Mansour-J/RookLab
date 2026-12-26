@@ -6,18 +6,23 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chessboard/play_from.dart';
+import 'package:rooklab/downloads/download.dart';
+import 'package:rooklab/downloads/download_store.dart';
+import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/features/games/group_location.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_start.dart';
+import 'package:rooklab/features/settings/settings_screen.dart';
 import 'package:rooklab/features/training/openings_screen.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/training/openings.dart';
 
 import 'app.dart';
 import 'chess.dart';
+import 'downloads.dart';
 import 'games.dart';
 import 'web.dart';
 
@@ -394,4 +399,52 @@ Future<void> _playAgainstTheComputer(
   tester.library.delete(tester.library.state.single.id);
   play.close();
   await tester.pumpAndSettle();
+}
+
+/// Visits what the app shows about downloads. Needs an app that was started with [downloads].
+Future<void> onEveryDownload(
+  WidgetTester tester,
+  FakeDownloads downloads,
+  Future<void> Function(String name) check,
+) async {
+  final container = tester.container();
+  final controller = container.read(downloadsProvider.notifier);
+  Finder button(String text) =>
+      find.descendant(of: find.byType(AlertDialog), matching: find.text(text));
+
+  await container.read(engineIsOnProvider.notifier).select(true);
+  await tester.pumpAndSettle();
+  await check('download, asking');
+  await tester.tapAndSettle(button('Download'));
+  downloads.receive(Download.stockfish, FakeDownloads.size ~/ 3);
+  await tester.pumpAndSettle();
+  await check('download, on its way');
+  downloads.fail(Download.stockfish, DownloadProblem.notConnected);
+  await tester.pumpAndSettle();
+  await check('download, failed');
+  await tester.tapAndSettle(button('Not now'));
+  await check('download, refused');
+
+  await tester.openScreen('Play');
+  final start = find.widgetWithText(FilledButton, 'Play');
+  await tester.ensureVisible(start);
+  await tester.tapAndSettle(start);
+  await check('download, two');
+  await tester.tapAndSettle(button('Not now'));
+
+  await tester.openScreen('Settings');
+  controller.start(Download.maia);
+  downloads.finish(Download.maia);
+  controller.start(Download.stockfish);
+  downloads.receive(Download.stockfish, FakeDownloads.size ~/ 3);
+  await tester.pumpAndSettle();
+  await tester.scrollUntilVisible(
+    find.text('Downloads'),
+    200,
+    scrollable: find
+        .descendant(of: find.byType(SettingsScreen), matching: find.byType(Scrollable))
+        .first,
+  );
+  await tester.pumpAndSettle();
+  await check('download, settings');
 }

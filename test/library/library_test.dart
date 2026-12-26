@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart' hide Evaluation;
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
+import 'package:rooklab/downloads/download.dart';
+import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/library/game_analyser.dart';
@@ -19,6 +21,7 @@ import 'package:sqlite3/sqlite3.dart';
 
 import '../support/app.dart';
 import '../support/chess.dart';
+import '../support/downloads.dart';
 import '../support/engine.dart';
 
 Game _game(String white, String black, [String moves = '1. e4 e5 2. Nf3 *']) =>
@@ -38,6 +41,8 @@ void main() {
       overrides: [
         databaseProvider.overrideWithValue(database),
         preferencesProvider.overrideWithValue(await openPreferences()),
+        builtInProvider.overrideWithValue(const {Download.stockfish}),
+        downloadStoreProvider.overrideWithValue(FakeDownloads()),
         engineConnectorProvider.overrideWithValue(() async => fake = FakeEngine()),
       ],
     );

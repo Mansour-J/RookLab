@@ -18,15 +18,17 @@ lib/
   library/         the games that are kept, analysing them, and what follows from an analysis
   notation/        chess in words and signs: the move list, scores, titles, the evaluation bar
   chessboard/      the board, how it looks, and the layout of a board with a panel
+  downloads/       what is not part of the app: getting it, asking for it, deleting it
   engine/          Stockfish: the connection to it, its answers, the settings
-  online/          players on Lichess and Chess.com, and their games. Only this uses the internet
+  online/          players on Lichess and Chess.com, and their games. Only this uses the internet, for
+                   `downloads` too
   maia/            Maia, which plays like people do: the network, and choosing a move with it
   chess/           games, their status, and games and moves as text, on top of dartchess
   signals/         what can be heard and felt: the sounds, the vibration, and their settings
   design/          themes, motion, window sizes, the logo
   storage/         what is kept on the device
   l10n/            the texts, in .arb files
-assets/maia/       the network
+assets/maia/       the network. Not in the build: the app downloads it from here
 assets/sounds/     our own sounds, made by tool/make_sounds.dart, and four sets from Lichess
 assets/training/   puzzles and the opening book
 test/              follows the structure of lib
@@ -40,7 +42,7 @@ site/              the web page
 `android`, `ios`, `linux`, `macos` and `windows` are Flutter's own projects. We changed only what Dart
 cannot reach: names, icons, launch screens, the smallest size of a window, how Android goes back, that sounds go
 along with other music on iOS, how the
-Android app is signed, that the Windows app brings its C++ runtime along, and that the desktop apps contain
+Android app is signed, that the Windows app brings its C++ runtime along, and that the Mac app contains
 Stockfish.
 
 ## Who may use what
@@ -52,10 +54,11 @@ Stockfish.
 | `storage` | Flutter, Riverpod, the plugins it wraps, among them file_selector |
 | `signals` | Flutter, Riverpod, flutter_soloud, `storage` |
 | `chessboard` | `chess`, `design`, `signals`, `storage`, chessground, Riverpod |
-| `engine` | dartchess, multistockfish, Riverpod, `storage` |
-| `maia` | dartchess, Flutter, Riverpod |
+| `downloads` | crypto, path_provider, Material, Riverpod, `l10n`, `online` |
+| `engine` | dartchess, multistockfish, Riverpod, `downloads`, `storage` |
+| `maia` | dartchess, Riverpod, `downloads` |
 | `online` | dartchess, clock, Riverpod, `chess`, `storage` |
-| `library` | dartchess, Riverpod, `chess`, `engine`, `online`, `storage` |
+| `library` | dartchess, Riverpod, `chess`, `downloads`, `engine`, `online`, `storage` |
 | `training` | dartchess, Flutter, Riverpod, `chess`, `library`, `storage` |
 | `insights` | dartchess, Riverpod, `chess`, `engine`, `library`, `storage`, `training` |
 | `notation` | dartchess, Flutter, Material, `chess`, `design`, `engine`, `l10n` |
@@ -129,6 +132,23 @@ EngineConnection     lines of text to and from Stockfish               engine
 
 A search can also be *in the background*. It makes way for any other, and starts again when that is done.
 The engine remembers most of what it had found, so little is lost.
+
+## Downloads
+
+Stockfish and Maia are most of the size of the app, and not everybody wants them. So they are downloaded,
+except where that is not possible: see [below](#the-engine-is-downloaded-only-where-that-is-possible).
+
+- **`Download`** says what there is. Every file comes from a fixed version, and its size and SHA-256 are in the
+  code. `DownloadStore` writes it to a folder of its own, checks it, and gives it its real name only then. So
+  whatever is found there is complete and right, even if the app was closed in the middle.
+- **`Downloads`** knows the state of each: part of the app, there, on its way, or missing, and why.
+- **`WantedDownloads`** is how the rest of the app asks. `engineProvider` and `maiaProvider` wait in there when
+  their file is missing, so whatever uses them asks the user without knowing about it, and goes on by itself
+  when the file is there. If the user says no, they fail with a `MissingDownload`, and the place that needed it
+  offers the download. `DownloadPrompt`, around all screens, shows the question.
+
+A game against the computer asks before it begins, so that no clock runs meanwhile. Before a file is deleted,
+whoever uses it is told, because Windows does not delete a program that runs.
 
 Scores are turned around as soon as they are read: in the app they are always seen from White's side.
 
@@ -412,12 +432,22 @@ they can be taken out by removing them from the tool and from `PieceDesign`.
 Phones do not let an app start programs, so there the engine has to be a library, and `multistockfish`
 from the Lichess developers is the one that is maintained. It does not support desktops. We could compile
 Stockfish for those, but the official program is tested by many more people, and chooses the fastest code
-for the processor by itself. The price is a download that is 80 MB larger. *Reconsider* if
-`multistockfish` supports desktops.
+for the processor by itself. The price is a download of 80 MB. *Reconsider* if `multistockfish` supports
+desktops.
+
+### The engine is downloaded only where that is possible
+
+Windows and Linux run a program that the app has downloaded. Android and iOS do not, and there the engine is a
+library of 3 MB anyway. On a Mac, the app is in a sandbox: what it downloads is put under quarantine, and is
+not signed for the sandbox, so Stockfish stays in the app. Maia is no program but a file with numbers, so it
+is downloaded everywhere.
+
+The files come from the release of Stockfish and from the source of RookLab 1.1.0, both on GitHub, so there is
+no server to look after. *Reconsider* if the Mac app gets a paid signature, or leaves the sandbox.
 
 ### Maia-3, run by our own code
 
-Maia-3 covers all ratings with one network, and is the closest to how people play. We ship the version with 5
+Maia-3 covers all ratings with one network, and is the closest to how people play. We use the version with 5
 million parameters: 10 MB in half precision, and a move takes about a tenth of a second on a PC. The larger ones
 are more accurate, but five and sixteen times the size.
 

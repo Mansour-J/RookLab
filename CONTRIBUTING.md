@@ -60,9 +60,13 @@ the app icons again.
 
 ## Stockfish
 
-The builds for desktops download the official program (`tool/stockfish`), those for phones build it as
-part of the package `multistockfish`. Update both together, so that every platform has the same version.
-The integration test starts it.
+On Windows and Linux the app downloads the official program (`lib/downloads/download.dart`), the build for
+macOS puts it into the app (`tool/stockfish`), and those for phones build it as part of the package
+`multistockfish`. Update them together, so that every platform has the same version. The integration test
+downloads and starts it.
+
+The file of Maia that users download is the one in `assets/maia` at the tag in `lib/downloads/download.dart`. A
+new one needs a release before the app can point to it.
 
 ## The web page
 
