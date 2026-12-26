@@ -21,6 +21,20 @@ class MainFlutterWindow: NSWindow {
 
     RegisterGeneratedPlugins(registry: flutterViewController)
 
+    // Opens the page of a new version in the browser. The other side is in lib/updates/open_page.dart.
+    FlutterMethodChannel(
+      name: "app.rooklab/updates", binaryMessenger: flutterViewController.engine.binaryMessenger
+    ).setMethodCallHandler { call, result in
+      guard call.method == "open",
+        let arguments = call.arguments as? [String: Any],
+        let address = (arguments["address"] as? String).flatMap({ URL(string: $0) })
+      else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      result(NSWorkspace.shared.open(address))
+    }
+
     super.awakeFromNib()
   }
 }

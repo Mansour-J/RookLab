@@ -10,6 +10,7 @@ import '../support/contrast.dart';
 import '../support/downloads.dart';
 import '../support/every_screen.dart';
 import '../support/roles.dart';
+import '../support/updates.dart';
 
 const _tightTapTargets = MinimumTapTargetGuideline(
   size: Size(48, 36),
@@ -47,6 +48,14 @@ void main() {
           final downloads = FakeDownloads();
           await tester.startApp(screen: screen, downloads: downloads);
           await onEveryDownload(tester, downloads, check);
+          final installer = FakeInstaller();
+          final site = FakeSite();
+          await tester.startApp(
+            screen: screen,
+            updateInstaller: installer,
+            overrides: site.overrides,
+          );
+          await onEveryUpdate(tester, installer, site, check);
           semantics.dispose();
         },
       );

@@ -17,6 +17,7 @@ import 'package:rooklab/features/settings/engine_settings_section.dart';
 import 'package:rooklab/features/settings/picture_choice.dart';
 import 'package:rooklab/features/settings/signal_settings.dart';
 import 'package:rooklab/features/settings/theme_mode.dart';
+import 'package:rooklab/features/settings/update_section.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/signals/signals.dart';
 
@@ -57,6 +58,7 @@ class SettingsScreen extends ConsumerWidget {
                 if (ref.watch(downloadsProvider).values.any((status) => status is! BuiltIn))
                   _Section(title: l10n.downloads, child: const DownloadSettings()),
                 _Section(title: l10n.backup, child: const BackupSection()),
+                _Section(title: l10n.updates, child: const UpdateSection()),
                 _Section(title: l10n.about, child: const _About()),
               ],
             );

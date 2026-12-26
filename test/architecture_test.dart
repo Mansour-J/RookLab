@@ -21,6 +21,7 @@ const _shared = {
   'signals',
   'storage',
   'training',
+  'updates',
 };
 
 /// What the code in each folder of `lib` may import, besides its own folder. Anything that is not
@@ -60,6 +61,13 @@ const _allowed = <String, Set<String>>{
     'package:material_ui/',
     'package:path_provider/',
     'l10n',
+    'online',
+  },
+  'updates': {
+    'package:crypto/',
+    'package:flutter/',
+    'package:flutter_riverpod/',
+    'package:path_provider/',
     'online',
   },
   'engine': {
