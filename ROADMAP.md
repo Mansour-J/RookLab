@@ -27,6 +27,7 @@ screens.
 | 9. Production readiness | 1.0.0 | done |
 | 10. Players first | 1.1.0 | done |
 | 11. A smaller app | 1.2.0 | done |
+| 12. Puzzles without end | 1.3.0 | in progress |
 
 ## Release 7: What your games tell you
 
@@ -66,6 +67,16 @@ Maia does not play Chess960, because it has only seen ordinary games.
 ## Release 11: A smaller app
 
 - Stockfish and Maia are downloaded when they are needed, with a question first, and can be deleted again
+
+## Release 12: Puzzles without end
+
+- Puzzles from the chances that were missed in analysed games, for every player, with a list to decide about them
+- Puzzle Streak and Puzzle Storm, with the rules of Lichess
+- Large collections of puzzles to download
+- Looking for a new version in the settings, and installing it where the system allows that
+- The board as a tool that other pages open, instead of a page of its own
+
+Left out on purpose: looking up endgames in a tablebase for the puzzles, because that needs the internet.
 
 ## Later
 

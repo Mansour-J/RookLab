@@ -2,7 +2,8 @@
 
 A chess app for getting better at chess. Free and open source, without accounts, advertising or
 tracking. It works offline. It goes online only when you ask for something: the games and picture of a
-player from Lichess or Chess.com, or the engine and the bots, which you download once.
+player from Lichess or Chess.com, a new version of the app, or the engine, the bots and more puzzles, which you
+download once.
 
 ![The board on a desktop](site/img/desktop-2000.webp)
 
@@ -17,7 +18,9 @@ RookLab is being built one [release](ROADMAP.md) at a time. **This is what it do
 - games against [Maia](https://www.maiachess.com), which plays like people rated 600 to 2600 do, and against
   Stockfish on eight levels, with clocks, hints, and comments on your moves
 - your own mistakes as exercises, which come back until you know better
-- 12,000 puzzles that adapt to your level
+- puzzles from your own analysed games, made from the chances that you missed
+- 12,000 puzzles that adapt to your level, and up to 6.2 million more to download
+- Puzzle Streak and Puzzle Storm
 - an opening explorer, opening lines to learn by heart, and 22 traps
 - the games of any player on Lichess and Chess.com, to look through and analyse, and any number of games from PGN
   files
@@ -29,6 +32,7 @@ RookLab is being built one [release](ROADMAP.md) at a time. **This is what it do
 - notes, signs and drawings in your games, and any game as a PGN file with its analysis
 - the threat in any position, a board editor, and Chess960
 - load and copy games as PGN and positions as FEN
+- updates from inside the app, on Windows, Linux and Android
 - a backup of everything in one file, which can also be added to what is on another device
 - six board colours and six designs of the pieces
 - light and black themes in five colours, and layouts for phones, tablets and desktops

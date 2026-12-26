@@ -4,6 +4,30 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.0] - Unreleased
+
+### Added
+
+- Puzzles from your analysed games: positions in which you, or any player you follow, missed a chance. Every
+  player has a page with two lists. New puzzles wait under "Moderate", where you publish or block them, and
+  you train with those under "Published". Afterwards you see what was played, what was better, and the game
+- Puzzle Streak: ever harder puzzles until the first mistake. You can skip one move
+- Puzzle Storm: as many puzzles as you can solve in three minutes. Right moves in a row win time, mistakes cost
+  time
+- Many more puzzles from Lichess, if you want them: 100,000, a million, or all 6.2 million. You see the size
+  first, and can stop or delete them. The 12,000 that come with the app stay
+- Settings → Updates looks for a new version when you press the button. On Windows, Linux and Android the app
+  can install it, elsewhere it opens the page with the download. On Android this needs a permission, which
+  Android asks you for
+- A click or tap on the board that does nothing else removes the arrows and marks that you have drawn. Undo
+  brings them back. Notes stay
+
+### Changed
+
+- The board has left the navigation. It opens from your games, your training and the button with the small
+  board, and going back leads to where you were. The app now starts with the training
+- Import, adding a player and "Other games" are buttons at the top of the Games page
+
 ## [1.2.1] - 2026-12-26
 
 ### Fixed
