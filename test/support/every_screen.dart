@@ -10,6 +10,7 @@ import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/download_store.dart';
 import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/engine/engine_settings.dart';
+import 'package:rooklab/exercises/exercise_view.dart';
 import 'package:rooklab/features/games/group_location.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/play/game_setup.dart';
@@ -18,12 +19,19 @@ import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/features/settings/settings_screen.dart';
 import 'package:rooklab/features/training/openings_screen.dart';
 import 'package:rooklab/library/game_analyser.dart';
+import 'package:rooklab/online/online_game.dart';
+import 'package:rooklab/online/players.dart';
+import 'package:rooklab/own_puzzles/own_puzzles.dart';
+import 'package:rooklab/own_puzzles/puzzle_finder.dart';
+import 'package:rooklab/storage/own_puzzle_table.dart';
 import 'package:rooklab/training/openings.dart';
+import 'package:rooklab/training/training.dart';
 
 import 'app.dart';
 import 'chess.dart';
 import 'downloads.dart';
 import 'games.dart';
+import 'puzzles.dart';
 import 'web.dart';
 
 /// A game with everything that the move list can show.
@@ -294,12 +302,16 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
     await tester.pumpAndSettle();
   }
   await check('puzzle, done');
+  await tester.tapAndSettle(find.byTooltip('Where the puzzles come from'));
+  await check('collections of puzzles');
+  await tester.tapAndSettle(find.text('Close'));
   await tester.tapAndSettle(find.byTooltip('Choose a theme'));
   await check('themes');
   await tester.tapAndSettle(find.text('Mate in 1'));
 
   await go('mistakes');
   await check('mistakes');
+  await _ownPuzzles(tester, go, check);
   await go('openings');
   await check('openings');
   tester.container().read(explorerProvider.notifier).open(Opening.gameOf('e4 e5 Nf3 Nc6 Bb5'));
@@ -325,6 +337,71 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await tester.drag(find.byType(Scrollable).last, const Offset(0, -700));
   await tester.pumpAndSettle();
   await check('settings, further down');
+}
+
+Future<void> _ownPuzzles(
+  WidgetTester tester,
+  Future<void> Function(String path) go,
+  Future<void> Function(String name) check,
+) async {
+  final container = tester.container();
+  container.read(playersProvider.notifier).see(GameSite.lichess, 'somebody_with_quite_a_long_name');
+  final [mine, theirs] = tester.library.add([
+    missedMateGame(black: 'Somebody with quite a long name', date: '2025.12.20'),
+    missedMateGame(white: 'somebody_with_quite_a_long_name', link: 'https://lichess.org/dddddddd'),
+  ]);
+  tester.library
+    ..setSide(mine.id, Side.white)
+    ..setAnalysis(mine.id, missedMateGame(), missedMateAnalysis())
+    ..setAnalysis(theirs.id, missedMateGame(), missedMateAnalysis());
+  await go('own');
+  await check('players with puzzles, not searched');
+  await go('own/other?show=review');
+  await check('puzzles of a player, not searched');
+
+  container.read(puzzleFinderProvider.notifier).start();
+  await tester.pumpAndSettle();
+  await check('puzzles of a player, searching');
+  container.read(puzzleFinderProvider.notifier).stop();
+  OwnPuzzleTable(database).setFound(mine.id, 'white', [
+    for (var i = 0; i < 9; i++) ownPuzzle('$i', quality: 90.0 - i),
+  ], now: DateTime(2026));
+  final puzzles = container.read(ownPuzzlesProvider.notifier)..refresh();
+  final all = container.read(ownPuzzlesProvider);
+  for (final puzzle in all.take(4)) {
+    puzzles.decide(puzzle, PuzzleStatus.published);
+  }
+  puzzles.decide(all.last, PuzzleStatus.blocked);
+  container.read(trainingProvider.notifier)
+    ..finishOwnPuzzle('0', isSolved: true)
+    ..finishOwnPuzzle('1', isSolved: false);
+  await go('own');
+  await check('players with puzzles');
+  for (final lane in ['review', 'published', 'blocked']) {
+    await go('own/other?show=$lane');
+    await check('puzzles of a player, $lane');
+  }
+  await go('own/other/puzzle?show=review&id=5');
+  await check('a puzzle to decide about');
+  await tester.tapAndSettle(find.text('Show the move'));
+  await check('a puzzle to decide about, done');
+  // With large text, the buttons are further down.
+  await tester.scrollUntilVisible(
+    find.text('Publish'),
+    50,
+    scrollable: find
+        .descendant(of: find.byType(ExerciseView), matching: find.byType(Scrollable))
+        .last,
+  );
+  await tester.pumpAndSettle();
+  await tester.tapAndSettle(find.text('Publish'));
+  await check('the next puzzle');
+  await go('own/other/puzzle?show=published&id=1');
+  await tester.tapAndSettle(find.byTooltip('Decide about this puzzle'));
+  await check('a published puzzle');
+  await tester.tapAndSettle(find.text('Block'));
+  await go('own/other/puzzle?id=gone');
+  await check('no such puzzle');
 }
 
 Future<void> _playAgainstTheComputer(

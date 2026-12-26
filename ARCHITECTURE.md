@@ -11,9 +11,11 @@ lib/
     board/         the Board screen: the game on it, the move list, the commands
     games/         the list of games, importing, players online, the report on a game, practising mistakes
     play/          games against the computer: the choices, the clock, the opponent, hints
-    training/      puzzles, repeating mistakes, the opening explorer, traps, progress
+    training/      puzzles, puzzles from the user's games, repeating mistakes, the opening explorer, traps,
+                   progress
     settings/      the Settings screen
   exercises/       pages on which the user has to find a move, shared by games and training
+  own_puzzles/     puzzles from analysed games: finding them, and what the user has decided about them
   training/        what can be trained, when it comes back, and how it went
   library/         the games that are kept, analysing them, and what follows from an analysis
   notation/        chess in words and signs: the move list, scores, titles, the evaluation bar
@@ -34,8 +36,8 @@ assets/training/   puzzles and the opening book
 test/              follows the structure of lib
 integration_test/  the real app on a real device
 third_party/       chessground, with only freely licensed artwork
-tool/              vendoring chessground, downloading Stockfish, drawing the app icons, taking
-                   screenshots
+tool/              vendoring chessground, downloading Stockfish, choosing puzzles, drawing the app icons,
+                   taking screenshots
 site/              the web page
 ```
 
@@ -59,8 +61,9 @@ Stockfish.
 | `maia` | dartchess, Riverpod, `downloads` |
 | `online` | dartchess, clock, Riverpod, `chess`, `storage` |
 | `library` | dartchess, Riverpod, `chess`, `downloads`, `engine`, `online`, `storage` |
-| `training` | dartchess, Flutter, Riverpod, `chess`, `library`, `storage` |
+| `training` | dartchess, Flutter, Riverpod, `chess`, `downloads`, `library`, `storage` |
 | `insights` | dartchess, Riverpod, `chess`, `engine`, `library`, `storage`, `training` |
+| `own_puzzles` | dartchess, Riverpod, `chess`, `downloads`, `engine`, `insights`, `library`, `online`, `storage`, `training` |
 | `notation` | dartchess, Flutter, Material, `chess`, `design`, `engine`, `l10n` |
 | `exercises` | everything that `features` may use, except `storage` |
 | `features/*` | all of the above and `l10n`, but **not another feature** |
@@ -154,6 +157,22 @@ Scores are turned around as soon as they are read: in the app they are always se
 
 The engine runs only while someone watches `engineProvider`. While another screen is open or the app is
 hidden, it rests. It leaves half of the processor alone unless the user decides otherwise.
+
+### Puzzle databases
+
+They are downloads like the others, but nobody has to have one. `tool/build_puzzle_files.py` makes them from
+the database of Lichess, which is one file that is packed with Zstandard. Dart cannot read that, and searching
+six million lines of text would take too long. The files of RookLab are SQLite databases packed with gzip, which
+`DownloadStore` unpacks while they arrive.
+
+- The puzzles are numbered in the order of their ratings. A table says where each rating begins, and another
+  has the places of each theme within a rating. So `choosePuzzles` only draws a number and looks it up. That
+  takes about a millisecond, whatever the size of the file.
+- **`PuzzleSource`** is all that the training knows. `puzzleSourceProvider` has the collection that the user has
+  chosen, or the puzzles of the app if it is not there, or cannot be read.
+- For a newer version, change the name of the folder, the size and the checksum in `download.dart`. The older
+  file is used until the newer one has arrived, because its folder begins with `olderFolders`. The content of the
+  file may gain themes that the app does not know, but not another structure: that needs another name.
 
 ## Analysing a game
 
@@ -276,6 +295,28 @@ The puzzles and the opening book are text files, read into memory in a few milli
 needed. Positions in the book are found by the first four fields of their FEN, so it does not matter by which
 moves they were reached. `test/training/training_data_test.dart` plays through every puzzle, every named
 opening and every move in the book.
+
+## Puzzles from the user's own games
+
+A puzzle is a chance that a player missed: the position before the move, with the player to find what was
+better. The other side's chances are not used, because the point is to do better the next time.
+
+- **`missedChances`** finds the moves that may do, in the analysis that is there already. That is fast, and
+  leaves a few for each game.
+- **`PuzzleMaker`** asks the engine about those again, with three lines and a little deeper. There has to be one
+  clear answer at each move. The line ends before the first move where there is none, and a mate has to be
+  played to the end. It knows nothing of the app: it gets a function that asks the engine.
+- **`PuzzleFinder`** does that for one game after the other, in the background. It lets an analysis go first,
+  and stores what it has found after each game, together with the fact that the game was searched. Games that
+  are analysed while the app runs are searched by themselves. Earlier ones are searched when the user wants it,
+  because that can take hours. It never asks for the engine by itself.
+- **`OwnPuzzles`** has them all. A new puzzle is `ready`: the user decides whether it is `published`, which means
+  that it is there to be trained, or `blocked`. Nothing is published by itself.
+
+The name of a puzzle consists of the player, the position and the first move. So the same puzzle from two games,
+two analyses or two devices is one, and keeps its decisions and results. When a game is analysed again, only
+puzzles without either can disappear. When a game is deleted, its puzzles are hidden at once and deleted at the
+next start, because the user can take the deletion back.
 
 ## The rules of chess
 
