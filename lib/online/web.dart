@@ -26,6 +26,12 @@ final getBytesProvider = Provider<GetBytes>((ref) => ref.watch(_webProvider).get
 /// Gets a large file bit by bit. Whoever stops listening ends it.
 typedef FetchFile = Stream<List<int>> Function(Uri address);
 
+/// Whether nobody on the way could have changed the answer. Files are often kept at another place than the
+/// one that was asked, but that must be as safe.
+bool _staysSafe(Uri address, HttpClientResponse response) =>
+    !address.isScheme('https') ||
+    response.redirects.every((it) => !it.location.hasScheme || it.location.isScheme('https'));
+
 /// How long a download may stand still.
 const _patience = Duration(seconds: 30);
 
@@ -35,7 +41,7 @@ Stream<List<int>> fetchFile(Uri address) async* {
   try {
     final request = await web._client.getUrl(address).timeout(_patience);
     final response = await request.close().timeout(_patience);
-    if (response.statusCode != HttpStatus.ok) {
+    if (response.statusCode != HttpStatus.ok || !_staysSafe(address, response)) {
       throw const OnlineException(OnlineProblem.siteFailed);
     }
     // Not `yield*`, which passes on errors without throwing them here.
@@ -118,6 +124,7 @@ class Web {
     final request = await _client.getUrl(address);
     request.headers.set(HttpHeaders.acceptHeader, accept);
     final response = await request.close();
+    if (!_staysSafe(address, response)) throw const OnlineException(OnlineProblem.siteFailed);
     final bytes = BytesBuilder(copy: false);
     await response.forEach(bytes.add);
     final seconds = int.tryParse(response.headers.value(HttpHeaders.retryAfterHeader) ?? '');
