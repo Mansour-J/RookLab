@@ -1,11 +1,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Only for the games of players on Lichess and Chess.com, when the user asks for them. -->
+    <!-- Only for the games of players on Lichess and Chess.com, and for Maia, when the user asks for them. -->
     <uses-permission android:name="android.permission.INTERNET"/>
 
     <application
         android:label="RookLab"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules">
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same as backup_rules.xml, since Android 12. Moving to a new phone takes the downloads along. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="downloads"/>
+    </cloud-backup>
+</data-extraction-rules>

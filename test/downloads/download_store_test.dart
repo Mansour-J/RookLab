@@ -3,10 +3,12 @@ import 'dart:ffi' show Abi;
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/download_store.dart';
+import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/online/online_game.dart';
 
 class _Paths extends PathProviderPlatform {
@@ -95,6 +97,45 @@ void main() {
     await download.cancel();
     expect(arriving.hasListener, isFalse);
     expect(folder.listSync(), isEmpty);
+  });
+
+  test('starting again does not lose the new download to the end of the old one', () async {
+    var arriving = StreamController<List<int>>();
+    addTearDown(() => arriving.close());
+    final store = storeOf(content, () => arriving.stream);
+    final container = ProviderContainer(
+      overrides: [downloadStoreProvider.overrideWithValue(store)],
+    );
+    addTearDown(container.dispose);
+    final downloads = container.read(downloadsProvider.notifier);
+    DownloadStatus status() => container.read(downloadsProvider)[Download.maia]!;
+    Future<void> until(bool Function(DownloadStatus) isSo) async {
+      while (!isSo(status())) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+    }
+
+    downloads.start(Download.maia);
+    arriving.add(content.sublist(0, 500));
+    await until((it) => it is Downloading && it.received == 500);
+    for (var i = 0; i < 2; i++) {
+      downloads.cancel(Download.maia);
+      expect(status(), isA<NotDownloaded>());
+      unawaited(arriving.close());
+      arriving = StreamController<List<int>>()..add(content);
+      unawaited(arriving.close());
+      downloads.start(Download.maia);
+    }
+    await until((it) => it is! Downloading);
+    expect((status() as Downloaded).file.readAsBytesSync(), content);
+
+    // The same after deleting it.
+    arriving = StreamController<List<int>>()..add(content);
+    unawaited(arriving.close());
+    unawaited(downloads.clear(Download.maia));
+    downloads.start(Download.maia);
+    await until((it) => it is! Downloading);
+    expect((status() as Downloaded).file.readAsBytesSync(), content);
   });
 
   test('unpacks an archive', () async {

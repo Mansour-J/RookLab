@@ -26,17 +26,20 @@ final getBytesProvider = Provider<GetBytes>((ref) => ref.watch(_webProvider).get
 /// Gets a large file bit by bit. Whoever stops listening ends it.
 typedef FetchFile = Stream<List<int>> Function(Uri address);
 
+/// How long a download may stand still.
+const _patience = Duration(seconds: 30);
+
 /// Throws an [OnlineException] if the file cannot be had.
 Stream<List<int>> fetchFile(Uri address) async* {
   final web = Web();
   try {
-    final request = await web._client.getUrl(address);
-    final response = await request.close();
+    final request = await web._client.getUrl(address).timeout(_patience);
+    final response = await request.close().timeout(_patience);
     if (response.statusCode != HttpStatus.ok) {
       throw const OnlineException(OnlineProblem.siteFailed);
     }
     // Not `yield*`, which passes on errors without throwing them here.
-    await for (final bytes in response.timeout(const Duration(seconds: 30))) {
+    await for (final bytes in response.timeout(_patience)) {
       yield bytes;
     }
   } on IOException {

@@ -32,8 +32,9 @@ class FakeDownloads implements DownloadStore {
   File? find(Download download) => existing.contains(download) ? File(download.folder) : null;
 
   @override
-  Stream<int> fetch(Download download) =>
-      (_arriving[download] = StreamController(onCancel: () => _arriving.remove(download))).stream;
+  Stream<int> fetch(Download download) => (_arriving[download] = StreamController(
+    onCancel: () async => _arriving.remove(download),
+  )).stream;
 
   @override
   Future<void> delete(Download download) async => existing.remove(download);

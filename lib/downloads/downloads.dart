@@ -64,6 +64,9 @@ final isReadyProvider = Provider.family<bool, Download>(
 class Downloads extends Notifier<Map<Download, DownloadStatus>> {
   final _running = <Download, StreamSubscription<int>>{};
 
+  /// What is still being cleaned up. It must not take the next attempt with it.
+  final _cleaning = <Download, Future<void>>{};
+
   final _users = <(Download, void Function())>{};
 
   DownloadStore get _store => ref.read(downloadStoreProvider);
@@ -96,34 +99,34 @@ class Downloads extends Notifier<Map<Download, DownloadStatus>> {
   void start(Download download) {
     if (state[download] is! NotDownloaded) return;
     _set(download, const Downloading(0));
-    _running[download] = _store
-        .fetch(download)
-        .listen(
-          (received) => _set(download, Downloading(received)),
-          onError: (Object error) {
-            _running.remove(download);
-            _set(
-              download,
-              NotDownloaded(
-                error is DownloadException ? error.problem : DownloadProblem.siteFailed,
-              ),
-            );
-          },
-          onDone: () {
-            // An error has been told already.
-            if (_running.remove(download) == null) return;
-            final file = _store.find(download);
-            _set(
-              download,
-              file == null ? const NotDownloaded(DownloadProblem.notSaved) : Downloaded(file),
-            );
-          },
-          cancelOnError: true,
+    final arriving = switch (_cleaning[download]) {
+      null => _store.fetch(download),
+      final cleaning => Stream.fromFuture(cleaning).asyncExpand((_) => _store.fetch(download)),
+    };
+    _running[download] = arriving.listen(
+      (received) => _set(download, Downloading(received)),
+      onError: (Object error) {
+        _running.remove(download);
+        _set(
+          download,
+          NotDownloaded(error is DownloadException ? error.problem : DownloadProblem.siteFailed),
         );
+      },
+      onDone: () {
+        // An error has been told already.
+        if (_running.remove(download) == null) return;
+        final file = _store.find(download);
+        _set(
+          download,
+          file == null ? const NotDownloaded(DownloadProblem.notSaved) : Downloaded(file),
+        );
+      },
+      cancelOnError: true,
+    );
   }
 
   void cancel(Download download) {
-    unawaited(_running.remove(download)?.cancel());
+    if (_running.remove(download)?.cancel() case final ending?) _cleanUp(download, ending);
     if (state[download] is Downloading) _set(download, const NotDownloaded());
   }
 
@@ -134,11 +137,23 @@ class Downloads extends Notifier<Map<Download, DownloadStatus>> {
     for (final (used, letGo) in [..._users]) {
       if (used == download) letGo();
     }
+    final deleting = _store.delete(download);
+    _cleanUp(download, deleting);
     try {
-      await _store.delete(download);
+      await deleting;
     } on DownloadException {
+      if (state[download] is! NotDownloaded) return;
       if (_store.find(download) case final file?) _set(download, Downloaded(file));
     }
+  }
+
+  void _cleanUp(Download download, Future<void> work) {
+    // If it fails, there is nothing more to wait for either.
+    late final Future<void> cleaning;
+    cleaning = work.catchError((_) {}).whenComplete(() {
+      if (_cleaning[download] == cleaning) _cleaning.remove(download)?.ignore();
+    });
+    _cleaning[download] = cleaning;
   }
 
   /// Calls [letGo] before [download] is deleted, because a program that runs cannot be. Returns how to end
