@@ -11,6 +11,8 @@ What has changed in each release, for the people who use RookLab. The format fol
 - A page for every player: their ratings, what their games have in common, and below it all their games, those
   of the site together with those that you have. One filter is for all of it. It works for anybody, not only
   for you
+- The pictures of players on Chess.com, and the small ones that players on Lichess choose for themselves. They
+  are kept, so that they are there without the internet too
 - Wooden sounds, soft and low, which are now what RookLab plays unless you choose others
 - Three designs of the pieces: Kosal, Staunty and Monarchy. The last two are not for commercial use
 
@@ -18,6 +20,7 @@ What has changed in each release, for the people who use RookLab. The format fol
 
 - Games start with the players. Choose one to see what their games say, and then a game. Games from files and
   against the computer are under "Other games"
+- On a phone, the moves of a game against the computer have a tab of their own. Swipe to get there
 - Games are analysed twenty at a time, from the page of the player. The button for all of them is gone
 
 ### Removed

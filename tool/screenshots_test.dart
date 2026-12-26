@@ -194,6 +194,11 @@ void main() {
         await _save(tester, '$prefix-play');
         await moveInGame('f3e5', best: 'f3d4', scores: '129 54');
         await _save(tester, '$prefix-play-mistake');
+        if (find.widgetWithText(Tab, 'Moves').evaluate().isNotEmpty) {
+          await tester.chooseTab('Moves');
+          await _save(tester, '$prefix-play-moves');
+          await tester.chooseTab('Game');
+        }
         play.resign();
         await tester.pumpAndSettle();
         await _save(tester, '$prefix-play-over');
@@ -231,13 +236,14 @@ void main() {
         await tester.pumpAndSettle();
         await tester.pumpAndSettle();
         // On a small screen they are not there before somebody scrolls.
-        Future<void> scrollTo(Finder finder) => tester.scrollUntilVisible(
-          finder,
-          100,
-          scrollable: find
-              .descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable))
-              .first,
-        );
+        Future<void> scrollTo(Finder finder) async {
+          final list = find.byType(CustomScrollView);
+          while (finder.evaluate().isEmpty) {
+            await tester.drag(list, const Offset(0, -100));
+            await tester.pumpAndSettle();
+          }
+        }
+
         await scrollTo(find.byType(Checkbox));
         await tester.ensureVisible(find.byType(Checkbox).first);
         await tester.pumpAndSettle();

@@ -127,6 +127,7 @@ extension AppTester on WidgetTester {
         connectToEngine: () async => engine = FakeEngine(),
         getMaia: () async => maia.choose,
         getText: web.getText,
+        getBytes: web.getBytes,
         soundPlayer: sounds,
         findFacts: (jobs, openings) async => findFacts(jobs, openings),
         overrides: overrides,

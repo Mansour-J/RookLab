@@ -14,7 +14,7 @@ import 'package:rooklab/features/games/game_card.dart';
 import 'package:rooklab/features/games/group_location.dart';
 import 'package:rooklab/features/games/library_game_card.dart';
 import 'package:rooklab/features/games/player_games.dart';
-import 'package:rooklab/features/games/site_icon.dart';
+import 'package:rooklab/features/games/player_icon.dart';
 import 'package:rooklab/insights/insights_provider.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_analyser.dart';
@@ -376,7 +376,7 @@ class _Header extends StatelessWidget {
       child: Row(
         children: [
           if (player case final player?)
-            SiteIcon(player.site, size: 64)
+            PlayerIcon(site: player.site, name: player.name, size: 64)
           else
             const AccentIcon(Icons.folder_outlined, accent: Accent.plum, size: 64),
           const SizedBox(width: 16),

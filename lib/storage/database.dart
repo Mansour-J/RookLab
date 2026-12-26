@@ -90,6 +90,8 @@ const _steps = [
   ''',
   // What a game says about how the user plays. It follows from the rest, and is only kept to save time.
   'ALTER TABLE games ADD COLUMN facts TEXT;',
+  // As the site sent it, so that it is there without the internet.
+  'ALTER TABLE players ADD COLUMN picture BLOB;',
 ];
 
 /// The version that this app makes.

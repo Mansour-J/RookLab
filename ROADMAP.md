@@ -57,6 +57,8 @@ Maia does not play Chess960, because it has only seen ordinary games.
 ## Release 10: Players first
 
 - Games start with a list of players. Each has a page with what their games say, and the games below it
+- The pictures that players have on the two sites
+- A tab for the moves when playing on a phone
 - Wooden sounds of our own, because those that Lichess plays by default have no free licence
 - The designs Cburnett, Merida, Kosal, Staunty, Monarchy and Celtic
 

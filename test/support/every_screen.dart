@@ -367,6 +367,11 @@ Future<void> _playAgainstTheComputer(
   }
   await tester.tapAndSettle(find.byTooltip('Back'));
   await check('play, an earlier position');
+  if (find.widgetWithText(Tab, 'Moves').evaluate().isNotEmpty) {
+    await tester.chooseTab('Moves');
+    await check('play, the moves');
+    await tester.chooseTab('Game');
+  }
   await tester.tapAndSettle(find.byTooltip('More'));
   await check('play, menu');
   await tester.tapAndSettle(find.text('Resign'));

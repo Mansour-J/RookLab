@@ -18,6 +18,7 @@ import 'package:rooklab/features/play/play_clock.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_message.dart';
 import 'package:rooklab/features/play/play_state.dart';
+import 'package:rooklab/features/play/play_tabs.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/analyse_game.dart';
 import 'package:rooklab/notation/flowing_moves.dart';
@@ -112,7 +113,7 @@ class _PlayGameState extends ConsumerState<PlayGame> {
     if (state == null) return const SizedBox();
     final PlayState(:game, :setup) = state;
     final Size(:width, :shortestSide) = MediaQuery.sizeOf(context);
-    final fillsWidth = WindowSize.forWidth(width) == WindowSize.compact;
+    final isPhone = WindowSize.forWidth(width) == WindowSize.compact;
     final canMove = state.isUsersTurn && game.isAtEnd;
     final hasField = state.end == null && (context.hasMouse || _hasMoveField);
 
@@ -147,7 +148,7 @@ class _PlayGameState extends ConsumerState<PlayGame> {
       body: SafeArea(
         child: Padding(
           padding: switch (WindowSize.forWidth(shortestSide)) {
-            _ when fillsWidth => EdgeInsets.zero,
+            _ when isPhone => EdgeInsets.zero,
             WindowSize.compact => const EdgeInsets.all(8),
             _ => const EdgeInsets.all(24),
           },
@@ -167,7 +168,7 @@ class _PlayGameState extends ConsumerState<PlayGame> {
                 lastMove: game.moves.lastOrNull?.onBoard,
                 arrow: state.hintStep == HintStep.move && game.isAtEnd ? state.hint : null,
                 orientation: setup.side,
-                borderRadius: BorderRadius.circular(fillsWidth ? 0 : 4),
+                borderRadius: BorderRadius.circular(isPhone ? 0 : 4),
                 semanticLabel: l10n.boardDescription(
                   game.status.headline(l10n),
                   game.position.board.inWords(l10n),
@@ -180,18 +181,22 @@ class _PlayGameState extends ConsumerState<PlayGame> {
               controlsHeight: context.hasMouse ? 180 : 124,
               engine: const PlayMessage(),
               moves: MoveList(game: game, onOpen: open),
-              movesBelow: Column(
-                children: [
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: FlowingMoves(game: game, onOpen: open),
+              movesBelow: isPhone
+                  ? PlayTabs(game: game, onOpen: open, actions: actions)
+                  : Column(
+                      children: [
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: FlowingMoves(game: game, onOpen: open),
+                          ),
+                        ),
+                        actions,
+                      ],
                     ),
-                  ),
-                  actions,
-                ],
-              ),
-              minMovesHeight: 108,
+              // On a phone it is on one of the tabs, which get its share of the controls' height.
+              hasEngineBelow: !isPhone,
+              minMovesHeight: isPhone ? 100 : 108,
             ),
           ),
         ),

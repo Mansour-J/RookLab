@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:sqlite3/sqlite3.dart';
 
 /// A player on one of the sites, whose games the user looks at.
@@ -32,6 +34,18 @@ class PlayerTable {
   void setIsUser(String site, String name, {required bool isUser}) => _database.execute(
     'UPDATE players SET is_user = ? WHERE site = ? AND name = ?',
     [if (isUser) 1 else 0, site, name],
+  );
+
+  Uint8List? readPicture(String site, String name) =>
+      _database.select('SELECT picture FROM players WHERE site = ? AND name = ?', [
+            site,
+            name,
+          ]).firstOrNull?['picture']
+          as Uint8List?;
+
+  void setPicture(String site, String name, Uint8List? picture) => _database.execute(
+    'UPDATE players SET picture = ? WHERE site = ? AND name = ?',
+    [picture, site, name],
   );
 
   void delete(String site, String name) =>

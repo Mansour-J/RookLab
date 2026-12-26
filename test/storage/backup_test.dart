@@ -76,7 +76,7 @@ void main() {
       ..addReview('r', gameId: 'a', level: 2);
     old.database
       ..execute("INSERT INTO attempts VALUES ('t', 'puzzle', 'x', 1, 1500, 5)")
-      ..execute("INSERT INTO players VALUES ('lichess', 'Somebody', 1, 5)");
+      ..execute("INSERT INTO players VALUES ('lichess', 'Somebody', 1, 5, x'0102')");
     final bytes = old.backup.make();
 
     final fresh = await _Device.make();

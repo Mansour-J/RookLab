@@ -229,6 +229,8 @@ Web                     one request at a time, waiting when told to        onlin
   the games of this player in the library, by date, and shows each only once.
 - **The link of a game** says whether it is in the library already. It is read from the PGN by `linkOf`, because
   the lists of both sites write it in another way.
+- **The picture of a player** is asked for after the first page of games, and kept in the database. Lichess has
+  none, only a small figure that players choose, the flair. If it cannot be had, nothing is said.
 - What the sites send is not trusted: an answer in another form is an error that the user sees, and an address
   in an answer is only followed to the same site.
 

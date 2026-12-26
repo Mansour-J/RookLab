@@ -10,6 +10,7 @@ import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_setup.dart';
 import 'package:rooklab/features/play/play_state.dart';
 import 'package:rooklab/library/game_library.dart';
+import 'package:rooklab/notation/move_list.dart';
 
 import '../support/app.dart';
 import '../support/chess.dart';
@@ -159,6 +160,37 @@ void main() {
       expect(tester.game.line.line, '');
       await tester.playAndWait(['d2d4']);
       expect(tester.game.line.line, 'd4 d5');
+    });
+
+    testWidgets('on a phone the moves are on a tab of their own', (tester) async {
+      for (final screen in [Screens.phone, Screens.smallPhone]) {
+        await tester.startGame(screen: screen);
+        maia.moves.addAll(['e7e5']);
+        await tester.playAndWait(['e2e4']);
+        expect(find.byTooltip('Hint').hitTestable(), findsOneWidget);
+        expect(find.byType(MoveList).hitTestable(), findsNothing);
+
+        await tester.fling(find.text('Your move'), const Offset(-250, 0), 1000);
+        await tester.pumpAndSettle();
+        expect(find.byTooltip('Hint').hitTestable(), findsNothing);
+        await tester.tapAndSettle(find.text('e4').hitTestable());
+        expect(tester.game.game.isAtEnd, isFalse);
+        await tester.tapAndSettle(find.text('Back to the game').hitTestable());
+        expect(tester.game.game.isAtEnd, isTrue);
+
+        await tester.tapAndSettle(find.widgetWithText(Tab, 'Game'));
+        expect(find.byTooltip('Hint').hitTestable(), findsOneWidget);
+        await tester.endGame();
+      }
+    });
+
+    testWidgets('larger screens have room for all of it', (tester) async {
+      for (final screen in [Screens.tablet, Screens.tabletSideways, Screens.desktop]) {
+        await tester.startGame(screen: screen);
+        expect(find.byType(Tab), findsNothing);
+        expect(find.byTooltip('Hint').hitTestable(), findsOneWidget);
+        await tester.endGame();
+      }
     });
 
     testWidgets('looking back does not disturb the game', (tester) async {

@@ -192,9 +192,9 @@ const _merges = [
     SELECT id, kind, item, is_solved, rating, done_at FROM backup.attempts ORDER BY rowid
   ''',
   '''
-  INSERT INTO main.players (site, name, is_user, seen_at)
-    SELECT site, name, is_user, seen_at FROM backup.players WHERE true
+  INSERT INTO main.players (site, name, is_user, seen_at, picture)
+    SELECT site, name, is_user, seen_at, picture FROM backup.players WHERE true
     ON CONFLICT (site, name) DO UPDATE SET is_user = max(is_user, excluded.is_user),
-      seen_at = max(seen_at, excluded.seen_at)
+      seen_at = max(seen_at, excluded.seen_at), picture = ifnull(picture, excluded.picture)
   ''',
 ];

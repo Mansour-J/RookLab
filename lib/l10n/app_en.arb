@@ -390,6 +390,7 @@
   "analyse": "Analyse",
   "reportTab": "Report",
   "movesTab": "Moves",
+  "gameTab": "Game",
   "accuracy": "Accuracy",
   "averageLoss": "Average centipawn loss",
   "explainAverageLoss": "How much a move gave away on average, in hundredths of a pawn. Lower is better.",
@@ -956,7 +957,7 @@
   "findPlayer": "Games from Lichess or Chess.com",
   "playerName": "Name of the player",
   "notAName": "A name has letters, digits, - and _ only.",
-  "explainOnline": "RookLab asks the site you choose for the public games of this player. It sends the name and nothing else, and only when you ask for it.",
+  "explainOnline": "RookLab asks the site you choose for the public games and the picture of this player. It sends the name and nothing else, and only when you ask for it.",
   "forgetPlayer": "Remove {name}",
   "@forgetPlayer": {
     "placeholders": {

@@ -15,6 +15,11 @@ import '../support/app.dart';
 import '../support/games.dart';
 import '../support/web.dart';
 
+/// A picture of a single point.
+final _picture = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+);
+
 void main() {
   const lichess = 'https://lichess.org/api/games/user/ada';
 
@@ -255,6 +260,49 @@ void main() {
       await tester.tapAndSettle(find.text('Ada'));
       expect(find.text('12 games'), findsOneWidget);
       expect(find.textContaining('12 games · 0% of the points'), findsOneWidget);
+    });
+  });
+
+  group('the picture of a player', () {
+    testWidgets('comes from Lichess, and is there without the internet later', (tester) async {
+      await tester.startApp();
+      addGames();
+      web.pages['https://lichess.org/api/user/ada'] = '{"username": "Ada", "flair": "nature.cat"}';
+      const address = 'https://lichess1.org/assets/flair/img/nature.cat.webp';
+      web.pictures[address] = _picture;
+      await findPlayer(tester, 'ada');
+      expect('${web.asked.last}', address);
+      expect(find.byType(Image), findsOneWidget);
+
+      await tester.startApp();
+      web.problem = OnlineProblem.notConnected;
+      await tester.openScreen('Games');
+      expect(find.byType(Image), findsOneWidget);
+      expect(web.asked, isEmpty);
+      await tester.tapAndSettle(find.text('Ada'));
+      expect(find.byType(Image), findsOneWidget, reason: 'an error does not take it away');
+    });
+
+    testWidgets('is only fetched from where Chess.com keeps them', (tester) async {
+      await tester.startApp();
+      web.pages['https://api.chess.com/pub/player/ada/games/archives'] = '{"archives": []}';
+      const own = 'https://images.chesscomfiles.com/uploads/ada.png';
+      web.pages['https://api.chess.com/pub/player/ada'] = '{"avatar": "https://example.org/a.png"}';
+      await findPlayer(tester, 'ada', site: 'Chess.com');
+      expect(web.asked.map((it) => it.host).toSet(), {'api.chess.com'});
+      expect(find.byType(Image), findsNothing);
+
+      web
+        ..pages['https://api.chess.com/pub/player/ada'] = '{"avatar": "$own"}'
+        ..pictures[own] = _picture;
+      await tester.tapAndSettle(find.byTooltip('Look for new games'));
+      expect('${web.asked.last}', own);
+      expect(find.byType(Image), findsOneWidget);
+
+      // They have taken it down.
+      web.pages['https://api.chess.com/pub/player/ada'] = '{}';
+      await tester.tapAndSettle(find.byTooltip('Look for new games'));
+      expect(find.byType(Image), findsNothing);
     });
   });
 

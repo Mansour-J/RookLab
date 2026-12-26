@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/online/game_source.dart';
 import 'package:rooklab/online/online_game.dart';
+import 'package:rooklab/online/player_picture.dart';
 import 'package:rooklab/online/players.dart';
 
 /// What has been loaded of the games of a player.
@@ -81,6 +84,7 @@ class PlayerGamesController extends Notifier<PlayerGames> {
         ref
             .read(playersProvider.notifier)
             .see(_player.site, side == null ? _player.name : first![side].name);
+        unawaited(ref.read(loadPlayerPictureProvider)(_player.site, _player.name));
       }
     } on OnlineException catch (error) {
       if (!ref.mounted) return;

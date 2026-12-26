@@ -13,7 +13,13 @@ import 'package:rooklab/notation/move_words.dart';
 
 /// All moves of a game, to read and to jump to.
 class MoveList extends StatefulWidget {
-  const MoveList({super.key, required this.game, required this.onOpen, this.placeholder});
+  const MoveList({
+    super.key,
+    required this.game,
+    required this.onOpen,
+    this.placeholder,
+    this.isCompact = false,
+  });
 
   final Game game;
 
@@ -22,6 +28,9 @@ class MoveList extends StatefulWidget {
 
   /// Shown instead of a game of which nothing is known.
   final Widget? placeholder;
+
+  /// Fits more moves into a small place: the rows are lower, and it does not say who plays.
+  final bool isCompact;
 
   @override
   State<MoveList> createState() => _MoveListState();
@@ -125,7 +134,7 @@ class _MoveListState extends State<MoveList> {
   @override
   Widget build(BuildContext context) {
     final Game(:tags, :result) = widget.game;
-    final hasTitle = tags.players != null || tags.occasion != null;
+    final hasTitle = !widget.isCompact && (tags.players != null || tags.occasion != null);
     if (_items.isEmpty && !hasTitle) return widget.placeholder ?? const SizedBox();
 
     return NotificationListener<ScrollMetricsNotification>(
@@ -344,7 +353,7 @@ class _MoveButton extends StatelessWidget {
       fontWeight: isInText ? null : FontWeight.w500,
     );
     final height = switch ((isInText, context.hasMouse)) {
-      (false, false) => 48.0,
+      (false, false) => list.widget.isCompact ? 36.0 : 48.0,
       (true, false) => 40.0,
       (false, true) => 34.0,
       (true, true) => 26.0,

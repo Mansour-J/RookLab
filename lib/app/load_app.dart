@@ -22,8 +22,8 @@ import 'package:sqlite3/sqlite3.dart';
 /// The app, with everything loaded that its first frame needs. Otherwise it would start in the wrong
 /// colours, without pieces, and with another game.
 ///
-/// Tests pass their own [openText], [openGames], [connectToEngine], [getMaia], [getText], [soundPlayer]
-/// [findFacts] and [overrides], because files, other programs, the internet, the loudspeaker and calculating in the
+/// Tests pass their own [openText], [openGames], [connectToEngine], [getMaia], [getText], [getBytes],
+/// [soundPlayer], [findFacts] and [overrides], because files, other programs, the internet, the loudspeaker and calculating in the
 /// background take real time, which stands still in a test.
 Future<Widget> loadApp({
   Future<SavedText> Function(String name) openText = SavedText.open,
@@ -31,6 +31,7 @@ Future<Widget> loadApp({
   Future<EngineConnection> Function() connectToEngine = connectToStockfish,
   Future<ChooseLikeAPerson> Function() getMaia = loadMaia,
   GetText? getText,
+  GetBytes? getBytes,
   SoundPlayer? soundPlayer,
   FactsFinder? findFacts,
   List<Override> overrides = const [],
@@ -51,6 +52,7 @@ Future<Widget> loadApp({
       engineConnectorProvider.overrideWithValue(connectToEngine),
       maiaLoaderProvider.overrideWithValue(getMaia),
       if (getText != null) getTextProvider.overrideWithValue(getText),
+      if (getBytes != null) getBytesProvider.overrideWithValue(getBytes),
       if (soundPlayer != null) soundPlayerProvider.overrideWithValue(soundPlayer),
       if (findFacts != null) factsFinderProvider.overrideWithValue(findFacts),
       ...connections,

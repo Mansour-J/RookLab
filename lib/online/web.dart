@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/online/online_game.dart';
@@ -8,12 +9,19 @@ import 'package:rooklab/online/online_game.dart';
 /// Gets a text from the web. Throws an [OnlineException] if that is not possible.
 typedef GetText = Future<String> Function(Uri address, {String accept});
 
+/// Gets something else than a text, in the same way.
+typedef GetBytes = Future<Uint8List> Function(Uri address, {String accept});
+
 /// The only thing in the app that uses the internet.
-final getTextProvider = Provider<GetText>((ref) {
+final _webProvider = Provider<Web>((ref) {
   final web = Web();
   ref.onDispose(web.close);
-  return web.getText;
+  return web;
 });
+
+final getTextProvider = Provider<GetText>((ref) => ref.watch(_webProvider).getText);
+
+final getBytesProvider = Provider<GetBytes>((ref) => ref.watch(_webProvider).getBytes);
 
 /// Both sites ask for one request at a time, and for a pause when they say so.
 class Web {
@@ -35,21 +43,24 @@ class Web {
 
   void close() => _client.close(force: true);
 
-  Future<String> getText(Uri address, {String accept = 'application/json'}) {
+  Future<String> getText(Uri address, {String accept = 'application/json'}) async =>
+      utf8.decode(await getBytes(address, accept: accept), allowMalformed: true);
+
+  Future<Uint8List> getBytes(Uri address, {String accept = '*/*'}) {
     final answer = _last.then((_) => _try(address, accept));
     _last = answer.then((_) {}, onError: (_) {});
     return answer;
   }
 
-  Future<String> _try(Uri address, String accept) async {
+  Future<Uint8List> _try(Uri address, String accept) async {
     for (var attempt = 1; ; attempt++) {
       final Duration pause;
       final OnlineProblem problem;
       try {
-        final (:status, :text, :retryAfter) = await _ask(address, accept).timeout(_patience);
+        final (:status, :bytes, :retryAfter) = await _ask(address, accept).timeout(_patience);
         switch (status) {
           case HttpStatus.ok:
-            return text;
+            return bytes;
           case HttpStatus.notFound || HttpStatus.gone:
             throw const OnlineException(OnlineProblem.noSuchPlayer);
           case HttpStatus.tooManyRequests:
@@ -72,14 +83,19 @@ class Web {
     }
   }
 
-  Future<({int status, String text, Duration? retryAfter})> _ask(Uri address, String accept) async {
+  Future<({int status, Uint8List bytes, Duration? retryAfter})> _ask(
+    Uri address,
+    String accept,
+  ) async {
     final request = await _client.getUrl(address);
     request.headers.set(HttpHeaders.acceptHeader, accept);
     final response = await request.close();
+    final bytes = BytesBuilder(copy: false);
+    await response.forEach(bytes.add);
     final seconds = int.tryParse(response.headers.value(HttpHeaders.retryAfterHeader) ?? '');
     return (
       status: response.statusCode,
-      text: await response.transform(const Utf8Decoder(allowMalformed: true)).join(),
+      bytes: bytes.takeBytes(),
       retryAfter: seconds == null ? null : Duration(seconds: seconds),
     );
   }

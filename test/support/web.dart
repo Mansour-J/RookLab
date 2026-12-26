@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:rooklab/online/online_game.dart';
 
@@ -6,6 +7,9 @@ import 'package:rooklab/online/online_game.dart';
 class FakeWeb {
   /// The answers by the start of the address, the most exact first.
   final pages = <String, String>{};
+
+  /// The answers that are no text.
+  final pictures = <String, Uint8List>{};
 
   final asked = <Uri>[];
 
@@ -19,6 +23,12 @@ class FakeWeb {
       if ('$address'.startsWith(start)) return text;
     }
     throw const OnlineException(OnlineProblem.noSuchPlayer);
+  }
+
+  Future<Uint8List> getBytes(Uri address, {String accept = ''}) async {
+    asked.add(address);
+    if (problem case final problem?) throw OnlineException(problem);
+    return pictures['$address'] ?? (throw const OnlineException(OnlineProblem.noSuchPlayer));
   }
 }
 

@@ -149,6 +149,8 @@ void main() {
     expect(sounds.takePlayed(), ['piano/move']);
     expect(sounds.prepared, contains('piano/victory'));
 
+    await tester.ensureVisible(find.text('Play sounds'));
+    await tester.pumpAndSettle();
     await tester.tapAndSettle(find.text('Play sounds'));
     expect(find.text('Piano'), findsNothing);
     await tester.openScreen('Board');

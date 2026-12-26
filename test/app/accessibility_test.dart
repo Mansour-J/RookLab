@@ -2,12 +2,18 @@
 // and have a label and a role.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/features/play/play_tabs.dart';
 import 'package:rooklab/storage/preferences.dart';
 
 import '../support/app.dart';
 import '../support/contrast.dart';
 import '../support/every_screen.dart';
 import '../support/roles.dart';
+
+const _tightTapTargets = MinimumTapTargetGuideline(
+  size: Size(48, 36),
+  link: 'https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum',
+);
 
 void main() {
   for (final MapEntry(key: name, value: screen) in Screens.all.entries) {
@@ -21,7 +27,15 @@ void main() {
           await tester.startApp(screen: screen);
           await onEveryScreen(tester, (name) async {
             if (screen != Screens.desktop) {
-              await expectLater(tester, meetsGuideline(androidTapTargetGuideline), reason: name);
+              // The tabs and the moves are lower while playing on a phone, to have room for more of them. Swiping
+              // and the buttons for back and forward do the same.
+              final isTight =
+                  name.startsWith('play, ') && find.byType(PlayTabs).evaluate().isNotEmpty;
+              await expectLater(
+                tester,
+                meetsGuideline(isTight ? _tightTapTargets : androidTapTargetGuideline),
+                reason: name,
+              );
             }
             await expectLater(tester, meetsGuideline(labeledTapTargetGuideline), reason: name);
             await expectEnoughContrast(tester, reason: name);

@@ -8,7 +8,7 @@ import 'package:rooklab/design/theme.dart';
 import 'package:rooklab/features/games/add_player_dialog.dart';
 import 'package:rooklab/features/games/group_location.dart';
 import 'package:rooklab/features/games/import_dialog.dart';
-import 'package:rooklab/features/games/site_icon.dart';
+import 'package:rooklab/features/games/player_icon.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_group.dart';
@@ -135,7 +135,7 @@ class _PlayerRow extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final games = ref.watch(groupedGamesProvider(group));
     return _Entry(
-      leading: SiteIcon(group.site),
+      leading: PlayerIcon(site: group.site, name: group.name),
       title: row.name,
       text: [
         [group.site.title, if (row.isUser) l10n.you].join(' · '),

@@ -35,6 +35,7 @@ class BoardLayout extends StatelessWidget {
     this.movesBelow,
     this.minMovesHeight = _minMovesHeight,
     this.engine,
+    this.hasEngineBelow = true,
     this.evaluationBar,
   });
 
@@ -67,6 +68,9 @@ class BoardLayout extends StatelessWidget {
   /// As high as it wants to be, if there is room for it and a move or two. Always next to the controls,
   /// so that nothing else moves when it comes and goes.
   final Widget? engine;
+
+  /// Whether the [engine] also has its place below the board, and is not a part of [movesBelow].
+  final bool hasEngineBelow;
 
   /// Drawn into the space beside the board, or along its upper edge. Takes no room of its own.
   final Widget? evaluationBar;
@@ -154,7 +158,7 @@ class BoardLayout extends StatelessWidget {
             id: _Part.controls,
             child: _Bar(child: isBeside ? controls : controlsBelow ?? controls),
           ),
-          if (engine case final engine?)
+          if (engine case final engine? when isBeside || hasEngineBelow)
             LayoutId(
               id: _Part.engine,
               child: _Bar(child: engine),
