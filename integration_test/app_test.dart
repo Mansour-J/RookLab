@@ -89,6 +89,7 @@ void main() {
     final pieces = tester.container().read(pieceDesignProvider);
     expect(ChessgroundImages.instance.isAllLoaded(pieces.assets), isTrue);
 
+    await tester.openBoard();
     await tester.tapMoves(['e2e4', 'e7e5']);
     await tester.dragMove('g1f3');
     expect(tester.currentMove, '♞f3');
@@ -105,7 +106,7 @@ void main() {
       }
     }
 
-    await tester.openScreen('Board');
+    await tester.openBoard();
     expect(tester.currentMove, '♞f3');
 
     await tester.tapAndSettle(find.byTooltip(RegExp('^Previous move')));
@@ -114,6 +115,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await rooklab.main();
     await tester.pumpAndSettle();
+    await tester.openBoard();
     expect(tester.currentMove, 'e5');
     expect(find.text('♞f3'), findsOneWidget);
   });

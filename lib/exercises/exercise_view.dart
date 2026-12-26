@@ -24,11 +24,13 @@ class ExerciseView extends ConsumerStatefulWidget {
     this.subtitle,
     this.action,
     required this.question,
+    this.seenText,
     this.isGuided = false,
     this.detailsOf,
     required this.onFinished,
     required this.nextLabel,
     required this.onNext,
+    this.closeLabel,
     required this.onClose,
   });
 
@@ -42,6 +44,9 @@ class ExerciseView extends ConsumerStatefulWidget {
   /// What the user has to do.
   final String question;
 
+  /// What to say after a mistake, if the exercise does not come back.
+  final String? seenText;
+
   /// Whether the moves are shown, for somebody who does not know them yet. This is no test, so
   /// [onFinished] is not called.
   final bool isGuided;
@@ -54,6 +59,9 @@ class ExerciseView extends ConsumerStatefulWidget {
 
   final String nextLabel;
   final VoidCallback onNext;
+
+  /// If closing does not stop the training.
+  final String? closeLabel;
   final VoidCallback onClose;
 
   @override
@@ -106,7 +114,11 @@ class _ExerciseViewState extends ConsumerState<ExerciseView> {
     final (icon, color, text) = switch (null) {
       _ when wrong != null => (Icons.cancel, colors.blunder, l10n.notTheMove),
       _ when isDone && widget.isGuided => (Icons.school, colors.primary, l10n.guidedDone),
-      _ when isDone && hasFailed => (Icons.flag, colors.primary, l10n.exerciseSeen),
+      _ when isDone && hasFailed => (
+        Icons.flag,
+        colors.primary,
+        widget.seenText ?? l10n.exerciseSeen,
+      ),
       _ when isDone => (Icons.star, colors.goodMove, l10n.exerciseSolved),
       _ when widget.isGuided => (Icons.arrow_outward, colors.primary, l10n.playAlong),
       _ when hasMoved => (Icons.check_circle, colors.goodMove, l10n.goOn),
@@ -117,7 +129,7 @@ class _ExerciseViewState extends ConsumerState<ExerciseView> {
       title: widget.title,
       subtitle: widget.subtitle,
       action: widget.action,
-      closeLabel: l10n.stopTraining,
+      closeLabel: widget.closeLabel ?? l10n.stopTraining,
       onClose: widget.onClose,
       game: shown,
       arrow: widget.isGuided && _exercise.isUsersTurn ? _exercise.solution.onBoard : null,

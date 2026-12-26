@@ -19,17 +19,25 @@ import 'package:rooklab/notation/game_status_text.dart';
 import 'package:rooklab/notation/material_balance.dart';
 import 'package:rooklab/notation/move_words.dart';
 
-/// The state of the game, and what can be done with it as a whole.
+/// The way back, the state of the game, and what can be done with it as a whole.
 class BoardHeader extends ConsumerWidget {
-  const BoardHeader({super.key});
+  const BoardHeader({super.key, required this.onBack});
+
+  final VoidCallback onBack;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final game = ref.watch(boardControllerProvider.select((state) => state.game));
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+      padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
       child: Row(
         children: [
+          IconButton(
+            onPressed: onBack,
+            tooltip: AppLocalizations.of(context).leaveBoard,
+            icon: const Icon(Icons.arrow_back),
+          ),
+          const SizedBox(width: 4),
           Expanded(child: _Status(game: game)),
           const BoardCommandButton(BoardCommand.undo),
           const BoardCommandButton(BoardCommand.redo),

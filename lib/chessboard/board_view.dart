@@ -1,5 +1,6 @@
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chessboard/board_appearance.dart';
@@ -32,6 +33,7 @@ class BoardView extends ConsumerStatefulWidget {
     this.borderRadius = const BorderRadius.all(Radius.circular(4)),
     this.isSilent = false,
     this.onMove,
+    this.onIdleTap,
   });
 
   final Position position;
@@ -70,6 +72,10 @@ class BoardView extends ConsumerStatefulWidget {
 
   /// Called with every move made. The pieces cannot be moved if this is null.
   final ValueChanged<Move>? onMove;
+
+  /// Called after a tap, or a click with the left mouse button, that did nothing else: it neither chose
+  /// a piece, nor let go of one, nor moved one, nor drew. Dragging is no tap.
+  final VoidCallback? onIdleTap;
 
   @override
   ConsumerState<BoardView> createState() => _BoardViewState();
@@ -110,7 +116,46 @@ class _BoardViewState extends ConsumerState<BoardView> {
     }
   }
 
+  /// Whether no piece is chosen, and nobody is asked what a pawn becomes.
+  ///
+  /// The board does not tell others what is chosen, but its controller knows. We keep our own copy of
+  /// the package, so this cannot change behind our back.
+  bool get _isIdle =>
+      // ignore: invalid_use_of_internal_member
+      _controller.highlightNotifier.selected == null &&
+      // ignore: invalid_use_of_internal_member
+      _controller.pendingPromotionNotifier.value == null;
+
+  /// Whether that was so just before the board was touched.
+  bool _wasIdle = false;
+
+  /// The touch that is a tap if nothing else comes of it.
+  PointerDownEvent? _tap;
+
+  int _pointers = 0;
+
+  /// The board has already dealt with [event], and called [_onTouched] before that.
+  void _onPointerDown(PointerDownEvent event) {
+    _pointers++;
+    _tap = _pointers == 1 && event.buttons == kPrimaryButton && _wasIdle && _isIdle ? event : null;
+    _wasIdle = false;
+  }
+
+  void _onPointerMove(PointerMoveEvent event) {
+    if (_tap case final tap? when (event.position - tap.position).distance > kTouchSlop) {
+      _tap = null;
+    }
+  }
+
+  void _onPointerEnd(PointerEvent event) {
+    if (_pointers > 0) _pointers--;
+    final isTap = event is PointerUpEvent && event.pointer == _tap?.pointer;
+    _tap = null;
+    if (isTap) widget.onIdleTap?.call();
+  }
+
   void _onTouched(Square square) {
+    _wasIdle = _isIdle;
     if (widget.onMove == null || widget.isSilent) return;
     if (widget.position.board.sideAt(square) == widget.position.turn) {
       ref.read(signalsProvider).give(Signal.select);
@@ -180,23 +225,29 @@ class _BoardViewState extends ConsumerState<BoardView> {
                   orientation: widget.orientation,
                   isOn: widget.isDrawing,
                   onDraw: widget.onDraw,
-                  child: Chessboard(
-                    size: size,
-                    controller: _controller,
-                    orientation: widget.orientation,
-                    onTouchedSquare: _onTouched,
-                    onMove: (move, {viaDragAndDrop}) => widget.onMove?.call(move),
-                    settings: settings,
-                    shapes: {
-                      for (final drawing in widget.drawings) drawing.onBoard,
-                      for (final (move, color) in [
-                        (widget.warning, _warningColor),
-                        (widget.arrow, _arrowColor),
-                      ])
-                        // A king that castles can end up where it was, in Chess960.
-                        if (move case NormalMove(:final from, :final to) when from != to)
-                          Arrow(color: color, orig: from, dest: to),
-                    },
+                  child: Listener(
+                    onPointerDown: _onPointerDown,
+                    onPointerMove: _onPointerMove,
+                    onPointerUp: _onPointerEnd,
+                    onPointerCancel: _onPointerEnd,
+                    child: Chessboard(
+                      size: size,
+                      controller: _controller,
+                      orientation: widget.orientation,
+                      onTouchedSquare: _onTouched,
+                      onMove: (move, {viaDragAndDrop}) => widget.onMove?.call(move),
+                      settings: settings,
+                      shapes: {
+                        for (final drawing in widget.drawings) drawing.onBoard,
+                        for (final (move, color) in [
+                          (widget.warning, _warningColor),
+                          (widget.arrow, _arrowColor),
+                        ])
+                          // A king that castles can end up where it was, in Chess960.
+                          if (move case NormalMove(:final from, :final to) when from != to)
+                            Arrow(color: color, orig: from, dest: to),
+                      },
+                    ),
                   ),
                 ),
               ),

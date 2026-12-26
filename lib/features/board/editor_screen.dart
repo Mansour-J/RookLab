@@ -14,12 +14,11 @@ import 'package:rooklab/design/choice_bar.dart';
 import 'package:rooklab/design/notice.dart';
 import 'package:rooklab/design/selection_feedback.dart';
 import 'package:rooklab/features/board/board_controller.dart';
+import 'package:rooklab/features/board/board_location.dart';
 import 'package:rooklab/features/board/position_draft.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/notation/game_text_words.dart';
 import 'package:rooklab/notation/position_words.dart';
-
-const editorLocation = '/board/editor';
 
 /// What a tap on a square does.
 sealed class _Tool {
@@ -80,7 +79,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
 
   void _open(Position position) {
     ref.read(boardControllerProvider.notifier).load(Game(position), orientation: _orientation);
-    context.go('/board');
+    context.go(boardLocation);
   }
 
   @override
@@ -118,7 +117,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          onPressed: () => context.go('/board'),
+          onPressed: () => context.go(boardLocation),
           tooltip: l10n.backToBoard,
           icon: const Icon(Icons.arrow_back),
         ),

@@ -25,7 +25,7 @@ void main() {
 
   Future<void> findPlayer(WidgetTester tester, String name, {String site = 'Lichess'}) async {
     await tester.openScreen('Games');
-    await tester.tapAndSettle(find.text('Add a player'));
+    await tester.tapAndSettle(find.byTooltip('Add a player'));
     await tester.tapAndSettle(find.text(site));
     await tester.enterText(find.byType(TextField), name);
     await tester.tapAndSettle(find.text('Show the player'));
@@ -131,11 +131,10 @@ void main() {
     addGames();
     await findPlayer(tester, 'ada');
     await tester.tapAndSettle(find.byTooltip('Back to the players'));
-    expect(find.text('Other games'), findsNothing);
     tester.library.add([readGame(operaGame).game]);
     await tester.pumpAndSettle();
     expect(find.text('Paul Morphy'), findsNothing, reason: 'only players are here');
-    await tester.tapAndSettle(find.text('Other games'));
+    await tester.tapAndSettle(find.byTooltip('Other games'));
     expect(find.text('Paul Morphy'), findsOneWidget);
     await tester.tapAndSettle(find.byTooltip('Back to the players'));
     // The real sites do not mind upper case.
@@ -348,7 +347,7 @@ void main() {
 
   testWidgets('nothing uses the internet before the user asks for it', (tester) async {
     await tester.startApp();
-    for (final screen in ['Play', 'Games', 'Training', 'Settings', 'Board']) {
+    for (final screen in ['Play', 'Games', 'Training', 'Settings']) {
       await tester.openScreen(screen);
     }
     expect(web.asked, isEmpty);

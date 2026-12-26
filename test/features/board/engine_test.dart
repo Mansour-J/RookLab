@@ -141,7 +141,7 @@ void main() {
     await tester.openScreen('Settings');
     expect(engine.isSearching, isFalse);
     expect(engine.isClosed, isFalse);
-    await tester.openScreen('Board');
+    await tester.openBoard();
     expect(engine.isSearching, isTrue);
 
     for (final state in [
@@ -190,7 +190,7 @@ void main() {
     await choose('∞');
     await choose('1');
     await choose('Arrow for the best move');
-    await tester.openScreen('Board');
+    await tester.openBoard();
     expect(engine.go, 'go infinite');
     expect(engine.commands, contains('setoption name MultiPV value 1'));
     await tester.report(5, _threeLines.take(1).toList());

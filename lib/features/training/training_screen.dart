@@ -5,6 +5,7 @@ import 'package:rooklab/design/accents.dart';
 import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/theme.dart';
 import 'package:rooklab/design/window_size.dart';
+import 'package:rooklab/features/training/streak_and_storm.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/storage/training_table.dart';
 import 'package:rooklab/training/training.dart';
@@ -12,7 +13,10 @@ import 'package:rooklab/training/traps.dart';
 
 /// Leads to everything that can be trained, and says what is due.
 class TrainingScreen extends ConsumerStatefulWidget {
-  const TrainingScreen({super.key});
+  const TrainingScreen({super.key, required this.boardMenu});
+
+  /// Leads to the board. The training does not know the feature that has it.
+  final Widget boardMenu;
 
   @override
   ConsumerState<TrainingScreen> createState() => _TrainingScreenState();
@@ -100,7 +104,10 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
     ];
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.destinationTraining)),
+      appBar: AppBar(
+        title: Text(l10n.destinationTraining),
+        actions: [widget.boardMenu, const SizedBox(width: 4)],
+      ),
       body: Align(
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
@@ -108,6 +115,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(4, 4, 4, 24),
             children: [
+              const StreakAndStorm(),
               if (hasRoom)
                 for (var i = 0; i < entries.length; i += 2)
                   Padding(

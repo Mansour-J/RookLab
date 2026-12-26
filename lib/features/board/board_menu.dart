@@ -1,0 +1,61 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/design/as_button.dart';
+import 'package:rooklab/features/board/board_controller.dart';
+import 'package:rooklab/features/board/board_location.dart';
+import 'package:rooklab/features/board/load_dialog.dart';
+import 'package:rooklab/l10n/app_localizations.dart';
+
+/// A button for the pages that lead to the board, with the ways to begin there. The app gives it to
+/// those pages, because they do not know this feature.
+class BoardMenu extends ConsumerWidget {
+  const BoardMenu({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final hasGame = ref.watch(boardControllerProvider.select((state) => !state.isNewGame));
+    BoardController controller() => ref.read(boardControllerProvider.notifier);
+
+    Future<void> load() async {
+      final game = await showLoadDialog(context);
+      if (game == null || !context.mounted) return;
+      controller().load(game);
+      context.go(boardLocation);
+    }
+
+    return MenuAnchor(
+      menuChildren: [
+        for (final (icon, label, action) in [
+          if (hasGame) (Icons.history, l10n.continueOnBoard, () => context.go(boardLocation)),
+          (
+            Icons.grid_on_outlined,
+            l10n.newBoard,
+            () {
+              controller().newGame();
+              context.go(boardLocation);
+            },
+          ),
+          (Icons.file_open_outlined, l10n.load, load),
+          (Icons.edit_outlined, l10n.editPosition, () => context.go(editorLocation)),
+        ])
+          AsButton(
+            child: MenuItemButton(
+              onPressed: action,
+              leadingIcon: Icon(icon),
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(end: 12),
+                child: Text(label),
+              ),
+            ),
+          ),
+      ],
+      builder: (context, menu, _) => IconButton(
+        onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+        tooltip: l10n.destinationBoard,
+        icon: const Icon(Icons.grid_on_outlined),
+      ),
+    );
+  }
+}

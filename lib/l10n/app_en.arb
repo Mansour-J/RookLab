@@ -1806,7 +1806,6 @@
   },
   "players": "Players",
   "addPlayer": "Add a player",
-  "aboutAddPlayer": "From Lichess or Chess.com",
   "showPlayer": "Show the player",
   "otherGames": "Other games",
   "aboutOtherGames": "From files, and played here",
@@ -1914,6 +1913,185 @@
   "downloadNotSaved": "The file could not be saved. Is there enough room on the device?",
   "needsStockfish": "This needs Stockfish, which is not downloaded yet.",
   "needsDownload": "Something that this game needs is not downloaded yet.",
+  "leaveBoard": "Back to where you were",
+  "continueOnBoard": "Go on with the last game",
+  "newBoard": "New board",
+  "noOtherGames": "Games from files, and those that you play here, will appear on this page.",
+  "streakAndStorm": "Puzzle Streak & Storm",
+  "streak": "Streak",
+  "streakIntro": "One mistake ends it",
+  "storm": "Storm",
+  "stormIntro": "Three minutes, many puzzles",
+  "noRunYet": "Not played yet",
+  "yourBest": "Your best: {score}",
+  "@yourBest": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "goOnAt": "Go on at {score}",
+  "@goOnAt": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "noPuzzlesForRun": "There are no puzzles for this.",
+  "stormStartWhite": "You are White in all puzzles. The clock starts with your first move.",
+  "stormStartBlack": "You are Black in all puzzles. The clock starts with your first move.",
+  "timeLost": "Not the move: {seconds} seconds less",
+  "@timeLost": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "timeWon": "Right! {seconds} seconds more",
+  "@timeWon": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "combo": "{moves} in a row",
+  "@combo": {
+    "placeholders": {
+      "moves": {
+        "type": "int"
+      }
+    }
+  },
+  "comboBonus": "then +{seconds} s",
+  "@comboBonus": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "spokenCombo": "{moves} right moves in a row. When the bar is full, you get {seconds} seconds more.",
+  "@spokenCombo": {
+    "placeholders": {
+      "moves": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "spokenScore": "{score, plural, one{1 puzzle solved} other{{score} puzzles solved}}",
+  "@spokenScore": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "endRun": "End the run",
+  "endRunTitle": "End this run?",
+  "endRunText": "The clock goes on. If you end the run, its score counts.",
+  "timeIsUp": "The time is up",
+  "runStopped": "You ended the run",
+  "outOfPuzzles": "You have had all the puzzles there are",
+  "wrongMoveEndsStreak": "A wrong move ended the streak",
+  "puzzlesSolvedInRun": "{score, plural, one{puzzle solved} other{puzzles solved}}",
+  "@puzzlesSolvedInRun": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "newBest": "Your first score to beat",
+  "newBestAfter": "A new best! It was {score} before.",
+  "@newBestAfter": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "runAccuracy": "Right moves",
+  "highestSolved": "Hardest puzzle solved",
+  "bestCombo": "Most right moves in a row",
+  "movesPlayed": "Moves",
+  "runTime": "Time",
+  "timePerPuzzle": "Time per puzzle",
+  "averageMoveTime": "Time per move",
+  "seconds": "{seconds} s",
+  "@seconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "worthAnotherLook": "Worth another look",
+  "missedPuzzle": "Missed after {seconds} s",
+  "@missedPuzzle": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "slowPuzzle": "Solved, but slowly: {seconds} s",
+  "@slowPuzzle": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "unfinishedPuzzle": "Not finished",
+  "endedStreak": "This one ended the streak",
+  "reviewedPuzzle": "Puzzle {number} of {count}",
+  "@reviewedPuzzle": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "puzzleSeen": "That is how it goes.",
+  "backToResult": "Back to the result",
+  "playAgain": "Play again",
+  "newStreak": "New streak",
+  "streakOver": "The streak ends at {score}.",
+  "@streakOver": {
+    "placeholders": {
+      "score": {
+        "type": "int"
+      }
+    }
+  },
+  "wrongMoveInRun": "{wrong} is not the move. It was {solution}.",
+  "@wrongMoveInRun": {
+    "placeholders": {
+      "wrong": {
+        "type": "String"
+      },
+      "solution": {
+        "type": "String"
+      }
+    }
+  },
+  "seeResult": "See the result",
+  "skipMove": "Skip this move",
+  "skipUsed": "Skip used",
+  "explainSkip": "Once in a streak, you can skip a move that you do not find.",
+  "skipLabel": "Skip",
+  "skipWasUsed": "Used",
+  "skipWasNotUsed": "Not used",
   "updates": "Updates",
   "checkForUpdates": "Check for updates",
   "aboutUpdates": "The app asks GitHub for a new version only when you press the button.",

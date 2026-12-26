@@ -4,12 +4,15 @@ import 'package:rooklab/app/app_destination.dart';
 import 'package:rooklab/app/app_shell.dart';
 import 'package:rooklab/app/branch_switcher.dart';
 import 'package:rooklab/downloads/download_prompt.dart';
+import 'package:rooklab/features/board/board_location.dart';
+import 'package:rooklab/features/board/board_screen.dart';
+import 'package:rooklab/features/board/editor_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
-    initialLocation: AppDestination.board.path,
-    // An address that does not exist, say from an outdated link, leads to the board.
-    onException: (context, state, router) => router.go(AppDestination.board.path),
+    initialLocation: AppDestination.values.first.path,
+    // For an address that does not exist, say from an outdated link.
+    onException: (context, state, router) => router.go(AppDestination.values.first.path),
     routes: [
       StatefulShellRoute(
         builder: (context, state, shell) => DownloadPrompt(child: AppShell(shell: shell)),
@@ -26,6 +29,17 @@ final routerProvider = Provider<GoRouter>((ref) {
                 ),
               ],
             ),
+          // Not in the navigation. It has a branch of its own, so that the page that opened it stays as it
+          // was, and so does the board.
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: boardLocation,
+                builder: (context, _) => BoardScreen(onBack: () => AppShell.leaveBoard(context)),
+                routes: [GoRoute(path: 'editor', builder: (_, _) => const EditorScreen())],
+              ),
+            ],
+          ),
         ],
       ),
     ],

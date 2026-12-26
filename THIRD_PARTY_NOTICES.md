@@ -57,6 +57,14 @@ version 3 (AGPL-3.0).
 Section 13 of the GPL-3.0 allows combining the two. The AGPL-3.0 keeps applying to the part that is Maia. Its
 extra condition is about programs that people use over a network, which RookLab is not.
 
+## Lichess Mobile
+
+The rules of Puzzle Streak and Puzzle Storm in `lib/training/streak.dart` and `lib/training/storm.dart` are
+derived from [Lichess Mobile](https://github.com/lichess-org/mobile), copyright (c) 2022-2023 Lichess Mobile
+contributors, which is under GPL-3.0-or-later. The code was rewritten, and both files name the originals. How the
+ratings of the puzzles rise follows the numbers in the [server of Lichess](https://github.com/lichess-org/lila).
+RookLab is not made or endorsed by Lichess.
+
 ## BlunderFind
 
 What RookLab looks for in many games, and several of the rules and limits for it in `lib/insights`, follow

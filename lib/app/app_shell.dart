@@ -10,28 +10,66 @@ import 'package:rooklab/l10n/app_localizations.dart';
 
 /// The main navigation around the current screen: a bar at the bottom on phones, a rail at the side
 /// where there is room for it.
-class AppShell extends StatelessWidget {
+///
+/// The board belongs to the destination that opened it: that one stays selected, and going back leads
+/// there, to the page as it was.
+class AppShell extends StatefulWidget {
   const AppShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
 
+  /// Goes from the board back to where the user came from. The [context] is that of a page.
+  static void leaveBoard(BuildContext context) =>
+      context.findAncestorStateOfType<_AppShellState>()!._leaveBoard();
+
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  /// The destination that is open, or that the board was opened from.
+  int _destination = 0;
+
+  StatefulNavigationShell get _shell => widget.shell;
+
+  bool get _isBoard => _shell.currentIndex >= AppDestination.values.length;
+
+  @override
+  void initState() {
+    super.initState();
+    _follow();
+  }
+
+  @override
+  void didUpdateWidget(AppShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _follow();
+  }
+
+  void _follow() {
+    if (!_isBoard) _destination = _shell.currentIndex;
+  }
+
+  void _leaveBoard() => _shell.goBranch(_destination);
+
   /// Selecting the current destination again leads back to its first page.
   void _open(BuildContext context, int index) {
     SelectionFeedback.give(context);
-    shell.goBranch(index, initialLocation: index == shell.currentIndex);
+    _shell.goBranch(index, initialLocation: index == _shell.currentIndex);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final size = WindowSize.of(context);
-    final screen = InFront(isInFront: ModalRoute.isCurrentOf(context) ?? true, child: shell);
+    final screen = InFront(isInFront: ModalRoute.isCurrentOf(context) ?? true, child: _shell);
 
-    // Going back leaves the app from the first destination only. From the others it leads there.
+    // Going back leaves the app from the first destination only. From the others it leads there, and from
+    // the board to where it was opened.
     return PopScope(
-      canPop: shell.currentIndex == 0,
+      canPop: _shell.currentIndex == 0,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) shell.goBranch(0);
+        if (!didPop) _isBoard ? _leaveBoard() : _shell.goBranch(0);
       },
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: _systemBarsFor(Theme.of(context).brightness),
@@ -39,7 +77,7 @@ class AppShell extends StatelessWidget {
             ? Scaffold(
                 body: screen,
                 bottomNavigationBar: NavigationBar(
-                  selectedIndex: shell.currentIndex,
+                  selectedIndex: _destination,
                   onDestinationSelected: (index) => _open(context, index),
                   destinations: [
                     for (final destination in AppDestination.values)
@@ -56,7 +94,7 @@ class AppShell extends StatelessWidget {
                   children: [
                     _Rail(
                       isExtended: size == WindowSize.large,
-                      selectedIndex: shell.currentIndex,
+                      selectedIndex: _destination,
                       onSelected: (index) => _open(context, index),
                     ),
                     Expanded(child: _BesideRail(child: screen)),

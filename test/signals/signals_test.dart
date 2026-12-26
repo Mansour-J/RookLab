@@ -155,7 +155,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tapAndSettle(find.text('Play sounds'));
     expect(find.text('Piano'), findsNothing);
-    await tester.openScreen('Board');
+    await tester.openBoard();
     await tester.tapMoves(['e2e4']);
     expect(sounds.takePlayed(), isEmpty);
 
@@ -174,7 +174,7 @@ void main() {
     expect(vibrations.take(), ['selectionClick']);
 
     await tester.container().read(vibrationIsOnProvider.notifier).select(false);
-    await tester.openScreen('Board');
+    await tester.openBoard();
     await tester.tapMoves(['e2e4']);
     expect(vibrations.take(), isEmpty);
     expect(sounds.takePlayed(), contains('wood/move'));

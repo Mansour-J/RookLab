@@ -42,7 +42,7 @@ void main() {
       expect(tester.currentMove, '2. ♞f3');
 
       await tester.openScreen('Settings');
-      await tester.openScreen('Board');
+      await tester.openBoard();
       await tester.typeMove('d6');
       expect(tester.currentMove, 'd6');
     });

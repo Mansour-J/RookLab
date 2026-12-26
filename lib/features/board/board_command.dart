@@ -12,7 +12,7 @@ import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/features/board/analysis.dart';
 import 'package:rooklab/features/board/board_controller.dart';
-import 'package:rooklab/features/board/editor_screen.dart';
+import 'package:rooklab/features/board/board_location.dart';
 import 'package:rooklab/features/board/load_dialog.dart';
 import 'package:rooklab/features/board/note_dialog.dart';
 import 'package:rooklab/features/board/shortcuts_dialog.dart';
