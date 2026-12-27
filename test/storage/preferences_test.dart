@@ -46,7 +46,8 @@ void main() {
       {
         'themeMode': 'appearance.themeMode',
         'appColors': 'appearance.colors',
-        'boardColors': 'board.colors board.border',
+        'boardColors': 'board.colors',
+        'boardBorder': 'board.border',
         'pieceDesign': 'board.pieces',
         'coordinates': 'board.coordinates',
         'moveSpeed': 'board.moveSpeed',
