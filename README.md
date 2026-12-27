@@ -7,7 +7,7 @@ download once.
 
 ![The board on a desktop](site/img/desktop-2000.webp)
 
-**[Download RookLab](https://rooklab.netlify.app/#download)** for Android, Windows, macOS or Linux. The
+**[Download RookLab](https://rooklab.mansour.co.nz/#download)** for Android, Windows, macOS or Linux. The
 page also says how to install it.
 
 RookLab is being built one [release](ROADMAP.md) at a time. **This is what it does today:**

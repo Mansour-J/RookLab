@@ -4,6 +4,13 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.4] - 2026-12-27
+
+### Changed
+
+- The web page has moved to https://rooklab.mansour.co.nz. The link to the privacy policy in the settings leads
+  there. The old address still works
+
 ## [1.3.3] - 2026-12-27
 
 ### Fixed

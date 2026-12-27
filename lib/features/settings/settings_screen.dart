@@ -148,7 +148,7 @@ class _ThemeSetting extends ConsumerWidget {
 class _About extends ConsumerWidget {
   const _About();
 
-  static final _privacyPolicy = Uri.https('rooklab.netlify.app', '/privacy.html');
+  static final _privacyPolicy = Uri.https('rooklab.mansour.co.nz', '/privacy.html');
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

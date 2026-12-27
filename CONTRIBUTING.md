@@ -73,7 +73,7 @@ new one needs a release before the app can point to it.
 
 ## The web page
 
-[rooklab.netlify.app](https://rooklab.netlify.app) is the folder `site`: plain HTML and CSS, without
+[rooklab.mansour.co.nz](https://rooklab.mansour.co.nz) is the folder `site`: plain HTML and CSS, without
 scripts and without anything from other sites. Netlify publishes it when it changes on `main`. When the
 app looks different, make new pictures as `tool/site_images.py` explains.
 

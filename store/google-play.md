@@ -5,8 +5,8 @@ made with `flutter build appbundle --dart-define=PLAY=true`, which leaves out th
 Play forbids them.
 
 - Category: Game, Board
-- Website: https://rooklab.netlify.app
-- Privacy policy: https://rooklab.netlify.app/privacy.html
+- Website: https://rooklab.mansour.co.nz
+- Privacy policy: https://rooklab.mansour.co.nz/privacy.html
 - Free, no advertisements, no purchases
 
 ## Name (30 characters)

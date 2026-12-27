@@ -186,7 +186,7 @@ void main() {
     await tester.scrollUntilVisible(entry, 200, scrollable: find.byType(Scrollable).last);
     await tester.pumpAndSettle();
     await tester.tapAndSettle(entry);
-    expect('${site.opened.single}', 'https://rooklab.netlify.app/privacy.html');
+    expect('${site.opened.single}', 'https://rooklab.mansour.co.nz/privacy.html');
     // It has to stay where Google Play looks for it.
     expect(File('site/privacy.html').existsSync(), isTrue);
   });
