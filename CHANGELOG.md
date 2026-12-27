@@ -4,6 +4,13 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.5] - 2026-12-27
+
+### Changed
+
+- On a phone, the report on a game says what there is to say about a move in the list of moves, below that move.
+  This leaves more room for the list, the chart and the explanations
+
 ## [1.3.4] - 2026-12-27
 
 ### Changed

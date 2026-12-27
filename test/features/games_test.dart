@@ -13,7 +13,9 @@ import 'package:rooklab/features/games/evaluation_chart.dart';
 import 'package:rooklab/features/games/games_screen.dart';
 import 'package:rooklab/features/games/player_screen.dart';
 import 'package:rooklab/features/games/report_screen.dart';
+import 'package:rooklab/features/games/review_panel.dart';
 import 'package:rooklab/library/game_library.dart';
+import 'package:rooklab/notation/move_list.dart';
 
 import '../support/app.dart';
 import '../support/games.dart';
@@ -227,6 +229,30 @@ void main() {
       expect(tester.currentMove, '9… ♚d8');
       await tester.tapAndSettle(find.byTooltip('Previous mistake'));
       expect(tester.currentMove, '♞f6?');
+    });
+
+    testWidgets('on a phone, it says what is wrong in the list of moves', (tester) async {
+      await openReport(tester, side: Side.black);
+      expect(find.text('Go through the moves, or tap the chart.'), findsNothing);
+      await tester.tapAndSettle(find.text('Moves'));
+      await tester.tapAndSettle(find.byTooltip('Next mistake'));
+      final headline = find.text('6… ♞f6 is a mistake');
+      final move = find.text('♞f6?', findRichText: true);
+      expect(headline, findsOneWidget);
+      expect(tester.getTopLeft(headline).dy, greaterThan(tester.getBottomLeft(move).dy));
+      // All of it can be seen, wherever the move is in the list.
+      for (final tip in ['Next mistake', 'To the end', 'Previous move', 'Previous mistake']) {
+        await tester.tapAndSettle(find.byTooltip(tip));
+        final about = tester.getRect(find.byType(ReviewPanel));
+        final list = tester.getRect(find.byType(MoveList));
+        expect(about.top, greaterThanOrEqualTo(list.top), reason: tip);
+        expect(about.bottom, lessThanOrEqualTo(list.bottom), reason: tip);
+      }
+      await tester.tapAndSettle(find.byTooltip('To the start'));
+      expect(find.textContaining('is a'), findsNothing);
+      await tester.tapAndSettle(find.byTooltip('Next mistake'));
+      await tester.tapAndSettle(find.textContaining('Best: '));
+      expect(find.byType(ReviewPanel).hitTestable(), findsNothing);
     });
 
     testWidgets('has keys for going through the game', (tester) async {

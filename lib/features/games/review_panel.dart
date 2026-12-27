@@ -12,11 +12,16 @@ import 'package:rooklab/notation/material_balance.dart';
 import 'package:rooklab/notation/score_tile.dart';
 import 'package:rooklab/notation/score_words.dart';
 
-/// What to know about the last move. Always as high, so that nothing moves from one move to the next.
+/// What to know about the last move.
 class ReviewPanel extends ConsumerWidget {
-  const ReviewPanel(this.id, {super.key});
+  /// Always as high, so that nothing moves from one move to the next.
+  const ReviewPanel(this.id, {super.key}) : isInMoves = false;
+
+  /// Has a place in the move list, below the move that it is about.
+  const ReviewPanel.inMoves(this.id, {super.key}) : isInMoves = true;
 
   final String id;
+  final bool isInMoves;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -24,6 +29,27 @@ class ReviewPanel extends ConsumerWidget {
     final state = ref.watch(reportProvider(id));
     final report = state?.report;
     if (state == null || report == null) return const SizedBox();
+
+    if (isInMoves) {
+      final Game(:isAtStart, :isMainLine) = state.game;
+      if (isAtStart || !isMainLine) return const SizedBox();
+      return Container(
+        margin: const EdgeInsets.fromLTRB(16, 0, 8, 6),
+        padding: const EdgeInsets.fromLTRB(10, 0, 0, 6),
+        decoration: BoxDecoration(
+          border: Border(
+            left: BorderSide(
+              color: report.moves[state.index - 1].color(Theme.of(context).colorScheme),
+              width: 3,
+            ),
+          ),
+        ),
+        child: _Review(
+          report.moves[state.index - 1],
+          onShowBest: ref.read(reportProvider(id).notifier).showBest,
+        ),
+      );
+    }
 
     final faint = TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
     return ConstrainedBox(

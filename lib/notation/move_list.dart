@@ -19,6 +19,7 @@ class MoveList extends StatefulWidget {
     required this.onOpen,
     this.placeholder,
     this.isCompact = false,
+    this.aboutCurrentMove,
   });
 
   final Game game;
@@ -32,6 +33,9 @@ class MoveList extends StatefulWidget {
   /// Fits more moves into a small place: the rows are lower, and it does not say who plays.
   final bool isCompact;
 
+  /// Shown below the current move, as long as that is in the main line.
+  final Widget? aboutCurrentMove;
+
   @override
   State<MoveList> createState() => _MoveListState();
 }
@@ -40,6 +44,7 @@ class _MoveListState extends State<MoveList> {
   late var _items = moveListItems(widget.game.start);
   final _scroll = ScrollController();
   final _listKey = GlobalKey();
+  final _currentKey = GlobalKey();
   double? _height;
 
   @override
@@ -73,7 +78,9 @@ class _MoveListState extends State<MoveList> {
         final position = _scroll.position;
         if (node is! MoveNode) {
           _scrollTo(position.minScrollExtent);
-        } else if (_MoveKey(this, node).currentContext?.findRenderObject() case final button?) {
+        } else if ((_currentKey.currentContext ?? _MoveKey(this, node).currentContext)
+                ?.findRenderObject()
+            case final button?) {
           final viewport = RenderAbstractViewport.of(button);
           final highest = viewport.getOffsetToReveal(button, 0);
           final lowest = viewport.getOffsetToReveal(button, 1).offset;
@@ -131,6 +138,11 @@ class _MoveListState extends State<MoveList> {
     return false;
   }
 
+  bool _hasMoreAbout(MoveRow row) {
+    final current = widget.game.current;
+    return widget.aboutCurrentMove != null && current is MoveNode && row.contains(current);
+  }
+
   @override
   Widget build(BuildContext context) {
     final Game(:tags, :result) = widget.game;
@@ -147,6 +159,14 @@ class _MoveListState extends State<MoveList> {
             key: _listKey,
             itemCount: _items.length,
             itemBuilder: (context, index) => switch (_items[index]) {
+              final MoveRow row when _hasMoreAbout(row) => Column(
+                key: _currentKey,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _Row(row, list: this),
+                  widget.aboutCurrentMove!,
+                ],
+              ),
               final MoveRow row => _Row(row, list: this),
               final CommentItem comment => _Comment(comment.text),
               final VariationItem variation => _Variation(variation.parts, list: this),

@@ -113,6 +113,8 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                 ? null
                 : EvaluationBar(score: _scoreOf(state), orientation: state.orientation),
             engine: state.report == null ? null : ReviewPanel(id),
+            // On a phone, what it says is in the move list.
+            hasEngineBelow: !fillsWidth,
             board: BoardView(
               position: game.position,
               lastMove: game.moves.lastOrNull?.onBoard,
@@ -128,6 +130,9 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
             ),
             controls: _Controls(id, state),
             moves: _Tabs(id, state, startsWithWhy: widget.ply != null),
+            movesBelow: fillsWidth
+                ? _Tabs(id, state, startsWithWhy: widget.ply != null, hasReviewInMoves: true)
+                : null,
             minMovesHeight: _minReportHeight,
           ),
         ),
@@ -347,13 +352,16 @@ class _Controls extends ConsumerWidget {
 /// The report, what there is to say about the last move, and all moves. There is not room for everything
 /// on a phone.
 class _Tabs extends ConsumerWidget {
-  const _Tabs(this.id, this.state, {required this.startsWithWhy});
+  const _Tabs(this.id, this.state, {required this.startsWithWhy, this.hasReviewInMoves = false});
 
   final String id;
   final ReportState state;
 
   /// Whether the user came here to look at a mistake.
   final bool startsWithWhy;
+
+  /// Whether what there is to say about the last move has no other place.
+  final bool hasReviewInMoves;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -381,7 +389,13 @@ class _Tabs extends ConsumerWidget {
                 children: [
                   ReportSummary(id, onMoment: () => DefaultTabController.of(context).animateTo(1)),
                   if (hasReport) ExplainPanel(id),
-                  MoveList(game: state.game, onOpen: ref.read(reportProvider(id).notifier).goTo),
+                  MoveList(
+                    game: state.game,
+                    onOpen: ref.read(reportProvider(id).notifier).goTo,
+                    aboutCurrentMove: hasReport && hasReviewInMoves
+                        ? ReviewPanel.inMoves(id)
+                        : null,
+                  ),
                 ],
               ),
             ),
