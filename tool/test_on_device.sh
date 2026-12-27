@@ -8,16 +8,19 @@
 set -uo pipefail
 
 log=$(mktemp)
-# macOS has no `timeout`. This also ends what the command started, and then the status is 142.
-perl -e '
-  my $seconds = shift;
-  my $child = fork // die;
-  if (!$child) { setpgrp; exec @ARGV or die }
-  $SIG{ALRM} = sub { kill "KILL", -$child; exit 142 };
-  alarm $seconds;
-  waitpid $child, 0;
-  exit($? & 127 ? 1 : $? >> 8);
-' "$2" flutter test integration_test -d "$1" 2>&1 | tee "$log"
+run_test() {
+  # macOS has no `timeout`. This also ends what the command started, and then the status is 142.
+  perl -e '
+    my $seconds = shift;
+    my $child = fork // die;
+    if (!$child) { setpgrp; exec @ARGV or die }
+    $SIG{ALRM} = sub { kill "KILL", -$child; exit 142 };
+    alarm $seconds;
+    waitpid $child, 0;
+    exit($? & 127 ? 1 : $? >> 8);
+  ' "$2" flutter test integration_test -d "$1"
+}
+run_test "$1" "$2" 2>&1 | tee "$log"
 status=${PIPESTATUS[0]}
 if [ "$status" -eq 142 ] || { [ "$status" -ne 0 ] &&
   grep -q -e 'Failed to start Dart Development Service' -e 'VmServiceDisappearedException' "$log" &&
@@ -30,7 +33,7 @@ if [ "$status" -eq 142 ] || { [ "$status" -ne 0 ] &&
     timeout 120 adb -s "$1" wait-for-device
   fi
   echo 'The test could not reach the device. Trying again.'
-  flutter test integration_test -d "$1"
+  run_test "$1" "$2"
   status=$?
 fi
 exit "$status"

@@ -208,13 +208,15 @@ void main() {
     final [(:id, isNew: _)] = container.read(gameLibraryProvider.notifier).add([
       readGame('1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7# 1-0').game,
     ]);
-    final done = Completer<void>();
+    final states = StreamController<AnalyserState>();
     container
-      ..listen(gameAnalyserProvider, (_, state) {
-        if (state.waiting.isEmpty && !done.isCompleted) done.complete();
-      })
+      ..listen(gameAnalyserProvider, (_, state) => states.add(state))
       ..read(gameAnalyserProvider.notifier).analyse([id]);
-    await done.future.timeout(const Duration(minutes: 1));
+    // A busy emulator is slow. But if there is no progress at all, the engine hangs.
+    await states.stream
+        .timeout(const Duration(minutes: 1))
+        .firstWhere((state) => state.waiting.isEmpty);
+    await states.close();
     expect(container.read(gameAnalyserProvider).failed, isNull);
     await close(container);
 
