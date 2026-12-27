@@ -17,7 +17,7 @@ class SideTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colors = ref.watch(boardColorsProvider);
+    final colors = ref.watch(boardDesignProvider);
     final Widget content = switch (side) {
       final side? => PieceWidget(
         piece: Piece(color: side, role: Role.king),

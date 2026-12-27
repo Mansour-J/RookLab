@@ -306,7 +306,7 @@ class _ToolButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final colors = Theme.of(context).colorScheme;
-    final square = ref.watch(boardColorsProvider).scheme.lightSquare;
+    final square = ref.watch(boardDesignProvider).scheme.lightSquare;
     final tool = this.tool;
     final name = switch (tool) {
       _Hand() => l10n.movePieces,

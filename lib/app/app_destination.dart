@@ -13,6 +13,7 @@ import 'package:rooklab/features/insights/insight_summary.dart';
 import 'package:rooklab/features/insights/insights_screen.dart';
 import 'package:rooklab/features/insights/topic_screen.dart';
 import 'package:rooklab/features/play/play_screen.dart';
+import 'package:rooklab/features/settings/board_gallery.dart';
 import 'package:rooklab/features/settings/settings_screen.dart';
 import 'package:rooklab/features/training/mistakes_screen.dart';
 import 'package:rooklab/features/training/openings_screen.dart';
@@ -231,6 +232,13 @@ enum AppDestination {
         ],
       ),
     ],
-    _ => const [],
+    settings => [
+      GoRoute(
+        path: 'board',
+        builder: (_, state) =>
+            BoardGallery(showsPieces: state.uri.queryParameters['show'] == 'pieces'),
+      ),
+    ],
+    play => const [],
   };
 }

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rooklab/chessboard/board_design.dart';
 import 'package:rooklab/chessboard/piece_design.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/signals/signals.dart';
@@ -41,11 +42,33 @@ void main() {
     final names = {
       for (final set in sets) set.uri.pathSegments.lastWhere((segment) => segment.isNotEmpty),
     };
-    expect(names, {for (final design in PieceDesign.values) design.name});
+    expect(names, {for (final design in PieceDesign.inPackage) design.name});
     for (final name in names) {
       expect(notices, contains('| `$name` |'));
       expect(credits, contains('\n$name chess pieces\n'));
     }
+  });
+
+  test('all artwork from ShareChess can be chosen, is documented, and credited in the app', () {
+    Set<String> filesIn(String folder) => {
+      for (final file in Directory(folder).listSync())
+        if (file.path.endsWith('.webp')) '$folder/${file.uri.pathSegments.last}',
+    };
+    final pieces = PieceDesign.values.skip(PieceDesign.inPackage.length);
+    expect(filesIn('assets/pieces'), {
+      for (final design in pieces)
+        for (final asset in design.assets.values) asset.assetName,
+    });
+    expect(filesIn('assets/boards'), {
+      for (final design in BoardDesign.values) ...design.squareImages.union(design.borderImages),
+    });
+    final credits = File('assets/pieces/LICENSE.txt').readAsStringSync();
+    for (final name in {for (final design in pieces) design.name.split('_').first}) {
+      expect(notices, contains('| `$name` |'));
+      expect(credits, contains('$name chess pieces\n'));
+    }
+    expect(notices, contains('ShareChess'));
+    expect(File('assets/boards/LICENSE.txt').readAsStringSync(), contains('CC BY-NC-SA 4.0'));
   });
 
   test('every set of sounds is complete, documented, and can be chosen', () {

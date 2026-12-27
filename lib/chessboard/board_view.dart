@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chessboard/board_appearance.dart';
+import 'package:rooklab/chessboard/board_background.dart';
 import 'package:rooklab/chessboard/drawing_layer.dart';
 import 'package:rooklab/chessboard/edge_pieces.dart';
 import 'package:rooklab/design/device_pixels.dart';
@@ -191,12 +192,15 @@ class _BoardViewState extends ConsumerState<BoardView> {
     // finger. A mouse pointer does not need that.
     final hasMouse = context.hasMouse;
     const defaults = ChessboardSettings();
+    final design = ref.watch(boardDesignProvider);
+    final hasRim = ref.watch(boardBorderProvider);
+    final hasCoordinates = ref.watch(coordinatesProvider);
     final settings = ChessboardSettings(
-      colorScheme: ref.watch(boardColorsProvider).scheme,
+      colorScheme: design.scheme,
       pieceAssets: ref.watch(pieceDesignProvider).assets,
-      enableCoordinates: ref.watch(coordinatesProvider),
+      enableCoordinates: hasCoordinates && !hasRim,
       animationDuration: Motion.of(context, ref.watch(moveSpeedProvider).duration),
-      borderRadius: widget.borderRadius,
+      borderRadius: hasRim ? BorderRadius.zero : widget.borderRadius,
       enablePremoves: false,
       dragFeedbackScale: hasMouse ? 1.1 : defaults.dragFeedbackScale,
       dragFeedbackOffset: hasMouse ? Offset.zero : defaults.dragFeedbackOffset,
@@ -210,9 +214,11 @@ class _BoardViewState extends ConsumerState<BoardView> {
         aspectRatio: 1,
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final size = context.wholePixels(constraints.maxWidth / 8) * 8;
-            final margin = context.wholePixels((constraints.maxWidth - size) / 2);
-            return Container(
+            final width = constraints.maxWidth;
+            final rim = hasRim ? BoardRim.widthFor(width) : 0.0;
+            final size = context.wholePixels((width - 2 * rim) / 8) * 8;
+            final margin = context.wholePixels((width - size) / 2);
+            final board = Container(
               alignment: Alignment.topLeft,
               padding: EdgeInsets.only(left: margin, top: margin),
               child: EdgePieces(
@@ -251,6 +257,23 @@ class _BoardViewState extends ConsumerState<BoardView> {
                   ),
                 ),
               ),
+            );
+            if (!hasRim) return board;
+            return Stack(
+              children: [
+                Positioned.fill(
+                  child: ClipRRect(
+                    borderRadius: widget.borderRadius,
+                    child: BoardRim(
+                      design,
+                      width: margin,
+                      coordinates: hasCoordinates,
+                      orientation: widget.orientation,
+                    ),
+                  ),
+                ),
+                board,
+              ],
             );
           },
         ),

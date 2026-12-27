@@ -558,6 +558,15 @@ the code as it is. Two of those, Staunty and Monarchy, are for non-commercial us
 they can be taken out by removing them from the tool and from `PieceDesign`.
 *Reconsider* if chessground publishes its artwork separately.
 
+### Boards and pieces of ShareChess, as pictures
+
+`tool/import_sharechess.py` writes `lib/chessboard/sharechess.dart` and the pictures in `assets/boards` and
+`assets/pieces`. The original pieces are SVG. As WebP they are small, are drawn quickly, and look the same
+everywhere. A board is a few layers of colours, gradients and pictures, so most boards need no picture at all.
+The textures are for non-commercial use only, which is the same compromise as above. Pieces without a licence
+that lets others change them and pass them on are left out by the tool.
+*Reconsider* the compromise before anything is sold.
+
 ### The official Stockfish on desktops, multistockfish on phones
 
 Phones do not let an app start programs, so there the engine has to be a library, and `multistockfish`

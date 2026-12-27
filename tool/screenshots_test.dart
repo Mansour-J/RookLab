@@ -17,10 +17,10 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart'
-    show Checkbox, CustomScrollView, Icons, Scaffold, Scrollable, Tab;
+    show ChoiceChip, Checkbox, CustomScrollView, Icons, Scaffold, Scrollable, Tab;
 import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chess/game_text.dart';
-import 'package:rooklab/chessboard/board_colors.dart';
+import 'package:rooklab/chessboard/board_design.dart';
 import 'package:rooklab/chessboard/piece_design.dart';
 import 'package:rooklab/design/app_colors.dart';
 import 'package:rooklab/engine/engine_settings.dart';
@@ -448,12 +448,54 @@ void main() {
     });
   }
 
+  for (final (name, screen) in [
+    ('phone', Screens.phone),
+    ('small', Screens.smallPhone),
+    ('tablet', Screens.tablet),
+    ('desktop', Screens.desktop),
+  ]) {
+    testWidgets('gallery-$name', (tester) async {
+      Future<void> showPictures() async {
+        // Decoding takes real time, and a page asks for more pictures once it is there.
+        for (var i = 0; i < 4; i++) {
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+          await tester.pumpAndSettle();
+        }
+      }
+
+      final pieces = PieceDesign.values.firstWhere((design) => design.name == 'tatiana_wood');
+      await tester.runAsync(pieces.load);
+      storePreferences({
+        PreferenceKey.boardColors.storageKey: 'wood3',
+        PreferenceKey.pieceDesign.storageKey: pieces.name,
+        PreferenceKey.boardBorder.storageKey: 'shown',
+      });
+      await tester.startApp(screen: screen);
+      await tester.show(readGame(_operaGame).game.toEnd());
+      await showPictures();
+      await _save(tester, 'gallery-$name-board');
+      await tester.openAt('/settings');
+      await showPictures();
+      await _save(tester, 'gallery-$name-settings');
+      await tester.openAt('/settings/board');
+      await showPictures();
+      await _save(tester, 'gallery-$name-boards');
+      await tester.tapAndSettle(find.widgetWithText(ChoiceChip, 'Wood'));
+      await showPictures();
+      await _save(tester, 'gallery-$name-wood');
+      await tester.openAt('/settings');
+      await tester.openAt('/settings/board?show=pieces');
+      await showPictures();
+      await _save(tester, 'gallery-$name-pieces');
+    });
+  }
+
   testWidgets('board colours and piece designs', (tester) async {
-    for (final (index, colors) in BoardColors.values.indexed) {
+    for (final (index, colors) in BoardDesign.own.indexed) {
       storePreferences({
         PreferenceKey.boardColors.storageKey: colors.name,
         PreferenceKey.pieceDesign.storageKey:
-            PieceDesign.values[index % PieceDesign.values.length].name,
+            PieceDesign.inPackage[index % PieceDesign.inPackage.length].name,
       });
       await tester.startApp();
       final game = readGame(_operaGame).game.toEnd();

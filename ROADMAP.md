@@ -29,7 +29,8 @@ screens.
 | 11. A smaller app | 1.2.0 | done |
 | 12. Puzzles without end | 1.3.0 | done |
 | 13. Books | 1.4.0 | done |
-| 14. Electronic boards | 1.5.0 | next |
+| 14. Boards and pieces | 1.5.0 | done |
+| 15. Electronic boards | 1.6.0 | next |
 
 ## Release 7: What your games tell you
 
@@ -87,7 +88,12 @@ Left out on purpose: looking up endgames in a tablebase for the puzzles, because
 - Turning pages by itself, and guessing the moves
 - Colours that suit reading
 
-## Release 14: Electronic boards
+## Release 14: Boards and pieces
+
+- The boards, borders and pieces of ShareChess, as far as their licences allow it
+- A page that shows all of them, next to a board that they are tried on
+
+## Release 15: Electronic boards
 
 - Playing, reading and training with the pieces of a real board that is connected to the device
 

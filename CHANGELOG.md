@@ -4,6 +4,16 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.5.0] - 2026-12-28
+
+### Added
+
+- 173 boards and 141 sets of pieces from [ShareChess](https://github.com/sharechess/sharechess): wood,
+  leather, clouds, grass, gradients and many colours
+- A border around the board, which belongs to the board. The coordinates are then on it
+- A page for boards and pieces, which shows every choice on a board at once. The boards are in groups, and the
+  pieces with their variants. Or let RookLab surprise you
+
 ## [1.4.0] - 2026-12-28
 
 ### Added

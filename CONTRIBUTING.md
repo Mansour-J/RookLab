@@ -49,7 +49,9 @@ depend on proprietary services.
 
 ## Adding artwork, sounds or data
 
-These need a free licence as well. "Free for non-commercial use" is not enough. Pieces come from
+These need a free licence as well. "Free for non-commercial use" is not enough: the few exceptions that we
+made for boards and pieces are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), and we do not want more.
+Boards and pieces come from ShareChess through `tool/import_sharechess.py`, and pieces also from
 chessground: `tool/vendor_chessground.dart` explains how to add a set, and
 [docs/research.md](docs/research.md) lists which ones are free.
 

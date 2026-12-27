@@ -1,0 +1,9 @@
+ShareChess boards
+
+The textures in this folder are by caderek (https://github.com/caderek), from ShareChess
+(https://github.com/sharechess/sharechess), under CC BY-NC-SA 4.0
+(https://creativecommons.org/licenses/by-nc-sa/4.0/), so not for commercial use.
+For RookLab they were made smaller and converted to WebP.
+
+The colours of the boards are part of ShareChess too, which is licensed under the GNU General Public
+License, version 3.

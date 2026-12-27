@@ -57,7 +57,7 @@ WHAT YOUR GAMES SAY
 BOARD AND ENGINE
 • Analysis with Stockfish, with several lines at once
 • Variations, comments, arrows, PGN and FEN
-• Several boards, sets of pieces and colours, light and dark
+• More than 180 boards and 140 sets of pieces, light and dark
 • Made for phones and tablets
 
 Most of the app works without the internet. It needs a connection to get games from Lichess and Chess.com, and to download Maia or more puzzles, which it asks you about first.

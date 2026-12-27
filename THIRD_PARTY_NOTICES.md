@@ -103,6 +103,59 @@ of its designer.
 `staunty` and `monarchy` may not be used commercially, so they are not free software. They are separate
 works that the app only shows. Whoever wants to sell RookLab has to take them out first.
 
+## Boards and pieces of ShareChess
+
+[ShareChess](https://github.com/sharechess/sharechess) is by [caderek](https://github.com/caderek), under
+GPL-3.0. We have these from it, converted by `tool/import_sharechess.py`:
+
+- The colours of its boards and borders, under GPL-3.0
+- Its textures, in `assets/boards`, under
+  [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
+- The pieces below, in `assets/pieces`. The variants in other colours are by caderek, under the licence of the
+  original pieces
+
+| Pieces | Designer | Licence |
+| --- | --- | --- |
+| `alfarishy` | Jordan Alfarishy | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| `anarchy` | caderek | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
+| `caliente` | Leonid Gordenin "avi" | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
+| `california` | Jerry S. | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
+| `cardinal` | sadsnake1 | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
+| `cburnett` | Colin M.L. Burnett | [GPL-2.0-or-later](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html) |
+| `checkers` | caderek | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
+| `chessnut` | Alexis Luengas | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| `dmuysi` | Zach Bogart | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| `dubrovny` | sadsnake1 | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
+| `echiquier` | Vincent Tellier | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `fantasy` | Maurizio Monge | [MIT](https://github.com/maurimo/chess-art/blob/main/LICENSE) |
+| `fly-or-dream` | DG-RA | [public domain](https://creativecommons.org/publicdomain/mark/1.0/) |
+| `fresca` | sadsnake1 | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
+| `gioco` | sadsnake1 | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
+| `governor` | the lila authors | [AGPL-3.0-or-later](https://www.gnu.org/licenses/agpl-3.0.html) |
+| `horsey` | cham, michael1241 | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
+| `icon54` | icon 54 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| `icpieces` | sadsnake1 | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
+| `kosal` | Philatype | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `letters` | caderek | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
+| `libra` | sadsnake1 | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
+| `maestro` | sadsnake1 | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
+| `merida` | Armando Hernandez Marroquin | [GPL-2.0-or-later](https://www.gnu.org/licenses/old-licenses/gpl-2.0.html) |
+| `pirouetti` | pirouetti | [AGPL-3.0-or-later](https://www.gnu.org/licenses/agpl-3.0.html) |
+| `pixel` | therealqtpi | [AGPL-3.0-or-later](https://www.gnu.org/licenses/agpl-3.0.html) |
+| `qootee` | Zaphroz | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| `saakyan` | Sergey Saakyan | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| `shapes` | flugsio | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `spatial` | Maurizio Monge | [MIT](https://github.com/maurimo/chess-art/blob/main/LICENSE) |
+| `staunty` | sadsnake1 | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
+| `symmetric` | the lichobile authors | [GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.html) |
+| `tatiana` | sadsnake1 | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) |
+| `trendy` | Benjamin Kinard | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| `vecon` | vecon | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+
+What is under CC BY-NC-SA may not be used commercially, so it is not free software. The same goes for it as
+for `staunty` and `monarchy`. ShareChess has more pieces, which are called "freeware" or are for personal use.
+RookLab leaves them out, because nobody has said that others may change them and pass them on.
+
 ## Sounds
 
 | Set | Author | Licence |

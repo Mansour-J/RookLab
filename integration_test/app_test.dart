@@ -275,7 +275,8 @@ void main() {
       'multistockfish_light',
       'Stockfish 19',
       'Maia-3',
-      for (final design in PieceDesign.values) '${design.name} chess pieces',
+      for (final design in PieceDesign.values) '${design.name.split('_').first} chess pieces',
+      'ShareChess boards',
       'Atkinson Hyperlegible Next',
       'RookLab Figurines',
     ]) {

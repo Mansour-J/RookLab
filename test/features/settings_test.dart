@@ -1,10 +1,12 @@
 import 'dart:io';
 
 import 'package:chessground/chessground.dart';
+import 'package:dartchess/dartchess.dart' show Square;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chessboard/board_appearance.dart';
-import 'package:rooklab/chessboard/board_colors.dart';
+import 'package:rooklab/chessboard/board_background.dart';
+import 'package:rooklab/chessboard/board_design.dart';
 import 'package:rooklab/chessboard/piece_design.dart';
 import 'package:rooklab/storage/preferences.dart';
 
@@ -72,7 +74,7 @@ void main() {
 
     void expectAll(
       WidgetTester tester, {
-      required BoardColors colors,
+      required BoardDesign colors,
       required PieceDesign pieces,
       required bool hasCoordinates,
       required MoveSpeed speed,
@@ -90,24 +92,35 @@ void main() {
       // The preview.
       expectAll(
         tester,
-        colors: BoardColors.petrol,
+        colors: BoardDesign.petrol,
         pieces: PieceDesign.merida,
         hasCoordinates: true,
         speed: MoveSpeed.normal,
       );
 
+      await tester.tapAndSettle(find.text('Board').last);
       await tester.tapAndSettle(find.byTooltip('Walnut'));
-      expect(find.textContaining('Walnut'), findsOneWidget);
+      expect(find.text('Walnut · Merida'), findsOneWidget);
+      await tester.tapAndSettle(find.text('Pieces'));
+      await tester.scrollUntilVisible(
+        find.byTooltip('Celtic'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Celtic'));
       await tester.runAsync(PieceDesign.celtic.load);
       await tester.pumpAndSettle();
-      expect(find.textContaining('Celtic'), findsOneWidget);
+      expect(find.text('Walnut · Celtic'), findsOneWidget);
+      await tester.tapAndSettle(find.byTooltip('Back'));
+      expect(find.text('Walnut'), findsOneWidget);
+      expect(find.text('Celtic'), findsOneWidget);
       await tester.tapAndSettle(find.text('Coordinates'));
       await tester.tapAndSettle(find.text('Slow'));
 
       void expectChosen() => expectAll(
         tester,
-        colors: BoardColors.walnut,
+        colors: BoardDesign.walnut,
         pieces: PieceDesign.celtic,
         hasCoordinates: false,
         speed: MoveSpeed.slow,
@@ -137,7 +150,7 @@ void main() {
 
     testWidgets('has a default for everything that is damaged', (tester) async {
       storePreferences({
-        PreferenceKey.boardColors.storageKey: 'rainbow',
+        PreferenceKey.boardColors.storageKey: 'gone',
         PreferenceKey.pieceDesign.storageKey: 7,
         PreferenceKey.coordinates.storageKey: true,
         PreferenceKey.moveSpeed.storageKey: '',
@@ -145,7 +158,7 @@ void main() {
       await tester.startApp();
       expectAll(
         tester,
-        colors: BoardColors.petrol,
+        colors: BoardDesign.petrol,
         pieces: PieceDesign.merida,
         hasCoordinates: true,
         speed: MoveSpeed.normal,
@@ -156,13 +169,8 @@ void main() {
       final semantics = tester.ensureSemantics();
       storePreferences({PreferenceKey.boardColors.storageKey: 'plum'});
       await tester.startApp(screen: Screens.tablet);
-      await tester.openScreen('Settings');
-      for (final (label, isSelected) in [
-        ('Plum', true),
-        ('Grey', false),
-        ('Merida', true),
-        ('Celtic', false),
-      ]) {
+      await tester.openAt('/settings/board');
+      for (final (label, isSelected) in [('Plum', true), ('Grey', false)]) {
         expect(
           tester.getSemantics(find.byTooltip(label)),
           isSemantics(
@@ -175,6 +183,46 @@ void main() {
         );
       }
       semantics.dispose();
+    });
+
+    testWidgets('can have a border, which then has the coordinates', (tester) async {
+      await tester.startApp();
+      final width = tester.getSize(find.byType(Chessboard)).width;
+      expect(find.byType(BoardRim), findsNothing);
+      await tester.openAt('/settings');
+      final border = find.text('Border around the board');
+      await tester.scrollUntilVisible(border, 200, scrollable: find.byType(Scrollable).last);
+      await tester.pumpAndSettle();
+      await tester.tapAndSettle(border);
+      await tester.openBoard();
+      expect(tester.getSize(find.byType(Chessboard)).width, lessThan(width));
+      expect(tester.widget<BoardRim>(find.byType(BoardRim)).coordinates, isTrue);
+      expect(settings(tester).enableCoordinates, isFalse);
+      // The pieces are still where they are touched.
+      for (final square in [Square.e2, Square.e4]) {
+        await tester.tapAt(tester.centerOf(square));
+        await tester.pumpAndSettle();
+      }
+      expect(tester.currentMove, 'e4');
+    });
+
+    testWidgets('can be found by its group', (tester) async {
+      await tester.startApp(screen: Screens.tablet);
+      await tester.openAt('/settings/board');
+      expect(find.byTooltip('Petrol'), findsOneWidget);
+      await tester.tapAndSettle(find.widgetWithText(ChoiceChip, 'Wood'));
+      expect(find.byTooltip('Petrol'), findsNothing);
+      await tester.tapAndSettle(find.byTooltip('Wood 3'));
+      expect(find.text('Wood 3 · Merida'), findsOneWidget);
+      expect(settings(tester).colorScheme, isNot(BoardDesign.petrol.scheme));
+    });
+
+    testWidgets('can be a surprise', (tester) async {
+      await tester.startApp();
+      await tester.openAt('/settings/board?show=pieces');
+      await tester.tap(find.byTooltip('Surprise me'));
+      await tester.pumpAndSettle();
+      expect(settings(tester).colorScheme, isNot(BoardDesign.petrol.scheme));
     });
   });
 

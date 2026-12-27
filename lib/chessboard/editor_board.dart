@@ -59,7 +59,7 @@ class EditorBoard extends ConsumerWidget {
               onDroppedPiece: (from, to, piece) =>
                   from == null ? onDrop(to, piece) : onMove(from, to),
               settings: ChessboardSettings(
-                colorScheme: ref.watch(boardColorsProvider).scheme,
+                colorScheme: ref.watch(boardDesignProvider).scheme,
                 pieceAssets: ref.watch(pieceDesignProvider).assets,
                 enableCoordinates: ref.watch(coordinatesProvider),
                 dragFeedbackScale: context.hasMouse ? 1.1 : 2,

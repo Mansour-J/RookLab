@@ -410,6 +410,10 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await tester.drag(find.byType(Scrollable).last, const Offset(0, -700));
   await tester.pumpAndSettle();
   await check('settings, further down');
+  await tester.openAt('/settings/board');
+  await check('boards');
+  await tester.openAt('/settings/board?show=pieces');
+  await check('pieces');
 }
 
 Future<void> _books(WidgetTester tester, Future<void> Function(String name) check) async {

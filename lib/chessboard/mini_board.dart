@@ -30,7 +30,7 @@ class MiniBoard extends ConsumerWidget {
           fen: fen,
           lastMove: lastMove,
           settings: StaticChessboardSettings(
-            colorScheme: ref.watch(boardColorsProvider).scheme,
+            colorScheme: ref.watch(boardDesignProvider).scheme,
             pieceAssets: ref.watch(pieceDesignProvider).assets,
             borderRadius: const BorderRadius.all(Radius.circular(6)),
             animationDuration: Duration.zero,

@@ -35,7 +35,7 @@ RookLab is being built one [release](ROADMAP.md) at a time. **This is what it do
 - load and copy games as PGN and positions as FEN
 - updates from inside the app, on Windows, Linux and Android
 - a backup of everything in one file, which can also be added to what is on another device
-- six board colours and six designs of the pieces
+- more than 180 boards, with or without a border, and more than 140 sets of pieces
 - light and black themes in five colours, and layouts for phones, tablets and desktops
 - wooden sounds of its own, four sets of sounds from Lichess, and vibration on phones and tablets
 - works with a mouse, with fingers or with only a keyboard (press F1 to see the keys), and tells screen
@@ -76,9 +76,10 @@ Public License as published by the Free Software Foundation, either version 3 of
 Maia, in `assets/maia` and `lib/maia/network.dart`, and the sounds from Lichess in `assets/sounds` are under the
 GNU Affero General Public License, version 3, which the GPL allows us to combine with.
 
-**Two of the six designs of the pieces are not free software:** Staunty and Monarchy are under
-[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), which does not allow commercial use. Take
-them out if you want to sell RookLab or something made from it.
+**Some of the artwork is not free software:** the textures of the boards, and some of the pieces, such as Staunty
+and Monarchy, are under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/), which does not allow
+commercial use. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) says which. Take them out if you want to sell
+RookLab or something made from it.
 
 It builds on the work of others, above all [Lichess](https://github.com/lichess-org). See
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). RookLab is not affiliated with Lichess or Chessis.

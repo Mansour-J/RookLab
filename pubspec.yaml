@@ -1,7 +1,7 @@
 name: rooklab
 description: An open-source chess improvement app. No accounts, no ads, works offline.
 publish_to: none
-version: 1.4.0+21
+version: 1.5.0+22
 
 environment:
   sdk: ^3.13.0
@@ -50,6 +50,8 @@ flutter:
   # Generates lib/l10n/app_localizations.dart from the .arb files.
   generate: true
   assets:
+    - assets/boards/
+    - assets/pieces/
     - assets/sounds/futuristic/
     - assets/sounds/nes/
     - assets/sounds/piano/
@@ -58,6 +60,8 @@ flutter:
     - assets/training/
   # Shown on the licence page, next to the licences of the packages.
   licenses:
+    - assets/boards/LICENSE.txt
+    - assets/pieces/LICENSE.txt
     - assets/sounds/LICENSE.txt
     - assets/fonts/LICENSE.txt
     - assets/fonts/LICENSE-figurines.txt

@@ -63,7 +63,7 @@ void main() {
     expect(
       [
         for (final setting in [
-          boardColorsProvider,
+          boardDesignProvider,
           pieceDesignProvider,
           coordinatesProvider,
           moveSpeedProvider,
@@ -71,8 +71,8 @@ void main() {
           container.read(setting.notifier).choices.keys.join(' '),
       ],
       [
-        'petrol walnut blue green plum grey marble slate sand cherry',
-        'cburnett merida kosal staunty monarchy celtic',
+        startsWith('petrol walnut blue green plum grey marble slate sand cherry asphalt1 '),
+        startsWith('cburnett merida kosal staunty monarchy celtic alfarishy '),
         'shown hidden',
         'instant fast normal slow',
       ],

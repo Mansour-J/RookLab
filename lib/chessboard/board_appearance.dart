@@ -1,5 +1,5 @@
 import 'package:flutter/widgets.dart';
-import 'package:rooklab/chessboard/board_colors.dart';
+import 'package:rooklab/chessboard/board_design.dart';
 import 'package:rooklab/chessboard/piece_design.dart';
 import 'package:rooklab/design/motion.dart';
 import 'package:rooklab/storage/preferences.dart';
@@ -7,11 +7,20 @@ import 'package:rooklab/storage/setting.dart';
 
 // How the user wants boards to look. Every board in the app follows these by itself.
 
-final boardColorsProvider = SettingProvider<BoardColors>(
+final boardDesignProvider = SettingProvider<BoardDesign>(
   () => Setting(
     PreferenceKey.boardColors,
-    choices: BoardColors.values.asNameMap(),
-    fallback: BoardColors.petrol,
+    choices: {for (final design in BoardDesign.values) design.name: design},
+    fallback: BoardDesign.petrol,
+  ),
+);
+
+/// Whether there is a border around the board. It makes the squares a little smaller.
+final boardBorderProvider = SettingProvider<bool>(
+  () => Setting(
+    PreferenceKey.boardBorder,
+    choices: const {'shown': true, 'hidden': false},
+    fallback: false,
   ),
 );
 
@@ -51,7 +60,7 @@ class PieceDesignSetting extends Setting<PieceDesign> {
   PieceDesignSetting()
     : super(
         PreferenceKey.pieceDesign,
-        choices: PieceDesign.values.asNameMap(),
+        choices: {for (final design in PieceDesign.values) design.name: design},
         fallback: PieceDesign.merida,
       );
 
