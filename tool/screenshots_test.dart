@@ -6,10 +6,11 @@
 // app without a device. It checks nothing, so it is not in the test folder.
 //
 // tool/site_images.py makes the pictures of the web page from them.
+import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:dartchess/dartchess.dart' show CommentShapeColor, Side, Square;
+import 'package:dartchess/dartchess.dart' show CommentShapeColor, NormalMove, Side, Square;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
@@ -24,6 +25,8 @@ import 'package:rooklab/chessboard/piece_design.dart';
 import 'package:rooklab/design/app_colors.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/features/board/board_controller.dart';
+import 'package:rooklab/features/books/book_shelf.dart';
+import 'package:rooklab/features/books/reader_controller.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
@@ -42,6 +45,7 @@ import 'package:rooklab/training/traps.dart';
 
 import '../test/flutter_test_config.dart';
 import '../test/support/app.dart';
+import '../test/support/books.dart';
 import '../test/support/games.dart';
 import '../test/support/puzzles.dart';
 import '../test/support/web.dart';
@@ -383,12 +387,73 @@ void main() {
     }
   }
 
+  // The colours that suit a reader best are among them.
+  for (final (screen, theme, colors) in [
+    (Screens.phone, 'light', AppColors.paper),
+    (Screens.phone, 'dark', AppColors.slate),
+    (Screens.smallPhone, 'dark', AppColors.petrol),
+    (Screens.desktop, 'light', AppColors.petrol),
+    (Screens.desktop, 'dark', AppColors.slate),
+    (Screens.tablet, 'light', AppColors.paper),
+  ]) {
+    final prefix = 'books-${screen.width.toInt()}-$theme-${colors.name}';
+    testWidgets(prefix, (tester) async {
+      debugDisableShadows = false;
+      if (screen == Screens.desktop) debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      storePreferences({
+        PreferenceKey.themeMode.storageKey: theme,
+        PreferenceKey.appColors.storageKey: colors.name,
+        PreferenceKey.boardColors.storageKey: switch (colors) {
+          AppColors.paper => 'sand',
+          AppColors.slate => 'marble',
+          _ => 'petrol',
+        },
+      });
+      await tester.startApp(screen: screen, onBoard: false);
+      await tester.openScreen('Books');
+      await _save(tester, '$prefix-empty');
+      final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+      final shelf = container.read(bookShelfProvider.notifier);
+      Future<String?> add(String name, String pgn) =>
+          shelf.add((name: name, bytes: utf8.encode(pgn)));
+      await add('Endgames_for_everyone.pgn', '1. e4 *\n\n$bookPgn');
+      final id = await add('Gems_of_the_masters.pgn', '$bookPgn\n$_operaGame');
+      await tester.openAt('/books/$id/1');
+      final place = (book: id!, number: 1);
+      final reader = container.read(readerProvider(place).notifier);
+      reader.goTo(container.read(readerProvider(place))!.game.toEnd().moves[2]);
+      await tester.pumpAndSettle();
+      await _save(tester, '$prefix-game');
+      reader.back();
+      await tester.pumpAndSettle();
+      await _save(tester, '$prefix-branches');
+      reader.guess();
+      reader.playMove(const NormalMove(from: Square.d2, to: Square.d3));
+      await tester.pumpAndSettle();
+      await _save(tester, '$prefix-guess');
+      await tester.tapAndSettle(find.byTooltip('More'));
+      await tester.tapAndSettle(find.text('Reading settings'));
+      await _save(tester, '$prefix-settings');
+      await tester.tapAndSettle(find.text('Close'));
+      await tester.tapAndSettle(find.byTooltip('Mark this game'));
+      await tester.openAt('/books/$id');
+      await _save(tester, '$prefix-contents');
+      await tester.openAt('/books');
+      await _save(tester, '$prefix-shelf');
+      await tester.openScreen('Settings');
+      await _save(tester, '$prefix-appearance');
+      await tester.pump(const Duration(seconds: 1));
+      debugDefaultTargetPlatformOverride = null;
+      debugDisableShadows = true;
+    });
+  }
+
   testWidgets('board colours and piece designs', (tester) async {
-    assert(BoardColors.values.length == PieceDesign.values.length);
     for (final (index, colors) in BoardColors.values.indexed) {
       storePreferences({
         PreferenceKey.boardColors.storageKey: colors.name,
-        PreferenceKey.pieceDesign.storageKey: PieceDesign.values[index].name,
+        PreferenceKey.pieceDesign.storageKey:
+            PieceDesign.values[index % PieceDesign.values.length].name,
       });
       await tester.startApp();
       final game = readGame(_operaGame).game.toEnd();

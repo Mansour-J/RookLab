@@ -13,6 +13,7 @@ lib/
     play/          games against the computer: the choices, the clock, the opponent, hints
     training/      puzzles, puzzles from the user's games, Streak and Storm, repeating mistakes, the opening
                    explorer, traps, progress
+    books/         PGN files to read: the shelf, the contents of a book, the reader
     settings/      the Settings screen
   exercises/       pages on which the user has to find a move, shared by games and training
   own_puzzles/     puzzles from analysed games: finding them, and what the user has decided about them
@@ -116,6 +117,17 @@ costs next to nothing to keep, which is all that undo needs.
 dartchess takes the PGN apart, but it skips what it does not know, and so makes the pawn move `f3` of
 the German `Sf3`. That is why we check the text first. The rule is that **nothing gets lost in silence**:
 whatever could not be read is reported, before the game replaces the one on the board.
+
+Books are read by the same code, but not in the same way. A file can have a hundred thousand games, and some of
+them can be damaged:
+
+- `decodePgn` finds out how the file was written, and `splitPgn` takes it apart, away from the screen. A comment
+  without an end does not swallow the next game. Every game is a row in the database, in its own text, and is
+  only read when it is opened. So a broken game does no harm to the others.
+- `readBookGame` also understands null moves and the letters for the pieces in other languages. A null move is
+  no chess move, and an engine does not know it, so such a game goes to the board as the board can read it.
+- `bookParagraphs` turns a game into paragraphs. `BookView` can start its list at any of them, because nobody
+  knows how high thousands of paragraphs are.
 
 `readMove` compares a text with all the ways to write each legal move. So it needs no rules of its own,
 and it knows when a text can mean more than one move.
@@ -438,6 +450,7 @@ editing work on the text, and otherwise on the board.
 Everything stays on the device. Only the backups that Android and iOS make, if the user has them on,
 include it too.
 
+- **Books** are in the database too, game by game, with the place at which each was left.
 - **Settings** are in the platform's preferences, under the names in `PreferenceKey`. An unknown or
   damaged value counts as not set. A settings file that cannot be read is set aside rather than keeping
   the app from starting.

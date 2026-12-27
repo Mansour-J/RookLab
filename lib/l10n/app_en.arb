@@ -137,6 +137,7 @@
       }
     }
   },
+  "spokenNullMove": "passes",
   "spokenCheck": "{move}, check",
   "@spokenCheck": {
     "placeholders": {
@@ -328,6 +329,11 @@
   "colorGreen": "Green",
   "colorPlum": "Plum",
   "colorGrey": "Grey",
+  "colorMarble": "Marble",
+  "colorSlate": "Slate",
+  "colorSand": "Sand",
+  "colorCherry": "Cherry",
+  "colorPaper": "Paper",
   "pieces": "Pieces",
   "sounds": "Sounds",
   "soundsAndVibration": "Sounds and vibration",
@@ -2375,5 +2381,152 @@
     }
   },
   "aboutBlocked": "These puzzles are kept away. Open one to restore it.",
-  "puzzleGone": "This puzzle is no longer there."
+  "puzzleGone": "This puzzle is no longer there.",
+  "destinationBooks": "Books",
+  "booksEmpty": "Read chess books on a real board. Choose a PGN file, such as a book, a course or a collection of games. It stays on this device.",
+  "addBook": "Add a book",
+  "addingBook": "Adding the book…",
+  "notABook": "There are no games in this file. RookLab reads books in PGN.",
+  "bookNotAdded": "The file could not be read.",
+  "bookIsHere": "This book is on the shelf already",
+  "bookProgress": "{read} of {total, plural, one{1 game} other{{total} games}} read",
+  "@bookProgress": {
+    "placeholders": {
+      "read": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "bookGames": "{total, plural, one{1 game} other{{total} games}}",
+  "@bookGames": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "renameBook": "Rename",
+  "removeBook": "Remove",
+  "removeBookQuestion": "Remove “{title}”?",
+  "@removeBookQuestion": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "explainRemoveBook": "It goes from the shelf, together with your place in it and your marks. Your file stays where it is.",
+  "bookTitle": "Title",
+  "backToBooks": "Back to the books",
+  "bookGone": "This book is no longer there.",
+  "continueReading": "Continue with game {number}",
+  "@continueReading": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "startReading": "Start reading",
+  "searchBook": "Search in this book",
+  "markedOnly": "Marked",
+  "unreadOnly": "Not read",
+  "noMarkedGames": "No game matches. Mark a game with the star while you read it.",
+  "gameNumber": "Game {number}",
+  "@gameNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "gameNumberOf": "{number} of {total}",
+  "@gameNumberOf": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "gameIsRead": "read",
+  "gameIsMarked": "marked",
+  "markGame": "Mark this game",
+  "unmarkGame": "Remove the mark",
+  "backToContents": "Back to the contents",
+  "previousGame": "Previous game",
+  "nextGame": "Next game",
+  "playThrough": "Play through",
+  "pausePlaying": "Pause",
+  "guessTheMove": "Guess the move",
+  "stopGuessing": "Stop guessing",
+  "readingSettings": "Reading settings",
+  "textSize": "Text size",
+  "textSmall": "Small",
+  "textNormal": "Normal",
+  "textLarge": "Large",
+  "textVeryLarge": "Very large",
+  "bookPace": "Seconds for each move",
+  "playsVariations": "Play through the variations too",
+  "guessFor": "Moves to guess",
+  "guessBoth": "Both",
+  "findBookMove": "What does the book play for {side, select, white{White} other{Black}}?",
+  "@findBookMove": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "otherSideMoves": "The other side is to move.",
+  "wrongGuess": "{move} is not in the book here.",
+  "@wrongGuess": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "alsoInBook": "{move} is in the book too, but the game goes on with another move.",
+  "@alsoInBook": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "guessesFound": "You found {found} of {total, plural, one{1 move} other{{total} moves}} at the first attempt.",
+  "@guessesFound": {
+    "placeholders": {
+      "found": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "orPlay": "Or",
+  "bookGameStops": "{move} is not a legal move, so the game stops before it.",
+  "@bookGameStops": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "bookGameProblem": "This game cannot be shown. {reason}",
+  "@bookGameProblem": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "turnPages": "Tap the right half of the board for the next move and the left half for the previous one. Swipe for another game."
 }

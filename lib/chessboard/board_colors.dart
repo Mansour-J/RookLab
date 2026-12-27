@@ -10,7 +10,11 @@ enum BoardColors {
   blue(light: Color(0xFFE1E8EF), dark: Color(0xFF6484A6)),
   green(light: Color(0xFFE8EBDD), dark: Color(0xFF6F8B61)),
   plum(light: Color(0xFFE9E2EA), dark: Color(0xFF8B7A9C)),
-  grey(light: Color(0xFFE8E8E6), dark: Color(0xFF848482));
+  grey(light: Color(0xFFE8E8E6), dark: Color(0xFF848482)),
+  marble(light: Color(0xFFF1ECE0), dark: Color(0xFF8C8577)),
+  slate(light: Color(0xFFDDE3EA), dark: Color(0xFF6A798B)),
+  sand(light: Color(0xFFF4E8CB), dark: Color(0xFF9B7A49), mark: Color(0xFF9DB53F)),
+  cherry(light: Color(0xFFF2E1D7), dark: Color(0xFFA5644F), mark: Color(0xFF9DB53F));
 
   const BoardColors({required this.light, required this.dark, this.mark = const Color(0xFFE5B24C)});
 

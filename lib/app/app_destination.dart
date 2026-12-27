@@ -1,6 +1,9 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/features/board/board_menu.dart';
+import 'package:rooklab/features/books/book_reader_screen.dart';
+import 'package:rooklab/features/books/book_screen.dart';
+import 'package:rooklab/features/books/books_screen.dart';
 import 'package:rooklab/features/games/games_screen.dart';
 import 'package:rooklab/features/games/group_location.dart';
 import 'package:rooklab/features/games/player_icon.dart';
@@ -38,6 +41,7 @@ enum AppDestination {
   training(path: '/training', icon: Icons.school_outlined, selectedIcon: Icons.school),
   play(path: '/play', icon: Icons.play_circle_outline, selectedIcon: Icons.play_circle),
   games(path: '/games', icon: Icons.query_stats_outlined, selectedIcon: Icons.query_stats),
+  books(path: '/books', icon: Icons.menu_book_outlined, selectedIcon: Icons.menu_book),
   settings(path: '/settings', icon: Icons.settings_outlined, selectedIcon: Icons.settings);
 
   const AppDestination({required this.path, required this.icon, required this.selectedIcon});
@@ -50,6 +54,7 @@ enum AppDestination {
     play => l10n.destinationPlay,
     games => l10n.destinationGames,
     training => l10n.destinationTraining,
+    books => l10n.destinationBooks,
     settings => l10n.destinationSettings,
   };
 
@@ -57,6 +62,7 @@ enum AppDestination {
     play => const PlayScreen(),
     games => const GamesScreen(boardMenu: BoardMenu()),
     training => const TrainingScreen(boardMenu: BoardMenu()),
+    books => const BooksScreen(boardMenu: BoardMenu()),
     settings => const SettingsScreen(),
   };
 
@@ -209,6 +215,21 @@ enum AppDestination {
         ],
       ),
       GoRoute(path: 'progress', builder: (_, _) => const ProgressScreen()),
+    ],
+    books => [
+      GoRoute(
+        path: ':id',
+        builder: (_, state) => BookScreen(state.pathParameters['id']!),
+        routes: [
+          GoRoute(
+            path: ':number',
+            builder: (_, state) => BookReaderScreen((
+              book: state.pathParameters['id']!,
+              number: int.tryParse(state.pathParameters['number']!) ?? 0,
+            )),
+          ),
+        ],
+      ),
     ],
     _ => const [],
   };

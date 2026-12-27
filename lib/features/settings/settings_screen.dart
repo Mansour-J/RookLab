@@ -216,5 +216,7 @@ extension on AppColors {
     AppColors.violet => l10n.colorViolet,
     AppColors.green => l10n.colorGreen,
     AppColors.brown => l10n.colorBrown,
+    AppColors.slate => l10n.colorSlate,
+    AppColors.paper => l10n.colorPaper,
   };
 }

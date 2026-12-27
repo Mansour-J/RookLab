@@ -100,6 +100,7 @@ extension MoveWords on MoveNode {
       _Judgement.values.where((judgement) => glyphs.contains(judgement.glyph));
 
   String _withoutCheck(AppLocalizations l10n) {
+    if (isNullMove) return l10n.spokenNullMove;
     if (san.startsWith('O-O-O')) return l10n.spokenCastlingQueenside;
     if (san.startsWith('O-O')) return l10n.spokenCastlingKingside;
 

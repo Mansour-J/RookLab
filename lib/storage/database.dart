@@ -141,6 +141,33 @@ const _steps = [
   ) STRICT, WITHOUT ROWID;
   ALTER TABLE attempts ADD COLUMN themes TEXT;
   ''',
+  // Files with many games, to read. They are no games of anybody, so they are not among the others. The
+  // text comes last, so that the contents of a book can be read without it.
+  '''
+  CREATE TABLE books (
+    id TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    length INTEGER NOT NULL,
+    place INTEGER,
+    added_at INTEGER NOT NULL,
+    opened_at INTEGER,
+    changed_at INTEGER NOT NULL
+  ) STRICT;
+  CREATE TABLE book_games (
+    book_id TEXT NOT NULL,
+    number INTEGER NOT NULL,
+    white TEXT,
+    black TEXT,
+    event TEXT,
+    date TEXT,
+    result TEXT,
+    path TEXT,
+    read_at INTEGER,
+    is_marked INTEGER NOT NULL DEFAULT 0,
+    pgn TEXT NOT NULL,
+    PRIMARY KEY (book_id, number)
+  ) STRICT;
+  ''',
 ];
 
 /// The version that this app makes.

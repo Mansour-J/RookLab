@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/selection_feedback.dart';
@@ -40,7 +41,7 @@ class SettingTitle extends StatelessWidget {
   }
 }
 
-/// Pictures to choose from, all in one row.
+/// Pictures to choose from. They are in one row, or in more if they would be too small to tap.
 class PictureChoice<T> extends StatelessWidget {
   const PictureChoice({
     super.key,
@@ -58,26 +59,34 @@ class PictureChoice<T> extends StatelessWidget {
   final Widget Function(T choice) builder;
 
   static const _maxTileSize = 56.0;
+  static const _minTileSize = 48.0;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      for (final choice in choices)
-        Flexible(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: _maxTileSize),
-            child: _Tile(
-              label: labelOf(choice),
-              isSelected: choice == selected,
-              onTap: () {
-                unawaited(onSelected(choice));
-                SelectionFeedback.give(context);
-              },
-              child: builder(choice),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final width = constraints.maxWidth;
+      final most = math.max(1, width ~/ _minTileSize);
+      // As many in each row, instead of a few that are left over for the last.
+      final columns = (choices.length / (choices.length / most).ceil()).ceil();
+      final size = math.min(_maxTileSize, width / columns);
+      return Wrap(
+        children: [
+          for (final choice in choices)
+            SizedBox.square(
+              dimension: size,
+              child: _Tile(
+                label: labelOf(choice),
+                isSelected: choice == selected,
+                onTap: () {
+                  unawaited(onSelected(choice));
+                  SelectionFeedback.give(context);
+                },
+                child: builder(choice),
+              ),
             ),
-          ),
-        ),
-    ],
+        ],
+      );
+    },
   );
 }
 

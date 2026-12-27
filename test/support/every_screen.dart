@@ -1,6 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 
-import 'package:dartchess/dartchess.dart' show Side;
+import 'package:dartchess/dartchess.dart' show NormalMove, Side, Square;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -14,6 +15,8 @@ import 'package:rooklab/downloads/download_store.dart';
 import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/exercises/exercise_view.dart';
+import 'package:rooklab/features/books/book_shelf.dart';
+import 'package:rooklab/features/books/reader_controller.dart';
 import 'package:rooklab/features/games/group_location.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/play/game_setup.dart';
@@ -37,6 +40,7 @@ import 'package:rooklab/updates/update_installer.dart';
 import 'package:rooklab/updates/updates.dart';
 
 import 'app.dart';
+import 'books.dart';
 import 'chess.dart';
 import 'downloads.dart';
 import 'games.dart';
@@ -67,17 +71,8 @@ TargetPlatformVariant platformOf(Size screen) => TargetPlatformVariant.only(
 /// Visits every screen and calls [check] there.
 Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String name) check) async {
   final isDesktop = defaultTargetPlatform == TargetPlatform.windows;
-  // The keyboard of a phone or tablet takes some of the room.
-  Future<void> showKeyboard() async {
-    if (isDesktop) return;
-    tester.view.viewInsets = const FakeViewPadding(bottom: 500);
-    await tester.pumpAndSettle();
-  }
-
-  Future<void> hideKeyboard() async {
-    tester.view.resetViewInsets();
-    await tester.pumpAndSettle();
-  }
+  Future<void> showKeyboard() => showKeyboardOn(tester);
+  Future<void> hideKeyboard() => hideKeyboardOn(tester);
 
   final clipboard = FakeClipboard(tester.binding.defaultBinaryMessenger);
   await check('new game');
@@ -408,11 +403,92 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await go('progress');
   await check('progress');
 
+  await _books(tester, check);
+
   await tester.openScreen('Settings');
   await check('settings');
   await tester.drag(find.byType(Scrollable).last, const Offset(0, -700));
   await tester.pumpAndSettle();
   await check('settings, further down');
+}
+
+Future<void> _books(WidgetTester tester, Future<void> Function(String name) check) async {
+  await tester.openScreen('Books');
+  await check('no books');
+  final container = tester.container();
+  final shelf = container.read(bookShelfProvider.notifier);
+  final id = await shelf.add((
+    name: 'A_book_with_quite_a_long_name.pgn',
+    bytes: utf8.encode(bookPgn),
+  ));
+  await tester.pumpAndSettle();
+  await check('books, a new one');
+  await tester.tapAndSettle(find.byIcon(Icons.more_vert));
+  await check('books, menu');
+  await tester.tapAndSettle(find.text('Rename'));
+  await showKeyboardOn(tester);
+  await check('books, rename');
+  await hideKeyboardOn(tester);
+  await tester.tapAndSettle(find.text('Cancel'));
+  await tester.tapAndSettle(find.byIcon(Icons.more_vert));
+  await tester.tapAndSettle(find.text('Remove'));
+  await check('books, remove');
+  await tester.tapAndSettle(find.text('Cancel'));
+
+  Future<void> go(String path) async {
+    container.read(routerProvider).go('/books/$id$path');
+    await tester.pumpAndSettle();
+  }
+
+  await go('');
+  await check('contents of a book');
+  await go('/1');
+  await check('book, start of a game');
+  final controller = container.read(readerProvider((book: id!, number: 1)).notifier);
+  controller.forward();
+  await tester.pumpAndSettle();
+  await check('book, with variations');
+  controller.toEnd();
+  await tester.pumpAndSettle();
+  await check('book, end of a game');
+  await tester.tapAndSettle(find.byTooltip('More'));
+  await check('book, menu');
+  await tester.tapAndSettle(find.text('Reading settings'));
+  await check('book, settings');
+  await tester.tapAndSettle(find.text('Close'));
+  controller.guess();
+  await tester.pumpAndSettle();
+  await check('book, guess');
+  controller.playMove(const NormalMove(from: Square.a2, to: Square.a3));
+  await tester.pumpAndSettle();
+  await check('book, wrong guess');
+  controller.stopGuessing();
+  for (final (number, name) in [(2, 'only text'), (3, 'a position'), (4, 'a problem')]) {
+    await go('/$number');
+    await check('book, $name');
+  }
+  await go('');
+  await check('contents of a book, partly read');
+  await tester.openScreen('Books');
+  await check('books, partly read');
+  await go('gone');
+  await check('no such book');
+  await go('/99');
+  await check('no such game in a book');
+  // The place is saved a moment later.
+  await tester.pump(const Duration(seconds: 1));
+}
+
+/// The keyboard of a phone or tablet takes some of the room.
+Future<void> showKeyboardOn(WidgetTester tester) async {
+  if (defaultTargetPlatform == TargetPlatform.windows) return;
+  tester.view.viewInsets = const FakeViewPadding(bottom: 500);
+  await tester.pumpAndSettle();
+}
+
+Future<void> hideKeyboardOn(WidgetTester tester) async {
+  tester.view.resetViewInsets();
+  await tester.pumpAndSettle();
 }
 
 Future<void> _ownPuzzles(

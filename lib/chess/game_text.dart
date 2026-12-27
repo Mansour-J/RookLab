@@ -2,6 +2,7 @@ import 'package:dartchess/dartchess.dart';
 import 'package:rooklab/chess/chess960.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/move_text.dart';
+import 'package:rooklab/chess/piece_letters.dart';
 
 /// A game that was read from a text, and what was left out.
 final class GameReading {
@@ -102,9 +103,43 @@ Iterable<({GameReading? reading, GameTextException? problem})> readGames(String 
   }
 }
 
+/// Reads one game of a book, from a text as `splitPgn` returns it.
+///
+/// Books are more colourful than games. Their authors pass a move to show a threat, and name the pieces in
+/// their own language. Both is understood here. Everywhere else a null move would be a surprise: it is not
+/// a chess move, and an engine does not know it.
+GameReading readBookGame(String pgn) {
+  final parts = _splitGames(pgn).first;
+  try {
+    return _readPgn(parts, gamesInText: 1, hasNullMoves: true);
+  } on UnknownNotation {
+    GameReading? best;
+    var most = 0;
+    for (final letters in PieceLetters.values) {
+      final moves = StringBuffer(
+        '${parts.moves}'.splitMapJoin(_notMoves, onNonMatch: letters.toEnglish),
+      );
+      try {
+        final reading = _readPgn(
+          (tags: parts.tags, moves: moves),
+          gamesInText: 1,
+          hasNullMoves: true,
+        );
+        if (reading.firstIllegalMove == null && reading.shortenedVariations == 0) return reading;
+        final length = reading.game.toEnd().moves.length;
+        if (length > most) (best, most) = (reading, length);
+      } on UnknownNotation {
+        continue;
+      }
+    }
+    if (best == null) rethrow;
+    return best;
+  }
+}
+
 typedef _PgnParts = ({Map<String, String> tags, StringBuffer moves});
 
-GameReading _readPgn(_PgnParts parts, {required int gamesInText}) {
+GameReading _readPgn(_PgnParts parts, {required int gamesInText, bool hasNullMoves = false}) {
   final (:tags, :moves) = parts;
   final pgn = PgnGame.parsePgn(_checkNotation('$moves'), initHeaders: PgnGame.emptyHeaders);
   if (tags.isEmpty && pgn.moves.children.isEmpty) throw const NoGameInText();
@@ -112,7 +147,7 @@ GameReading _readPgn(_PgnParts parts, {required int gamesInText}) {
   final variant = tags['Variant'];
   if (Rule.fromPgn(variant) != Rule.chess) throw UnsupportedVariant(variant!);
 
-  final tree = _TreeReader();
+  final tree = _TreeReader(hasNullMoves: hasNullMoves);
   final position = _position(fen: tags['FEN']);
   final start = GameNode(
     position: position,
@@ -291,6 +326,11 @@ String _checkNotation(String moves) => moves.splitMapJoin(
 
 /// Turns the moves of a PGN, which dartchess has only split into words, into moves that are legal.
 class _TreeReader {
+  _TreeReader({required this.hasNullMoves});
+
+  /// Whether a side may pass.
+  final bool hasNullMoves;
+
   String? firstIllegalMove;
   int shortenedVariations = 0;
 
@@ -345,6 +385,7 @@ class _TreeReader {
   }
 
   MoveNode? _readMove(PgnNodeData data, Position position) {
+    if (hasNullMoves && data.san == MoveNode.nullMove) return _readNullMove(data, position);
     // More than one move means that the text leaves open which is meant.
     if (readMove(data.san, position) case [final move]) {
       // It is known to be legal.
@@ -359,5 +400,24 @@ class _TreeReader {
       );
     }
     return null;
+  }
+
+  /// Whoever is in check cannot pass.
+  MoveNode? _readNullMove(PgnNodeData data, Position position) {
+    final king = position.board.kingOf(position.turn);
+    if (king == null || position.isCheck) return null;
+    return MoveNode(
+      move: NormalMove(from: king, to: king),
+      san: MoveNode.nullMove,
+      position: position.copyWith(
+        turn: position.turn.opposite,
+        epSquare: null,
+        halfmoves: position.halfmoves + 1,
+        fullmoves: position.fullmoves + (position.turn == Side.black ? 1 : 0),
+      ),
+      startingComments: data.startingComments ?? const [],
+      comments: data.comments ?? const [],
+      glyphs: data.nags ?? const [],
+    );
   }
 }

@@ -28,6 +28,8 @@ screens.
 | 10. Players first | 1.1.0 | done |
 | 11. A smaller app | 1.2.0 | done |
 | 12. Puzzles without end | 1.3.0 | done |
+| 13. Books | 1.4.0 | done |
+| 14. Electronic boards | 1.5.0 | next |
 
 ## Release 7: What your games tell you
 
@@ -77,6 +79,17 @@ Maia does not play Chess960, because it has only seen ordinary games.
 - The board as a tool that other pages open, instead of a page of its own
 
 Left out on purpose: looking up endgames in a tablebase for the puzzles, because that needs the internet.
+
+## Release 13: Books
+
+- PGN files with many games, to read like a book: a list of contents, the text with its variations, and a board
+  that turns the pages
+- Turning pages by itself, and guessing the moves
+- Colours that suit reading
+
+## Release 14: Electronic boards
+
+- Playing, reading and training with the pieces of a real board that is connected to the device
 
 ## Later
 

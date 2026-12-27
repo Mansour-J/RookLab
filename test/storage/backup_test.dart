@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/storage/backup.dart';
+import 'package:rooklab/storage/book_table.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/own_puzzle_table.dart';
 import 'package:rooklab/storage/preferences.dart';
@@ -108,6 +109,36 @@ void main() {
     // Once more changes nothing.
     expect(await fresh.backup.restore(bytes), 0);
     expect(fresh.read('SELECT count(*) FROM attempts'), [1]);
+  });
+
+  test('brings books, and how far the user is', () async {
+    final now = DateTime(2026);
+    const game = (white: 'A', black: null, event: null, date: null, result: null, pgn: '1. e4 *');
+    void addBook(_Device device, String id) => BookTable(device.database)
+      ..addGames(id, [game, game], number: 1)
+      ..add(id, title: id, length: 2, now: now);
+    final other = await _Device.make();
+    addBook(other, 'a');
+    BookTable(other.database)
+      ..setPlace('a', 2, '0 0', now: DateTime(2027))
+      ..setMarked('a', 2, isMarked: true)
+      // Never finished.
+      ..addGames('loose', [game], number: 1);
+    final bytes = other.backup.make();
+
+    for (final isThere in [false, true]) {
+      final fresh = await _Device.make();
+      if (isThere) addBook(fresh, 'a');
+      await fresh.backup.restore(bytes);
+      final table = BookTable(fresh.database);
+      expect(table.readAll().single.place, 2);
+      expect(table.readGame('a', 2)!.path, '0 0');
+      expect(table.readGames('a').map((it) => (it.isRead, it.isMarked)), [
+        (false, false),
+        (true, true),
+      ]);
+      expect(fresh.read('SELECT count(*) FROM book_games'), [2]);
+    }
   });
 
   test('a streak cannot go on somewhere else, and nothing puts it back', () async {

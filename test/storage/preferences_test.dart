@@ -69,6 +69,10 @@ void main() {
         'playFeedback': 'play.feedback',
         'puzzleCollection': 'training.puzzleCollection',
         'findsPuzzles': 'training.findsPuzzles',
+        'bookTextSize': 'books.textSize',
+        'bookPace': 'books.pace',
+        'bookPlaysVariations': 'books.playsVariations',
+        'bookGuesses': 'books.guesses',
       },
     );
   });

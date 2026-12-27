@@ -49,6 +49,11 @@ final class MoveNode extends GameNode {
   /// Judgements on the move, such as "good move", by their number in PGN.
   final List<int> glyphs;
 
+  /// How a side that passes is written. Only books have this: see `readBookGame`.
+  static const nullMove = '--';
+
+  bool get isNullMove => san == nullMove;
+
   /// The side that made the move.
   Side get side => position.turn.opposite;
 

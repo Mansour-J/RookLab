@@ -13,6 +13,7 @@ import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/download_store.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/board_location.dart';
+import 'package:rooklab/features/books/book_shelf.dart';
 import 'package:rooklab/insights/insights_provider.dart';
 import 'package:rooklab/notation/move_list.dart';
 import 'package:rooklab/signals/sound_player.dart';
@@ -150,6 +151,7 @@ extension AppTester on WidgetTester {
         updateInstaller: updateInstaller ?? const NoInstaller(),
         overrides: [
           puzzleReaderProvider.overrideWithValue((query) async => choosePuzzles(query)),
+          splitBookProvider.overrideWithValue((bytes) async => splitBook(bytes)),
           ...overrides,
         ],
       ),

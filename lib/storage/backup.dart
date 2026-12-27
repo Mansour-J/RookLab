@@ -244,4 +244,26 @@ const _merges = [
     ON CONFLICT (site, name) DO UPDATE SET is_user = max(is_user, excluded.is_user),
       seen_at = max(seen_at, excluded.seen_at), picture = ifnull(picture, excluded.picture)
   ''',
+  // The games of a book do not change, only how far the user is.
+  '''
+  INSERT OR IGNORE INTO main.book_games (book_id, number, white, black, event, date, result, path,
+      read_at, is_marked, pgn)
+    SELECT book_id, number, white, black, event, date, result, path, read_at, is_marked, pgn
+    FROM backup.book_games WHERE book_id IN (SELECT id FROM backup.books)
+  ''',
+  '''
+  UPDATE main.book_games SET path = theirs.path, read_at = theirs.read_at,
+      is_marked = max(book_games.is_marked, theirs.is_marked)
+    FROM backup.book_games AS theirs
+    WHERE theirs.book_id = book_games.book_id AND theirs.number = book_games.number
+      AND ifnull(theirs.read_at, 0) > ifnull(book_games.read_at, 0)
+  ''',
+  '''
+  INSERT INTO main.books (id, title, length, place, added_at, opened_at, changed_at)
+    SELECT id, title, length, place, added_at, opened_at, changed_at FROM backup.books
+    WHERE true ORDER BY rowid
+    ON CONFLICT (id) DO UPDATE SET title = excluded.title, place = excluded.place,
+      opened_at = excluded.opened_at, changed_at = excluded.changed_at
+      WHERE excluded.changed_at > changed_at
+  ''',
 ];

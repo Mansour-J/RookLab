@@ -18,6 +18,7 @@ RookLab is being built one [release](ROADMAP.md) at a time. **This is what it do
 - games against [Maia](https://www.maiachess.com), which plays like people rated 600 to 2600 do, and against
   Stockfish on eight levels, with clocks, hints, and comments on your moves
 - your own mistakes as exercises, which come back until you know better
+- chess books in PGN to read, with a board that follows the text, and moves to guess
 - puzzles from your own analysed games, made from the chances that you missed
 - 12,000 puzzles that adapt to your level, and up to 6.2 million more to download
 - Puzzle Streak and Puzzle Storm

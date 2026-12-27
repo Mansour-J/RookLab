@@ -29,6 +29,10 @@ GO THROUGH YOUR GAMES
 • Why was it a mistake? RookLab says what it cost, and what was better
 • Try again at the moments that went wrong
 
+READ CHESS BOOKS
+• Open PGN files with any number of games, and read them with a board that follows the text
+• Let the book turn its own pages, or guess the moves
+
 PUZZLES FROM YOUR OWN GAMES
 • RookLab finds the positions in which you missed a chance, and makes puzzles from them
 • You decide which ones to keep

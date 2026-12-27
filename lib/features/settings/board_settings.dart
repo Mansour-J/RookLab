@@ -179,6 +179,10 @@ extension on BoardColors {
     BoardColors.green => l10n.colorGreen,
     BoardColors.plum => l10n.colorPlum,
     BoardColors.grey => l10n.colorGrey,
+    BoardColors.marble => l10n.colorMarble,
+    BoardColors.slate => l10n.colorSlate,
+    BoardColors.sand => l10n.colorSand,
+    BoardColors.cherry => l10n.colorCherry,
   };
 }
 

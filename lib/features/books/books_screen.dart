@@ -1,0 +1,298 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/design/accents.dart';
+import 'package:rooklab/design/as_button.dart';
+import 'package:rooklab/design/notice.dart';
+import 'package:rooklab/design/theme.dart';
+import 'package:rooklab/features/books/book_shelf.dart';
+import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/storage/book_table.dart';
+import 'package:rooklab/storage/database.dart';
+import 'package:rooklab/storage/files.dart';
+import 'package:rooklab/storage/report_storage_error.dart';
+
+String bookLocation(String id, [int? number]) => ['/books/$id', ?number].join('/');
+
+/// The books that the user has, and a way to add one.
+class BooksScreen extends ConsumerStatefulWidget {
+  const BooksScreen({super.key, required this.boardMenu});
+
+  /// Leads to the board. The books do not know the feature that has it.
+  final Widget boardMenu;
+
+  @override
+  ConsumerState<BooksScreen> createState() => _BooksScreenState();
+}
+
+class _BooksScreenState extends ConsumerState<BooksScreen> {
+  bool _isAdding = false;
+
+  Future<void> _add() async {
+    final l10n = AppLocalizations.of(context);
+    final shelf = ref.read(bookShelfProvider.notifier);
+    String? message;
+    String? last;
+    try {
+      final files = await ref.read(choosePgnFilesProvider)();
+      if (files.isEmpty || !mounted) return;
+      setState(() => _isAdding = true);
+      final before = {for (final book in ref.read(bookShelfProvider)) book.id};
+      for (final file in files) {
+        last = await shelf.add(file);
+        if (last == null) message = l10n.notABook;
+        if (before.contains(last)) message = l10n.bookIsHere;
+      }
+      if (files.length > 1) last = null;
+    } on Object catch (error, stackTrace) {
+      reportStorageError(error, stackTrace, 'while adding a book');
+      message = l10n.bookNotAdded;
+    }
+    if (!mounted) return;
+    setState(() => _isAdding = false);
+    if (message != null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+    }
+    if (last != null) context.go(bookLocation(last));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final books = ref.watch(bookShelfProvider);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(l10n.destinationBooks),
+        actions: [
+          if (books.isNotEmpty)
+            IconButton(
+              onPressed: _isAdding ? null : _add,
+              tooltip: l10n.addBook,
+              icon: const Icon(Icons.library_add_outlined),
+            ),
+          widget.boardMenu,
+          const SizedBox(width: 4),
+        ],
+        bottom: _isAdding
+            ? PreferredSize(
+                preferredSize: const Size.fromHeight(4),
+                child: LinearProgressIndicator(semanticsLabel: l10n.addingBook),
+              )
+            : null,
+      ),
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: books.isEmpty
+              ? _NoBooks(onAdd: _isAdding ? null : _add)
+              : ListView(
+                  padding: const EdgeInsets.fromLTRB(4, 4, 4, 24),
+                  children: [
+                    if (ref.watch(isDatabaseTemporaryProvider)) const _NotKept(),
+                    for (final book in books) _Book(book),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NotKept extends StatelessWidget {
+  const _NotKept();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 12),
+    child: Notice.error(AppLocalizations.of(context).gamesNotOpened),
+  );
+}
+
+class _NoBooks extends ConsumerWidget {
+  const _NoBooks({required this.onAdd});
+
+  final VoidCallback? onAdd;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Column(
+            children: [
+              if (ref.watch(isDatabaseTemporaryProvider)) const _NotKept(),
+              Icon(Icons.menu_book, size: 48, color: theme.colorScheme.primary),
+              const SizedBox(height: 16),
+              Text(l10n.booksEmpty, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                onPressed: onAdd,
+                icon: const Icon(Icons.library_add_outlined),
+                label: Text(l10n.addBook),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Book extends ConsumerWidget {
+  const _Book(this.book);
+
+  final BookRow book;
+
+  Future<void> _rename(BuildContext context, WidgetRef ref) async {
+    final title = await showDialog<String>(
+      context: context,
+      builder: (_) => _RenameDialog(book.title),
+    );
+    if (title != null && title.trim().isNotEmpty) {
+      ref.read(bookShelfProvider.notifier).rename(book.id, title.trim());
+    }
+  }
+
+  Future<void> _remove(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final isSure = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.removeBookQuestion(book.title)),
+        scrollable: true,
+        content: Text(l10n.explainRemoveBook),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l10n.removeBook)),
+        ],
+      ),
+    );
+    if (isSure ?? false) ref.read(bookShelfProvider.notifier).delete(book.id);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final accent = Accent.values[book.title.hashCode % Accent.values.length];
+    return Row(
+      children: [
+        Expanded(
+          child: AsButton(
+            child: Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                borderRadius: AppTheme.cardRadius,
+                onTap: () => context.go(bookLocation(book.id)),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                  child: Row(
+                    children: [
+                      AccentIcon(Icons.menu_book_outlined, accent: accent),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(book.title, style: theme.textTheme.titleMedium),
+                            const SizedBox(height: 2),
+                            Text(
+                              book.read == 0
+                                  ? l10n.bookGames(book.length)
+                                  : l10n.bookProgress(book.read, book.length),
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                            if (book.read > 0) ...[
+                              const SizedBox(height: 8),
+                              ExcludeSemantics(
+                                child: LinearProgressIndicator(
+                                  value: book.read / book.length,
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        MenuAnchor(
+          menuChildren: [
+            for (final (icon, label, action) in [
+              (Icons.edit_outlined, l10n.renameBook, _rename),
+              (Icons.delete_outline, l10n.removeBook, _remove),
+            ])
+              AsButton(
+                child: MenuItemButton(
+                  onPressed: () => unawaited(action(context, ref)),
+                  leadingIcon: Icon(icon),
+                  child: Text(label),
+                ),
+              ),
+          ],
+          builder: (context, menu, _) => IconButton(
+            onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+            tooltip: '${l10n.moreActions}: ${book.title}',
+            icon: const Icon(Icons.more_vert),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _RenameDialog extends StatefulWidget {
+  const _RenameDialog(this.title);
+
+  final String title;
+
+  @override
+  State<_RenameDialog> createState() => _RenameDialogState();
+}
+
+class _RenameDialogState extends State<_RenameDialog> {
+  late final _title = TextEditingController(text: widget.title);
+
+  @override
+  void dispose() {
+    _title.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    void done() => Navigator.pop(context, _title.text);
+    return AlertDialog(
+      title: Text(l10n.renameBook),
+      scrollable: true,
+      content: TextField(
+        controller: _title,
+        autofocus: true,
+        decoration: InputDecoration(labelText: l10n.bookTitle),
+        onSubmitted: (_) => done(),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
+        FilledButton(onPressed: done, child: Text(l10n.save)),
+      ],
+    );
+  }
+}

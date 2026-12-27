@@ -4,6 +4,20 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.4.0] - 2026-12-28
+
+### Added
+
+- Books: open PGN files with any number of games, such as books, courses and collections, and read them with a
+  board that follows the text. Tap the right or left half of the board for the next or previous move, and swipe
+  for another game
+- A book opens where you left off. Its contents can be searched, and games can be marked with a star
+- The book can turn its own pages, or let you guess the moves
+- Files in older encodings, with null moves, with the pieces named in another language, or with damaged games in
+  them are read as far as possible. A broken game does no harm to the others
+- The colours Slate, which is dark without being black, and Paper
+- The boards Marble, Slate, Sand and Cherry
+
 ## [1.3.5] - 2026-12-27
 
 ### Changed

@@ -15,6 +15,30 @@ final openFileProvider = Provider<Future<Uint8List?> Function()>(
       () async => (await openFile())?.readAsBytes(),
 );
 
+/// A file that the user has chosen.
+typedef ChosenFile = ({String name, Uint8List bytes});
+
+/// Lets the user choose files with games. Empty if they choose none. Tests replace it.
+final choosePgnFilesProvider = Provider<Future<List<ChosenFile>> Function()>(
+  (ref) => _choosePgnFiles,
+);
+
+Future<List<ChosenFile>> _choosePgnFiles() async {
+  final isDesktop = switch (defaultTargetPlatform) {
+    TargetPlatform.windows || TargetPlatform.macOS || TargetPlatform.linux => true,
+    _ => false,
+  };
+  final files = await openFiles(
+    // Phones do not know what a PGN file is, and would not let anybody choose one.
+    acceptedTypeGroups: isDesktop
+        ? const [
+            XTypeGroup(label: 'PGN', extensions: ['pgn', 'txt']),
+          ]
+        : const [],
+  );
+  return [for (final file in files) (name: file.name, bytes: await file.readAsBytes())];
+}
+
 /// file_selector cannot ask this on phones. The other side is in MainActivity.kt and AppDelegate.swift.
 const _channel = MethodChannel('app.rooklab/files');
 

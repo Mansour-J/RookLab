@@ -71,7 +71,7 @@ void main() {
           container.read(setting.notifier).choices.keys.join(' '),
       ],
       [
-        'petrol walnut blue green plum grey',
+        'petrol walnut blue green plum grey marble slate sand cherry',
         'cburnett merida kosal staunty monarchy celtic',
         'shown hidden',
         'instant fast normal slow',
