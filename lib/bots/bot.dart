@@ -41,7 +41,7 @@ enum Character implements Bot {
   frost('Frost', boost: (80, 210)),
 
   /// Plays what people are likely to answer wrongly.
-  mirage('Mirage', boost: (70, -440)),
+  mirage('Mirage', boost: (40, -500)),
 
   /// Copies the moves of the other side.
   echo('Echo', boost: (490, 180));
@@ -129,9 +129,9 @@ enum Character implements Bot {
 ///
 /// The names of these values are stored. Never change them.
 enum Classic implements Bot {
-  turochamp('Turochamp', depths: [1, 2], strengths: [1050, 1450]),
-  bernstein('Bernstein', depths: [2, 4], strengths: [950, 1450]),
-  sargon('Sargon', depths: [1, 2, 3, 4], strengths: [1000, 1350, 1650, 2000]);
+  turochamp('Turochamp', depths: [1, 2], strengths: [1050, 1600]),
+  bernstein('Bernstein', depths: [2, 4], strengths: [1050, 1150]),
+  sargon('Sargon', depths: [1, 2, 3, 4], strengths: [950, 1100, 1850, 2100]);
 
   const Classic(this.title, {required this.depths, required this.strengths});
 
