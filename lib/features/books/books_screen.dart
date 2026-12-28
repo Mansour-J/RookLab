@@ -7,7 +7,11 @@ import 'package:rooklab/design/accents.dart';
 import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/notice.dart';
 import 'package:rooklab/design/theme.dart';
+import 'package:rooklab/downloads/download_store.dart' show DownloadException;
+import 'package:rooklab/downloads/download_words.dart';
+import 'package:rooklab/downloads/small_file.dart';
 import 'package:rooklab/features/books/book_shelf.dart';
+import 'package:rooklab/features/books/free_books.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/storage/book_table.dart';
 import 'package:rooklab/storage/database.dart';
@@ -50,6 +54,32 @@ class _BooksScreenState extends ConsumerState<BooksScreen> {
       reportStorageError(error, stackTrace, 'while adding a book');
       message = l10n.bookNotAdded;
     }
+    _finish(message, last);
+  }
+
+  Future<void> _get(FreeBook book) async {
+    final l10n = AppLocalizations.of(context);
+    final shelf = ref.read(bookShelfProvider.notifier);
+    setState(() => _isAdding = true);
+    String? message;
+    String? id;
+    try {
+      final bytes = await ref.read(getSmallFileProvider)(
+        book.address,
+        bytes: book.bytes,
+        sha256Sum: book.sha256,
+      );
+      id = await shelf.add((name: book.title, bytes: bytes));
+    } on DownloadException catch (error) {
+      message = error.problem.inWords(l10n);
+    } on Object catch (error, stackTrace) {
+      reportStorageError(error, stackTrace, 'while adding a free book');
+      message = l10n.downloadNotSaved;
+    }
+    _finish(message, id);
+  }
+
+  void _finish(String? message, String? toOpen) {
     if (!mounted) return;
     setState(() => _isAdding = false);
     if (message != null) {
@@ -57,13 +87,19 @@ class _BooksScreenState extends ConsumerState<BooksScreen> {
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(message)));
     }
-    if (last != null) context.go(bookLocation(last));
+    if (toOpen != null) context.go(bookLocation(toOpen));
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final books = ref.watch(bookShelfProvider);
+    // Whoever has renamed a book sees it here again. Getting it then leads to the one on the shelf.
+    final titles = {for (final book in books) book.title};
+    final free = [
+      for (final book in FreeBook.values)
+        if (!titles.contains(book.title)) _FreeBook(book, onGet: _isAdding ? null : _get),
+    ];
     return Scaffold(
       appBar: AppBar(
         title: Text(l10n.destinationBooks),
@@ -88,15 +124,23 @@ class _BooksScreenState extends ConsumerState<BooksScreen> {
         alignment: Alignment.topCenter,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
-          child: books.isEmpty
-              ? _NoBooks(onAdd: _isAdding ? null : _add)
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(4, 4, 4, 24),
-                  children: [
-                    if (ref.watch(isDatabaseTemporaryProvider)) const _NotKept(),
-                    for (final book in books) _Book(book),
-                  ],
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(4, 4, 4, 24),
+            children: [
+              if (ref.watch(isDatabaseTemporaryProvider)) const _NotKept(),
+              if (books.isEmpty) _NoBooks(onAdd: _isAdding ? null : _add),
+              for (final book in books) _Book(book),
+              if (free.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 24, 12, 4),
+                  child: Semantics(
+                    header: true,
+                    child: Text(l10n.freeBooks, style: Theme.of(context).textTheme.titleMedium),
+                  ),
                 ),
+              ...free,
+            ],
+          ),
         ),
       ),
     );
@@ -113,23 +157,22 @@ class _NotKept extends StatelessWidget {
   );
 }
 
-class _NoBooks extends ConsumerWidget {
+class _NoBooks extends StatelessWidget {
   const _NoBooks({required this.onAdd});
 
   final VoidCallback? onAdd;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return Center(
-      child: SingleChildScrollView(
+      child: Padding(
         padding: const EdgeInsets.all(24),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
           child: Column(
             children: [
-              if (ref.watch(isDatabaseTemporaryProvider)) const _NotKept(),
               Icon(Icons.menu_book, size: 48, color: theme.colorScheme.primary),
               const SizedBox(height: 16),
               Text(l10n.booksEmpty, textAlign: TextAlign.center, style: theme.textTheme.bodyLarge),
@@ -142,6 +185,59 @@ class _NoBooks extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// A book that is not on the shelf yet, but can be had.
+class _FreeBook extends StatelessWidget {
+  const _FreeBook(this.book, {required this.onGet});
+
+  final FreeBook book;
+  final void Function(FreeBook)? onGet;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final quiet = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final onGet = this.onGet;
+    return Padding(
+      padding: const EdgeInsets.all(12),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(book.title, style: theme.textTheme.titleMedium),
+                const SizedBox(height: 2),
+                Text([book.author, ?book.year].join(', '), style: quiet),
+                const SizedBox(height: 4),
+                Text(switch (book) {
+                  FreeBook.chessFundamentals => l10n.aboutChessFundamentals,
+                  FreeBook.blueBook => l10n.aboutBlueBook,
+                  FreeBook.famousGames => l10n.aboutFamousGames,
+                }),
+                const SizedBox(height: 4),
+                Text(
+                  [
+                    l10n.bookGames(book.games),
+                    l10n.bookSize((book.bytes / 1024).round()),
+                    book.licence ?? l10n.publicDomain,
+                  ].join(' · '),
+                  style: quiet,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          OutlinedButton(
+            onPressed: onGet == null ? null : () => onGet(book),
+            child: Text(l10n.getBook, semanticsLabel: l10n.getThisBook(book.title)),
+          ),
+        ],
       ),
     );
   }

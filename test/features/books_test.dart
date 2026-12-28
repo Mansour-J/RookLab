@@ -7,9 +7,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
+import 'package:rooklab/downloads/download_store.dart';
+import 'package:rooklab/downloads/small_file.dart';
 import 'package:rooklab/features/books/book_shelf.dart';
 import 'package:rooklab/features/books/book_text.dart';
 import 'package:rooklab/features/books/book_view.dart';
+import 'package:rooklab/features/books/free_books.dart';
 import 'package:rooklab/features/books/reader_controller.dart';
 import 'package:rooklab/storage/files.dart';
 
@@ -103,6 +106,54 @@ void main() {
     final id = await tester.addBook('1. e4 (1. d4 {is good.} d5) e5 *');
     await tester.openAt('/books/$id/1');
     expect(find.textContaining('d4 is good. 1… d5', findRichText: true), findsOneWidget);
+  });
+
+  group('a free book', () {
+    const title = 'Chess Fundamentals';
+
+    testWidgets('is downloaded, opened, and no longer offered', (tester) async {
+      final asked = <Uri>[];
+      await tester.startApp(
+        onBoard: false,
+        overrides: [
+          getSmallFileProvider.overrideWithValue((
+            address, {
+            required bytes,
+            required sha256Sum,
+          }) async {
+            asked.add(address);
+            return utf8.encode(bookPgn);
+          }),
+        ],
+      );
+      await tester.openScreen('Books');
+      expect(find.text('Get'), findsNWidgets(FreeBook.values.length));
+      await tester.tapAndSettle(find.text('Get').first);
+      expect(asked, [FreeBook.chessFundamentals.address]);
+      expect(tester.container().read(bookShelfProvider).single.title, title);
+      expect(find.text('About pawns'), findsOneWidget);
+
+      await tester.openAt('/books');
+      expect(find.text(title), findsOneWidget);
+      expect(find.text('Get'), findsNWidgets(FreeBook.values.length - 1));
+    });
+
+    testWidgets('says why it cannot be had', (tester) async {
+      await tester.startApp(
+        onBoard: false,
+        overrides: [
+          getSmallFileProvider.overrideWithValue(
+            (address, {required bytes, required sha256Sum}) async =>
+                throw const DownloadException(DownloadProblem.notConnected),
+          ),
+        ],
+      );
+      await tester.openScreen('Books');
+      await tester.tapAndSettle(find.text('Get').first);
+      expect(find.textContaining('The internet cannot be reached'), findsOneWidget);
+      expect(tester.container().read(bookShelfProvider), isEmpty);
+      expect(tester.widget<OutlinedButton>(find.byType(OutlinedButton).first).enabled, isTrue);
+    });
   });
 
   test('a file without games is no book', () {

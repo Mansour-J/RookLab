@@ -84,6 +84,23 @@ From [Lichess](https://database.lichess.org), which gives it to the public domai
 The puzzle databases that the app can download are from the same puzzle database, in the version of December
 2026, and are in the public domain (CC0-1.0) too. `tool/build_puzzle_files.py` makes them.
 
+## Books
+
+The app can download three books. They are not part of it. `tool/build_books.py` makes them:
+
+| Book | From | Licence |
+| --- | --- | --- |
+| *Chess Fundamentals* | José Raúl Capablanca, 1921 | public domain |
+| *The Blue Book of Chess* | Howard Staunton and others, edition of 1910 | public domain |
+| *Famous Games and World Championships* | contributors to Wikipedia and Wikimedia Commons, collected by [Kingfisher](https://github.com/mardakurt/kingfisher) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+
+- The authors of the first two died in 1942 and 1874. Their books are in the public domain in the United States,
+  and wherever copyright ends 80 years after the death of the author or sooner.
+- In *Chess Fundamentals*, the moves were turned from descriptive into algebraic notation, and the preface of a
+  later edition and the diagrams were left out. Of *The Blue Book of Chess* there are only the illustrative games.
+- Every one of the famous games names the page and the revision that it is from. We have left out one game that was
+  not complete, and corrected a few names. The file is under the same licence.
+
 ## Chess pieces
 
 | Set | Designer | Licence |

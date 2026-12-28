@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/chessboard/board_design.dart';
 import 'package:rooklab/chessboard/piece_design.dart';
 import 'package:rooklab/downloads/download.dart';
+import 'package:rooklab/features/books/free_books.dart';
 import 'package:rooklab/signals/signals.dart';
 
 void main() {
@@ -21,6 +22,13 @@ void main() {
     expect(names, contains('dartchess'));
     for (final name in names) {
       expect(notices, contains('`$name`'));
+    }
+  });
+
+  test('every free book is documented, with its licence', () {
+    for (final book in FreeBook.values) {
+      expect(notices, contains('*${book.title}*'));
+      if (book.licence case final licence?) expect(notices, contains(licence));
     }
   });
 
