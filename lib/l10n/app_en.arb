@@ -1069,6 +1069,7 @@
   },
   "noOnlineGames": "This player has no finished games yet.",
   "loadOlder": "Load older games",
+  "changeName": "Change the name",
   "noSuchPlayer": "{site} has no player called {name}.",
   "@noSuchPlayer": {
     "placeholders": {

@@ -204,6 +204,9 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await tester.tapAndSettle(find.text('Cancel'));
   await goToGames('/players/lichess/nobody');
   await check('no such player');
+  await tester.tapAndSettle(find.text('Change the name'));
+  await check('change the name of a player');
+  await tester.tapAndSettle(find.text('Cancel'));
   web.pages['https://lichess.org/api/games/user/somebody'] = [
     lichessGame(id: 'aaaaaaaa', white: 'somebody_with_quite_a_long_name', black: 'somebody'),
     lichessGame(id: 'bbbbbbbb', white: 'somebody', timeControl: '1/1209600', winner: 'black'),

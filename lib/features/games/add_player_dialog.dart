@@ -4,20 +4,23 @@ import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/online/online_game.dart';
 
-/// Asks for a player on Lichess or Chess.com. Returns null if the user has changed their mind.
-Future<GamesOfPlayer?> showAddPlayerDialog(BuildContext context) =>
-    showDialog(context: context, builder: (_) => const _AddPlayerDialog());
+/// Asks for a player on Lichess or Chess.com, or for a better name if [wrong] is none. Returns null if the
+/// user has changed their mind.
+Future<GamesOfPlayer?> showAddPlayerDialog(BuildContext context, {GamesOfPlayer? wrong}) =>
+    showDialog(context: context, builder: (_) => _AddPlayerDialog(wrong));
 
 class _AddPlayerDialog extends StatefulWidget {
-  const _AddPlayerDialog();
+  const _AddPlayerDialog(this.wrong);
+
+  final GamesOfPlayer? wrong;
 
   @override
   State<_AddPlayerDialog> createState() => _AddPlayerDialogState();
 }
 
 class _AddPlayerDialogState extends State<_AddPlayerDialog> {
-  final _name = TextEditingController();
-  GameSite _site = GameSite.lichess;
+  late final _name = TextEditingController(text: widget.wrong?.name);
+  late GameSite _site = widget.wrong?.site ?? GameSite.lichess;
   bool _isWrong = false;
 
   /// What a name can be on either site.

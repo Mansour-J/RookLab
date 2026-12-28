@@ -387,6 +387,24 @@ void main() {
     expect(find.text('nobody'), findsNothing);
   });
 
+  testWidgets('a wrong name can be put right', (tester) async {
+    await tester.startApp();
+    await findPlayer(tester, 'adda', site: 'Chess.com');
+    expect(find.text('Chess.com has no player called adda.'), findsOneWidget);
+    await tester.tapAndSettle(find.text('Change the name'));
+    // Only the letter that is wrong has to be typed again.
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'adda');
+    await tester.tapAndSettle(find.text('Cancel'));
+    await tester.tapAndSettle(find.text('Change the name'));
+    addGames();
+    await tester.tapAndSettle(find.widgetWithText(SegmentedButton<GameSite>, 'Lichess'));
+    await tester.tapAndSettle(find.text('Lichess').last);
+    await tester.enterText(find.byType(TextField), 'ada');
+    await tester.tapAndSettle(find.text('Show the player'));
+    expect(find.text('Cleo'), findsOneWidget);
+    expect(find.text('Ada'), findsWidgets);
+  });
+
   testWidgets('nothing uses the internet before the user asks for it', (tester) async {
     await tester.startApp();
     for (final screen in ['Play', 'Games', 'Training', 'Settings']) {
