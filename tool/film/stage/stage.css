@@ -1,0 +1,137 @@
+/* The stage is 1920 by 1080: a chessboard of eight squares by four and a half. The colours are those of the
+   app and of the website. */
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("/site/fonts/atkinson-hyperlegible-next.woff2") format("woff2");
+  font-weight: 200 800;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+body {
+  background: #000;
+  font-family: "Atkinson Hyperlegible Next", sans-serif;
+}
+
+#stage {
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+}
+
+.scene,
+.scene > *,
+.group,
+.group > *,
+.clip > *,
+.phone > *,
+.window > *,
+.board > * {
+  position: absolute;
+}
+
+.scene {
+  inset: 0;
+  overflow: hidden;
+  color: var(--ink);
+}
+
+.scene > i {
+  width: 240.5px;
+  height: 240.5px;
+  background: var(--tile);
+}
+
+.blue { --light: #38547f; --dark: #2c4469; --ink: #fff; --soft: #d7dde7; }
+.mist { --light: #e5e9ef; --dark: #d8dee6; --ink: #1a1f25; --soft: #464e5a; }
+.night { --light: #1c2027; --dark: #12161b; --ink: #fff; --soft: #b2b9c3; }
+.paper { --light: #f8efd9; --dark: #f0e3c4; --ink: #38260f; --soft: #6d5532; }
+.amber { --light: #ebbb5c; --dark: #e5b04a; --ink: #2a1d04; --soft: #503a0e; }
+
+.light { --tile: var(--light); }
+.dark { --tile: var(--dark); }
+
+/* Text. The words come up from behind an edge. */
+h1,
+h2,
+p {
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+h1 { font-size: 220px; letter-spacing: -0.03em; }
+h2 { font-size: 118px; }
+p { font-size: 46px; font-weight: 450; line-height: 1.25; letter-spacing: -0.005em; color: var(--soft); white-space: pre; }
+p.label { font-size: 40px; font-weight: 700; color: var(--ink); }
+.accent { color: #e5b24c; }
+
+.word {
+  display: inline-block;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+  overflow: hidden;
+  vertical-align: top;
+}
+
+.inner {
+  display: inline-block;
+}
+
+/* Pieces of the app. */
+.clip {
+  overflow: hidden;
+  border-radius: 18px;
+  background: #0d0f13;
+  box-shadow: 0 2px 8px #0003, 0 30px 70px #0005;
+}
+
+.plain {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.finger {
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  background: #ffffff8c;
+  box-shadow: 0 0 0 2px #0006, inset 0 0 0 3px #fffc, 0 4px 18px #0006;
+  opacity: 0;
+}
+
+.phone,
+.window {
+  background: #0e1115;
+  box-shadow: 0 0 0 1.5px #626a76, 0 50px 110px #0009, 0 12px 30px #0006;
+}
+
+.phone { border-radius: 62px; padding: 14px; }
+.phone .clip { position: relative; border-radius: 48px; box-shadow: none; }
+.tablet { border-radius: 40px; padding: 18px; }
+.tablet .clip { border-radius: 24px; }
+.window { border-radius: 18px; overflow: hidden; }
+.window .clip { left: 0; top: 44px; border-radius: 0; box-shadow: none; }
+.window > u { top: 16px; width: 13px; height: 13px; border-radius: 50%; background: #434a53; }
+
+/* The board of the first scene, as the app draws it. */
+.board { box-shadow: 0 40px 120px #000a; }
+.board img { width: 12.5%; height: 12.5%; }
+.board .rim { left: -34px; top: -34px; width: 1028px; height: 1028px; border-radius: 9px; }
+.board .wood { left: 0; top: 0; width: 100%; height: 100%; }
+.board s { display: flex; justify-content: center; align-items: center; color: #e9d1a9; font-size: 24px; text-decoration: none; }
+.board .mark { width: 12.5%; height: 12.5%; background: #ffe23d; }
+.board .lost { width: 25%; height: 25%; margin: -12.5%; background: radial-gradient(#e0241cee, #e0241c66 38%, #e0241c00 66%); }
+
+.shadow { inset: 0; }
+.chips { display: flex; justify-content: center; gap: 20px; }
+.chips span { padding: 14px 32px 17px; border-radius: 99px; background: #13171c; box-shadow: 0 12px 40px #000a; color: #fff; font-size: 44px; font-weight: 650; }
+
+/* Text that goes on below the edge. */
+.fade::after { content: ""; position: absolute; inset: auto 0 0; height: 60px; background: linear-gradient(#0000, #000); }

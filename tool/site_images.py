@@ -1,31 +1,55 @@
-"""Makes the pictures of the web page from screenshots of the app:
+"""Makes the pictures of the website from pictures of the app. tool/film/README.md says how to take those.
 
-    flutter test tool/screenshots_test.dart
     python tool/site_images.py
 
 Needs Pillow. Commit the result.
 """
 
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
+PICTURES = ROOT / "build/film/pictures"
 IMAGES = ROOT / "site/img"
 
-PETROL = "#1f4a4a"
-PETROL_LIGHTER = "#245252"
+# The chessboard of the page: see site/style.css.
+BOARD = "#2c4469"
+BOARD_LIGHTER = "#324c72"
+
+# The pictures of the app have two pixels for each of its own.
+DENSITY = 2
+
+# How wide the page needs them.
+WIDTHS = {"phone": (412, 824), "tablet": (1000, 2000), "desktop": (1000, 2000)}
+
+# What the first page shows of them: left, top, and the length of a side, in the pixels of the app.
+SQUARES = {
+    "games": ("desktop-report", 972, 80, 400),
+    "training": ("phone-puzzle", 0, 56, 412),
+    "play": ("phone-bots", 0, 100, 412),
+    "engine": ("desktop-engine", 968, 328, 408),
+    "books": ("tablet-book", 836, 108, 320),
+}
+
+BOARDS = 9
 
 
-def screenshot(name: str) -> Image.Image:
-    return Image.open(ROOT / f"build/screenshots/{name}.png").convert("RGB")
+def picture(name: str) -> Image.Image:
+    return Image.open(PICTURES / f"{name}.png").convert("RGB")
+
+
+def crop(name: str, left: int, top: int, width: int, height: int | None = None) -> Image.Image:
+    box = (left, top, left + width, top + (height or width))
+    return picture(name).crop([side * DENSITY for side in box])
 
 
 def save(name: str, image: Image.Image, *widths: int) -> None:
     for width in widths:
         height = round(image.height * width / image.width)
         smaller = image.resize((width, height), Image.LANCZOS)
-        smaller.save(IMAGES / f"{name}-{width}.webp", quality=88, method=6)
+        smaller.save(IMAGES / f"{name}-{width}.webp", quality=84, method=6)
 
 
 def rounded(image: Image.Image, radius: int) -> Image.Image:
@@ -37,23 +61,39 @@ def rounded(image: Image.Image, radius: int) -> Image.Image:
     return image
 
 
+def board(number: int) -> Image.Image:
+    return crop(f"board-{number}", 0, 64, 412)
+
+
+def wall() -> Image.Image:
+    """All the boards, three in a row."""
+    side = 720 // 3
+    picture = Image.new("RGB", (720, 720))
+    for number in range(BOARDS):
+        place = (number % 3 * side, number // 3 * side)
+        picture.paste(board(number).resize((side, side), Image.LANCZOS), place)
+    return picture
+
+
 def social() -> Image.Image:
     """The picture that other sites show next to a link to the page."""
-    picture = Image.new("RGB", (1200, 630), PETROL)
-    draw = ImageDraw.Draw(picture)
+    image = Image.new("RGB", (1200, 630), BOARD)
+    draw = ImageDraw.Draw(image)
     for row in range(3):
         for column in range(5):
             if (row + column) % 2:
                 corner = (column * 240, row * 240)
-                draw.rectangle((*corner, corner[0] + 239, corner[1] + 239), PETROL_LIGHTER)
+                draw.rectangle((*corner, corner[0] + 239, corner[1] + 239), BOARD_LIGHTER)
 
-    app = screenshot("desktop-dark-game-engine").resize((1024, 640), Image.LANCZOS)
-    app = rounded(app, 14)
-    picture.paste(app, (560, 95), app)
+    app = picture("desktop-engine")
+    app = rounded(app.resize((1024, 1024 * app.height // app.width), Image.LANCZOS), 14)
+    image.paste(app, (560, (image.height - app.height) // 2), app)
 
-    icon = Image.open(ROOT / "macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_1024.png")
-    icon = icon.convert("RGBA").resize((150, 150), Image.LANCZOS)
-    picture.paste(icon, (52, 78), icon)
+    # The mark of the app, without a tile behind it.
+    mark = Image.open(ROOT / "android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.png")
+    mark = mark.convert("RGBA").crop(mark.getbbox())
+    mark = mark.resize((round(150 * mark.width / mark.height), 150), Image.LANCZOS)
+    image.paste(mark, (68, 78), mark)
 
     def font(size: int, weight: int) -> ImageFont.FreeTypeFont:
         font = ImageFont.truetype(ROOT / "assets/fonts/AtkinsonHyperlegibleNext-Variable.ttf", size)
@@ -61,22 +101,34 @@ def social() -> Image.Image:
         return font
 
     draw.text((68, 250), "RookLab", "#ffffff", font(88, 700))
-    draw.text((72, 372), "A chess app for getting\nbetter at chess", "#cde1de", font(38, 400), spacing=12)
-    return picture
+    draw.text((72, 372), "A chess app for getting\nbetter at chess", "#d7dde7", font(38, 400), spacing=12)
+    return image
+
+
+def save_picture(name: str) -> None:
+    save(name, picture(name), *WIDTHS[name.split("-")[0]])
+
+
+def save_square(name: str) -> None:
+    save(f"square-{name}", crop(*SQUARES[name]), 720)
+
+
+def save_board(number: int) -> None:
+    save(f"board-{number}", board(number), 412)
 
 
 def main() -> None:
     IMAGES.mkdir(parents=True, exist_ok=True)
-    save("desktop", screenshot("desktop-dark-game-engine"), 1200, 2000)
-    save("phone", screenshot("phone-light-board"), 412, 824)
-    save("engine", screenshot("phone-dark-game-engine"), 412, 824)
-    save("openings", screenshot("phone-dark-openings"), 412, 824)
-    save("play", screenshot("phone-light-play-mistake"), 412, 824)
-    save("report", screenshot("phone-light-report"), 412, 824)
-    # The panel with the moves, beside the board.
-    save("moves", screenshot("desktop-light-game").crop((2186, 60, 2836, 1740)), 650)
-    for number in range(1, 7):
-        save(f"design-{number}", screenshot(f"design-{number}").crop((0, 128, 824, 952)), 412)
+    names = [file.stem for file in PICTURES.glob("*.png") if file.stem.split("-")[0] in WIDTHS]
+    with ThreadPoolExecutor() as pool:
+        tasks = [
+            *(pool.submit(save_picture, name) for name in names),
+            *(pool.submit(save_square, name) for name in SQUARES),
+            *(pool.submit(save_board, number) for number in range(6)),
+        ]
+    for task in tasks:
+        task.result()
+    save("square-style", wall(), 720)
     social().save(IMAGES / "social.png", optimize=True)
     for file in sorted(IMAGES.iterdir()):
         print(f"{file.stat().st_size / 1024:6.0f} KB  {file.name}")
