@@ -27,6 +27,8 @@ lib/
   online/          players on Lichess and Chess.com, and their games. Only this uses the internet, for
                    `downloads` and `updates` too
   maia/            Maia, which plays like people do: the network, and choosing a move with it
+  bots/            opponents with a character of their own, which choose from what Maia expects of people, and
+                   three chess programs of the past
   chess/           games, their status, and games and moves as text, on top of dartchess
   signals/         what can be heard and felt: the sounds, the vibration, and their settings
   design/          themes, motion, window sizes, the logo
@@ -63,6 +65,7 @@ Stockfish.
 | `updates` | crypto, path_provider, Flutter, Riverpod, `online` |
 | `engine` | dartchess, multistockfish, Riverpod, `downloads`, `storage` |
 | `maia` | dartchess, Riverpod, `downloads` |
+| `bots` | dartchess, Riverpod, `maia` |
 | `online` | dartchess, clock, Riverpod, `chess`, `storage` |
 | `library` | dartchess, Riverpod, `chess`, `downloads`, `engine`, `online`, `storage` |
 | `training` | dartchess, Flutter, Riverpod, `chess`, `downloads`, `library`, `storage` |

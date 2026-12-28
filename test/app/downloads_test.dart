@@ -6,6 +6,7 @@ import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/download_store.dart';
 import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/engine/engine_settings.dart';
+import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/settings/settings_screen.dart';
 import 'package:rooklab/library/game_analyser.dart';
@@ -130,6 +131,24 @@ void main() {
     expect(popup, findsNothing);
     expect(tester.container().read(playProvider), isNotNull);
     // Maia may have the first move, and takes a moment for it.
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('a character needs Maia, and a program of the past needs nothing', (tester) async {
+    await tester.startApp(downloads: FakeDownloads());
+    await tester.container().read(playFeedbackProvider.notifier).select(false);
+    await tester.openScreen('Play');
+    await tester.tapAndSettle(find.text('Bots'));
+    final start = find.widgetWithText(FilledButton, 'Play');
+    await tester.tapAndSettle(start);
+    expect(inPopup('Download Maia'), findsOneWidget);
+    await tester.tapAndSettle(inPopup('Not now'));
+
+    await tester.tapAndSettle(find.text('Sargon'));
+    await tester.tapAndSettle(start);
+    expect(popup, findsNothing);
+    expect(tester.container().read(playProvider), isNotNull);
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
   });

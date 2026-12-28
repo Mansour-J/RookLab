@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// The folders that every feature may use.
 const _shared = {
+  'bots',
   'chess',
   'chessboard',
   'design',
@@ -78,6 +79,7 @@ const _allowed = <String, Set<String>>{
     'storage',
   },
   'maia': {'package:dartchess/', 'package:flutter_riverpod/', 'downloads'},
+  'bots': {'package:dartchess/', 'package:flutter_riverpod/', 'maia'},
   'library': {
     'package:dartchess/',
     'package:flutter_riverpod/',
