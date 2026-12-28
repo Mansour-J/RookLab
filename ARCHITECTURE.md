@@ -733,5 +733,11 @@ not let apps choose it.
 | The platform | `integration_test`, in CI on Android, iOS, Linux, macOS and Windows |
 | The website | that everything it links to exists, and that the captions of the film are what stands below it |
 
+Of every folder in `lib`, the tests have to run 98% of the lines. `tool/coverage.dart` checks that in CI. It looks at
+each folder by itself, because a total hides a folder that hardly any test looks at: before we did that, a total of 95%
+had one at 74%. A few files need a program, a loudspeaker or a browser. They are listed in that tool and left to the
+integration test, which has no goal in lines: what counts there is that they work on every system. Only that a page opens
+in the browser is not tested anywhere, because that would happen on the screen of whoever runs the tests.
+
 The tests use the app's own typeface: Flutter's test font is much wider, so layouts would differ from the
 real ones.
