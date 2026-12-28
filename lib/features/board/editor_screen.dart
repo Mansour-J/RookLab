@@ -163,7 +163,8 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                   child: SingleChildScrollView(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 560),
-                      child: panel,
+                      // What the tools paint on would otherwise not end where this does.
+                      child: Material(type: MaterialType.transparency, child: panel),
                     ),
                   ),
                 ),

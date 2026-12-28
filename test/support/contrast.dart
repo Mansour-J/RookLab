@@ -57,6 +57,10 @@ Future<void> expectEnoughContrast(WidgetTester tester, {required String reason})
   expect(problems, isEmpty, reason: 'contrast, $reason');
 }
 
+/// The colours that can be seen in an [area] of the screen.
+Future<Set<Color>> colorsIn(WidgetTester tester, Rect area) async =>
+    (await _Picture.of(tester)).colorsIn(area).keys.toSet();
+
 /// The pieces of a text with their own style, and that style.
 Iterable<(String, TextStyle)> _parts(
   InlineSpan span, [
@@ -94,7 +98,11 @@ class _Picture {
   final int _height;
 
   /// The colour of most of the pixels in [area]. A text covers less than half of its own.
-  Color mainColor(Rect area) {
+  Color mainColor(Rect area) =>
+      colorsIn(area).entries.reduce((a, b) => a.value >= b.value ? a : b).key;
+
+  /// The colours in [area], and how many pixels have them.
+  Map<Color, int> colorsIn(Rect area) {
     final counts = <int, int>{};
     final visible = area.intersect(Offset.zero & Size(_width.toDouble(), _height.toDouble()));
     for (var y = visible.top.floor(); y < visible.bottom.floor(); y++) {
@@ -102,7 +110,9 @@ class _Picture {
         counts.update(_pixels.getUint32((y * _width + x) * 4), (n) => n + 1, ifAbsent: () => 1);
       }
     }
-    final rgba = counts.entries.reduce((a, b) => a.value >= b.value ? a : b).key;
-    return Color((rgba & 0xFF) << 24 | rgba >> 8);
+    return {
+      for (final MapEntry(key: rgba, value: count) in counts.entries)
+        Color((rgba & 0xFF) << 24 | rgba >> 8): count,
+    };
   }
 }
