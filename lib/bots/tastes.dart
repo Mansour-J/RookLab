@@ -27,7 +27,7 @@ double _comet(Idea idea) {
 }
 
 double _magnet(Idea idea) => idea.taken != null
-    ? 2 + 0.2 * idea.takenValue
+    ? 5 + 0.2 * idea.takenValue - 0.6 * idea.price
     : 0.3 * math.min(idea.threat, 5) - 0.3 * idea.price;
 
 double _spark(Idea idea) =>

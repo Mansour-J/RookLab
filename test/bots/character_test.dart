@@ -76,10 +76,10 @@ void main() {
       expect(times, greaterThan(40));
     });
 
-    test('Magnet, if it takes something', () {
-      final people = _people({'g1f3': 0.8, 'd1d5': 0.2});
-      const fen = 'rnb1kbnr/ppp2ppp/4p3/3p4/8/8/PPP1PPPP/RNBQKBNR w KQkq - 0 4';
-      expect(_timesThat(Character.magnet, 'd1d5', fen: fen, people: people), greaterThan(50));
+    test('Magnet, if it takes something, even if that costs a little', () {
+      final people = _people({'f1c4': 0.8, 'f3e5': 0.2});
+      const fen = 'r1bqkbnr/1ppp1ppp/p1n5/4p3/4P3/P4N2/1PPP1PPP/RNBQKB1R w KQkq - 0 4';
+      expect(_timesThat(Character.magnet, 'f3e5', fen: fen, people: people), greaterThan(70));
     });
 
     test('Spark, if it gives check, even if that costs something', () {
@@ -128,6 +128,12 @@ void main() {
       );
       expect(times, greaterThan(60));
     });
+  });
+
+  test('Magnet does not give its queen for a pawn', () {
+    final people = _people({'g1f3': 0.95, 'd1d5': 0.05});
+    const fen = 'rnb1kbnr/ppp2ppp/4p3/3p4/8/8/PPP1PPPP/RNBQKBNR w KQkq - 0 4';
+    expect(_timesThat(Character.magnet, 'd1d5', fen: fen, people: people), lessThan(20));
   });
 
   test('Mirage does not take for a trap what wins by itself', () {

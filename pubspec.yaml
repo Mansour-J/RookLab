@@ -1,7 +1,7 @@
 name: rooklab
 description: An open-source chess improvement app. No accounts, no ads, works offline.
 publish_to: none
-version: 1.6.0+23
+version: 1.7.0+24
 
 environment:
   sdk: ^3.13.0
@@ -67,6 +67,7 @@ flutter:
     - assets/fonts/LICENSE-figurines.txt
     - assets/maia/LICENSE.txt
     - tool/stockfish/LICENSE.txt
+    - tool/classics_reference/LICENSE.txt
   fonts:
     - family: AtkinsonHyperlegibleNext
       fonts:

@@ -4,6 +4,18 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.7.0] - 2026-12-28
+
+### Added
+
+- Eight bots with a character of their own, at any rating from 600 to 2200. Comet brings out its queen at once,
+  Magnet takes whatever it can get, Spark goes for your king, Granite defends and waits, Clamp leaves your pieces
+  nowhere to go, Frost exchanges the queens, Mirage sets traps, and Echo copies your moves. Each is good for
+  practising something else
+- Three chess programs of the past: Turochamp, which Alan Turing worked out on paper in 1948, Bernstein, the first
+  that could play a whole game, and Sargon, which won the first tournament for home computers in 1978. They need
+  no download
+
 ## [1.6.0] - 2026-12-28
 
 ### Added

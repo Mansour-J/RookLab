@@ -325,12 +325,20 @@ The report uses the same rules to answer "why?". `ExplanationWords` puts the ans
 
 ## Playing against the computer
 
-`PlayController` holds the game and decides who does what. Two very different opponents answer the same
-question, which move to play:
+`PlayController` holds the game and decides who does what. Four kinds of opponent answer the same question, which
+move to play:
 
 - **Maia** gives every legal move a chance: how often people with that rating would play it. `pickMove` draws
   one by those chances, and leaves out the least likely, so that the same position does not always
   get the same move, but also never an absurd one. It runs in an isolate, away from the screen.
+- **Characters** such as Spark begin with the chances of Maia as well. Each has a taste, in `tastes.dart`: points
+  for what a move does, such as giving check, exchanging queens or taking squares from the other pieces. The
+  points become a factor for the chance of the move, and then `pickMove` draws one as usual. So a character plays
+  what people play, but some of it far more often. It also has openings that it knows by heart. Mirage goes one
+  step further: it asks Maia what people would answer to its likeliest moves, and prefers those after which many
+  of them go wrong.
+- **Programs of the past** look a fixed number of moves ahead. That search is what they share, in `LookAhead`.
+  Which moves they look at, and how they judge a position, is what makes them different.
 - **Stockfish** gets a *skill*, with which it now and then prefers a weaker move, and a depth and a time. So
   its choice is not always its best line, and `Engine.choose` returns what it says at the end.
 
@@ -614,6 +622,24 @@ A runtime such as ONNX would add tens of megabytes and native code for five plat
 network. Its few kinds of layers are fewer than 400 lines of Dart. `test/maia` checks them against the numbers that the
 authors' program gives. The code is under the AGPL-3.0, which the GPL-3.0 allows combining with. *Reconsider* if
 we want a second or a much larger network.
+
+### Characters that bend Maia
+
+A character could also be an engine with odd values, such as one that overrates its queen. But an engine that is
+made weak errs in ways that no person does, and Maia already knows how people of every strength play. A taste on
+top of that keeps their mistakes, takes no time, and says in a few lines what the character is like.
+
+A taste costs strength, and more so against strong players. What makes up for that is the `boost`: a character
+chooses from the moves of people with a somewhat higher rating. The numbers come from some thousand games against
+Maia, played by `tool/bot_match.dart`, and have to be found again when a taste changes. The highest rating that a
+character can have leaves room for its boost.
+
+### Programs of the past, written anew
+
+[Morlock](https://github.com/herohde/morlock) has Turochamp, Bernstein and Sargon in Go. To ship that would mean a
+program or a library for each of five platforms, for opponents that take a few hundred lines of Dart and mostly a
+few milliseconds. Ours give the same values as Morlock, after the correction of five slips that
+`tool/classics_reference` describes, and `test/bots` compares them.
 
 ### dart:io for the web
 
