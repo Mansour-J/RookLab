@@ -673,6 +673,7 @@
   "practiseOpenings": "Repeat",
   "searchOpenings": "Search for an opening",
   "noOpeningFound": "No opening has that name.",
+  "learnLineAs": "Learn it as",
   "trainAsWhite": "Learn it as White",
   "trainAsBlack": "Learn it as Black",
   "stopLearning": "Stop learning this line",

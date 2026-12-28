@@ -86,6 +86,7 @@ class OpeningsScreen extends ConsumerWidget {
                     : ListView(
                         padding: const EdgeInsets.only(bottom: 16),
                         children: [
+                          _LearnAs(game),
                           BookMoves(
                             position: game.position,
                             moves: book[game.position]?.moves ?? const [],
@@ -162,17 +163,48 @@ class _Header extends ConsumerWidget {
   }
 }
 
+void _learn(BuildContext context, WidgetRef ref, OpeningLine line) {
+  ref.read(trainingProvider.notifier).addOpening(line);
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).openingAdded)));
+}
+
+/// Adds the line on the board to those that the user is learning.
+class _LearnAs extends ConsumerWidget {
+  const _LearnAs(this.game);
+
+  final Game game;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final sides = [
+      (OpeningLine.of(game, Side.white), l10n.white, l10n.trainAsWhite),
+      (OpeningLine.of(game, Side.black), l10n.black, l10n.trainAsBlack),
+    ];
+    if (sides.every((it) => it.$1 == null)) return const SizedBox();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      child: Row(
+        spacing: 8,
+        children: [
+          Expanded(child: Text(l10n.learnLineAs)),
+          for (final (line, label, words) in sides)
+            FilledButton.tonal(
+              onPressed: line == null ? null : () => _learn(context, ref, line),
+              child: Text(label, semanticsLabel: words),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Controls extends ConsumerWidget {
   const _Controls(this.game);
 
   final Game game;
-
-  void _learn(BuildContext context, WidgetRef ref, Side side) {
-    ref.read(trainingProvider.notifier).addOpening(OpeningLine.of(game, side)!);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).openingAdded)));
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -195,15 +227,13 @@ class _Controls extends ConsumerWidget {
           Expanded(
             child: MenuAnchor(
               menuChildren: [
-                for (final (side, label) in [
-                  (Side.white, l10n.trainAsWhite),
-                  (Side.black, l10n.trainAsBlack),
+                for (final (line, label) in [
+                  (OpeningLine.of(game, Side.white), l10n.trainAsWhite),
+                  (OpeningLine.of(game, Side.black), l10n.trainAsBlack),
                 ])
                   AsButton(
                     child: MenuItemButton(
-                      onPressed: OpeningLine.of(game, side) == null
-                          ? null
-                          : () => _learn(context, ref, side),
+                      onPressed: line == null ? null : () => _learn(context, ref, line),
                       leadingIcon: const Icon(Icons.school_outlined),
                       child: Text(label),
                     ),
