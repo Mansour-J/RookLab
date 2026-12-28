@@ -657,7 +657,7 @@
   "puzzleRatingLabel": "Your puzzle rating",
   "yourMistakes": "Your mistakes",
   "mistakesIntro": "Moments from your own games, until you know better",
-  "noMistakesYet": "Import your games, have them analysed, and say which side you played. Your mistakes then wait here for a second try.",
+  "noMistakesYet": "Under Games, add yourself as a player and press “This is me”, or import your games and say which side you played. Once they are analysed, your mistakes wait here for a second try.",
   "nothingDue": "Nothing to repeat today. Well done!",
   "openingsTitle": "Openings",
   "openingsIntro": "See what people play, and learn your lines",
@@ -677,6 +677,7 @@
   "trainAsBlack": "Learn it as Black",
   "stopLearning": "Stop learning this line",
   "openingAdded": "Added to the openings that you are learning",
+  "openingRemoved": "You no longer learn this line",
   "outOfBook": "The book ends here.",
   "rarelyPlayed": "Rarely played",
   "playAlong": "Play the moves that the arrow shows",
@@ -978,6 +979,8 @@
   "resign": "Resign",
   "resignQuestion": "Do you want to resign?",
   "keepPlaying": "Keep playing",
+  "newGameQuestion": "Do you want to start a new game?",
+  "explainNewGame": "This one ends without a result. It stays under “Other games”.",
   "youWon": "You won!",
   "youLost": "You lost",
   "youResigned": "You resigned",
@@ -1009,6 +1012,14 @@
   "explainOnline": "RookLab asks the site you choose for the public games and the picture of this player. It sends the name and nothing else, and only when you ask for it.",
   "forgetPlayer": "Remove {name}",
   "@forgetPlayer": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "playerRemoved": "{name} was removed",
+  "@playerRemoved": {
     "placeholders": {
       "name": {
         "type": "String"
@@ -1058,6 +1069,7 @@
   },
   "noOnlineGames": "This player has no finished games yet.",
   "loadOlder": "Load older games",
+  "changeName": "Change the name",
   "noSuchPlayer": "{site} has no player called {name}.",
   "@noSuchPlayer": {
     "placeholders": {
@@ -1422,7 +1434,7 @@
   "playFromPosition": "Play from a position",
   "youMoveFirst": "You make the first move.",
   "computerMovesFirst": "The computer makes the first move.",
-  "replacesGame": "This ends the game that you are playing now.",
+  "replacesGame": "This ends the game that you are playing now, without a result. It stays under “Other games”.",
   "insightsTitle": "What your games say",
   "insightsIntro": "Where you lose points, and what you do well",
   "overviewTab": "Overview",
@@ -1821,7 +1833,7 @@
   "stopDrawing": "Stop drawing",
   "drawOnBoard": "Draw on the board",
   "backup": "Backup",
-  "aboutBackup": "One file with your games, analyses, training, players and settings. Restoring it adds to what is here. Nothing newer is replaced, except the settings.",
+  "aboutBackup": "One file with your games, analyses, training, puzzles, books, players and settings. Restoring it adds to what is here. Nothing newer is replaced, except the settings.",
   "saveBackup": "Save a backup",
   "restoreBackup": "Restore a backup",
   "backupSaved": "Backup saved",

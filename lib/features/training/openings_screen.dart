@@ -9,6 +9,7 @@ import 'package:rooklab/chessboard/board_layout.dart';
 import 'package:rooklab/chessboard/board_view.dart';
 import 'package:rooklab/chessboard/open_on_board.dart';
 import 'package:rooklab/design/as_button.dart';
+import 'package:rooklab/design/messages.dart';
 import 'package:rooklab/design/window_size.dart';
 import 'package:rooklab/features/training/book_moves.dart';
 import 'package:rooklab/features/training/opening_search.dart';
@@ -293,6 +294,12 @@ class _Line extends ConsumerWidget {
   final String name;
   final String? status;
 
+  void _remove(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final restore = ref.read(trainingProvider.notifier).removeOpening(line);
+    showWithUndo(context, l10n.openingRemoved, label: l10n.undo, onUndo: restore);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -302,7 +309,7 @@ class _Line extends ConsumerWidget {
         [line.side == Side.white ? l10n.learningAsWhite : l10n.learningAsBlack, ?status].join(', '),
       ),
       trailing: IconButton(
-        onPressed: () => ref.read(trainingProvider.notifier).removeOpening(line),
+        onPressed: () => _remove(context, ref),
         tooltip: l10n.stopLearning,
         icon: const Icon(Icons.close),
       ),

@@ -5,6 +5,8 @@ import 'package:rooklab/chess/game_link.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/library/game_analysis.dart';
 import 'package:rooklab/library/game_report.dart';
+import 'package:rooklab/online/online_game.dart';
+import 'package:rooklab/online/players.dart';
 import 'package:rooklab/storage/backup.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/game_table.dart';
@@ -110,7 +112,7 @@ class GameLibrary extends Notifier<List<GameRow>> {
       side: switch (userName) {
         final name? when name == white?.toLowerCase() => 'white',
         final name? when name == black?.toLowerCase() => 'black',
-        _ => _sideOfUser(white, black)?.name,
+        _ => _sideOfUser(white, black, GameSite.ofLink(link))?.name,
       },
       isAnalysed: false,
       whiteAccuracy: null,
@@ -122,14 +124,20 @@ class GameLibrary extends Notifier<List<GameRow>> {
     return (id: id, isNew: true);
   }
 
-  /// Someone who has said once which player they are does not have to say it for each game.
-  Side? _sideOfUser(String? white, String? black) {
-    final isWhite = white != null && _table.isUser(white);
-    final isBlack = black != null && _table.isUser(black);
-    return isWhite == isBlack ? null : (isWhite ? Side.white : Side.black);
+  /// Someone who has said once which player they are does not have to say it for each game. The same name
+  /// on another [site] may be somebody else.
+  Side? _sideOfUser(String? white, String? black, GameSite? site) {
+    final names = {
+      for (final player in ref.read(playersProvider))
+        if (player.isUser && (site == null || player.site == site.name)) player.name.toLowerCase(),
+    };
+    bool isUser(String? name) =>
+        name != null && (names.contains(name.toLowerCase()) || _table.isUser(name));
+    final isWhite = isUser(white);
+    return isWhite == isUser(black) ? null : (isWhite ? Side.white : Side.black);
   }
 
-  /// The user is [name] in all games with a link that starts with [linkStart].
+  /// The user is [name] in all games with a link that starts with [linkStart], and in those without one.
   void setUser(String name, {required String linkStart}) {
     _table.setUser(name, linkStart: linkStart);
     state = _table.readAll();

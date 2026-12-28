@@ -90,9 +90,11 @@ class PlayController extends Notifier<PlayState?> {
     return now.isNegative ? Duration.zero : now;
   }
 
-  /// Starts a game from the position [from]. [userName] is what the user is called in it.
+  /// Starts a game from the position [from]. [userName] is what the user is called in it. One that is
+  /// still going on ends without a result.
   void start(GameSetup setup, {required String userName, Position from = Chess.initial}) {
     _stop();
+    _keepUnfinished();
     _needsEngine = false;
     final control = setup.timeControl;
     final time = control == null ? null : Duration(minutes: control.minutes);
@@ -117,9 +119,10 @@ class PlayController extends Notifier<PlayState?> {
     _goOn();
   }
 
-  /// Puts the game away, so that another can begin.
+  /// Puts the game away, so that another can begin. One that is still going on ends without a result.
   void close() {
     _stop();
+    _keepUnfinished();
     // The screen goes with the game.
     _isWatched = false;
     state = null;
@@ -313,10 +316,18 @@ class PlayController extends Notifier<PlayState?> {
       _ => Signal.gameLost,
     });
     _keepReady();
+    _keep(game, state.setup.side);
+  }
+
+  void _keepUnfinished() {
+    if (state case PlayState(end: null, :final line, :final setup)) _keep(line, setup.side);
+  }
+
+  void _keep(Game game, Side side) {
     if (game.moves.length < minMovesToKeep) return;
     final library = ref.read(gameLibraryProvider.notifier);
     final [(:id, isNew: _)] = library.add([game.toStart()]);
-    library.setSide(id, state.setup.side);
+    library.setSide(id, side);
   }
 
   Future<void> _letOpponentPlay() async {

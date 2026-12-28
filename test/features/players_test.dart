@@ -93,6 +93,20 @@ void main() {
     expect(engine.isSearching, isTrue);
   });
 
+  testWidgets('no message is in front of the button that a choice brings', (tester) async {
+    await tester.startApp(screen: Screens.desktop);
+    final broken = jsonDecode(lichessGame(id: 'dddddddd', black: 'Eve')) as Map<String, dynamic>;
+    web.pages[lichess] = [
+      jsonEncode({...broken, 'pgn': '[FEN "nonsense"]\n\n1. e4 *'}),
+      lichessGame(id: 'aaaaaaaa'),
+    ].join('\n');
+    await findPlayer(tester, 'ada');
+    await tester.tapAndSettle(find.text('Eve'));
+    expect(find.text('This game cannot be read.'), findsOneWidget);
+    await tester.tapAndSettle(find.text('Choose all 2'));
+    expect(find.text('This game cannot be read.'), findsNothing);
+  });
+
   testWidgets('says whose games they are, also in the library', (tester) async {
     await tester.startApp();
     addGames();
@@ -118,11 +132,23 @@ void main() {
     await tester.startApp();
     addGames();
     await findPlayer(tester, 'ada');
+    await tester.tapAndSettle(find.text('This is me'));
     await tester.tapAndSettle(find.byTooltip('Back to the players'));
     expect(find.text('Ada'), findsOneWidget);
     await tester.startApp();
     await tester.openScreen('Games');
+    expect(find.text('Lichess · You'), findsOneWidget);
     await tester.tapAndSettle(find.byTooltip('Remove Ada'));
+    expect(find.text('Ada'), findsNothing);
+    expect(find.text('Ada was removed'), findsOneWidget);
+
+    // It may have been a slip.
+    await tester.tapAndSettle(find.text('Undo'));
+    expect(find.text('Ada'), findsOneWidget);
+    expect(find.text('Lichess · You'), findsOneWidget);
+    await tester.tapAndSettle(find.byTooltip('Remove Ada'));
+    await tester.startApp();
+    await tester.openScreen('Games');
     expect(find.text('Ada'), findsNothing);
   });
 
@@ -134,7 +160,8 @@ void main() {
     tester.library.add([readGame(operaGame).game]);
     await tester.pumpAndSettle();
     expect(find.text('Paul Morphy'), findsNothing, reason: 'only players are here');
-    await tester.tapAndSettle(find.byTooltip('Other games'));
+    expect(find.text('From files, and played here\n1 game, 0 analysed'), findsOneWidget);
+    await tester.tapAndSettle(find.text('Other games'));
     expect(find.text('Paul Morphy'), findsOneWidget);
     await tester.tapAndSettle(find.byTooltip('Back to the players'));
     // The real sites do not mind upper case.
@@ -142,6 +169,21 @@ void main() {
     await tester.tapAndSettle(find.text('Ada'));
     expect(checkboxes(), findsNWidgets(3));
     expect(find.text('Paul Morphy'), findsNothing);
+  });
+
+  testWidgets('games from a file lead to the page about their player', (tester) async {
+    await tester.startApp();
+    addGames();
+    await findPlayer(tester, 'ada');
+    await tester.tapAndSettle(find.byTooltip('Back to the players'));
+    FakeClipboard(tester.binding.defaultBinaryMessenger).text = [
+      for (final id in ['dddddddd', 'eeeeeeee'])
+        '[Site "https://lichess.org/$id"]\n[White "Ada"]\n[Black "Bob"]\n\n1. e4 *',
+    ].join('\n\n');
+    await tester.tapAndSettle(find.byTooltip('Import games'));
+    await tester.tapAndSettle(find.text('Paste'));
+    await tester.tapAndSettle(find.text('Import 2 games'));
+    expect(find.text('Lichess · 2 games kept here'), findsOneWidget);
   });
 
   group('the page about a player', () {
@@ -343,6 +385,24 @@ void main() {
     expect(find.text('Lichess has no player called nobody.'), findsOneWidget);
     await tester.tapAndSettle(find.byTooltip('Back to the players'));
     expect(find.text('nobody'), findsNothing);
+  });
+
+  testWidgets('a wrong name can be put right', (tester) async {
+    await tester.startApp();
+    await findPlayer(tester, 'adda', site: 'Chess.com');
+    expect(find.text('Chess.com has no player called adda.'), findsOneWidget);
+    await tester.tapAndSettle(find.text('Change the name'));
+    // Only the letter that is wrong has to be typed again.
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'adda');
+    await tester.tapAndSettle(find.text('Cancel'));
+    await tester.tapAndSettle(find.text('Change the name'));
+    addGames();
+    await tester.tapAndSettle(find.widgetWithText(SegmentedButton<GameSite>, 'Lichess'));
+    await tester.tapAndSettle(find.text('Lichess').last);
+    await tester.enterText(find.byType(TextField), 'ada');
+    await tester.tapAndSettle(find.text('Show the player'));
+    expect(find.text('Cleo'), findsOneWidget);
+    expect(find.text('Ada'), findsWidgets);
   });
 
   testWidgets('nothing uses the internet before the user asks for it', (tester) async {

@@ -110,7 +110,7 @@ void main() {
   testWidgets('own mistakes come back until they are known', (tester) async {
     await tester.startApp(screen: Screens.desktop);
     await tester.openTraining('Your mistakes');
-    expect(find.textContaining('Import your games'), findsOneWidget);
+    expect(find.textContaining('press “This is me”'), findsOneWidget);
 
     tester.library.setSide(tester.addOperaGame(), Side.black);
     await tester.openScreen('Training');
@@ -180,8 +180,13 @@ void main() {
       final remove = find.byTooltip('Stop learning this line');
       await tester.ensureVisible(remove);
       await tester.pumpAndSettle();
+      final before = tester.training.reviews(TrainingKind.opening);
       await tester.tapAndSettle(remove);
       expect(tester.training.reviews(TrainingKind.opening), isEmpty);
+      // With what was learnt.
+      await tester.tapAndSettle(find.text('Undo'));
+      expect(tester.training.reviews(TrainingKind.opening), before);
+      expect(remove, findsOneWidget);
     });
   });
 

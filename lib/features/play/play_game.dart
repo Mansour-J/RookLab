@@ -255,19 +255,29 @@ class _Controls extends ConsumerWidget {
   /// Null where there is always a field for that.
   final VoidCallback? onTypeMove;
 
-  Future<void> _resign(BuildContext context, WidgetRef ref) async {
-    final l10n = AppLocalizations.of(context);
+  /// Ends the game with [end] if the user is sure. It may be over by the time they answer.
+  Future<void> _ask(
+    BuildContext context,
+    String question, {
+    String? explanation,
+    required String answer,
+    required VoidCallback end,
+  }) async {
     final isSure = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(l10n.resignQuestion),
+        title: Text(question),
+        content: explanation == null ? null : Text(explanation),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.keepPlaying)),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l10n.resign)),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(AppLocalizations.of(context).keepPlaying),
+          ),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(answer)),
         ],
       ),
     );
-    if (isSure ?? false) ref.read(playProvider.notifier).resign();
+    if (isSure ?? false) end();
   }
 
   @override
@@ -342,8 +352,33 @@ class _Controls extends ConsumerWidget {
                 AsButton(
                   child: MenuItemButton(
                     leadingIcon: const Icon(Icons.flag_outlined),
-                    onPressed: () => unawaited(_resign(context, ref)),
+                    onPressed: () => unawaited(
+                      _ask(
+                        context,
+                        l10n.resignQuestion,
+                        answer: l10n.resign,
+                        end: controller.resign,
+                      ),
+                    ),
                     child: Text(l10n.resign),
+                  ),
+                ),
+                AsButton(
+                  child: MenuItemButton(
+                    leadingIcon: const Icon(Icons.add),
+                    // There is not much to lose before that.
+                    onPressed: line.moves.length < PlayController.minMovesToKeep
+                        ? controller.close
+                        : () => unawaited(
+                            _ask(
+                              context,
+                              l10n.newGameQuestion,
+                              explanation: l10n.explainNewGame,
+                              answer: l10n.newGame,
+                              end: controller.close,
+                            ),
+                          ),
+                    child: Text(l10n.newGame),
                   ),
                 ),
               ],

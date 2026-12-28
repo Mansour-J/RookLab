@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_status.dart';
+import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/engine/evaluation.dart';
@@ -44,7 +45,12 @@ class GameAnalyser extends Notifier<AnalyserState> {
 
   @override
   AnalyserState build() {
-    ref.onDispose(_stopSearch);
+    ref
+      ..onDispose(_stopSearch)
+      // What was missing is there now, so nothing is wrong any more.
+      ..listen(isReadyProvider(Download.stockfish), (_, isReady) {
+        if (isReady && state.failed != null) state = const AnalyserState();
+      });
     return const AnalyserState();
   }
 

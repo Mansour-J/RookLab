@@ -204,6 +204,9 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await tester.tapAndSettle(find.text('Cancel'));
   await goToGames('/players/lichess/nobody');
   await check('no such player');
+  await tester.tapAndSettle(find.text('Change the name'));
+  await check('change the name of a player');
+  await tester.tapAndSettle(find.text('Cancel'));
   web.pages['https://lichess.org/api/games/user/somebody'] = [
     lichessGame(id: 'aaaaaaaa', white: 'somebody_with_quite_a_long_name', black: 'somebody'),
     lichessGame(id: 'bbbbbbbb', white: 'somebody', timeControl: '1/1209600', winner: 'black'),
@@ -620,9 +623,18 @@ Future<void> _playAgainstTheComputer(
   }
   await tester.tapAndSettle(find.byTooltip('More'));
   await check('play, menu');
+  await tester.tapAndSettle(find.text('New game'));
+  await check('play, another game');
+  await tester.tapAndSettle(find.text('Keep playing'));
+  await tester.tapAndSettle(find.byTooltip('More'));
   await tester.tapAndSettle(find.text('Resign'));
   await check('play, resign');
   await tester.tapAndSettle(find.text('Keep playing'));
+  tester.container().read(playFromProvider)(play.state!.game.toStart().position, Side.white);
+  await tester.pumpAndSettle();
+  await check('play from a position instead');
+  tester.container().read(playStartProvider.notifier).clear();
+  await tester.pumpAndSettle();
   await tester.ensureVisible(find.text('Back to the game'));
   await tester.pumpAndSettle();
   await tester.tapAndSettle(find.text('Back to the game'));

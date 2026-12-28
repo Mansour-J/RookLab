@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/design/accents.dart';
 import 'package:rooklab/design/as_button.dart';
+import 'package:rooklab/design/messages.dart';
 import 'package:rooklab/design/notice.dart';
 import 'package:rooklab/design/theme.dart';
 import 'package:rooklab/features/games/add_player_dialog.dart';
@@ -57,6 +59,9 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
           ),
         ),
       );
+    // To where they are now. Most files are about one player.
+    final group = groupOf(library.row(added.first.id)!, ref.read(knownPlayersProvider));
+    context.go(groupLocation(group));
   }
 
   @override
@@ -115,6 +120,13 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
                         child: Notice.error(l10n.gamesNotOpened),
                       ),
                     for (final (:row, :group) in players) _PlayerRow(row, group),
+                    if (others.isNotEmpty)
+                      _Entry(
+                        leading: const AccentIcon(Icons.folder_outlined, accent: Accent.plum),
+                        title: l10n.otherGames,
+                        text: '${l10n.aboutOtherGames}\n${_countOf(l10n, others)}',
+                        onTap: openOthers,
+                      ),
                   ],
                 ),
               ),
@@ -134,6 +146,12 @@ class _PlayerRow extends ConsumerWidget {
   final PlayerRow row;
   final GamesOfPlayer group;
 
+  void _remove(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final restore = ref.read(playersProvider.notifier).delete(row);
+    showWithUndo(context, l10n.playerRemoved(row.name), label: l10n.undo, onUndo: restore);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -147,7 +165,7 @@ class _PlayerRow extends ConsumerWidget {
       ].join('\n'),
       onTap: () => context.go(groupLocation(group)),
       trailing: IconButton(
-        onPressed: () => ref.read(playersProvider.notifier).delete(row),
+        onPressed: () => _remove(context, ref),
         tooltip: l10n.forgetPlayer(row.name),
         icon: const Icon(Icons.close),
       ),

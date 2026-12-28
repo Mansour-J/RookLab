@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +12,7 @@ import 'package:rooklab/design/accents.dart';
 import 'package:rooklab/design/filter_menu.dart';
 import 'package:rooklab/design/notice.dart';
 import 'package:rooklab/design/selection_feedback.dart';
+import 'package:rooklab/features/games/add_player_dialog.dart';
 import 'package:rooklab/features/games/game_card.dart';
 import 'package:rooklab/features/games/group_location.dart';
 import 'package:rooklab/features/games/library_game_card.dart';
@@ -196,6 +199,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(text)));
 
+  void _choose(VoidCallback change) {
+    // A notice would cover the button that appears.
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    setState(change);
+  }
+
   void _setIsUser(GamesOfPlayer player, {required bool isUser}) {
     ref.read(playersProvider.notifier).setIsUser(player.site, player.name, isUser: isUser);
     if (isUser) {
@@ -288,7 +297,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                     outcome: _outcome,
                     onOutcome: (outcome) => setState(() => _outcome = outcome),
                     toChoose: toChoose.length,
-                    onChooseAll: () => setState(() => _chosen.addAll(toChoose)),
+                    onChooseAll: () => _choose(() => _chosen.addAll(toChoose)),
                   ),
                 ),
               SliverList.builder(
@@ -311,13 +320,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                     side: side,
                     isChosen: _chosen.contains(online.link),
                     onOpen: () => _open(entry),
-                    onChosen: (isChosen) {
-                      // A notice would cover the button that appears.
-                      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                      setState(
-                        () => isChosen ? _chosen.add(online.link) : _chosen.remove(online.link),
-                      );
-                    },
+                    onChosen: (isChosen) => _choose(
+                      () => isChosen ? _chosen.add(online.link) : _chosen.remove(online.link),
+                    ),
                   );
                 },
               ),
@@ -548,6 +553,11 @@ class _OnlineEnd extends ConsumerWidget {
   final PlayerGames state;
   final bool isEmpty;
 
+  Future<void> _correct(BuildContext context) async {
+    final other = await showAddPlayerDialog(context, wrong: player);
+    if (other != null && context.mounted) context.go(groupLocation(other));
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -564,7 +574,12 @@ class _OnlineEnd extends ConsumerWidget {
           ] else if (state.problem case final problem?) ...[
             Notice.error(problem.explain(l10n, player)),
             const SizedBox(height: 12),
-            if (problem != OnlineProblem.noSuchPlayer)
+            if (problem == OnlineProblem.noSuchPlayer)
+              FilledButton(
+                onPressed: () => unawaited(_correct(context)),
+                child: Text(l10n.changeName),
+              )
+            else
               FilledButton(
                 onPressed: state.hasLoaded && state.next != null
                     ? controller.loadOlder

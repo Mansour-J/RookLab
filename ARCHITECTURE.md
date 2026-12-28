@@ -485,8 +485,8 @@ include it too.
   at every change, but only a few times a second, and when the app is left. That moment alone would not
   do: on Windows an app is not always told that its window closes. The file is replaced as a whole, so it
   is never half written. What could be undone is not kept.
-- **The game against the computer** is in `play.json` in the same way, with its clock. Once it is over, it is also
-  in the library.
+- **The game against the computer** is in `play.json` in the same way, with its clock. Once it is over, or the user
+  leaves it for another, it is also in the library.
 - **Games, reviews, training results and runs of Streak and Storm** are in `rooklab.db`, an SQLite database. A game is
   its PGN, what the list shows of it, and the analysis.
   `database.dart` has the steps that bring an older file up to date. A damaged file is set aside. If it

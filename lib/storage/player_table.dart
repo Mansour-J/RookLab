@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:rooklab/storage/deleted_rows.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 /// A player on one of the sites, whose games the user looks at.
@@ -48,6 +49,7 @@ class PlayerTable {
     [picture, site, name],
   );
 
-  void delete(String site, String name) =>
-      _database.execute('DELETE FROM players WHERE site = ? AND name = ?', [site, name]);
+  /// Returns how to bring the player back.
+  void Function() delete(String site, String name) =>
+      deleteRows(_database, 'players', 'site = ? AND name = ?', [site, name]);
 }

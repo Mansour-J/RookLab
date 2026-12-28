@@ -172,9 +172,14 @@ class Training extends Notifier<TrainingState> {
     refresh();
   }
 
-  void removeOpening(OpeningLine line) {
-    _table.removeReview(TrainingKind.opening, '$line');
+  /// Returns how to bring it back.
+  void Function() removeOpening(OpeningLine line) {
+    final restore = _table.removeReview(TrainingKind.opening, '$line');
     refresh();
+    return () {
+      restore();
+      refresh();
+    };
   }
 
   /// A trap becomes something to repeat when the user has seen it once.

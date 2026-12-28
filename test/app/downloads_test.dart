@@ -1,3 +1,4 @@
+import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -204,6 +205,52 @@ void main() {
     container.read(gameAnalyserProvider.notifier).analyse([id]);
     await tester.pumpAndSettle();
     expect(popup, findsOneWidget);
+  });
+
+  testWidgets('games that are no longer analysed say why, until that has changed', (tester) async {
+    final downloads = FakeDownloads();
+    await tester.startApp(screen: Screens.desktop, downloads: downloads);
+    final library = tester.container().read(gameLibraryProvider.notifier);
+    for (final (:id, isNew: _) in library.add([
+      for (final name in ['Bob', 'Cleo', 'Dan'])
+        readGame('[White "Ada"]\n[Black "$name"]\n\n1. e4 e5 1-0').game,
+    ])) {
+      library.setSide(id, Side.white);
+    }
+    const missing = 'This needs Stockfish, which is not downloaded yet.';
+    const broken = 'The engine stopped working, so the analysis is not complete.';
+    for (final page in ['/games/other', '/games/insights']) {
+      await tester.openAt(page);
+      expect(find.textContaining(missing), findsNothing);
+      await tester.tapAndSettle(find.text('Analyse 3 games'));
+      await tester.tapAndSettle(inPopup('Not now'));
+      expect(find.textContaining(missing), findsOneWidget);
+      expect(find.text('Analyse 3 games'), findsOneWidget);
+
+      tester.container().read(downloadsProvider.notifier).start(Download.stockfish);
+      downloads.finish(Download.stockfish);
+      await tester.pumpAndSettle();
+      expect(find.textContaining(missing), findsNothing);
+      expect(find.textContaining(broken), findsNothing);
+
+      await tester.tap(find.text('Analyse 3 games'));
+      await tester.pump();
+      await tester.pump();
+      engine.die();
+      await tester.pumpAndSettle();
+      expect(find.textContaining(broken), findsOneWidget);
+      await tester.tap(find.text('Analyse 3 games'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.textContaining(broken), findsNothing);
+      tester.container().read(gameAnalyserProvider.notifier)
+        ..cancel(library.state[0].id)
+        ..cancel(library.state[1].id)
+        ..cancel(library.state[2].id);
+      await tester.pumpAndSettle();
+      await tester.container().read(downloadsProvider.notifier).clear(Download.stockfish);
+      await tester.pumpAndSettle();
+    }
   });
 
   testWidgets('the settings download, cancel and delete', (tester) async {

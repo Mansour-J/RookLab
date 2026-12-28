@@ -12,6 +12,7 @@ import 'package:rooklab/features/play/play_controller.dart';
 
 import '../../support/app.dart';
 import '../../support/chess.dart';
+import '../../support/contrast.dart';
 
 extension on WidgetTester {
   Position get position => container().read(boardControllerProvider).game.position;
@@ -122,6 +123,19 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Open on the board'));
       expect(tester.position.fen, 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNB1KBNR w KQkq - 0 1');
+    });
+
+    testWidgets('has nothing beside the board, however far the tools are scrolled', (tester) async {
+      await tester.startApp(screen: Screens.smallPhone);
+      await tester.openEditor();
+      final board = tester.getRect(find.byType(ChessboardEditor));
+      expect(board.left, greaterThan(20));
+      for (var i = 0; i < 4; i++) {
+        final beside = Rect.fromLTRB(0, board.top, board.left, board.bottom);
+        expect(await colorsIn(tester, beside.deflate(1)), hasLength(1), reason: 'step $i');
+        await tester.drag(find.byType(SingleChildScrollView).last, const Offset(0, -70));
+        await tester.pumpAndSettle();
+      }
     });
 
     testWidgets('leads to a game from there', (tester) async {

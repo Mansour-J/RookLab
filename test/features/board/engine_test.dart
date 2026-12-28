@@ -255,6 +255,7 @@ void main() {
       (const PawnScore(140), '+1.4', 'White is better'),
       (const PawnScore(-900), '−9.0', 'Black is winning'),
       (const MateScore(Side.black, 2), '#−2', 'Black mates in 2'),
+      (const MateScore(Side.black, 0), '#', 'Checkmate'),
     ]) {
       expect(score.notation, notation);
       expect(score.inWords(l10n), words);

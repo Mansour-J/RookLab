@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/router.dart';
+import 'package:rooklab/design/messages.dart';
 import 'package:rooklab/design/motion.dart';
 import 'package:rooklab/design/selection_feedback.dart';
 import 'package:rooklab/design/theme.dart';
@@ -21,7 +22,7 @@ class RookLabApp extends ConsumerWidget {
     themeAnimationDuration: Motion.of(context, Motion.standard),
     builder: (context, child) => SelectionFeedback(
       onSelected: () => ref.read(signalsProvider).give(Signal.select),
-      child: child!,
+      child: MessageWidth(child: child!),
     ),
     routerConfig: ref.watch(routerProvider),
     // Not AppLocalizations.localizationsDelegates: those are for the Material library in the SDK.
