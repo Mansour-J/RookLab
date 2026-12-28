@@ -5,10 +5,10 @@ tracking. It works offline. It goes online when you ask for something: the games
 player from Lichess or Chess.com, or the engine, the bots and more puzzles, which you download once. When it
 starts, it also asks GitHub whether there is a new version of the app.
 
-![The board on a desktop](site/img/desktop-2000.webp)
+![The board on a desktop](site/img/desktop-engine-2000.webp)
 
-**[Download RookLab](https://rooklab.mansour.co.nz/#download)** for Android, Windows, macOS or Linux. The
-page also says how to install it.
+**[Download RookLab](https://rooklab.mansour.co.nz/download.html)** for Android, Windows, macOS or Linux. The
+page also says how to install it. [A film](https://rooklab.mansour.co.nz) shows what the app does.
 
 RookLab is being built one [release](ROADMAP.md) at a time. **This is what it does today:**
 

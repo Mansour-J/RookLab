@@ -6,18 +6,26 @@
   font-display: swap;
 }
 
+@view-transition {
+  navigation: auto;
+}
+
 :root {
   color-scheme: light dark;
-  --paper: light-dark(#f4f7f5, #141b1b);
-  --raised: light-dark(#fff, #1f2928);
-  --ink: light-dark(#17201f, #e6ecea);
-  --soft: light-dark(#4a5957, #a9b8b5);
-  --line: light-dark(#cbd5d2, #374442);
-  --link: light-dark(#1f4a4a, #a3d0cb);
-  --petrol: #1f4a4a;
-  --petrol-lighter: #245252;
-  --mist: #cde1de;
+  --paper: light-dark(#f5f6f8, #171a1f);
+  --raised: light-dark(#fff, #23272e);
+  --ink: light-dark(#1a1f25, #e9ebee);
+  --soft: light-dark(#505660, #b0b5be);
+  --line: light-dark(#cfd3d9, #3c424a);
+  --link: light-dark(#2c4469, #bbc8dc);
+  --square: light-dark(#e5e9ef, #222933);
+  --faint: light-dark(#838993, #6a717b);
+  --focus: var(--link);
+  --board: #2c4469;
+  --board-lighter: #324c72;
+  --mist: #d7dde7;
   --amber: #e5b24c;
+  --edge: max(20px, (100% - 1160px) / 2);
 }
 
 * {
@@ -70,15 +78,29 @@ h3 {
   font-size: 1.35rem;
 }
 
+p {
+  text-wrap: pretty;
+}
+
 a {
   color: var(--link);
   text-underline-offset: 0.2em;
 }
 
+section {
+  padding-block: clamp(56px, 7.5vw, 96px);
+}
+
 :focus-visible {
-  outline: 3px solid var(--amber);
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
   border-radius: 4px;
+}
+
+.top,
+.hero,
+.promise {
+  --focus: var(--amber);
 }
 
 kbd,
@@ -100,10 +122,15 @@ code {
 .skip:focus {
   left: 20px;
   top: 12px;
-  z-index: 1;
+  z-index: 2;
   padding: 10px 16px;
   background: #fff;
-  color: #17201f;
+  color: #1a1f25;
+}
+
+.unseen {
+  position: absolute;
+  clip-path: inset(50%);
 }
 
 .button {
@@ -122,27 +149,36 @@ code {
   background: #f0c46a;
 }
 
-/* The top: the app on a very large chessboard. */
-.hero {
-  --square: clamp(110px, 17vw, 260px);
-  background: repeating-conic-gradient(var(--petrol-lighter) 0 25%, var(--petrol) 0 50%) 0 0 / calc(2 * var(--square)) calc(2 * var(--square));
+.quiet {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--link);
+  color: var(--link);
+}
+
+.quiet:hover {
+  background: var(--square);
+}
+
+/* On every page: the header stands on the chessboard at the top. */
+.top {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
   color: #fff;
-  /* The devices stand on the edge of the next section. */
-  margin-bottom: clamp(48px, 9vw, 120px);
-  padding-bottom: 1px;
 }
 
-.hero a:not(.button) {
-  color: inherit;
-}
-
-.hero header {
+.top .wrap {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 6px 24px;
-  padding-block: 20px;
+  gap: 0 24px;
+  padding-block: 18px;
+}
+
+.top a {
+  color: inherit;
+  text-decoration: none;
 }
 
 .brand {
@@ -151,101 +187,393 @@ code {
   gap: 10px;
   font-size: 1.35rem;
   font-weight: 700;
-  text-decoration: none;
 }
 
-.hero nav {
+.top nav {
   display: flex;
-  gap: clamp(14px, 3vw, 30px);
+  gap: clamp(16px, 3vw, 32px);
 }
 
-.hero nav a {
+.top nav a {
   padding-block: 10px;
-  text-decoration: none;
 }
 
-.hero nav a:hover {
+.top nav a:hover {
   text-decoration: underline;
 }
 
-.intro {
-  padding-block: clamp(36px, 6vw, 84px) clamp(36px, 5vw, 64px);
+.top nav [aria-current] {
+  box-shadow: inset 0 -3px var(--amber);
 }
 
-.intro h1 {
+.hero {
+  --side: clamp(110px, 17vw, 260px);
+  padding-block: 132px clamp(36px, 4.5vw, 60px);
+  background: repeating-conic-gradient(var(--board-lighter) 0 25%, var(--board) 0 50%) 0 0 / calc(2 * var(--side)) calc(2 * var(--side));
+  color: #fff;
+}
+
+.hero h1 {
   max-width: 13em;
 }
 
-.intro p {
+.hero p {
   max-width: 34em;
-  margin: 20px 0 0;
+  margin: 18px 0 0;
   color: var(--mist);
   font-size: clamp(1.1rem, 1.7vw, 1.3rem);
 }
 
-.intro .actions {
+.hero p a {
+  color: inherit;
+}
+
+.actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px 20px;
-  margin-top: 32px;
+  margin: 28px 0 0;
+}
+
+.hero .actions {
+  margin-top: 28px;
   font-size: 1.0625rem;
 }
 
-.devices {
-  position: relative;
-  margin-bottom: calc(-1 * clamp(48px, 9vw, 120px));
+.hero .button,
+.promise .button {
+  color: #241a05;
 }
 
-.devices img {
+/* The film stands on the edge of the chessboard, and what is above it leaves it room on the first screen. */
+.first {
+  --film: min(1160px, 100vw - 40px);
+  --below: calc(var(--film) * 0.2);
+  margin-bottom: var(--below);
+  padding-block: 116px 1px;
+}
+
+.first h1 {
+  max-width: none;
+  font-size: clamp(2.4rem, 4.6vw, 3.6rem);
+}
+
+.intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 40px;
+  margin-top: 18px;
+}
+
+.first .intro p {
+  margin-top: 0;
+}
+
+.film {
+  position: relative;
+  margin-block: clamp(28px, 3vw, 40px) calc(-1 * var(--below));
+}
+
+.film video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  background: #0e1217;
   box-shadow: 0 2px 6px #0004, 0 30px 70px #0007;
 }
 
-.desktop {
-  width: 93%;
-  border-radius: 12px;
+@supports selector(:paused) {
+  /* A larger button than that of the browser. The click goes through to the film. */
+  .film:has(video:paused)::before,
+  .film:has(video:paused)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    pointer-events: none;
+  }
+
+  .film:has(video:paused)::before {
+    width: clamp(64px, 9vw, 108px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: var(--amber);
+    box-shadow: 0 6px 30px #0009;
+  }
+
+  .film:has(video:paused)::after {
+    width: clamp(22px, 3.1vw, 37px);
+    aspect-ratio: 0.88;
+    translate: 9% 0;
+    background: #241a05;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+
+  .film:hover:has(video:paused)::before {
+    background: #f0c46a;
+  }
 }
 
-.phone {
-  position: absolute;
-  right: 0;
-  bottom: -28px;
-  width: 21.5%;
-  border: 6px solid #0f1515;
-  border-radius: 26px;
+.said {
+  padding-block: 22px 0;
+  color: var(--soft);
 }
 
-section {
-  padding-block: clamp(56px, 7.5vw, 96px);
+.said summary {
+  width: fit-content;
+  cursor: pointer;
 }
 
-/* What you can do with a game. */
-.game {
+.said p {
+  max-width: 44em;
+  margin: 12px 0 0;
+}
+
+.said .credits {
+  font-size: 1rem;
+  font-style: italic;
+}
+
+/* What it does, on a chessboard. */
+.squares {
+  padding-block: clamp(48px, 6vw, 80px) 0;
+}
+
+.squares ul {
   display: grid;
-  grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
-  gap: clamp(32px, 7vw, 96px);
-  align-items: center;
+  grid-template-columns: 1fr 1fr;
+  max-width: 1560px;
+  margin: clamp(24px, 3vw, 40px) auto 0;
+  padding: 0;
+  list-style: none;
 }
 
-.game img {
+.squares a {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+}
+
+.squares img {
   width: 100%;
-  height: clamp(420px, 62vw, 700px);
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  height: 100%;
+  aspect-ratio: 1;
   object-fit: cover;
   object-position: top;
 }
 
-.engine {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+.squares div {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: clamp(14px, 2.2vw, 32px);
+  background: var(--square);
+  transition: background 0.15s, color 0.15s;
 }
 
-.engine img {
-  height: auto;
+/* In every second row the pictures come first, as the colours do on a board. */
+.squares li:nth-child(4n + 3) img,
+.squares li:nth-child(4n) img {
+  order: -1;
+}
+
+.squares h3 {
+  font-size: clamp(1.15rem, 2.1vw, 1.9rem);
+}
+
+.squares p {
+  margin: 0.4em 0 0;
+  color: var(--soft);
+  font-size: clamp(0.97rem, 1.25vw, 1.15rem);
+  line-height: 1.4;
+}
+
+.squares a:hover div,
+.squares a:focus-visible div {
+  background: var(--amber);
+  color: #241a05;
+}
+
+.squares a:hover p,
+.squares a:focus-visible p {
+  color: #4a3608;
+}
+
+.squares a:focus-visible {
+  position: relative;
+  outline-offset: -3px;
+}
+
+/* The three devices. */
+.devices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr);
+  gap: clamp(28px, 6vw, 80px);
+  align-items: center;
+}
+
+.devices p {
+  margin: 24px 0 0;
+}
+
+.stand {
+  position: relative;
+  padding: 0 7% 7% 12%;
+}
+
+.stand img {
+  border: 5px solid #111418;
+  box-shadow: 0 0 0 1px #626a7680, 0 18px 44px #0005;
+}
+
+.stand .desktop {
+  width: 100%;
+  border-width: 12px 0 0;
+  border-radius: 9px;
+}
+
+.stand .tablet,
+.stand .phone {
+  position: absolute;
+  bottom: 0;
+}
+
+.stand .tablet {
+  left: 0;
+  width: 44%;
+  border-radius: 14px;
+}
+
+.stand .phone {
+  right: 0;
+  width: 17%;
+  border-width: 4px;
+  border-radius: 14px;
+}
+
+.promise {
+  background: var(--board);
+  color: #fff;
+}
+
+.promise ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px clamp(20px, 3vw, 40px);
+  margin-block: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--mist);
+}
+
+.promise a:not(.button) {
+  color: inherit;
+}
+
+.promise strong {
+  display: block;
+  color: #fff;
+  font-size: clamp(1.4rem, 2.3vw, 1.9rem);
+  line-height: 1.25;
+}
+
+/* The downloads, with and without the steps. */
+.download ul {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 40px clamp(16px, 2.4vw, 32px);
+  margin: clamp(24px, 3.4vw, 40px) 0 24px;
+  padding: 0;
+  list-style: none;
+}
+
+.download .button {
+  display: block;
+}
+
+.download li p {
+  margin: 8px 0 0;
+  color: var(--soft);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.download.steps ul {
+  margin-top: 0;
+}
+
+.steps li {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  row-gap: 10px;
+  align-content: start;
+}
+
+.download.steps li p {
+  margin: 0;
+}
+
+.notes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px clamp(28px, 6vw, 80px);
+  margin-top: clamp(40px, 5vw, 64px);
+  padding-top: clamp(28px, 4vw, 44px);
+  border-top: 1px solid var(--line);
+}
+
+.notes p {
+  margin: 8px 0 0;
+  color: var(--soft);
+}
+
+/* What it can do, one after the other. */
+.jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.jump a {
+  padding: 8px 16px;
+  border-radius: 99px;
+  background: #16263e99;
+  color: #fff;
+  text-decoration: none;
+}
+
+.jump a:hover {
+  background: var(--amber);
+  color: #241a05;
+}
+
+.feature {
+  display: grid;
+  gap: clamp(32px, 7vw, 96px);
+  align-items: center;
+}
+
+.feature > img {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.feature + .feature {
+  padding-top: 0;
 }
 
 dl {
-  margin: 28px 0 0;
+  margin: 24px 0 0;
 }
 
 dt {
@@ -255,48 +583,28 @@ dt {
 
 dd {
   max-width: 36em;
-  margin: 2px 0 20px;
+  margin: 0 0 16px;
   color: var(--soft);
 }
 
-.designs {
-  padding-block: 0;
-}
-
-.designs p {
-  margin: 10px 0 28px;
+.feature p {
   color: var(--soft);
 }
 
-.designs ul {
+.boards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(12px, 2vw, 24px);
   margin: 0;
   padding: 0;
+  border-radius: 10px;
+  overflow: hidden;
   list-style: none;
 }
 
-.designs img {
-  width: 100%;
-  border-radius: 6px;
-}
-
-.legible {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: clamp(28px, 6vw, 80px);
-  align-items: center;
-}
-
-.legible p {
-  color: var(--soft);
-}
-
-.legible .specimen {
+.feature .specimen {
   margin: 0;
   color: var(--link);
-  font-size: clamp(4.4rem, 12.5vw, 9.4rem);
+  font-size: clamp(4.4rem, 10.5vw, 8rem);
   font-weight: 700;
   line-height: 0.95;
   letter-spacing: -0.02em;
@@ -307,141 +615,198 @@ dd {
   white-space: nowrap;
 }
 
-.promise {
-  background: var(--petrol);
-  color: #fff;
-}
-
-.promise a {
-  color: inherit;
-}
-
-.promise ul {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 32px clamp(20px, 3vw, 40px);
-  margin: clamp(28px, 4vw, 48px) 0 0;
-  padding: 0;
-  list-style: none;
-  color: var(--mist);
-}
-
-.promise strong {
-  display: block;
-  margin-bottom: 4px;
-  color: #fff;
-  font-size: 1.4rem;
-  line-height: 1.3;
-}
-
-/* The plans, as a list of moves with one of them on the board. */
-.plans {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
-  gap: clamp(28px, 6vw, 80px);
-}
-
-.plans p {
-  color: var(--soft);
-}
-
-.plans ol {
-  margin: 0;
-  padding: 0;
-  counter-reset: move;
-  list-style: none;
-}
-
-.plans li {
+/* The screenshots. One can swipe and scroll. Where the browser can do it there are buttons as well, and where it
+   cannot, the names of the pictures lead to them. */
+.show {
   position: relative;
-  padding: 14px 96px 14px 56px;
-  border-radius: 10px;
-  color: var(--soft);
-  counter-increment: move;
+  padding-block: clamp(40px, 5vw, 64px) 0;
 }
 
-.plans li::before {
-  content: counter(move) ".";
-  position: absolute;
-  left: 20px;
+.show:last-of-type {
+  padding-bottom: clamp(48px, 6vw, 80px);
 }
 
-.plans strong {
-  display: block;
-  color: var(--ink);
-  font-size: 1.2rem;
-  line-height: 1.35;
+.names {
+  display: none;
+  flex-wrap: wrap;
+  gap: 2px 22px;
+  margin-top: 14px;
 }
 
-.plans em {
-  position: absolute;
-  top: 16px;
-  right: 18px;
-  font-style: normal;
-  font-weight: 600;
+.names a {
+  padding-block: 3px;
 }
 
-.plans .done {
-  background: light-dark(#f7e3be, #503a13);
-  color: light-dark(#5c4210, #f1d9a8);
+@supports not selector(::scroll-button(right)) {
+  @media (hover: hover) and (pointer: fine) {
+    .names {
+      display: flex;
+    }
+  }
 }
 
-.plans .done strong {
-  color: light-dark(#3b2604, #fbe4b8);
-}
-
-.download {
-  border-top: 1px solid var(--line);
-  background: var(--raised);
-}
-
-.download ul {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 40px clamp(20px, 3vw, 40px);
-  margin: clamp(28px, 4vw, 44px) 0 24px;
-  padding: 0;
+.carousel {
+  display: flex;
+  gap: clamp(16px, 2.4vw, 32px);
+  margin: 0;
+  padding: 24px var(--edge) 28px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--edge);
+  scroll-snap-type: x mandatory;
   list-style: none;
 }
 
-.download li {
-  display: grid;
-  grid-row: span 4;
-  grid-template-rows: subgrid;
-  row-gap: 10px;
-  align-content: start;
+.carousel li {
+  flex: none;
+  scroll-margin-top: 170px;
+  scroll-snap-align: start;
 }
 
-.download li p {
-  margin: 0;
+.carousel .phone {
+  width: min(248px, 68vw);
+}
+
+.carousel .tablet {
+  width: min(820px, 88vw);
+}
+
+.carousel .window {
+  width: min(1000px, 88vw);
+}
+
+.carousel :is(.tablet, .window) {
+  scroll-snap-align: center;
+}
+
+.carousel img {
+  width: 100%;
+  border: 6px solid #111418;
+  box-shadow: 0 0 0 1px #626a7680, 0 12px 30px #0004;
+}
+
+.carousel .phone img {
+  border-radius: 28px;
+}
+
+.carousel .tablet img {
+  border-width: 10px;
+  border-radius: 24px;
+}
+
+.carousel .window img {
+  border-width: 22px 0 0;
+  border-radius: 12px;
+}
+
+.carousel p {
+  margin: 14px 0 0;
   color: var(--soft);
   font-size: 1rem;
-  line-height: 1.5;
+  line-height: 1.45;
 }
 
-.download code {
-  background: var(--paper);
+.carousel b {
+  display: block;
+  color: var(--ink);
+  font-size: 1.15rem;
 }
 
-.for {
-  position: absolute;
-  clip-path: inset(50%);
+@supports selector(::scroll-button(right)) {
+  .carousel {
+    scrollbar-width: none;
+    scroll-marker-group: after;
+  }
+
+  .carousel::scroll-button(*) {
+    position: absolute;
+    top: clamp(38px, 5vw, 62px);
+    width: 48px;
+    height: 48px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--link);
+    color: var(--paper);
+    font: 700 1.5rem/1 "Atkinson Hyperlegible Next", sans-serif;
+    cursor: pointer;
+  }
+
+  .carousel::scroll-button(left) {
+    content: "←" / "Back";
+    right: calc(var(--edge) + 58px);
+  }
+
+  .carousel::scroll-button(right) {
+    content: "→" / "Forward";
+    right: var(--edge);
+  }
+
+  .carousel::scroll-button(*):disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .carousel::scroll-button(*):focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+  }
+
+  /* It needs a height, because browsers do not measure what is in it. */
+  .carousel::scroll-marker-group {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    height: 28px;
+    padding-inline: 20px;
+  }
+
+  .carousel li::scroll-marker {
+    content: "" / attr(data-name);
+    box-sizing: border-box;
+    width: 28px;
+    height: 28px;
+    border: 5px solid var(--paper);
+    border-radius: 7px;
+    background: var(--faint);
+  }
+
+  .carousel li::scroll-marker:target-current {
+    border-width: 2px;
+    background: var(--link);
+  }
+
+  .carousel li::scroll-marker:focus-visible {
+    outline: 3px solid var(--focus);
+  }
+
+  /* Four phones are a page on a wide screen, so there is one square for each four. */
+  @media (min-width: 1000px) {
+    .carousel .phone:not(:nth-child(4n + 1))::scroll-marker {
+      content: none;
+    }
+  }
 }
 
-.notes {
-  max-width: 48em;
-  margin: 14px 0 0;
+/* Plain text. */
+.text > * {
+  max-width: 46em;
+}
+
+.text h2 {
+  margin-top: 1.4em;
+  font-size: 1.5rem;
 }
 
 footer {
-  padding-block: 44px 56px;
+  padding-block: 40px 52px;
   border-top: 1px solid var(--line);
   color: var(--soft);
 }
 
 footer p {
   max-width: 48em;
-  margin: 0 0 12px;
+  margin: 16px 0 0;
+  font-size: 1rem;
 }
 
 footer nav {
@@ -461,78 +826,91 @@ footer nav a {
   }
 }
 
-@media (max-width: 719px) {
-  /* The phone alone, cut off by the end of the board. */
-  .hero {
-    margin-bottom: 0;
-    overflow: clip;
-  }
-
-  .devices {
-    height: 104vw;
-    margin-bottom: 0;
-  }
-
-  .desktop {
-    display: none;
-  }
-
-  .phone {
-    position: static;
-    width: 78%;
-    margin-inline: auto;
-  }
-
-  .game,
-  .engine,
-  .legible,
-  .plans {
+@media (max-width: 860px) {
+  .squares ul {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .game img {
-    order: 1;
-    height: 440px;
+  .squares li:nth-child(n) img {
+    order: 0;
   }
 
-  .engine img,
-  .report img {
-    height: auto;
+  .squares li:nth-child(2n) img {
+    order: -1;
+  }
+
+  .devices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .notes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 719px) {
+  .feature > :is(img, ul) {
+    order: 1;
+  }
+
+  .feature:not(.wide) > img {
     max-width: 340px;
     justify-self: center;
   }
+}
 
-  .designs ul {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+/* Text and pictures change sides from one to the next. */
+@media (min-width: 720px) {
+  .feature {
+    --text: minmax(0, 1fr);
+    --picture: minmax(0, 340px);
+    grid-template-columns: var(--picture) var(--text);
   }
 
-  .plans li {
-    padding-left: 40px;
+  .feature.wide {
+    --picture: minmax(0, 1.25fr);
   }
 
-  .plans li::before {
-    left: 10px;
+  .feature:nth-of-type(odd) {
+    grid-template-columns: var(--text) var(--picture);
+  }
+
+  .feature:nth-of-type(odd) > :is(img, ul, .specimen) {
+    order: 1;
   }
 }
 
 @media (max-width: 560px) {
-  .promise ul,
-  .download ul {
+  .first {
+    padding-top: 124px;
+  }
+
+  .top .code {
+    display: none;
+  }
+
+  .top nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .steps ul {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .download li {
-    display: block;
-  }
-
-  .download .button {
-    display: block;
-    margin-block: 12px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  @view-transition {
+    navigation: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .carousel {
+    scroll-behavior: smooth;
   }
 }

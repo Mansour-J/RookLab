@@ -86,8 +86,11 @@ class FakeMaia {
   }
 }
 
-/// Stands for the programs of the past. Plays the first legal move.
+/// Stands for the programs of the past. Plays the [moves] that a test gives it, and otherwise the first that is
+/// legal.
 class FakeClassics {
+  final moves = <String>[];
+
   /// Which of them was asked, for which level, and after how many moves.
   final asked = <(Classic, int, int)>[];
 
@@ -98,6 +101,7 @@ class FakeClassics {
     required int level,
   }) async {
     asked.add((classic, level, moves.length));
+    if (this.moves.isNotEmpty) return Move.parse(this.moves.removeAt(0))!;
     return _firstMoveIn(moves.fold(start, (position, move) => position.play(move)));
   }
 }

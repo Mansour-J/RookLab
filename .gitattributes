@@ -4,6 +4,8 @@
 *.ico binary
 *.jar binary
 *.mp3 binary
+*.mp4 binary
+*.opus binary
 *.png binary
 *.ttf binary
 *.webp binary

@@ -42,7 +42,7 @@ integration_test/  the real app on a real device
 third_party/       chessground, with only freely licensed artwork
 tool/              vendoring chessground, downloading Stockfish, choosing puzzles, drawing the app icons,
                    taking screenshots
-site/              the web page
+site/              the website
 store/             what the page on Google Play says
 ```
 
@@ -731,7 +731,7 @@ not let apps choose it.
 | Layout and accessibility | every screen, at six sizes, in both themes and with three text sizes |
 | Architecture, licences, versions | tests that read the source |
 | The platform | `integration_test`, in CI on Android, iOS, Linux, macOS and Windows |
-| The web page | that everything it links to exists |
+| The website | that everything it links to exists, and that the captions of the film are what stands below it |
 
 The tests use the app's own typeface: Flutter's test font is much wider, so layouts would differ from the
 real ones.

@@ -73,18 +73,19 @@ as they are: every version that people have looks for them when it updates itsel
 The file of Maia that users download is the one in `assets/maia` at the tag in `lib/downloads/download.dart`. A
 new one needs a release before the app can point to it.
 
-## The web page
+## The website
 
 [rooklab.mansour.co.nz](https://rooklab.mansour.co.nz) is the folder `site`: plain HTML and CSS, without
-scripts and without anything from other sites. Netlify publishes it when it changes on `main`. When the
-app looks different, make new pictures as `tool/site_images.py` explains.
+scripts and without anything from other sites. Netlify publishes it when it changes on `main`. The header and the
+footer are the same on every page, so change them on all of them. When the app looks different, take the pictures
+again, as [tool/film/README.md](tool/film/README.md) explains. It also says how the film was made.
 
 ## Making a release
 
 1. Check the list in [ROADMAP.md](ROADMAP.md), and update the status there.
 2. Set the version in `pubspec.yaml` and `lib/features/settings/app_version.dart`.
 3. Describe the changes in [CHANGELOG.md](CHANGELOG.md).
-4. See that the web page still tells the truth.
+4. See that the website still tells the truth.
 5. Commit, push, and wait until CI is green.
 6. Tag the commit and push the tag: `git tag -a v0.1.0 -m "RookLab 0.1.0" && git push origin v0.1.0`.
    CI builds everything again and publishes it with the text from the changelog.

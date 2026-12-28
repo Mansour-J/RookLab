@@ -207,3 +207,15 @@ have it.
 | [Atkinson Hyperlegible Next](https://github.com/googlefonts/atkinson-hyperlegible-next) | the Atkinson Hyperlegible Next Project Authors | [OFL-1.1](assets/fonts/LICENSE.txt) |
 | RookLab Figurines, the solid chess pieces of [DejaVu Sans](https://dejavu-fonts.github.io) | Bitstream, Tavmjong Bah and the DejaVu contributors | [Bitstream Vera licence](assets/fonts/LICENSE-figurines.txt) |
 | [Material Icons](https://github.com/google/material-design-icons) | Google | Apache-2.0 |
+
+## The film on the website
+
+This is not in the app.
+
+- The music is the Prelude No. 1 in C major, BWV 846, by Johann Sebastian Bach, played by Kimiko Ishizaka. It is from
+  the [Open Well-Tempered Clavier](https://archive.org/details/bach-well-tempered-clavier-book-1), which is in the
+  public domain (CC0-1.0).
+- The voice is synthetic, made with [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (Apache-2.0).
+- The sounds are those of the app.
+
+`tool/film/README.md` says how it was made.

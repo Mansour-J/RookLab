@@ -1,0 +1,29 @@
+{
+  "voice": {
+    "who": "A warm, thoughtful British man in his forties with a natural Southern English accent. He narrates a short film: intimate and close to the microphone, unhurried, quietly confident, with a dry hint of a smile. Medium-low pitch, clear diction, natural pauses. Not theatrical, not an advert.",
+    "sample": "You lost. Somewhere in that game, one move changed everything. Which one? This is Rook Lab: a chess app, for getting better at chess."
+  },
+  "lines": [
+    {"id": "lost", "at": 5.3, "text": "You lost."},
+    {"id": "somewhere", "at": 6.9, "text": "Somewhere in that game, one move changed everything."},
+    {"id": "which", "at": 11.6, "text": "Which one?"},
+    {"id": "title", "at": 13.75, "text": "This is RookLab: a chess app for getting better at chess.", "say": "This is Rook Lab: a chess app, for getting better at chess."},
+    {"id": "games", "at": 18.4, "text": "Start with your own games. Type a name from Lichess or Chess.com, and there they are.", "say": "Start with your own games. Type a name from Lee-chess, or Chess dot com, and there they are."},
+    {"id": "report", "at": 26.6, "text": "Stockfish goes through every move, right on your device. You see where the game turned, why that move was wrong, and what was better."},
+    {"id": "practice", "at": 36.0, "text": "Then comes your second chance: the same position, and a better move to find."},
+    {"id": "insights", "at": 44.1, "text": "After ten games, a pattern appears: what costs you points, what you do well, and what to work on first."},
+    {"id": "training", "at": 52.7, "text": "So train what you need. Your mistakes come back, until you know better. The chances you missed become puzzles."},
+    {"id": "puzzles", "at": 61.6, "text": "Twelve thousand more come with the app, picked to match your level, and millions are there to download."},
+    {"id": "runs", "at": 70.2, "text": "Keep a streak alive. Or race the clock, in Storm."},
+    {"id": "openings", "at": 75.2, "text": "Explore the openings that people really play. Learn your lines by heart. And mind the traps."},
+    {"id": "maia", "at": 83.9, "text": "And then, play. Maia has learned from people, mistakes included. Pick any level you like.", "say": "And then, play. Maya has learned from people, mistakes included. Pick any level you like."},
+    {"id": "bots", "at": 92.6, "text": "Eight bots have a character of their own. One sets traps. One copies your every move."},
+    {"id": "classics", "at": 101.9, "text": "Meet the program that Alan Turing worked out on paper, in 1948. Or take on Stockfish itself.", "say": "Meet the program that Alan Turing worked out on paper, in nineteen forty-eight. Or take on Stockfish itself."},
+    {"id": "books", "at": 110.8, "text": "Open a chess book, and the board follows the text. Three are free to download, and one is by Capablanca."},
+    {"id": "board", "at": 119.6, "text": "And there is always the board itself. Try an idea. Draw on it. Set up any position. And ask Stockfish what it thinks, as often as you like."},
+    {"id": "designs", "at": 132.8, "text": "Make it yours, with more than a hundred and eighty boards, and a hundred and forty sets of pieces."},
+    {"id": "devices", "at": 141.9, "text": "On your phone, your tablet, and your computer."},
+    {"id": "promise", "at": 146.2, "text": "No account. No ads. No tracking. And it works offline."},
+    {"id": "end", "at": 152.2, "text": "RookLab. Free, and open source.", "say": "Rook Lab. Free, and open source."}
+  ]
+}
