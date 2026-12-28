@@ -110,7 +110,7 @@ void main() {
   testWidgets('own mistakes come back until they are known', (tester) async {
     await tester.startApp(screen: Screens.desktop);
     await tester.openTraining('Your mistakes');
-    expect(find.textContaining('Import your games'), findsOneWidget);
+    expect(find.textContaining('press “This is me”'), findsOneWidget);
 
     tester.library.setSide(tester.addOperaGame(), Side.black);
     await tester.openScreen('Training');

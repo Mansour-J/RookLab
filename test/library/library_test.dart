@@ -13,6 +13,8 @@ import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_analysis.dart';
 import 'package:rooklab/library/game_library.dart';
+import 'package:rooklab/online/online_game.dart';
+import 'package:rooklab/online/players.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/game_table.dart';
 import 'package:rooklab/storage/preferences.dart';
@@ -26,6 +28,9 @@ import '../support/engine.dart';
 
 Game _game(String white, String black, [String moves = '1. e4 e5 2. Nf3 *']) =>
     readGame('[White "$white"]\n[Black "$black"]\n\n$moves').game;
+
+const _onLichess = '[Site "https://lichess.org/aaaaaaaa"]\n';
+const _onChessCom = '[Site "Chess.com"]\n[Link "https://www.chess.com/game/live/1"]\n';
 
 void main() {
   late Database database;
@@ -114,6 +119,36 @@ void main() {
         _game('Me', 'Me', '1. c4 *'),
       ]);
       expect(later.map((it) => library().row(it.id)!.userSide), [Side.black, null, null]);
+    });
+
+    test('knows the user in games from files, if a player is the user', () {
+      final players = container.read(playersProvider.notifier)
+        ..see(GameSite.lichess, 'Ada')
+        ..see(GameSite.lichess, 'Bob')
+        ..setIsUser(GameSite.lichess, 'Ada', isUser: true);
+      Side? sideIn(Game game) => library().row(library().add([game]).single.id)!.userSide;
+      Game from(String site) => readGame('$site[White "Ada"]\n[Black "Cleo"]\n\n1. e4 *').game;
+
+      expect(sideIn(_game('ADA', 'Cleo')), Side.white);
+      expect(sideIn(_game('Bob', 'Ada')), Side.black);
+      expect(sideIn(_game('Bob', 'Cleo')), isNull);
+      expect(sideIn(from(_onLichess)), Side.white);
+
+      // Who has the same name on another site may be somebody else.
+      database.execute('DELETE FROM games');
+      container.invalidate(gameLibraryProvider);
+      expect(sideIn(from(_onChessCom)), isNull);
+      players.setIsUser(GameSite.lichess, 'Ada', isUser: false);
+      expect(sideIn(_game('Ada', 'Dan')), isNull);
+    });
+
+    test('finds the user in the games that were there before, but not on another site', () {
+      final ids = [
+        for (final tags in ['', _onLichess, _onChessCom])
+          library().add([readGame('$tags[White "Cleo"]\n[Black "Ada"]\n\n1. e4 *').game]).single.id,
+      ];
+      library().setUser('ada', linkStart: GameSite.lichess.address);
+      expect(ids.map((id) => library().row(id)!.userSide), [Side.black, Side.black, null]);
     });
 
     test('goes on without an analysis that cannot be read', () {

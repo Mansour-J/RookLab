@@ -93,13 +93,13 @@ class GameTable {
     [side, _now, id],
   );
 
-  /// Sets the side in all games of [name] with a link that starts with [linkStart], except where the
-  /// user has said it already.
+  /// Sets the side in all games of [name] with a link that starts with [linkStart] or without any, except
+  /// where the user has said it already.
   void setUser(String name, {required String linkStart}) => _database.execute(
     "UPDATE games SET side = iif(white = ?1 COLLATE NOCASE, 'white', 'black'), mistakes_taken = 0, "
     'facts = NULL, '
     'changed_at = ?3 '
-    'WHERE side IS NULL AND substr(link, 1, length(?2)) = ?2 '
+    'WHERE side IS NULL AND (link IS NULL OR substr(link, 1, length(?2)) = ?2) '
     'AND (white = ?1 COLLATE NOCASE OR black = ?1 COLLATE NOCASE)',
     [name, linkStart, _now],
   );
