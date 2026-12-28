@@ -4,6 +4,45 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Send feedback from the end of the settings: write what you like, what is missing or what does not work, with your
+  email address if you want an answer. The version of the app and the name of your system go along, but nothing about
+  your games
+- Leave a game against the computer for a new one without resigning: "New game" in its menu
+- "Undo" after you remove a player, or an opening that you are learning
+- "Change the name", if a site has no player with the name that you wrote
+
+### Changed
+
+- A game against the computer that you leave for another is no longer lost. It stays under "Other games", without a
+  result
+- After an import, RookLab goes to the games that it has imported, and "Other games" has a place in the list of
+  players
+- "This is me" also counts for games from files
+- The insights say why the games are not being analysed any more
+- Messages in a wide window no longer cover the buttons beside the board
+- A mate on the board is shown as "#", not as a mate in 0
+- The report of a game has the button to practise your mistakes directly below the chart, so that it can be seen on
+  a phone
+- Opening lines are learnt with two buttons above the moves, "White" and "Black", and not only from the menu
+- You "keep" the puzzles from your games that you want to train, and "leave out" the others. Before, these were
+  called "publish" and "block", although nothing leaves your device. The keys for them are now K and L
+- On the training page, the puzzles from your games are only at the top once one of your games is analysed. Until
+  then, they are at the end
+
+### Fixed
+
+- On Windows and Linux, an update that came after an interrupted one could delete the only copy of the old files, and
+  two windows of RookLab could disturb each other's update
+- What a move was worth could be judged by an engine that was interrupted while it was thinking
+- RookLab did not always carry on with what you wanted once a download was complete, and when it asked again, it
+  showed a problem from the time before
+- Games with a dot in their names, such as "Anna vs. Bob", were saved without ".pgn"
+- In the editor on small phones, the squares behind the pieces no longer show beside the board when you scroll
+
 ## [1.7.1] - 2026-12-28
 
 ### Changed
