@@ -620,9 +620,18 @@ Future<void> _playAgainstTheComputer(
   }
   await tester.tapAndSettle(find.byTooltip('More'));
   await check('play, menu');
+  await tester.tapAndSettle(find.text('New game'));
+  await check('play, another game');
+  await tester.tapAndSettle(find.text('Keep playing'));
+  await tester.tapAndSettle(find.byTooltip('More'));
   await tester.tapAndSettle(find.text('Resign'));
   await check('play, resign');
   await tester.tapAndSettle(find.text('Keep playing'));
+  tester.container().read(playFromProvider)(play.state!.game.toStart().position, Side.white);
+  await tester.pumpAndSettle();
+  await check('play from a position instead');
+  tester.container().read(playStartProvider.notifier).clear();
+  await tester.pumpAndSettle();
   await tester.ensureVisible(find.text('Back to the game'));
   await tester.pumpAndSettle();
   await tester.tapAndSettle(find.text('Back to the game'));

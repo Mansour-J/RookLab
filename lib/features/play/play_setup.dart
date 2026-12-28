@@ -28,7 +28,14 @@ class PlaySetup extends ConsumerWidget {
     final theme = Theme.of(context);
     final opponent = ref.watch(chosenOpponentProvider);
     final from = ref.watch(playStartProvider);
-    final hasGame = ref.watch(playProvider.select((state) => state != null && state.end == null));
+    final hasGame = ref.watch(
+      playProvider.select(
+        (state) =>
+            state != null &&
+            state.end == null &&
+            state.line.moves.length >= PlayController.minMovesToKeep,
+      ),
+    );
 
     Future<void> start() async {
       // Before the game, so that no clock runs while it is downloaded.

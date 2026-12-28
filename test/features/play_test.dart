@@ -10,6 +10,7 @@ import 'package:rooklab/features/games/report_screen.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_setup.dart';
+import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/features/play/play_state.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/notation/move_list.dart';
@@ -286,6 +287,48 @@ void main() {
       await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Resign'));
       expect(find.text('You lost'), findsOneWidget);
       expect(tester.library.state.single.result, '0-1');
+      // Once it is over, it is not kept a second time.
+      await tester.tapAndSettle(find.byTooltip('New game'));
+      expect(tester.library.state.single.result, '0-1');
+    });
+
+    testWidgets('another can begin without resigning', (tester) async {
+      await tester.startGame(side: Side.black);
+      await tester.letOpponentMove();
+      expect(tester.game.line.moves, hasLength(1));
+      // Nothing would be lost.
+      await tester.chooseFromMenu('New game');
+      expect(find.byType(PlaySetup), findsOneWidget);
+      expect(tester.library.state, isEmpty);
+
+      await tester.startGame(side: Side.black);
+      await tester.letOpponentMove();
+      await tester.playAndWait(['e7e5']);
+      final line = tester.game.line.line;
+      await tester.chooseFromMenu('New game');
+      expect(find.text('Do you want to start a new game?'), findsOneWidget);
+      await tester.tapAndSettle(find.text('Keep playing'));
+      expect(tester.game.line.line, line);
+      expect(tester.library.state, isEmpty);
+      await tester.chooseFromMenu('New game');
+      await tester.tapAndSettle(find.widgetWithText(FilledButton, 'New game'));
+      expect(find.byType(PlaySetup), findsOneWidget);
+      final kept = tester.library.state.single;
+      expect((kept.moves, kept.result, kept.side), (3, '*', 'black'));
+    });
+
+    testWidgets('one that is left for a position is kept as well', (tester) async {
+      await tester.startGame();
+      await tester.playAndWait(['e2e4']);
+      tester
+          .container()
+          .read(playStartProvider.notifier)
+          .select(positionFrom('6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1'), Side.white);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('It stays under “Other games”'), findsOneWidget);
+      await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+      final kept = tester.library.state.single;
+      expect((kept.moves, kept.result, kept.side), (2, '*', 'white'));
     });
 
     testWidgets('a draw can be claimed when the rules allow it', (tester) async {
