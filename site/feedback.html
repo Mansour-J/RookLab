@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Send feedback: RookLab</title>
+<meta name="description" content="Write to the maker of RookLab: what you like, what is missing, and what does not work.">
+<link rel="canonical" href="https://rooklab.mansour.co.nz/feedback">
+<meta name="theme-color" content="#2c4469">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="/mark.svg" alt="" width="32" height="39">RookLab</a>
+    <nav aria-label="Pages">
+      <a href="/features.html">Features</a>
+      <a href="/screenshots.html">Screenshots</a>
+      <a href="/download.html">Download</a>
+      <a class="code" href="https://github.com/Mansour-J/RookLab">Source code</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <div class="hero">
+    <div class="wrap">
+      <h1>Send feedback</h1>
+      <p>What do you like, what is missing, and what does not work? Your message goes to the maker of RookLab by email. You can also send it from the app, at the end of the settings.</p>
+    </div>
+  </div>
+
+  <section class="wrap text">
+    <form name="feedback" method="post" action="/thanks.html" data-netlify="true" netlify-honeypot="bot-field">
+      <p>
+        <label for="message">Your message</label>
+        <textarea id="message" name="message" rows="8" required></textarea>
+      </p>
+      <p>
+        <label for="email">Email address, if you want an answer</label>
+        <input id="email" name="email" type="email" autocomplete="email">
+      </p>
+      <p>
+        <label for="version">Version of RookLab, if you know it</label>
+        <input id="version" name="version" autocomplete="off" aria-describedby="where">
+        <small id="where">It is at the end of the settings in the app.</small>
+      </p>
+      <p>
+        <label for="system">Your system</label>
+        <select id="system" name="system">
+          <option value="">Not chosen</option>
+          <option value="android">Android</option>
+          <option value="windows">Windows</option>
+          <option value="macOS">macOS</option>
+          <option value="linux">Linux</option>
+          <option value="iOS">iPhone or iPad</option>
+        </select>
+      </p>
+      <p hidden>
+        <label for="bot-field">Leave this empty</label>
+        <input id="bot-field" name="bot-field" autocomplete="off">
+      </p>
+      <button class="button">Send</button>
+    </form>
+    <p>The <a href="/privacy.html#feedback">privacy policy</a> says what happens with your message.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <nav aria-label="Project">
+      <a href="/privacy.html">Privacy</a>
+      <a href="https://github.com/Mansour-J/RookLab">Source code</a>
+      <a href="https://github.com/Mansour-J/RookLab/blob/main/CHANGELOG.md">What has changed</a>
+      <a href="https://github.com/Mansour-J/RookLab/blob/main/ROADMAP.md">What comes next</a>
+      <a href="https://github.com/Mansour-J/RookLab/issues">Report a problem</a>
+      <a href="/feedback.html">Send feedback</a>
+      <a href="https://github.com/Mansour-J/RookLab/blob/main/CONTRIBUTING.md">Help to build it</a>
+    </nav>
+    <p>RookLab is free software under the <a href="https://github.com/Mansour-J/RookLab/blob/main/LICENSE">GNU General Public License</a>, version 3. Two of its sets of pieces, Staunty and Monarchy, are not for commercial use. It stands on the work of <a href="https://github.com/lichess-org">Lichess</a> and <a href="https://github.com/Mansour-J/RookLab/blob/main/THIRD_PARTY_NOTICES.md">many others</a>, and is not affiliated with them.</p>
+    <p>This site sets no cookies and runs no scripts.</p>
+  </div>
+</footer>
+</body>
+</html>

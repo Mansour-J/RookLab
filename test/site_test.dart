@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rooklab/features/settings/feedback_draft.dart';
 
 /// The website has nobody who notices when something it refers to is renamed.
 void main() {
@@ -72,10 +73,30 @@ void main() {
       final current = RegExp('href="([^"]*)" aria-current="page"').allMatches(page);
       expect(current.map((match) => match[1]), switch (name) {
         'index.html' => ['/'],
-        'privacy.html' || '404.html' => isEmpty,
+        'privacy.html' || 'feedback.html' || 'thanks.html' || '404.html' => isEmpty,
         _ => ['/$name'],
       }, reason: name);
     }
+  });
+
+  test('the form for feedback is the one that the app fills in', () {
+    final form = RegExp('<form.*</form>', dotAll: true).firstMatch(pages['feedback.html']!)![0]!;
+    final start = form.substring(0, form.indexOf('>'));
+    final names = [
+      for (final field in RegExp('<(?:input|select|textarea)[^>]*>').allMatches(form))
+        attributes('name', field[0]).single,
+    ];
+    final sent = const FeedbackDraft().fields;
+    expect(attributes('name', start), [sent['form-name']]);
+    // Netlify adds this one.
+    expect(names, unorderedEquals(sent.keys.where((name) => name != 'form-name')));
+    expect(attributes('netlify-honeypot', start), ['bot-field']);
+    expect(start, allOf(contains('data-netlify="true"'), contains('method="post"')));
+    expect(feedbackAddress.host, Uri.parse(attributes('href', pages['feedback.html']).first).host);
+
+    final target = attributes('action', start).single;
+    expect(File('site$target').existsSync(), isTrue, reason: target);
+    expect(File('netlify.toml').readAsStringSync(), contains("form-action 'self'"));
   });
 
   test('every download is part of a release', () {

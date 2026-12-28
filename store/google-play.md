@@ -8,6 +8,9 @@ Play forbids them.
 - Website: https://rooklab.mansour.co.nz
 - Privacy policy: https://rooklab.mansour.co.nz/privacy.html
 - Free, no advertisements, no purchases
+- Data safety: the app collects nothing by itself. What somebody sends as feedback has to be declared as collected and
+  optional: the message, the email address if there is one, and the version and system as diagnostics. It is
+  encrypted on its way, not shared, and deleted when somebody asks
 
 ## Name (30 characters)
 
