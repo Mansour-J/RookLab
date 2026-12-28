@@ -121,10 +121,13 @@ class FolderInstaller implements UpdateInstaller {
   /// Whether the app may write there can only be found out by doing it.
   Future<ByHand?> _tryFolder() async {
     try {
+      final isInUse = _swap.work.existsSync();
       await _swap.work.create();
       final file = File('${_swap.work.path}/try');
       await file.writeAsString('');
-      await _swap.work.delete(recursive: true);
+      await file.delete();
+      // Another window may be downloading to it, or it has old files that could not be put back yet.
+      if (!isInUse) await _swap.work.delete();
       return null;
     } on FileSystemException {
       return ByHand.folder;
@@ -137,6 +140,10 @@ class FolderInstaller implements UpdateInstaller {
     if (!await _isAlone()) throw const UpdateException(UpdateProblem.otherWindow);
     await _share();
     _files = null;
+    // After an update that stopped halfway, the old files in there are the only ones.
+    if (_swap.isInterrupted && !await _swap.undo()) {
+      throw const UpdateException(UpdateProblem.broken);
+    }
     await _swap.clear();
     await _swap.work.create();
     return File('${_swap.work.path}/$package');

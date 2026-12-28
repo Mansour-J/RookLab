@@ -221,6 +221,43 @@ void main() {
     expect(filesOf(app), _after);
   });
 
+  test('the next update does not delete old files that could not be put back', () async {
+    makeApp();
+    final obstacle = File('${app.path}/data/app.so/something');
+    final installer = installerOf(
+      launch: (program) {
+        obstacle.parent.deleteSync(recursive: true);
+        obstacle.createSync(recursive: true);
+        return _crashes(program);
+      },
+    );
+    await prepare(installer);
+    await expectLater(installer.install(), failsWith(UpdateProblem.broken));
+    // They are the only ones, and the app may look for an update before the next start, or even try one.
+    expect(await installer.plan(), (package: _package, byHand: null));
+    await expectLater(installer.placeFor(_package), failsWith(UpdateProblem.broken));
+    obstacle.parent.deleteSync(recursive: true);
+    await installer.placeFor(_package);
+    expect(filesOf(app), _before);
+  });
+
+  test('looking for an update does not disturb a window that is downloading it', () async {
+    makeApp();
+    final file = await installerOf().placeFor(_package);
+    await file.writeAsString('half of it');
+    expect(await installerOf().plan(), (package: _package, byHand: null));
+    expect(filesOf(Directory('${app.path}/rooklab-update')), {_package: 'half of it'});
+  });
+
+  test('the next update does not undo one that has worked', () async {
+    makeApp();
+    await prepare(installerOf());
+    // The new version runs, and could not delete the old files yet.
+    await FileSwap(app).replace(_new.keys.toList());
+    await installerOf().placeFor(_package);
+    expect(filesOf(app), _after);
+  });
+
   // The computer can be turned off at any time.
   for (var moved = 0; moved <= _new.length; moved++) {
     test('goes back to the old version if it stopped after $moved files', () async {
