@@ -113,6 +113,10 @@ final class Idea {
   /// How many times more its pieces aim at the other king than before.
   late final int pressure = after.pressureOf(side) - before.pressureOf(side);
 
+  /// Whether it takes a pawn from the side of the other king.
+  late final bool opensKing =
+      taken == Role.pawn && kingAttacks(before.board.kingOf(side.opposite)!).has(move.to);
+
   /// What it gives up, if the other side takes the best it can: more than what was taken, in pawns.
   late final int price = math.max(0, after.riskOf(side) - takenValue);
 

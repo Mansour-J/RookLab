@@ -23,37 +23,38 @@ sealed class Bot {
 /// The names of these values are stored. Never change them.
 enum Character implements Bot {
   /// Brings out its queen at once.
-  comet('Comet', boost: 250),
+  comet('Comet', boost: (180, 60)),
 
   /// Takes what it can get.
-  magnet('Magnet', boost: -100),
+  magnet('Magnet', boost: (-60, 260)),
 
   /// Goes for the king, whatever that costs.
-  spark('Spark', boost: 250),
+  spark('Spark', boost: (230, 230)),
 
   /// Castles, defends everything, and waits.
-  granite('Granite'),
+  granite('Granite', boost: (-120, 300)),
 
   /// Leaves the other pieces nowhere to go.
-  clamp('Clamp', boost: 150),
+  clamp('Clamp', boost: (20, 350)),
 
   /// Exchanges what it can, and is at home in the endgame.
-  frost('Frost', boost: 150),
+  frost('Frost', boost: (-40, 0)),
 
   /// Plays what people are likely to answer wrongly.
-  mirage('Mirage', boost: -200),
+  mirage('Mirage', boost: (-200, -400)),
 
   /// Copies the moves of the other side.
-  echo('Echo', boost: 50);
+  echo('Echo', boost: (250, 350));
 
-  const Character(this.title, {this.boost = 0});
+  const Character(this.title, {required this.boost});
 
   @override
   final String title;
 
-  /// How much higher the rating of the people is whose moves it chooses from. This makes up for what its
-  /// taste costs, so that all of them are about as strong as their own rating says.
-  final int boost;
+  /// How much higher the rating of the people is whose moves it chooses from: at the lowest of [ratings], and
+  /// at the highest. This makes up for what its taste costs or wins, so that all of them are about as strong
+  /// as Maia with the same rating. It comes from many games against Maia.
+  final (int, int) boost;
 
   /// The ratings that it can be given.
   static const ratings = (min: 600, max: 2200);
@@ -74,29 +75,45 @@ enum Character implements Bot {
     };
     if (known.isNotEmpty) return known[random.nextInt(known.length)];
 
+    final progress = (rating - ratings.min) / (ratings.max - ratings.min);
+    final (low, high) = boost;
     final expected = chances(
       positions,
-      rating: (rating + boost).clamp(Maia.ratings.min, Maia.ratings.max),
+      rating: (rating + low + (high - low) * progress).round().clamp(
+        Maia.ratings.min,
+        Maia.ratings.max,
+      ),
     );
+    // Stronger players do not give in to their taste as much.
+    final zeal = 1.2 - 0.5 * progress;
     final before = Outlook(position);
     final last = positions.length < 2 ? null : _moveTo(position, positions[positions.length - 2]);
     final ideas = [for (final move in expected.keys) Idea(before, move, last: last)];
     final weights = {
-      for (final idea in ideas) idea.move: expected[idea.move]! * math.exp(tasteOf(this, idea)),
+      for (final idea in ideas)
+        idea.move: expected[idea.move]! * math.exp(zeal * tasteOf(this, idea)),
     };
-    if (this == mirage) _preferTraps(ideas, weights, Foresight(chances, positions, rating: rating));
+    if (this == mirage) {
+      _preferTraps(ideas, weights, Foresight(chances, positions, rating: rating), zeal);
+    }
     final sum = weights.values.reduce((a, b) => a + b);
     return pickMove(weights..updateAll((_, weight) => weight / sum), random);
   }
 
   /// Leaves only the likeliest of [ideas], because each takes a while to think about.
-  static void _preferTraps(List<Idea> ideas, Map<NormalMove, double> weights, Foresight foresight) {
+  static void _preferTraps(
+    List<Idea> ideas,
+    Map<NormalMove, double> weights,
+    Foresight foresight,
+    double zeal,
+  ) {
     ideas.sort((a, b) => weights[b.move]!.compareTo(weights[a.move]!));
     for (final (index, idea) in ideas.indexed) {
       final isLikely = index == 0 || index < 6 && weights[idea.move]! > 0.02;
       weights.update(
         idea.move,
-        (weight) => isLikely ? weight * math.exp(1.2 * foresight.trapIn(idea)) : 0,
+        // Even the best trap is not all that counts, or it would always set the same one.
+        (weight) => isLikely ? weight * math.exp(zeal * math.min(4, foresight.trapIn(idea))) : 0,
       );
     }
   }

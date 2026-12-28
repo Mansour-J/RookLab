@@ -33,7 +33,8 @@ double _magnet(Idea idea) => idea.taken != null
 double _spark(Idea idea) =>
     (idea.givesCheck ? 1.2 : 0) +
     0.4 * idea.pressure +
-    (idea.pressure > 0 ? 0.5 * math.min(idea.price, 3) : 0) +
+    (idea.opensKing ? 1 : 0) +
+    (idea.givesCheck || idea.pressure > 0 ? 0.5 * math.min(idea.price, 3) : 0) +
     (idea.exchange == 9 || idea.offer == 9 ? -1.5 : 0);
 
 double _granite(Idea idea) =>
@@ -55,4 +56,8 @@ double _frost(Idea idea) {
   return idea.givesCheck && idea.taken == null ? -0.5 : 0;
 }
 
-double _echo(Idea idea) => 2.5 * idea.symmetry;
+/// It copies for as long as there is much to copy.
+double _echo(Idea idea) {
+  final isMirrored = idea.before.symmetryOf(idea.side) >= 10;
+  return (isMirrored ? 2.5 : 0.8) * idea.symmetry;
+}
