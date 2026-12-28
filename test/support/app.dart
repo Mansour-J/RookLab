@@ -154,6 +154,7 @@ extension AppTester on WidgetTester {
         getMaia: () async => maia.choose,
         getText: web.getText,
         getBytes: web.getBytes,
+        sendForm: web.sendForm,
         soundPlayer: sounds,
         findFacts: (jobs, openings) async => findFacts(jobs, openings),
         updateInstaller: updateInstaller ?? const NoInstaller(),
@@ -220,8 +221,13 @@ extension AppTester on WidgetTester {
   }
 
   /// Opens the list of licences from the end of the settings.
-  Future<void> openLicences() async {
-    final entry = find.text('Open-source licences');
+  Future<void> openLicences() => _openFromSettings('Open-source licences');
+
+  /// Opens the dialog to send feedback from the end of the settings.
+  Future<void> openFeedback() => _openFromSettings('Send feedback');
+
+  Future<void> _openFromSettings(String label) async {
+    final entry = find.text(label);
     await scrollUntilVisible(entry, 200, scrollable: find.byType(Scrollable).last);
     await pumpAndSettle();
     await tapAndSettle(entry);

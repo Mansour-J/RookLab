@@ -28,8 +28,9 @@ import 'package:sqlite3/sqlite3.dart';
 /// colours, without pieces, and with another game.
 ///
 /// Tests pass their own [openText], [openGames], [connectToEngine], [getMaia], [openDownloads],
-/// [builtIn], [getText], [getBytes], [soundPlayer], [findFacts], [updateInstaller] and [overrides], because files, other
-/// programs, the internet, the loudspeaker and calculating in the background take real time, which stands still in a test.
+/// [builtIn], [getText], [getBytes], [sendForm], [soundPlayer], [findFacts], [updateInstaller] and
+/// [overrides], because files, other programs, the internet, the loudspeaker and calculating in the
+/// background take real time, which stands still in a test.
 Future<Widget> loadApp({
   Future<SavedText> Function(String name) openText = SavedText.open,
   Future<Database> Function() openGames = openDatabase,
@@ -39,6 +40,7 @@ Future<Widget> loadApp({
   Set<Download>? builtIn,
   GetText? getText,
   GetBytes? getBytes,
+  SendForm? sendForm,
   SoundPlayer? soundPlayer,
   FactsFinder? findFacts,
   UpdateInstaller? updateInstaller,
@@ -66,6 +68,7 @@ Future<Widget> loadApp({
       if (getMaia != null) maiaLoaderProvider.overrideWithValue(getMaia),
       if (getText != null) getTextProvider.overrideWithValue(getText),
       if (getBytes != null) getBytesProvider.overrideWithValue(getBytes),
+      if (sendForm != null) sendFormProvider.overrideWithValue(sendForm),
       if (soundPlayer != null) soundPlayerProvider.overrideWithValue(soundPlayer),
       if (findFacts != null) factsFinderProvider.overrideWithValue(findFacts),
       updateInstallerProvider.overrideWithValue(installer),

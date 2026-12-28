@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -13,7 +14,13 @@ class FakeWeb {
 
   final asked = <Uri>[];
 
-  /// Why nothing can be loaded, if that is so.
+  /// The fields of every form, whether it was taken or not.
+  final sent = <Map<String, String>>[];
+
+  /// Holds back the answer to a form until it is complete.
+  Completer<void>? sending;
+
+  /// Why nothing can be loaded or sent, if that is so.
   OnlineProblem? problem;
 
   Future<String> getText(Uri address, {String accept = ''}) async {
@@ -29,6 +36,13 @@ class FakeWeb {
     asked.add(address);
     if (problem case final problem?) throw OnlineException(problem);
     return pictures['$address'] ?? (throw const OnlineException(OnlineProblem.noSuchPlayer));
+  }
+
+  Future<void> sendForm(Uri address, Map<String, String> fields) async {
+    asked.add(address);
+    sent.add(fields);
+    await sending?.future;
+    if (problem case final problem?) throw OnlineException(problem);
   }
 }
 

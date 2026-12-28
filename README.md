@@ -2,8 +2,8 @@
 
 A chess app for getting better at chess. Free and open source, without accounts, advertising or
 tracking. It works offline. It goes online when you ask for something: the games and picture of a
-player from Lichess or Chess.com, or the engine, the bots and more puzzles, which you download once. When it
-starts, it also asks GitHub whether there is a new version of the app.
+player from Lichess or Chess.com, the engine, the bots and more puzzles, which you download once, or to send
+feedback to its maker. When it starts, it also asks GitHub whether there is a new version of the app.
 
 ![The board on a desktop](site/img/desktop-engine-2000.webp)
 

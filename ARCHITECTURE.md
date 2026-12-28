@@ -25,7 +25,7 @@ lib/
   updates/         a new version of the app itself: finding it, checking it, putting it in place
   engine/          Stockfish: the connection to it, its answers, the settings
   online/          players on Lichess and Chess.com, and their games. Only this uses the internet, for
-                   `downloads` and `updates` too
+                   `downloads`, `updates` and feedback too
   maia/            Maia, which plays like people do: the network, and choosing a move with it
   bots/            opponents with a character of their own, which choose from what Maia expects of people, and
                    three chess programs of the past
@@ -373,6 +373,27 @@ Web                     one request at a time, waiting when told to        onlin
 - What the sites send is not trusted: an answer in another form is an error that the user sees, and an address
   in an answer is only followed to the same site.
 
+## Feedback
+
+```
+_FeedbackDialog       what the user sees                                  features/settings
+FeedbackController    what is written, and how sending it goes            features/settings
+Web.sendForm          one attempt to deliver it                           online
+site/feedback.html    the same form, for whoever cannot start the app     site
+```
+
+The app posts the message to the website as a browser would. Netlify, which hosts the site, keeps it and passes it
+on by email. When it publishes the site, it looks for forms in the pages, and it only takes the fields that it has
+found there. So the app and the page must have the same ones, which `test/site_test.dart` checks.
+
+- **Nothing is reported as sent unless the site has taken it.** An answer of 2xx, 302 or 303 counts, and anything
+  else does not: a form that Netlify does not know gets a 404. Otherwise the user would wait for an answer to a
+  message that nobody got. Whether the email arrives after that, the app cannot know.
+- There is only one attempt, because a second one could deliver the message twice. The user can try again.
+- **The draft** is in a provider, so it survives the dialog, but it is never saved. It is gone once it is sent.
+- Only the message, the address if there is one, the version of the app and the name of the system are sent. One
+  more field is always empty: programs that fill in every form write something there, and Netlify drops those.
+
 ## Training
 
 Two kinds of exercise look the same to the user, but are judged in different ways:
@@ -646,6 +667,13 @@ found with `tool/bot_match.dart` too.
 
 There are two addresses to ask, one after the other. `HttpClient` does that without another package.
 *Reconsider* if the app is to run in a browser.
+
+### A form of the website for feedback
+
+An email from the app itself would need a password in it, which anybody could read, and a server of our own would
+need looking after. GitHub wants an account, and everybody can read what is written there. Netlify hosts the
+website anyway, and takes forms without a script. The price is that it keeps the messages, which the privacy policy
+says. *Reconsider* if the website moves away from Netlify, or if there is more spam than feedback.
 
 ### flutter_soloud for sounds
 

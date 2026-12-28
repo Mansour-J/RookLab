@@ -91,4 +91,69 @@ void main() {
     await Future.wait([first, get(), get()]);
     expect(most, 1);
   });
+
+  group('a form', () {
+    const fields = {
+      'form-name': 'feedback',
+      'message': 'Grüße & Küsse:\n\n1 + 1 = 2, 100 % ♞\r\n',
+      'email': '',
+    };
+    Future<void> send() => web.sendForm(Uri.parse('http://127.0.0.1:${server.port}/'), fields);
+
+    test('arrives as it was written', () async {
+      late String method;
+      late String? type;
+      late String body;
+      answer = (request, _) async {
+        method = request.method;
+        type = request.headers.contentType?.mimeType;
+        body = await utf8.decodeStream(request);
+      };
+      await send();
+      expect(method, 'POST');
+      expect(type, 'application/x-www-form-urlencoded');
+      expect(Uri.splitQueryString(body), fields);
+    });
+
+    for (final status in [404, 500, 301]) {
+      test('is not delivered if the answer is $status, and not sent again', () async {
+        answer = (request, _) => request.response
+          ..statusCode = status
+          ..headers.set('location', '/thanks.html');
+        await expectLater(send(), fails(OnlineProblem.siteFailed));
+        expect(requests, 1);
+        expect(waits, isEmpty);
+      });
+    }
+
+    for (final status in [204, 302, 303]) {
+      test('is delivered if the answer is $status, which is not followed', () async {
+        answer = (request, _) => request.response
+          ..statusCode = status
+          ..headers.set('location', '/thanks.html');
+        await send();
+        // Another request would have arrived before this one.
+        answer = (_, _) {};
+        await get();
+        expect(requests, 2);
+      });
+    }
+
+    test('says if there is no connection', () async {
+      final address = Uri.parse('http://127.0.0.1:${server.port}');
+      await server.close(force: true);
+      await expectLater(web.sendForm(address, fields), fails(OnlineProblem.notConnected));
+    });
+
+    test('does not wait for what is being loaded', () async {
+      final isSent = Completer<void>();
+      answer = (request, _) async {
+        if (request.method == 'GET') await isSent.future;
+      };
+      final loading = get();
+      await send();
+      isSent.complete();
+      await loading;
+    });
+  });
 }
