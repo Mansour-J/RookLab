@@ -80,6 +80,26 @@ final class Maia {
   }
 }
 
+/// What [Maia.chances] does.
+typedef Chances = Map<NormalMove, double> Function(List<Position> positions, {required int rating});
+
+/// Chooses a move in the last of [positions], for somebody with this [rating], who knows from [chances] what
+/// people would play.
+typedef ChooseFromChances = Move Function(
+  Chances chances,
+  List<Position> positions, {
+  required int rating,
+  required math.Random random,
+});
+
+/// Plays what people play.
+Move chooseLikePeople(
+  Chances chances,
+  List<Position> positions, {
+  required int rating,
+  required math.Random random,
+}) => pickMove(chances(positions, rating: rating), random);
+
 /// Picks a move by its chance, so that the same position does not always get the same answer.
 ///
 /// The least likely moves, which together happen once in twenty times, are left out. Everybody has played

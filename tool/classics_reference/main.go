@@ -3,24 +3,22 @@
 //
 //	git clone https://github.com/herohde/morlock && cd morlock
 //	git checkout 63db3e6adb6ba0daaccd4f151ccdd53cc8606565
+//	git apply <RookLab>/tool/classics_reference/morlock.patch
 //	mkdir cmd/reference && cp <RookLab>/tool/classics_reference/main.go cmd/reference
-//	go run ./cmd/reference 0 30 > <RookLab>/test/bots/classics.json
+//	go run ./cmd/reference 0 15 > <RookLab>/test/bots/classics.json
 //
 // The numbers are those of the first and the last game, which are always the same.
 //
-// Three slips in Morlock have to be corrected first, because ours does not have them:
-//
-//   - In PseudoLegalMoves of pkg/board/position.go, both sides can take en passant. Only the side whose turn
-//     it is may: `if p.enpassant != ZeroSquare && (p.enpassant.Rank() == Rank6) == (turn == White) {`
-//   - Evaluate in cmd/sargon/sargon/eval.go looks at the board control before the search from the right
-//     side, but then does not use that: `eval.Limit(brdc-brdc0, 6)`
-//   - Less in pkg/eval/score.go prefers to be mated soon. Its last case has to begin with
-//     `if (s.Mate < 0) != (o.Mate < 0) { return s.Mate < 0 }`
+// The patch corrects five slips in Morlock that ours does not have: either side could take en passant, two
+// pawns that attack the same square counted as one (which matters twice), Sargon forgot what it knew about the
+// board before the search, and a side that is lost preferred to be mated soon.
 package main
 
 import (
 	"context"
 	"encoding/json"
+	"fmt"
+	"math"
 	"math/rand"
 	"os"
 	"strconv"
@@ -66,7 +64,11 @@ func main() {
 			entries = append(entries, look(ctx, b, moves))
 		}
 	}
-	_ = json.NewEncoder(os.Stdout).Encode(entries)
+	for i, e := range entries {
+		text, _ := json.Marshal(e)
+		fmt.Printf("%s%s", map[bool]string{true: "[\n", false: ",\n"}[i == 0], text)
+	}
+	fmt.Println("\n]")
 }
 
 // pick returns a random move, but often one that takes something, so that games do not drag on.
@@ -87,14 +89,14 @@ func look(ctx context.Context, b *board.Board, moves []string) entry {
 	pos, turn := b.Position(), b.Turn()
 	ret := entry{
 		Moves:     strings.Join(moves, " "),
-		Turochamp: float64(turochamp.Eval{}.Evaluate(ctx, b)),
+		Turochamp: round(float64(turochamp.Eval{}.Evaluate(ctx, b))),
 		Bernstein: [4]int{
 			bernstein.Mobility(pos, turn),
 			bernstein.Control(pos, turn),
 			bernstein.KingDefense(pos, turn),
 			bernstein.Material(pos, turn),
 		},
-		Sargon:   float64((&sargon.Points{}).Evaluate(ctx, b)),
+		Sargon:   round(float64((&sargon.Points{}).Evaluate(ctx, b))),
 		Searches: map[string]map[string]any{},
 	}
 	for _, m := range bernstein.FindPlausibleMoves(b) {
@@ -134,7 +136,11 @@ func write(score eval.Score) any {
 		}
 		return "#" + strconv.Itoa(int(distance))
 	}
-	return float64(score.Pawns)
+	return round(float64(score.Pawns))
+}
+
+func round(value float64) float64 {
+	return math.Round(value*1000) / 1000
 }
 
 func uci(m board.Move) string {

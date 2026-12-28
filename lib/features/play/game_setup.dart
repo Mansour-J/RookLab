@@ -1,6 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:dartchess/dartchess.dart' show Side;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rooklab/bots/bot.dart';
+import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/maia/maia.dart';
 import 'package:rooklab/storage/preferences.dart';
@@ -12,6 +15,9 @@ sealed class Opponent {
 
   /// As it is called in the game. Names are the same in every language.
   String get name;
+
+  /// What it needs that is not part of the app.
+  Download? get download;
 }
 
 /// Plays like people with a [rating] on Lichess do.
@@ -22,6 +28,40 @@ final class MaiaOpponent extends Opponent {
 
   @override
   String get name => 'Maia $rating';
+
+  @override
+  Download get download => Download.maia;
+}
+
+/// Has its own way to play, and is about as strong as Maia with the same [rating].
+final class CharacterOpponent extends Opponent {
+  const CharacterOpponent(this.character, this.rating);
+
+  final Character character;
+  final int rating;
+
+  @override
+  String get name => '${character.title} $rating';
+
+  /// It chooses from what Maia expects of people.
+  @override
+  Download get download => Download.maia;
+}
+
+/// A chess program of the past.
+final class ClassicOpponent extends Opponent {
+  const ClassicOpponent(this.classic, this.level);
+
+  final Classic classic;
+
+  /// From 1 to [Classic.levels].
+  final int level;
+
+  @override
+  String get name => '${classic.title} level $level';
+
+  @override
+  Download? get download => null;
 }
 
 /// Calculates, but not always as far as it could, and it does not always play the best it finds.
@@ -55,6 +95,9 @@ final class StockfishOpponent extends Opponent {
 
   @override
   String get name => 'Stockfish level $level';
+
+  @override
+  Download get download => Download.stockfish;
 }
 
 /// How much time each side has.
@@ -89,7 +132,7 @@ final class GameSetup {
   final TimeControl? timeControl;
 }
 
-enum OpponentKind { maia, stockfish }
+enum OpponentKind { maia, bots, stockfish }
 
 /// In which order the pieces start.
 enum StartKind { ordinary, chess960 }
@@ -141,6 +184,52 @@ final stockfishLevelProvider = SettingProvider<int>(
     choices: {for (var level = 1; level <= StockfishOpponent.levels; level++) '$level': level},
     fallback: 1,
   ),
+);
+
+final botProvider = SettingProvider<Bot>(
+  () => Setting(
+    PreferenceKey.playBot,
+    choices: {...Character.values.asNameMap(), ...Classic.values.asNameMap()},
+    fallback: Character.comet,
+  ),
+);
+
+final characterRatingProvider = SettingProvider<int>(
+  () => Setting(
+    PreferenceKey.playBotRating,
+    choices: {
+      for (var rating = Character.ratings.min; rating <= Character.ratings.max; rating += 100)
+        '$rating': rating,
+    },
+    fallback: 1100,
+  ),
+);
+
+/// Not every program has as many levels as this can be.
+final classicLevelProvider = SettingProvider<int>(
+  () => Setting(
+    PreferenceKey.playBotLevel,
+    choices: {
+      for (var level = 1; level <= Classic.values.map((it) => it.levels).reduce(math.max); level++)
+        '$level': level,
+    },
+    fallback: 1,
+  ),
+);
+
+/// The opponent that all these choices lead to.
+final chosenOpponentProvider = Provider<Opponent>(
+  (ref) => switch (ref.watch(opponentKindProvider)) {
+    OpponentKind.maia => MaiaOpponent(ref.watch(maiaRatingProvider)),
+    OpponentKind.stockfish => StockfishOpponent(ref.watch(stockfishLevelProvider)),
+    OpponentKind.bots => switch (ref.watch(botProvider)) {
+      final Character character => CharacterOpponent(character, ref.watch(characterRatingProvider)),
+      final Classic classic => ClassicOpponent(
+        classic,
+        math.min(ref.watch(classicLevelProvider), classic.levels),
+      ),
+    },
+  },
 );
 
 final sideChoiceProvider = SettingProvider<SideChoice>(

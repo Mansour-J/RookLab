@@ -8,9 +8,9 @@ import 'package:rooklab/maia/maia.dart';
 
 /// Guesses what people with a certain rating would answer, and what that would lead to.
 final class Foresight {
-  Foresight(this._maia, this._positions, {required this.rating});
+  Foresight(this._chances, this._positions, {required this.rating});
 
-  final Maia _maia;
+  final Chances _chances;
 
   /// How the game got to the position in which there is a move to be found, which is the last of these.
   final List<Position> _positions;
@@ -20,31 +20,33 @@ final class Foresight {
   /// What mate is worth, in pawns.
   static const _mate = 20;
 
-  /// What the side with the [idea] can expect to win with it, in pawns. It is about likely answers and not
-  /// about the best one, so a trap that few people see is worth something.
-  double gainAfter(Idea idea) {
+  /// How much more people give away with their likely answers to the [idea] than with the best of them, in
+  /// pawns. That is much for a trap that few people see, and nothing for what is won anyway.
+  double trapIn(Idea idea) {
     final position = idea.after.position;
-    if (position.isCheckmate) return _mate.toDouble();
-    final answers = _maia.chances([..._positions, position], rating: rating).entries.toList()
+    if (position.isGameOver) return 0;
+    final answers = _chances([..._positions, position], rating: rating).entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     final material = _materialOf(idea.before.board, idea.side);
     var seen = 0.0;
-    var gain = 0.0;
+    var hope = 0.0;
+    var sure = _mate;
     for (final MapEntry(key: answer, value: chance) in answers) {
       final next = position.playUnchecked(answer);
       final won = next.isCheckmate
           ? -_mate
           : _materialOf(next.board, idea.side) - material + _bestTakeIn(next);
-      gain += chance * won.clamp(-_mate, _mate);
+      sure = math.min(sure, won);
+      hope += chance * won.clamp(0, _mate);
       seen += chance;
       if (seen > 0.9) break;
     }
-    return seen == 0 ? 0 : gain / seen;
+    return hope / seen - math.max(0, sure);
   }
 
   /// What the side to move wins with its best move, if the other side then takes the best it can.
   static int _bestTakeIn(Position position) {
-    final before = View(position);
+    final before = Outlook(position);
     var best = -_mate;
     for (final Candidate(:move) in candidatesIn(position)) {
       final idea = Idea(before, move);

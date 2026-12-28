@@ -1,0 +1,63 @@
+diff --git a/cmd/sargon/sargon/eval.go b/cmd/sargon/sargon/eval.go
+index 937b4c8..5036ae6 100644
+--- a/cmd/sargon/sargon/eval.go
++++ b/cmd/sargon/sargon/eval.go
+@@ -34,7 +34,7 @@ func (p *Points) Evaluate(ctx context.Context, b *board.Board) eval.Pawns {
+ 	if b.Turn() != p.side0 {
+ 		brdc0 = -brdc0
+ 	}
+-	return mtrl*4 + eval.Limit(brdc-p.brdc0, 6) + brdc/100
++	return mtrl*4 + eval.Limit(brdc-brdc0, 6) + brdc/100
+ }
+ 
+ // Notes
+diff --git a/cmd/turochamp/turochamp/eval.go b/cmd/turochamp/turochamp/eval.go
+index 333e989..cdd781f 100644
+--- a/cmd/turochamp/turochamp/eval.go
++++ b/cmd/turochamp/turochamp/eval.go
+@@ -164,7 +164,7 @@ func PositionPlay(b *board.Board, turn board.Color) eval.Pawns {
+ 				defenders += bb.PopCount()
+ 			}
+ 		}
+-		if bb := board.PawnCaptureboard(turn, pos.Piece(turn, board.Pawn)) & board.BitMask(from); bb != 0 {
++		if bb := board.PawnCaptureboard(turn.Opponent(), board.BitMask(from)) & pos.Piece(turn, board.Pawn); bb != 0 {
+ 			defenders += bb.PopCount()
+ 		}
+ 		if defenders > 0 {
+diff --git a/pkg/board/position.go b/pkg/board/position.go
+index 4baa20a..abde931 100644
+--- a/pkg/board/position.go
++++ b/pkg/board/position.go
+@@ -207,7 +207,7 @@ func (p *Position) numAttackersBy(c Color, sq Square, list []Piece) int {
+ 	count := 0
+ 	for _, piece := range list {
+ 		if piece == Pawn {
+-			count += (PawnCaptureboard(opp, p.pieces[opp][Pawn]) & BitMask(sq)).PopCount()
++			count += (PawnCaptureboard(c, BitMask(sq)) & p.pieces[opp][Pawn]).PopCount()
+ 			continue
+ 		}
+ 		if pieces := p.pieces[opp][piece]; pieces != 0 {
+@@ -312,7 +312,7 @@ func (p *Position) PseudoLegalMoves(turn Color) []Move {
+ 		p.emitPromo(turn, CapturePromotion, Pawn, from, captureboard&captures&promos, &ret)
+ 		p.emitPromo(turn, Promotion, Pawn, from, pushboard&promos, &ret)
+ 
+-		if p.enpassant != ZeroSquare {
++		if p.enpassant != ZeroSquare && (p.enpassant.Rank() == Rank6) == (turn == White) {
+ 			p.emitMove(turn, EnPassant, Pawn, from, captureboard&BitMask(p.enpassant), &ret)
+ 		}
+ 	}
+diff --git a/pkg/eval/score.go b/pkg/eval/score.go
+index 8d6eb5e..b35aa88 100644
+--- a/pkg/eval/score.go
++++ b/pkg/eval/score.go
+@@ -138,8 +138,8 @@ func (s Score) Less(o Score) bool {
+ 		case Heuristic:
+ 			return s.Mate < 0
+ 		case MateInX:
+-			if s.Mate < 0 || o.Mate < 0 {
+-				return s.Mate < o.Mate
++			if (s.Mate < 0) != (o.Mate < 0) {
++				return s.Mate < 0
+ 			}
+ 			return s.Mate > o.Mate
+ 		}

@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:dartchess/dartchess.dart';
+import 'package:rooklab/bots/bot.dart';
 import 'package:rooklab/engine/engine_connection.dart';
+import 'package:rooklab/maia/maia.dart';
 
 /// An engine that says what a test tells it to say. It does answer the questions that every engine has
 /// to answer at once.
@@ -66,16 +68,43 @@ class FakeMaia {
   /// The ratings it was asked to play with.
   final ratings = <int>[];
 
+  /// Who chose from what it expects.
+  final choosers = <ChooseFromChances>[];
+
   /// Whether it does not work.
   bool isBroken = false;
 
-  Future<Move> choose(List<Position> positions, {required int rating}) async {
+  Future<Move> choose(
+    List<Position> positions, {
+    required int rating,
+    ChooseFromChances choose = chooseLikePeople,
+  }) async {
     if (isBroken) throw StateError('Maia is broken');
     ratings.add(rating);
-    if (moves.isNotEmpty) return Move.parse(moves.removeAt(0))!;
-    final MapEntry(key: from, value: targets) = positions.last.legalMoves.entries.firstWhere(
-      (entry) => entry.value.isNotEmpty,
-    );
-    return NormalMove(from: from, to: targets.squares.first);
+    choosers.add(choose);
+    return moves.isNotEmpty ? Move.parse(moves.removeAt(0))! : _firstMoveIn(positions.last);
   }
+}
+
+/// Stands for the programs of the past. Plays the first legal move.
+class FakeClassics {
+  /// Which of them was asked, for which level, and after how many moves.
+  final asked = <(Classic, int, int)>[];
+
+  Future<Move> choose(
+    Classic classic,
+    Position start,
+    List<Move> moves, {
+    required int level,
+  }) async {
+    asked.add((classic, level, moves.length));
+    return _firstMoveIn(moves.fold(start, (position, move) => position.play(move)));
+  }
+}
+
+Move _firstMoveIn(Position position) {
+  final MapEntry(key: from, value: targets) = position.legalMoves.entries.firstWhere(
+    (entry) => entry.value.isNotEmpty,
+  );
+  return NormalMove(from: from, to: targets.squares.first);
 }

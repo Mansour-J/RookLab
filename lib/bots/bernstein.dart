@@ -96,10 +96,7 @@ final class Bernstein extends LookAhead {
     ];
     if (position.isCheck) return _sorted(moves, position.turn, _wayOutOfCheck);
 
-    final ranks = {
-      for (final move in moves)
-        if (_rankOfExchange(position, move) case final rank?) move: rank,
-    };
+    final ranks = {for (final move in moves) move: ?_rankOfExchange(position, move)};
     if (moves.any((move) => move.isCastling)) {
       return _sorted([...ranks.keys], position.turn, (move) => ranks[move]!);
     }

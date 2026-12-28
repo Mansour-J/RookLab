@@ -5,8 +5,8 @@ import 'package:rooklab/bots/attackers.dart';
 import 'package:rooklab/bots/look_ahead.dart';
 
 /// A position, as our characters see it.
-final class View {
-  View(this.position);
+final class Outlook {
+  Outlook(this.position);
 
   final Position position;
 
@@ -28,9 +28,9 @@ final class View {
   int riskOf(Side side) {
     var worst = 0;
     for (final square in board.bySide(side).diff(board.kings).squares) {
-      worst = math.min(worst, _attackers.exchangeOn(square));
+      worst = math.max(worst, _attackers.lossOn(square));
     }
-    return -worst;
+    return worst;
   }
 
   /// How many squares the pieces of [side] can go to without being taken by a pawn.
@@ -48,6 +48,15 @@ final class View {
     return count;
   }
 
+  /// How far the pawns of [side] are over the middle of the board, or on the last rank before it.
+  int spaceOf(Side side) {
+    var ranks = 0;
+    for (final square in board.piecesOf(side, Role.pawn).squares) {
+      ranks += math.max(0, (side == Side.white ? square.rank : 7 - square.rank) - 2);
+    }
+    return ranks;
+  }
+
   /// How many pieces of [side] nothing defends, other than the king.
   int looseOf(Side side) => board
       .bySide(side)
@@ -59,17 +68,26 @@ final class View {
   /// Whether [side] could take back on [square].
   bool canTakeOn(Square square, Side side) => _attackers.of(square, side).isNotEmpty;
 
+  /// How many pieces of [side] the other side has too, on the same place on its own half of the board.
+  int symmetryOf(Side side) => board
+      .bySide(side)
+      .squares
+      .where(
+        (square) => board.piecesOf(side.opposite, board.roleAt(square)!).has(Square(square ^ 56)),
+      )
+      .length;
+
   /// The pieces that are left, other than kings and pawns.
   int get pieces => board.occupied.diff(board.kings | board.pawns).size;
 }
 
 /// A move that a character thinks about, and what it would do.
 final class Idea {
-  Idea(this.before, this.move, {this.last}) : after = View(before.position.playUnchecked(move));
+  Idea(this.before, this.move, {this.last}) : after = Outlook(before.position.playUnchecked(move));
 
-  final View before;
+  final Outlook before;
   final NormalMove move;
-  final View after;
+  final Outlook after;
 
   /// What the other side has just played.
   final NormalMove? last;
@@ -106,6 +124,12 @@ final class Idea {
 
   /// How many squares fewer the pieces of the other side can go to than before.
   late final int restraint = before.freedomOf(side.opposite) - after.freedomOf(side.opposite);
+
+  /// How many squares more its own pieces can go to than before.
+  late final int freedom = after.freedomOf(side) - before.freedomOf(side);
+
+  /// How much further its pawns are than before.
+  late final int space = after.spaceOf(side) - before.spaceOf(side);
 
   /// The value of the pieces that go off the board, if this takes something of the same value as what takes
   /// it, or takes back.
@@ -152,11 +176,6 @@ final class Idea {
     null => false,
   };
 
-  /// Whether it copies what the other side has just played, seen in a mirror.
-  bool get isEcho => switch (last) {
-    final last? => _mirrored(last.from) == move.from && _mirrored(last.to) == move.to,
-    null => false,
-  };
-
-  static Square _mirrored(Square square) => Square(square ^ 56);
+  /// How many of its pieces more stand opposite the same piece of the other side than before.
+  late final int symmetry = after.symmetryOf(side) - before.symmetryOf(side);
 }

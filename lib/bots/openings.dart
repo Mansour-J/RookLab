@@ -1,140 +1,31 @@
-import 'dart:math' as math;
-
 import 'package:dartchess/dartchess.dart';
-import 'package:rooklab/bots/foresight.dart';
-import 'package:rooklab/bots/idea.dart';
-import 'package:rooklab/bots/repertoire.dart';
-import 'package:rooklab/bots/stage.dart';
-import 'package:rooklab/maia/maia.dart';
+import 'package:rooklab/bots/bot.dart';
 
-/// How much a character likes an idea. With every point it plays such a move almost three times as often.
-typedef Taste = double Function(Idea idea);
+/// Lines in standard algebraic notation that somebody likes to play.
+typedef Repertoire = ({List<String> asWhite, List<String> asBlack});
 
-/// RookLab's own opponents. Maia tells them how likely people with a certain rating are to play each move,
-/// and each has its own taste in that. So they play like people too, but like very different ones.
-///
-/// The names of these values are stored. Never change them.
-enum Character {
-  /// Brings out its queen at once.
-  comet('Comet', _comet, boost: 250),
+/// The moves with which [repertoire] goes on from [position], whichever way that was reached. A move is there
+/// once for each line that has it, so that one with more to it is also played more often.
+List<NormalMove> movesFrom(Position position, Repertoire repertoire) => [
+  for (final line in position.turn == Side.white ? repertoire.asWhite : repertoire.asBlack)
+    ?_nextIn(line, position),
+];
 
-  /// Takes what it can get.
-  magnet('Magnet', _magnet, boost: -100),
-
-  /// Goes for the king, whatever it costs.
-  spark('Spark', _spark, boost: 250),
-
-  /// Castles, defends everything, and waits.
-  granite('Granite', _granite),
-
-  /// Takes away the squares of the other pieces.
-  clamp('Clamp', _clamp),
-
-  /// Exchanges what it can, and is at home in the endgame.
-  frost('Frost', _frost, boost: 150),
-
-  /// Plays what people are likely to answer wrongly.
-  mirage('Mirage', _mirage, boost: -200),
-
-  /// Copies the moves of the other side.
-  echo('Echo', _echo, boost: 50);
-
-  const Character(this.name, this.likes, {this.boost = 0});
-
-  final String name;
-  final Taste likes;
-
-  /// How much stronger the people have to be whose moves it chooses from, to make up for its taste.
-  final int boost;
-
-  /// The openings that it knows by heart.
-  Repertoire? get repertoire => _repertoires[this];
-
-  /// Its move in the last of [positions], when it is to be about as strong as Maia with this [rating]. The
-  /// positions before that are how the game got there.
-  NormalMove choose(
-    Maia maia,
-    List<Position> positions, {
-    required int rating,
-    required math.Random random,
-  }) {
-    final position = positions.last;
-    if (repertoire?.movesIn(position) case final known? when known.isNotEmpty) {
-      // Now and then it feels like something else.
-      if (random.nextInt(10) > 0) return known[random.nextInt(known.length)];
+NormalMove? _nextIn(String line, Position position) {
+  Position reached = Chess.initial;
+  for (final san in line.split(' ')) {
+    final move = reached.parseSan(san)! as NormalMove;
+    if (reached.turn == position.turn && reached.board == position.board) {
+      return position.isLegal(move) ? move : null;
     }
-    final chances = maia.chances(
-      positions,
-      rating: (rating + boost).clamp(Maia.ratings.min, Maia.ratings.max),
-    );
-    final before = View(position);
-    final last = positions.length < 2 ? null : _lastMove(positions[positions.length - 2], position);
-    final foresight = this == mirage ? Foresight(maia, positions, rating: rating) : null;
-    final wanted = <NormalMove, double>{};
-    for (final (index, MapEntry(key: move, value: chance)) in _likeliestFirst(chances).indexed) {
-      final idea = Idea(before, move, last: last);
-      var like = likes(idea);
-      if (foresight != null) {
-        if (index >= 6 || chance < 0.02 && index > 0) break;
-        like += 1.2 * foresight.gainAfter(idea);
-      }
-      wanted[move] = chance * math.exp(like);
-    }
-    final sum = wanted.values.reduce((a, b) => a + b);
-    return pickMove(wanted..updateAll((_, weight) => weight / sum), random);
+    reached = reached.playUnchecked(move);
   }
-
-  static List<MapEntry<NormalMove, double>> _likeliestFirst(Map<NormalMove, double> chances) =>
-      chances.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
-
-  static NormalMove? _lastMove(Position before, Position after) => [
-    for (final Candidate(:move) in candidatesIn(before))
-      if (before.playUnchecked(move).board == after.board) move,
-  ].firstOrNull;
+  return null;
 }
 
-double _comet(Idea idea) {
-  if (idea.exchange == 9 || idea.offer == 9) return -2.5;
-  if (idea.role != Role.queen) return 0;
-  final isAtHome = idea.move.from == (idea.side == Side.white ? Square.d1 : Square.d8);
-  return idea.isOpening ? (isAtHome ? 3.5 : 1.5) : 0.7;
-}
-
-double _magnet(Idea idea) => idea.taken != null
-    ? 2 + 0.2 * idea.takenValue
-    : 0.3 * math.min(idea.threat, 5) - 0.3 * idea.price;
-
-double _spark(Idea idea) =>
-    (idea.givesCheck ? 1.2 : 0) +
-    0.4 * idea.pressure +
-    (idea.pressure > 0 ? 0.5 * math.min(idea.price, 3) : 0) +
-    (idea.exchange == 9 || idea.offer == 9 ? -1.5 : 0);
-
-double _granite(Idea idea) =>
-    (idea.isCastling ? 2.5 : 0) -
-    0.5 * idea.price +
-    (idea.exposesKing ? -1.2 : 0) +
-    (idea.locks ? 0.8 : 0) -
-    0.5 * (idea.after.looseOf(idea.side) - idea.before.looseOf(idea.side)) -
-    (idea.role == Role.pawn && idea.taken != null ? 0.7 : 0);
-
-double _clamp(Idea idea) =>
-    0.3 * idea.restraint + (idea.locks ? 0.7 : 0) - (idea.exchange > 0 ? 1 : 0);
-
-double _frost(Idea idea) {
-  if (idea.exchange > 0) return 1.5 + 0.3 * idea.exchange;
-  if (idea.offer > 0) return 0.7 + 0.25 * idea.offer;
-  if (idea.before.pieces <= 4 && (idea.role == Role.king || idea.role == Role.pawn)) return 0.5;
-  return idea.givesCheck && idea.taken == null ? -0.5 : 0;
-}
-
-double _mirage(Idea idea) => 0;
-
-double _echo(Idea idea) => idea.isEcho ? 6 : 0;
-
-/// What each character likes to begin with.
-final _repertoires = {
-  Character.comet: Repertoire(
+/// The openings of those who have favourites.
+const openings = <Character, Repertoire>{
+  Character.comet: (
     asWhite: [
       'e4 e5 Qh5 Nc6 Bc4 g6 Qf3',
       'e4 e5 Bc4 Nc6 Qh5',
@@ -165,7 +56,7 @@ final _repertoires = {
       'Nf3 c5 e4 Qa5',
     ],
   ),
-  Character.spark: Repertoire(
+  Character.spark: (
     asWhite: [
       'e4 e5 f4 exf4 Nf3 g5 h4 g4 Ne5',
       'e4 e5 f4 exf4 Bc4',
@@ -201,7 +92,7 @@ final _repertoires = {
       'Nf3 d5 g3 e5',
     ],
   ),
-  Character.magnet: Repertoire(
+  Character.magnet: (
     asWhite: [
       'd4 e5 dxe5 Nc6 Nf3 Qe7 Qd5',
       'd4 Nf6 c4 e5 dxe5 Ng4 Nf3',
@@ -228,7 +119,7 @@ final _repertoires = {
       'd4 Nf6 Bg5 Ne4 Bf4 c5 d5 Qb6 Nd2 Qxb2',
     ],
   ),
-  Character.granite: Repertoire(
+  Character.granite: (
     asWhite: [
       'd4 d5 Bf4 Nf6 e3 e6 Nf3 Bd6 Bg3 O-O Bd3 c5 c3 Nc6 Nbd2',
       'd4 d5 Bf4 c5 e3 Nc6 c3 Nf6 Nd2 e6 Ngf3',
@@ -255,7 +146,7 @@ final _repertoires = {
       'Nf3 d5 g3 Nf6 Bg2 e6 O-O Be7',
     ],
   ),
-  Character.clamp: Repertoire(
+  Character.clamp: (
     asWhite: [
       'e4 e6 d4 d5 e5 c5 c3',
       'e4 c6 d4 d5 e5 Bf5 Nf3',
@@ -276,7 +167,7 @@ final _repertoires = {
       'Nf3 f5 g3 Nf6 Bg2 e6',
     ],
   ),
-  Character.frost: Repertoire(
+  Character.frost: (
     asWhite: [
       'e4 e5 Nf3 Nc6 Bb5 a6 Bxc6 dxc6 d4 exd4 Qxd4 Qxd4 Nxd4',
       'e4 e5 Nf3 Nc6 Bb5 Nf6 Bxc6 dxc6',
@@ -304,7 +195,7 @@ final _repertoires = {
       'Nf3 d5 d4 Nf6 c4 dxc4',
     ],
   ),
-  Character.mirage: Repertoire(
+  Character.mirage: (
     asWhite: [
       'e4 e5 Nf3 d6 Bc4 Bg4 Nc3',
       'e4 e5 Nc3 Nf6 Bc4 Nxe4 Qh5',

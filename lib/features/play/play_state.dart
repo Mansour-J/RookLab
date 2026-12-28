@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rooklab/bots/bot.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/library/game_report.dart';
@@ -131,6 +132,11 @@ String writePlay(PlayState? state) => jsonEncode({
   if (state != null) ...{
     'opponent': switch (state.setup.opponent) {
       MaiaOpponent(:final rating) => {'maia': rating},
+      CharacterOpponent(:final character, :final rating) => {
+        'character': character.name,
+        'rating': rating,
+      },
+      ClassicOpponent(:final classic, :final level) => {'classic': classic.name, 'level': level},
       StockfishOpponent(:final level) => {'stockfish': level},
     },
     'side': state.setup.side.name,
@@ -151,12 +157,8 @@ String writePlay(PlayState? state) => jsonEncode({
 PlayState? readPlay(String text) {
   final json = jsonDecode(text);
   if (json case {'version': 1, 'moves': final List<Object?> moves}) {
-    final opponent = switch (json['opponent']) {
-      {'maia': final int rating} => MaiaOpponent(rating),
-      {'stockfish': final int level} when level >= 1 && level <= StockfishOpponent.levels =>
-        StockfishOpponent(level),
-      _ => throw FormatException('Not a saved opponent', text),
-    };
+    final opponent =
+        _opponentFrom(json['opponent']) ?? (throw FormatException('Not a saved opponent', text));
     var game = Game.from(
       GameNode(
         position: switch (json['start']) {
@@ -209,3 +211,20 @@ PlayState? readPlay(String text) {
 }
 
 Side? _side(Object? name) => Side.values.where((side) => side.name == name).firstOrNull;
+
+Opponent? _opponentFrom(Object? json) => switch (json) {
+  {'maia': final int rating} => MaiaOpponent(rating),
+  {'character': final String name, 'rating': final int rating} => switch (Character.values
+      .asNameMap()[name]) {
+    final character? => CharacterOpponent(character, rating),
+    null => null,
+  },
+  {'classic': final String name, 'level': final int level} => switch (Classic.values
+      .asNameMap()[name]) {
+    final classic? when level >= 1 && level <= classic.levels => ClassicOpponent(classic, level),
+    _ => null,
+  },
+  {'stockfish': final int level} when level >= 1 && level <= StockfishOpponent.levels =>
+    StockfishOpponent(level),
+  _ => null,
+};

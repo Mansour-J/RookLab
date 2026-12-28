@@ -1,5 +1,6 @@
 // Follows the exchanges of Sargon in Morlock, copyright (c) 2021 Henning Rohde, under the MIT licence:
 // https://github.com/herohde/morlock/blob/main/cmd/sargon/sargon/exchange.go
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:dartchess/dartchess.dart';
@@ -124,8 +125,22 @@ final class Attackers {
     return values;
   }
 
-  /// What the owner of the piece on [target] wins there if both sides take for as long as it pays. It is
-  /// negative if they lose something.
+  /// What the owner of the piece on [target] loses there, if both sides take only for as long as it pays.
+  int lossOn(Square target) {
+    final Piece(:color, :role) = _board.pieceAt(target)!;
+    return _gain(
+      _valuesOf(target, color.opposite),
+      _valuesOf(target, color),
+      LookAhead.valueOf(role),
+    );
+  }
+
+  /// What the side with the [takers] wins by taking something of this [value], or 0 if it had better not.
+  static int _gain(List<int> takers, List<int> others, int value) =>
+      takers.isEmpty ? 0 : math.max(0, value - _gain(others, takers.sublist(1), takers.first));
+
+  /// What Sargon thinks that the owner of the piece on [target] wins there. It is negative if they lose
+  /// something. This is a rule of thumb, and does not always say the same as [lossOn].
   int exchangeOn(Square target) {
     final Piece(:color, :role) = _board.pieceAt(target)!;
     var takers = _valuesOf(target, color.opposite);
