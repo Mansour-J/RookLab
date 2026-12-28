@@ -1,8 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:rooklab/design/theme.dart';
 
-/// Draws the eye to [child], a button with round ends: it blinks for a while, and has a ring around it.
+/// Draws the eye to [child], a button: it blinks for a while, and has a ring around it.
 ///
 /// It blinks slowly and not for ever, because that disturbs many people. If the user asked the system to
 /// reduce motion, there is only the ring.
@@ -18,6 +19,9 @@ class Blinking extends StatefulWidget {
 
 class _BlinkingState extends State<Blinking> with SingleTickerProviderStateMixin {
   static const _times = 12;
+
+  /// Between the outside of the ring and the button.
+  static const _gap = 6.0;
 
   late final _controller = AnimationController(
     vsync: this,
@@ -52,11 +56,13 @@ class _BlinkingState extends State<Blinking> with SingleTickerProviderStateMixin
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
-    decoration: ShapeDecoration(
-      shape: StadiumBorder(side: BorderSide(color: widget.color, width: 3)),
+    decoration: BoxDecoration(
+      border: Border.all(color: widget.color, width: 3),
+      // In parallel with the corners of the button.
+      borderRadius: AppTheme.controlRadius + const BorderRadius.all(Radius.circular(_gap)),
     ),
     child: Padding(
-      padding: const EdgeInsets.all(6),
+      padding: const EdgeInsets.all(_gap),
       child: FadeTransition(opacity: _opacity, child: widget.child),
     ),
   );
