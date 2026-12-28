@@ -170,7 +170,7 @@ void main() {
     final vibrations = _Vibrations(tester);
     await tester.openScreen('Settings');
     expect(vibrations.take(), ['selectionClick']);
-    await tester.tapAndSettle(find.text('Dark'));
+    await tester.tapAndSettle(find.text('Light'));
     expect(vibrations.take(), ['selectionClick']);
 
     await tester.container().read(vibrationIsOnProvider.notifier).select(false);

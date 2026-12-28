@@ -15,7 +15,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
     _loadFont(AppTheme.fontFamily, 'assets/fonts/AtkinsonHyperlegibleNext-Variable.ttf'),
     _loadFont('RookLabFigurines', 'assets/fonts/RookLabFigurines.ttf'),
     _loadFont('MaterialIcons', 'fonts/MaterialIcons-Regular.otf'),
-    PieceDesign.merida.load(),
+    PieceDesign.cburnett.load(),
   ]);
   await testMain();
 }

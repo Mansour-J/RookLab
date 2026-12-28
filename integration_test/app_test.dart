@@ -98,7 +98,8 @@ void main() {
     expect(tester.currentMove, '♞f3');
 
     await tester.openScreen('Settings');
-    for (final (label, brightness) in [('Dark', Brightness.dark), ('Light', Brightness.light)]) {
+    // Not the dark one first. The app may be dark already, and then there is nothing to store.
+    for (final (label, brightness) in [('Light', Brightness.light), ('Dark', Brightness.dark)]) {
       await tester.tap(find.text(label));
       await tester.pumpAndSettle();
       expect(Theme.of(tester.element(find.text(label))).brightness, brightness);

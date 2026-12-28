@@ -26,16 +26,16 @@ void main() {
 
   testWidgets('new pieces replace the old ones once their images are there', (tester) async {
     final container = (await tester.runAsync(_open))!;
-    await tester.runAsync(PieceDesign.merida.load);
-    expect(container.read(pieceDesignProvider), PieceDesign.merida);
+    await tester.runAsync(PieceDesign.cburnett.load);
+    expect(container.read(pieceDesignProvider), PieceDesign.cburnett);
 
     await tester.runAsync(() async {
       final change = container.read(pieceDesignProvider.notifier).select(PieceDesign.celtic);
-      expect(container.read(pieceDesignProvider), PieceDesign.merida);
+      expect(container.read(pieceDesignProvider), PieceDesign.cburnett);
       await change;
     });
     expect(container.read(pieceDesignProvider), PieceDesign.celtic);
-    expect(_loaded, {PieceDesign.merida, PieceDesign.celtic});
+    expect(_loaded, {PieceDesign.cburnett, PieceDesign.celtic});
     // The old ones are drawn until the next frame.
     await tester.pumpWidget(const SizedBox());
     expect(_loaded, {PieceDesign.celtic});
@@ -43,12 +43,12 @@ void main() {
 
   testWidgets('the last pieces chosen are used, whatever is loaded first', (tester) async {
     final container = (await tester.runAsync(_open))!;
-    await tester.runAsync(PieceDesign.merida.load);
+    await tester.runAsync(PieceDesign.cburnett.load);
     final setting = container.read(pieceDesignProvider.notifier);
     for (final choices in [
       [PieceDesign.celtic, PieceDesign.staunty, PieceDesign.kosal],
       [PieceDesign.monarchy, PieceDesign.kosal],
-      [PieceDesign.cburnett, PieceDesign.merida, PieceDesign.cburnett],
+      [PieceDesign.merida, PieceDesign.cburnett, PieceDesign.merida],
     ]) {
       await tester.runAsync(() => Future.wait(choices.map(setting.select)));
       await tester.pumpWidget(const SizedBox());
@@ -64,6 +64,7 @@ void main() {
       [
         for (final setting in [
           boardDesignProvider,
+          boardBorderProvider,
           pieceDesignProvider,
           coordinatesProvider,
           moveSpeedProvider,
@@ -72,6 +73,7 @@ void main() {
       ],
       [
         startsWith('petrol walnut blue green plum grey marble slate sand cherry asphalt1 '),
+        'shown hidden',
         startsWith('cburnett merida kosal staunty monarchy celtic alfarishy '),
         'shown hidden',
         'instant fast normal slow',

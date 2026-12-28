@@ -4,6 +4,13 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.7.1] - 2026-12-28
+
+### Changed
+
+- RookLab starts out dark and blue, on a wooden board with a border and with the Cburnett pieces. Whatever you have
+  chosen yourself stays as it is, and everything can be changed in the settings
+
 ## [1.7.0] - 2026-12-28
 
 ### Added

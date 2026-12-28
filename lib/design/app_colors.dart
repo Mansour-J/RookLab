@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 /// The colours that the app can have.
 ///
-/// Each is the petrol of the default theme with another hue. How light every colour is stays the same,
-/// and so does the contrast between any two of them. Two of them also have backgrounds of their own:
+/// Each is petrol with another hue. How light every colour is stays the same, and so does the contrast
+/// between any two of them. Two of them also have backgrounds of their own:
 /// slate is dark without being black, and paper looks like the page of a book.
 enum AppColors {
   petrol(null),
