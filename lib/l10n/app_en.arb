@@ -2276,7 +2276,7 @@
   "aboutCollections": "Train with the puzzles that come with the app, or download more. The download is optional, and works without the internet afterwards.",
   "ownPuzzles": "Puzzles from your analysed games",
   "ownPuzzlesIntro": "The chances that were missed, to find them now",
-  "ownPuzzlesStatus": "{review} to review · {published} published",
+  "ownPuzzlesStatus": "{review} new · {published} kept",
   "@ownPuzzlesStatus": {
     "placeholders": {
       "review": {
@@ -2319,9 +2319,8 @@
   "searchFailed": "The engine stopped, so the search for puzzles did too.",
   "findPuzzles": "Look for puzzles",
   "stopSearching": "Stop",
-  "moderateTab": "Moderate",
-  "publishedTab": "Published",
-  "blockedTab": "Blocked",
+  "moderateTab": "New",
+  "publishedTab": "Kept",
   "tabWithCount": "{label} ({count})",
   "@tabWithCount": {
     "placeholders": {
@@ -2333,12 +2332,12 @@
       }
     }
   },
-  "aboutModerating": "New puzzles wait here. Publish those that you want to train, and block the others: a blocked puzzle does not come back by itself.",
+  "aboutModerating": "New puzzles wait here. Keep those that you want to train, and leave out the others: what you leave out does not come back by itself.",
   "nothingToModerate": "Nothing is waiting for a decision. New puzzles appear here after a game is analysed.",
   "noPuzzlesFound": "No chance was missed in these games that makes a good puzzle. Analyse more games, and new ones appear here.",
   "notSearchedYet": "These games have not been searched for puzzles yet.",
-  "nothingPublished": "Nothing is published yet. Publish a puzzle under “Moderate”, and you can train it here.",
-  "nothingBlocked": "Nothing is blocked.",
+  "nothingPublished": "You have not kept any yet. Keep a puzzle under “New”, and you can train it here.",
+  "nothingBlocked": "Nothing is left out.",
   "publishedSolved": "{solved} of {count} solved",
   "@publishedSolved": {
     "placeholders": {
@@ -2370,9 +2369,9 @@
   },
   "puzzleSolvedLast": "solved",
   "puzzleFailedLast": "not solved the last time",
-  "publishPuzzle": "Publish",
-  "blockPuzzle": "Block",
-  "backToReview": "Back to review",
+  "publishPuzzle": "Keep",
+  "blockPuzzle": "Leave out",
+  "backToReview": "Back to “New”",
   "withKey": "{action} ({key})",
   "@withKey": {
     "placeholders": {
@@ -2385,10 +2384,10 @@
     }
   },
   "aboutPublish": "Adds the puzzle to those that you train",
-  "aboutBlock": "Keeps the puzzle away until you restore it",
-  "puzzlePublished": "Published",
-  "puzzleBlocked": "Blocked",
-  "puzzleBackInReview": "Back in review",
+  "aboutBlock": "Hides the puzzle until you restore it",
+  "puzzlePublished": "Kept",
+  "puzzleBlocked": "Left out",
+  "puzzleBackInReview": "Back under “New”",
   "playedInstead": "Played in the game: {move}",
   "@playedInstead": {
     "placeholders": {
@@ -2428,7 +2427,7 @@
       }
     }
   },
-  "showBlocked": "Show what is blocked ({count})",
+  "showBlocked": "Show what is left out ({count})",
   "@showBlocked": {
     "placeholders": {
       "count": {
@@ -2436,7 +2435,7 @@
       }
     }
   },
-  "aboutBlocked": "These puzzles are kept away. Open one to restore it.",
+  "aboutBlocked": "You have left these puzzles out. Open one to restore it.",
   "puzzleGone": "This puzzle is no longer there.",
   "destinationBooks": "Books",
   "booksEmpty": "Read chess books on a real board. Choose a PGN file, such as a book, a course or a collection of games, or start with a free one. Your books stay on this device.",

@@ -60,7 +60,7 @@ void main() {
     expect(find.byType(GamesScreen), findsOneWidget);
   });
 
-  testWidgets('puzzles are found, published, and solved', (tester) async {
+  testWidgets('puzzles are found, kept, and solved', (tester) async {
     await tester.startApp(screen: Screens.desktop);
     tester.container().read(playersProvider.notifier).see(GameSite.lichess, 'ada');
     final id = tester.addMissedMate(link: _link);
@@ -73,11 +73,11 @@ void main() {
     expect(find.text('Looking for puzzles: 0 of 1 game'), findsOneWidget);
     await tester.findAll();
     expect(find.textContaining('Looking for puzzles'), findsNothing);
-    expect(find.text('1 to review · 0 published'), findsOneWidget);
+    expect(find.text('1 new · 0 kept'), findsOneWidget);
 
     await tester.tapAndSettle(find.text('ada'));
-    expect(find.text('Moderate (1)'), findsOneWidget);
-    expect(find.textContaining('Publish those that you want to train'), findsOneWidget);
+    expect(find.text('New (1)'), findsOneWidget);
+    expect(find.textContaining('Keep those that you want to train'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('^White to move, Easy, against Bob')), findsOneWidget);
     await tester.tapAndSettle(tester.tile);
     // Trying it here is no training yet.
@@ -85,11 +85,11 @@ void main() {
     expect(find.text('Well done!'), findsOneWidget);
     expect(find.textContaining('Played in the game: 1.'), findsOneWidget);
     expect(tester.container().read(trainingProvider).ownPuzzles, isEmpty);
-    await tester.tapAndSettle(find.text('Publish'));
+    await tester.tapAndSettle(find.text('Keep'));
     expect(tester.statuses, [PuzzleStatus.published]);
     expect(find.textContaining('Nothing is waiting for a decision'), findsOneWidget);
 
-    await tester.tapAndSettle(find.text('Published (1)'));
+    await tester.tapAndSettle(find.text('Kept (1)'));
     expect(find.text('0 of 1 solved'), findsOneWidget);
     await tester.tapAndSettle(find.text('Solve them'));
     await tester.tapMoves(['a1a8']);
@@ -139,38 +139,38 @@ void main() {
     await tester.tapAndSettle(find.text('Look for puzzles'));
     await tester.findAll();
     await tester.tapAndSettle(find.text('Your other games'));
-    expect(find.text('Moderate (3)'), findsOneWidget);
+    expect(find.text('New (3)'), findsOneWidget);
     await tester.tapAndSettle(tester.tile.first);
-    expect(find.byTooltip('Adds the puzzle to those that you train (A)'), findsOneWidget);
-    expect(find.byTooltip('Keeps the puzzle away until you restore it (R)'), findsOneWidget);
+    expect(find.byTooltip('Adds the puzzle to those that you train (K)'), findsOneWidget);
+    expect(find.byTooltip('Hides the puzzle until you restore it (L)'), findsOneWidget);
     int count(PuzzleStatus status) => tester.statuses.where((it) => it == status).length;
 
-    await tester.pressKey(LogicalKeyboardKey.keyA);
+    await tester.pressKey(LogicalKeyboardKey.keyK);
     expect(count(PuzzleStatus.published), 1);
-    await tester.pressKey(LogicalKeyboardKey.keyR);
+    await tester.pressKey(LogicalKeyboardKey.keyL);
     expect(count(PuzzleStatus.blocked), 1);
     await tester.tapAndSettle(find.byTooltip('Undo'));
     expect(count(PuzzleStatus.blocked), 0);
-    await tester.pressKey(LogicalKeyboardKey.keyR);
+    await tester.pressKey(LogicalKeyboardKey.keyL);
     expect(count(PuzzleStatus.blocked), 1);
-    await tester.pressKey(LogicalKeyboardKey.keyR);
+    await tester.pressKey(LogicalKeyboardKey.keyL);
     expect(count(PuzzleStatus.blocked), 2);
     // That was the last one, so the list is back.
     await tester.tapAndSettle(find.text('Undo'));
     expect(count(PuzzleStatus.blocked), 1);
-    expect(find.text('Moderate (1)'), findsOneWidget);
+    expect(find.text('New (1)'), findsOneWidget);
 
-    await tester.tapAndSettle(find.text('Show what is blocked (1)'));
+    await tester.tapAndSettle(find.text('Show what is left out (1)'));
     await tester.tapAndSettle(tester.tile);
-    await tester.tapAndSettle(find.widgetWithText(TextButton, 'Back to review').last);
+    await tester.tapAndSettle(find.widgetWithText(TextButton, 'Back to “New”').last);
     expect(count(PuzzleStatus.ready), 2);
 
-    await tester.tapAndSettle(find.text('Published (1)'));
+    await tester.tapAndSettle(find.text('Kept (1)'));
     await tester.tapAndSettle(tester.tile);
     await tester.tapAndSettle(find.byTooltip('Decide about this puzzle'));
-    await tester.tapAndSettle(find.text('Block'));
+    await tester.tapAndSettle(find.text('Leave out'));
     expect(count(PuzzleStatus.published), 0);
-    expect(find.textContaining('Nothing is published yet'), findsOneWidget);
+    expect(find.textContaining('You have not kept any yet'), findsOneWidget);
   }, variant: windows);
 
   testWidgets('the puzzles go with their game, and come back with it', (tester) async {
@@ -209,8 +209,8 @@ void main() {
     tester.addOperaGame();
     for (final (path, text) in [
       ('/training/own/other/puzzle?id=nothing', 'This puzzle is no longer there.'),
-      ('/training/own/players/lichess/nobody?show=nonsense', 'Moderate (0)'),
-      ('/training/own/players/nowhere/nobody', 'Moderate (0)'),
+      ('/training/own/players/lichess/nobody?show=nonsense', 'New (0)'),
+      ('/training/own/players/nowhere/nobody', 'New (0)'),
     ]) {
       tester.container().read(routerProvider).go(path);
       await tester.pumpAndSettle();
