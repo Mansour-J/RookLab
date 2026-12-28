@@ -234,6 +234,21 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('Chart of your puzzle rating')), findsOneWidget);
   });
 
+  for (final screen in [Screens.phone, Screens.desktop]) {
+    testWidgets('puzzles from own games come first once there can be some, at $screen', (
+      tester,
+    ) async {
+      await tester.startApp(screen: screen);
+      await tester.openScreen('Training');
+      double top(String entry) => tester.getTopLeft(find.text(entry)).dy;
+      const own = 'Puzzles from your analysed games';
+      expect(top(own), greaterThan(top('What your games say')));
+      tester.library.setSide(tester.addOperaGame(), Side.white);
+      await tester.pumpAndSettle();
+      expect(top(own), lessThan(top('Puzzles')));
+    });
+  }
+
   testWidgets('is still there when the app starts again', (tester) async {
     await tester.startApp();
     final puzzle = (await tester.container().read(puzzlesProvider.future)).first;
