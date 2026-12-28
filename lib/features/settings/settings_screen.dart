@@ -15,6 +15,7 @@ import 'package:rooklab/features/settings/backup_section.dart';
 import 'package:rooklab/features/settings/board_settings.dart';
 import 'package:rooklab/features/settings/download_settings.dart';
 import 'package:rooklab/features/settings/engine_settings_section.dart';
+import 'package:rooklab/features/settings/feedback_dialog.dart';
 import 'package:rooklab/features/settings/open_or_copy.dart';
 import 'package:rooklab/features/settings/picture_choice.dart';
 import 'package:rooklab/features/settings/signal_settings.dart';
@@ -251,6 +252,12 @@ class _About extends ConsumerWidget {
               Text(l10n.aboutLicence, style: detailStyle),
             ],
           ),
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(l10n.sendFeedback),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => showFeedbackDialog(context),
         ),
         ListTile(
           contentPadding: EdgeInsets.zero,

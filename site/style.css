@@ -797,6 +797,49 @@ dd {
   font-size: 1.5rem;
 }
 
+form p {
+  margin: 0 0 22px;
+}
+
+form :is(label, small) {
+  display: block;
+}
+
+label {
+  margin-bottom: 6px;
+  font-weight: 700;
+}
+
+form small {
+  margin-top: 6px;
+  color: var(--soft);
+  font-size: 1rem;
+}
+
+input,
+select,
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  border: 1px solid var(--faint);
+  border-radius: 10px;
+  background: var(--raised);
+  color: inherit;
+  font: inherit;
+}
+
+textarea {
+  resize: vertical;
+}
+
+button {
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
 footer {
   padding-block: 40px 52px;
   border-top: 1px solid var(--line);

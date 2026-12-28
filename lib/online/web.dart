@@ -12,6 +12,9 @@ typedef GetText = Future<String> Function(Uri address, {String accept});
 /// Gets something else than a text, in the same way.
 typedef GetBytes = Future<Uint8List> Function(Uri address, {String accept});
 
+/// Sends the fields of a form. Throws an [OnlineException] unless the site has taken them.
+typedef SendForm = Future<void> Function(Uri address, Map<String, String> fields);
+
 /// The only thing in the app that uses the internet.
 final _webProvider = Provider<Web>((ref) {
   final web = Web();
@@ -22,6 +25,8 @@ final _webProvider = Provider<Web>((ref) {
 final getTextProvider = Provider<GetText>((ref) => ref.watch(_webProvider).getText);
 
 final getBytesProvider = Provider<GetBytes>((ref) => ref.watch(_webProvider).getBytes);
+
+final sendFormProvider = Provider<SendForm>((ref) => ref.watch(_webProvider).sendForm);
 
 /// Gets a large file bit by bit. Whoever stops listening ends it.
 typedef FetchFile = Stream<List<int>> Function(Uri address);
@@ -84,6 +89,38 @@ class Web {
     final answer = _last.then((_) => _try(address, accept));
     _last = answer.then((_) {}, onError: (_) {});
     return answer;
+  }
+
+  /// Tries only once, because a second attempt could deliver the same thing twice.
+  Future<void> sendForm(Uri address, Map<String, String> fields) async {
+    final body = [
+      for (final MapEntry(:key, :value) in fields.entries)
+        '${Uri.encodeQueryComponent(key)}=${Uri.encodeQueryComponent(value)}',
+    ].join('&');
+    HttpClientRequest? request;
+    try {
+      request = await _client.postUrl(address).timeout(_patience);
+      request
+        // A page to go on to is an answer too, and nobody would read it here.
+        ..followRedirects = false
+        ..headers.contentType = ContentType('application', 'x-www-form-urlencoded')
+        ..contentLength = body.length
+        ..write(body);
+      final response = await request.close().timeout(_patience);
+      unawaited(response.listen(null).cancel());
+      switch (response.statusCode) {
+        case >= 200 && < 300 || HttpStatus.found || HttpStatus.seeOther:
+          return;
+        default:
+          throw const OnlineException(OnlineProblem.siteFailed);
+      }
+    } on IOException {
+      throw const OnlineException(OnlineProblem.notConnected);
+    } on TimeoutException {
+      // Or it could still arrive after the user has heard that it did not.
+      request?.abort();
+      throw const OnlineException(OnlineProblem.notConnected);
+    }
   }
 
   Future<Uint8List> _try(Uri address, String accept) async {
