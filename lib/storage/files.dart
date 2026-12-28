@@ -54,8 +54,8 @@ Future<bool> _saveFile(String name, Uint8List bytes) async {
     ],
   );
   if (location == null) return false;
-  // Not every system adds the end of the name.
-  final path = location.path.contains(RegExp(r'\.[^\\/.]+$'))
+  // Not every system adds the end of the name. A dot can also be part of it, as in "Anna vs. Bob".
+  final path = location.path.contains(RegExp(r'\.[a-zA-Z]\w*$'))
       ? location.path
       : '${location.path}.$extension';
   await XFile.fromData(bytes, name: name).saveTo(path);

@@ -23,23 +23,27 @@ class _DownloadPromptState extends ConsumerState<DownloadPrompt> {
     super.initState();
     ref
       ..listenManual(wantedDownloadsProvider, (before, wanted) {
-        if (wanted.difference(before ?? const {}).isNotEmpty) _open();
+        if (wanted.difference(before ?? const {}).isNotEmpty) _open(isNew: true);
       }, fireImmediately: true)
       // It may have failed while the user was doing something else.
       ..listenManual(downloadsProvider, (before, downloads) {
         final hasFailed = ref
             .read(wantedDownloadsProvider)
             .any((it) => before?[it] is Downloading && downloads[it] is NotDownloaded);
-        if (hasFailed) _open();
+        if (hasFailed) _open(isNew: false);
       });
   }
 
-  void _open() {
+  /// [isNew] tells whether the user has not been asked yet, and so has not seen it fail either.
+  void _open({required bool isNew}) {
     if (_isOpen) return;
     _isOpen = true;
     WidgetsBinding.instance
       ..addPostFrameCallback((_) async {
         if (mounted && ref.read(wantedDownloadsProvider).isNotEmpty) {
+          if (isNew) {
+            ref.read(downloadsProvider.notifier).forgetProblems(ref.read(wantedDownloadsProvider));
+          }
           await showDialog<bool>(context: context, builder: (_) => const _DownloadDialog({}));
         }
         _isOpen = false;
@@ -87,8 +91,8 @@ class _DownloadDialogState extends ConsumerState<_DownloadDialog> {
     final controller = ref.read(downloadsProvider.notifier);
     ref
       ..listen(wantedDownloadsProvider, (_, wanted) => setState(() => _shown.addAll(wanted)))
-      ..listen(downloadsProvider, (_, _) {
-        if (_shown.every((it) => ref.read(isReadyProvider(it)))) _close(isReady: true);
+      ..listen(downloadsProvider, (_, downloads) {
+        if (_shown.every((it) => downloads[it]!.isReady)) _close(isReady: true);
       });
     final shown = Download.values.where(_shown.contains).toList();
     final missing = shown.where((it) => downloads[it] is NotDownloaded).toList();
@@ -142,6 +146,7 @@ class _DownloadDialogState extends ConsumerState<_DownloadDialog> {
 Future<bool> askForDownloads(BuildContext context, WidgetRef ref, Set<Download> downloads) async {
   final missing = downloads.where((it) => !ref.read(isReadyProvider(it))).toSet();
   if (missing.isEmpty) return true;
+  ref.read(downloadsProvider.notifier).forgetProblems(missing);
   final isReady = await showDialog<bool>(
     context: context,
     builder: (_) => _DownloadDialog(missing),

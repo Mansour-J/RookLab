@@ -58,6 +58,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(popup, findsNothing);
     expect(engine.isSearching, isTrue);
+    // Nor will the next popup ask for it.
+    expect(tester.container().read(wantedDownloadsProvider), isEmpty);
+  });
+
+  testWidgets('an old problem is forgotten when the user is asked again', (tester) async {
+    final downloads = FakeDownloads();
+    await tester.startApp(downloads: downloads);
+    const problem = 'The internet cannot be reached. Check the connection and try again.';
+    Future<void> fail(Download download) async {
+      expect(inPopup(problem), findsNothing);
+      await tester.tapAndSettle(inPopup('Download'));
+      downloads.fail(download, DownloadProblem.notConnected);
+      await tester.pumpAndSettle();
+      expect(inPopup(problem), findsOneWidget);
+      await tester.tapAndSettle(inPopup('Not now'));
+    }
+
+    await turnEngineOn(tester);
+    await fail(Download.stockfish);
+    await tester.tapAndSettle(find.text('Download'));
+    await fail(Download.stockfish);
+
+    // Here a part of the app asks that does not wait for the download.
+    await tester.container().read(playFeedbackProvider.notifier).select(false);
+    await tester.openScreen('Play');
+    final start = find.widgetWithText(FilledButton, 'Play');
+    for (var i = 0; i < 2; i++) {
+      await tester.ensureVisible(start);
+      await tester.tapAndSettle(start);
+      await fail(Download.maia);
+    }
   });
 
   testWidgets('whoever says no can still change their mind', (tester) async {
