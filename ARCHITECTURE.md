@@ -632,7 +632,7 @@ top of that keeps their mistakes, takes no time, and says in a few lines what th
 Most tastes cost strength, but some win it: Granite hangs fewer pieces than beginners do. What makes up for that is
 the `boost`: a character chooses from the moves of people with a higher or a lower rating than its own. The numbers
 come from about a thousand games against Maia, and have to be found again when a taste changes.
-`tool/bot_match.dart` plays such games. The highest rating that a character can have leaves room for its boost.
+`tool/bot_match.dart` plays such games. Characters end at 2200, because Maia knows nobody above 2600 to choose from.
 
 ### Programs of the past, written anew
 

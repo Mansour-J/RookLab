@@ -35,10 +35,10 @@ enum Character implements Bot {
   granite('Granite', boost: (-320, 250)),
 
   /// Leaves the other pieces nowhere to go.
-  clamp('Clamp', boost: (50, 350)),
+  clamp('Clamp', boost: (-10, 580)),
 
   /// Exchanges what it can, and is at home in the endgame.
-  frost('Frost', boost: (80, 210)),
+  frost('Frost', boost: (-40, 270)),
 
   /// Plays what people are likely to answer wrongly.
   mirage('Mirage', boost: (40, -500)),

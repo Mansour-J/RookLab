@@ -106,6 +106,12 @@ void main() {
       expect(_timesThat(Character.frost, 'e4e5', fen: fen, people: people), greaterThan(60));
     });
 
+    test('Frost, if it offers to exchange queens', () {
+      final people = _people({'h2h3': 0.9, 'e2d2': 0.1});
+      const fen = 'r1bqkb1r/ppp2ppp/2n2n2/4p3/4P3/2N2N2/PPP1QPPP/R1B1KB1R w KQkq - 0 7';
+      expect(_timesThat(Character.frost, 'e2d2', fen: fen, people: people), greaterThan(60));
+    });
+
     test('Echo, if the user has just played it', () {
       final people = _people({'b8c6': 0.9, 'g8f6': 0.1});
       final times = _timesThat(
