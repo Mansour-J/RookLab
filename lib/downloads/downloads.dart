@@ -15,6 +15,13 @@ final builtInProvider = Provider<Set<Download>>((ref) => const {});
 
 sealed class DownloadStatus {
   const DownloadStatus();
+
+  /// Whether it can be used.
+  bool get isReady => switch (this) {
+    BuiltIn() || Downloaded() => true,
+    Downloading(:final older) => older != null,
+    NotDownloaded() => false,
+  };
 }
 
 final class BuiltIn extends DownloadStatus {
@@ -64,11 +71,7 @@ final downloadsProvider = NotifierProvider<Downloads, Map<Download, DownloadStat
 
 /// Whether [Download] can be used.
 final isReadyProvider = Provider.family<bool, Download>(
-  (ref, download) => switch (ref.watch(downloadsProvider)[download]!) {
-    BuiltIn() || Downloaded() => true,
-    Downloading(:final older) => older != null,
-    NotDownloaded() => false,
-  },
+  (ref, download) => ref.watch(downloadsProvider)[download]!.isReady,
 );
 
 /// The file of a [Download], as long as it can be used.
@@ -160,6 +163,16 @@ class Downloads extends Notifier<Map<Download, DownloadStatus>> {
     );
   }
 
+  /// The user is asked about [downloads] anew, so it no longer matters why they failed before.
+  void forgetProblems(Iterable<Download> downloads) {
+    final failed = [
+      for (final download in downloads)
+        if (state[download] case NotDownloaded(problem: _?)) download,
+    ];
+    if (failed.isEmpty) return;
+    state = {...state, for (final download in failed) download: const NotDownloaded()};
+  }
+
   void cancel(Download download) {
     if (_running.remove(download)?.cancel() case final ending?) _cleanUp(download, ending);
     if (state[download] is Downloading) _set(download, _statusIn(_store, download));
@@ -210,7 +223,8 @@ class WantedDownloads extends Notifier<Set<Download>> {
   @override
   Set<Download> build() {
     ref.listen(downloadsProvider, (before, downloads) {
-      final ready = _answers.keys.where((it) => ref.read(isReadyProvider(it))).toList();
+      // Not from isReadyProvider, which may not have heard of it yet.
+      final ready = _answers.keys.where((it) => downloads[it]!.isReady).toList();
       for (final download in ready) {
         _answers.remove(download)!.complete();
       }
