@@ -3,6 +3,8 @@ import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/engine/engine.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/engine/evaluation.dart';
+import 'package:rooklab/library/game_analysis.dart';
+import 'package:rooklab/library/move_judge.dart';
 
 import '../support/chess.dart';
 import '../support/engine.dart';
@@ -70,6 +72,32 @@ void main() {
       'setoption name Skill Level value 3',
       'setoption name Skill Level value 20',
     ]);
+  });
+
+  test('says in the end what it thinks, and nothing if something else comes in between', () async {
+    final first = engine.evaluate(_task(Game()));
+    fake.report(1, ['cp 30 pv e2e4']);
+    await pumpEventQueue();
+    final next = engine.evaluate(_task(Game().playAll(['e2e4'])));
+    expect(await first, isNull);
+    fake
+      ..report(9, ['cp 10 pv c7c5'])
+      ..report(10, ['cp 20 pv e7e5'])
+      ..finish('e7e5');
+    expect((await next)!.depth, 10);
+  });
+
+  test('a move is not judged by what it had thought when something else came in between', () async {
+    final verdict = judgeMove(
+      Game().playAll(['d2d4']),
+      before: AnalysedPosition(const PawnScore(30), [move('e2e4')]),
+      depth: 12,
+      engine: engine,
+    );
+    fake.report(1, ['cp 400 pv e7e5']);
+    await pumpEventQueue();
+    engine.analyse(_task(Game())).listen(null);
+    expect(await verdict, isNull);
   });
 
   test('chooses nothing if something else comes in between, or if it breaks down', () async {

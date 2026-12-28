@@ -75,6 +75,16 @@ class Engine {
   Stream<Evaluation> analyse(EngineTask task, {bool inBackground = false}) =>
       _begin(_Search(task), inBackground: inBackground);
 
+  /// Thinks about [task], and returns what it says in the end. Null and errors are as with [choose].
+  Future<Evaluation?> evaluate(EngineTask task) async {
+    final search = _Search(task);
+    Evaluation? last;
+    await for (final evaluation in _begin(search)) {
+      last = evaluation;
+    }
+    return search.choice == null ? null : last;
+  }
+
   /// Thinks about [task], and returns the move that the engine would play. With less than its full skill,
   /// that is not always the best it has found.
   ///

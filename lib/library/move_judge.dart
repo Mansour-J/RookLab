@@ -32,8 +32,7 @@ Future<Verdict?> judgeMove(
     score = const PawnScore(0);
   } else {
     if (engine == null) return Verdict.wrong;
-    Evaluation? evaluation;
-    final results = engine.analyse(
+    final evaluation = await engine.evaluate(
       EngineTask(
         start: game.start.position,
         moves: game.moves.map((node) => node.move),
@@ -42,9 +41,6 @@ Future<Verdict?> judgeMove(
         depth: depth,
       ),
     );
-    await for (final result in results) {
-      evaluation = result;
-    }
     if (evaluation == null) return null;
     score = evaluation.best.score;
   }
