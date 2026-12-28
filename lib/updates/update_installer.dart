@@ -146,3 +146,6 @@ final updateInstallerProvider = Provider<UpdateInstaller>((ref) => const NoInsta
 
 /// Whether the settings offer updates. Tests replace it.
 final offersUpdatesProvider = Provider<bool>((ref) => !isForPlay);
+
+/// Whether the app looks for a new version when it starts. Tests replace it.
+final looksForUpdatesProvider = Provider<bool>((ref) => ref.watch(offersUpdatesProvider));

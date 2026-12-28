@@ -763,6 +763,24 @@ Future<void> onEveryUpdate(
   }
 }
 
+/// Starts the app when there is a new version, and visits what leads to it.
+Future<void> onUpdatePrompt(
+  WidgetTester tester,
+  Size screen,
+  Future<void> Function(String name) check,
+) async {
+  await tester.startApp(
+    screen: screen,
+    onBoard: false,
+    updateInstaller: FakeInstaller(),
+    internet: FakeWeb()..pages.addAll(releasePages('10.20.30', notes: releaseNotes * 5)),
+  );
+  expect(find.text('Stay on the old version'), findsOneWidget);
+  await check('there is a new version');
+  await tester.tapAndSettle(find.text('Update for free'));
+  await check('update, pointed at');
+}
+
 extension UpdateTester on WidgetTester {
   Future<void> scrollToUpdates() async {
     final section = find.byType(UpdateSection, skipOffstage: false);

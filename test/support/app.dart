@@ -112,6 +112,8 @@ extension AppTester on WidgetTester {
   ///
   /// With [downloads], the engine and Maia are no part of the app. Most tests are about the board, so
   /// this opens it, unless [onBoard] is false. Then the app is on its first page.
+  ///
+  /// It only looks for a new version by itself if there is an [internet] for that.
   Future<void> startApp({
     Size screen = Screens.phone,
     Future<Database> Function()? openGames,
@@ -119,12 +121,13 @@ extension AppTester on WidgetTester {
     UpdateInstaller? updateInstaller,
     List<Override> overrides = const [],
     bool onBoard = true,
+    FakeWeb? internet,
   }) async {
     if (SharedPreferencesAsyncPlatform.instance == null) storePreferences({});
     addTearDown(() => SharedPreferencesAsyncPlatform.instance = null);
     addTearDown(savedTexts.clear);
     maia = FakeMaia();
-    web = FakeWeb();
+    web = internet ?? FakeWeb();
     sounds = FakeSoundPlayer();
     _makeDatabase();
     // An app that is still open is closed first.
@@ -150,6 +153,7 @@ extension AppTester on WidgetTester {
         findFacts: (jobs, openings) async => findFacts(jobs, openings),
         updateInstaller: updateInstaller ?? const NoInstaller(),
         overrides: [
+          if (internet == null) looksForUpdatesProvider.overrideWithValue(false),
           puzzleReaderProvider.overrideWithValue((query) async => choosePuzzles(query)),
           splitBookProvider.overrideWithValue((bytes) async => splitBook(bytes)),
           ...overrides,

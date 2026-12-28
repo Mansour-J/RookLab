@@ -56,6 +56,7 @@ void main() {
             overrides: site.overrides,
           );
           await onEveryUpdate(tester, installer, site, check);
+          await onUpdatePrompt(tester, screen, check);
           semantics.dispose();
         },
       );

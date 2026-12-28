@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/design/blinking.dart';
 import 'package:rooklab/downloads/download_words.dart' show megabytes;
 import 'package:rooklab/features/settings/app_version.dart';
 import 'package:rooklab/features/settings/open_or_copy.dart';
@@ -11,9 +12,12 @@ import 'package:rooklab/updates/app_release.dart';
 import 'package:rooklab/updates/update_installer.dart';
 import 'package:rooklab/updates/updates.dart';
 
-/// Looks for a new version when the user asks for it, and installs it where the system allows that.
+/// Says whether there is a new version, and installs it where the system allows that.
 class UpdateSection extends ConsumerWidget {
-  const UpdateSection({super.key});
+  const UpdateSection({super.key, this.nextStepKey});
+
+  /// For the button that gets the new version, while there is one.
+  final Key? nextStepKey;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -45,7 +49,7 @@ class UpdateSection extends ConsumerWidget {
         UpdateByHand(:final release, :final reason) => [
           _Status(l10n.updateAvailable('${release.version}'), details: reason.inWords(l10n)),
           _Notes(release.notes),
-          _Actions([_PageButton(release)]),
+          _Actions([_NextStep(key: nextStepKey, child: _PageButton(release))]),
         ],
         UpdateAvailable(:final release, :final package) => [
           _Status(
@@ -54,10 +58,16 @@ class UpdateSection extends ConsumerWidget {
           ),
           _Notes(release.notes),
           _Actions([
-            FilledButton.icon(
-              onPressed: updates.download,
-              icon: const Icon(Icons.download),
-              label: Text(l10n.update),
+            _NextStep(
+              key: nextStepKey,
+              child: FilledButton.icon(
+                onPressed: () {
+                  ref.read(updateHintProvider.notifier).hide();
+                  updates.download();
+                },
+                icon: const Icon(Icons.download),
+                label: Text(l10n.update),
+              ),
             ),
           ]),
         ],
@@ -192,6 +202,18 @@ class _Actions extends StatelessWidget {
   );
 }
 
+/// The button that gets the new version. It blinks for those who have come here to press it.
+class _NextStep extends ConsumerWidget {
+  const _NextStep({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => ref.watch(updateHintProvider)
+      ? Blinking(color: Theme.of(context).colorScheme.primary, child: child)
+      : child;
+}
+
 /// What is new. Only the beginning, if it is long.
 class _Notes extends StatefulWidget {
   const _Notes(this.text);
@@ -251,7 +273,10 @@ class _PageButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     return OutlinedButton.icon(
-      onPressed: () => openOrCopy(context, ref, release.page),
+      onPressed: () {
+        ref.read(updateHintProvider.notifier).hide();
+        unawaited(openOrCopy(context, ref, release.page));
+      },
       icon: const Icon(Icons.open_in_new),
       label: Text(l10n.openReleasePage),
     );

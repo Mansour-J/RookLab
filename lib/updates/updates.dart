@@ -19,7 +19,7 @@ sealed class UpdateStatus {
   const UpdateStatus();
 }
 
-/// Nobody has asked yet. The app never does so by itself.
+/// Nobody has asked yet, or the question at the start of the app was not answered.
 final class NotChecked extends UpdateStatus {
   const NotChecked();
 }
@@ -86,7 +86,20 @@ final class UpdateFailed extends UpdateStatus {
 
 final updatesProvider = NotifierProvider<Updates, UpdateStatus>(Updates.new);
 
-/// Looks for a newer version, and puts it in the place of this one. Every step needs the user.
+/// Whether the settings point at the button for the update, because the user has just asked for it.
+final updateHintProvider = NotifierProvider<UpdateHint, bool>(UpdateHint.new);
+
+class UpdateHint extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void show() => state = true;
+
+  void hide() => state = false;
+}
+
+/// Looks for a newer version, and puts it in the place of this one. Only the look at the start of the app
+/// happens by itself. Every other step needs the user.
 class Updates extends Notifier<UpdateStatus> {
   StreamSubscription<int>? _arriving;
 
@@ -110,25 +123,41 @@ class Updates extends Notifier<UpdateStatus> {
     if (state is CheckingForUpdate || state is UpdateArriving || state is UpdatePreparing) return;
     state = const CheckingForUpdate();
     try {
-      final text = await ref.read(getTextProvider)(
-        latestReleaseAddress,
-        accept: 'application/vnd.github+json',
-      );
-      final release = readRelease(text);
-      if (release == null || release.version.compareTo(Version.parse(installed)) <= 0) {
-        _set(const UpToDate());
-        return;
-      }
-      final plan = await _installer.plan();
-      final package = release.packages[plan.package];
-      _set(
-        plan.byHand == null && package != null
-            ? UpdateAvailable(release, package)
-            : UpdateByHand(release, plan.byHand ?? ByHand.noPackage),
-      );
+      _set(await _look(installed));
     } on Object catch (error) {
       _set(UpdateFailed(_problemOf(error, otherwise: UpdateProblem.siteFailed), null));
     }
+  }
+
+  /// Like [check], but nobody has asked for it. So nobody hears of it if it does not work, for example
+  /// without the internet. Returns what it found, or null if there is nothing to tell.
+  Future<UpdateFound?> lookQuietly(String installed) async {
+    if (state is! NotChecked) return null;
+    try {
+      final found = await _look(installed);
+      // The user may have asked meanwhile, and gets the answer to that.
+      if (!ref.mounted || state is! NotChecked) return null;
+      state = found;
+      return found is UpdateFound ? found : null;
+    } on Object {
+      return null;
+    }
+  }
+
+  Future<UpdateStatus> _look(String installed) async {
+    final text = await ref.read(getTextProvider)(
+      latestReleaseAddress,
+      accept: 'application/vnd.github+json',
+    );
+    final release = readRelease(text);
+    if (release == null || release.version.compareTo(Version.parse(installed)) <= 0) {
+      return const UpToDate();
+    }
+    final plan = await _installer.plan();
+    final package = release.packages[plan.package];
+    return plan.byHand == null && package != null
+        ? UpdateAvailable(release, package)
+        : UpdateByHand(release, plan.byHand ?? ByHand.noPackage);
   }
 
   /// The first time, or again after it has failed.

@@ -10,6 +10,9 @@ What has changed in each release, for the people who use RookLab. The format fol
 
 - Free books to download, on the page with your books: *Chess Fundamentals* by Capablanca, with its moves in
   today's notation, the games of *The Blue Book of Chess*, and 99 famous games
+- When the app starts, it looks for a new version and tells you if there is one. Update for free, and it leads
+  you to the button, or stay on the old version. Without the internet it says nothing. The app from Google Play
+  leaves this to Google Play
 
 ## [1.5.0] - 2026-12-28
 
