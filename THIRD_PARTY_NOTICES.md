@@ -57,6 +57,19 @@ version 3 (AGPL-3.0).
 Section 13 of the GPL-3.0 allows combining the two. The AGPL-3.0 keeps applying to the part that is Maia. Its
 extra condition is about programs that people use over a network, which RookLab is not.
 
+## Morlock
+
+The three chess programs of the past in `lib/bots` were written anew in Dart, after the ones in
+[Morlock](https://github.com/herohde/morlock), copyright (c) 2021 Henning Rohde, which is under the MIT licence.
+Each file names the original. `test/bots/classics.json` holds what those think of some positions, to compare ours
+with. None of the code comes from the programs themselves, which are by others:
+
+| Program | Year | By |
+| --- | --- | --- |
+| Turochamp | 1948 | Alan Turing and David Champernowne |
+| Bernstein | 1957 | Alex Bernstein, Michael de V. Roberts, Timothy Arbuckle and Martin Belsky |
+| Sargon | 1978 | Dan and Kathe Spracklen |
+
 ## Lichess Mobile
 
 The rules of Puzzle Streak and Puzzle Storm in `lib/training/streak.dart` and `lib/training/storm.dart` are

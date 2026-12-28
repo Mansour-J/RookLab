@@ -31,7 +31,8 @@ screens.
 | 13. Books | 1.4.0 | done |
 | 14. Boards and pieces | 1.5.0 | done |
 | 15. Free books | 1.6.0 | done |
-| 16. Electronic boards | 1.7.0 | next |
+| 16. Bots | 1.7.0 | done |
+| 17. Electronic boards | 1.8.0 | next |
 
 ## Release 7: What your games tell you
 
@@ -50,7 +51,7 @@ wrong suspicion does harm.
 - Annotations, and exporting a game with its analysis
 - A file with everything the user has, to keep it safe or move it to another device
 
-Maia does not play Chess960, because it has only seen ordinary games.
+Maia does not play Chess960, because it has only seen ordinary games. The bots do not either.
 
 ## Release 9: Production readiness
 
@@ -100,7 +101,13 @@ Left out on purpose: looking up endgames in a tablebase for the puzzles, because
 - *Chess Fundamentals* turned from descriptive notation into games and positions that the board can follow
 - Telling the user about a new version when the app starts
 
-## Release 16: Electronic boards
+## Release 16: Bots
+
+- Eight opponents with a character of their own, at many ratings. They choose from what Maia expects of people,
+  each to its own taste, and have openings that suit them
+- Three programs from the history of computer chess: Turochamp, Bernstein and Sargon
+
+## Release 17: Electronic boards
 
 - Playing, reading and training with the pieces of a real board that is connected to the device
 

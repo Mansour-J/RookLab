@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:clock/clock.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rooklab/bots/classics.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_status.dart';
+import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/features/play/game_setup.dart';
@@ -12,6 +14,7 @@ import 'package:rooklab/features/play/play_state.dart';
 import 'package:rooklab/library/game_analysis.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/library/game_report.dart';
+import 'package:rooklab/maia/maia.dart';
 import 'package:rooklab/maia/maia_player.dart';
 import 'package:rooklab/signals/signals.dart';
 import 'package:rooklab/storage/report_storage_error.dart';
@@ -325,7 +328,18 @@ class PlayController extends Notifier<PlayState?> {
       await _reviewLastMove(isNeeded);
       if (!isNeeded()) return;
       final move = switch (state.setup.opponent) {
-        MaiaOpponent(:final rating) => await _askMaia(state.line, rating),
+        MaiaOpponent(:final rating) => await _askMaia(state.line, rating, chooseLikePeople),
+        CharacterOpponent(:final character, :final rating) => await _askMaia(
+          state.line,
+          rating,
+          character.choose,
+        ),
+        ClassicOpponent(:final classic, :final level) => await ref.read(classicsProvider)(
+          classic,
+          state.line.start.position,
+          [for (final node in state.line.moves) node.move],
+          level: level,
+        ),
         final StockfishOpponent stockfish => await _askStockfish(state.line, stockfish, isNeeded),
       };
       await shortest;
@@ -337,12 +351,13 @@ class PlayController extends Notifier<PlayState?> {
     }
   }
 
-  Future<Move> _askMaia(Game game, int rating) async {
-    final choose = await ref.read(maiaProvider.future);
-    return choose([
-      game.start.position,
-      for (final node in game.moves) node.position,
-    ], rating: rating);
+  Future<Move> _askMaia(Game game, int rating, ChooseFromChances choose) async {
+    final ask = await ref.read(maiaProvider.future);
+    return ask(
+      [game.start.position, for (final node in game.moves) node.position],
+      rating: rating,
+      choose: choose,
+    );
   }
 
   /// Returns null if the answer is no longer needed.
@@ -450,16 +465,16 @@ class PlayController extends Notifier<PlayState?> {
   void _keepReady() {
     final state = this.state;
     final isOn = _isWatched && state != null && state.end == null;
-    final opponent = state?.setup.opponent;
+    final download = state?.setup.opponent.download;
     final needsEngine =
-        opponent is StockfishOpponent || _needsEngine || ref.read(playFeedbackProvider);
+        download == Download.stockfish || _needsEngine || ref.read(playFeedbackProvider);
     if (isOn && needsEngine) {
       _engine ??= ref.listen(engineProvider, (_, _) {});
     } else {
       _engine?.close();
       _engine = null;
     }
-    if (isOn && opponent is MaiaOpponent) {
+    if (isOn && download == Download.maia) {
       _maia ??= ref.listen(maiaProvider, (_, _) {});
     } else {
       _maia?.close();

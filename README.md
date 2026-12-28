@@ -17,6 +17,8 @@ RookLab is being built one [release](ROADMAP.md) at a time. **This is what it do
   every number
 - games against [Maia](https://www.maiachess.com), which plays like people rated 600 to 2600 do, and against
   Stockfish on eight levels, with clocks, hints, and comments on your moves
+- eight bots with a character of their own: one brings out its queen at once, another copies your moves. And three
+  chess programs of the past, from the one that Alan Turing worked out on paper in 1948
 - your own mistakes as exercises, which come back until you know better
 - chess books in PGN to read, with a board that follows the text, and moves to guess. Three free ones to
   download

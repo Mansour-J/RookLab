@@ -13,7 +13,14 @@ import 'package:rooklab/maia/network.dart';
 
 /// Chooses a move in the last of [positions], as a person with this [rating] would. The positions before
 /// it are how the game got there.
-typedef ChooseLikeAPerson = Future<Move> Function(List<Position> positions, {required int rating});
+///
+/// Others can choose from what Maia expects of people, too. They [choose] in the background, so they may not
+/// hold on to anything that cannot be sent there.
+typedef ChooseLikeAPerson = Future<Move> Function(
+  List<Position> positions, {
+  required int rating,
+  ChooseFromChances choose,
+});
 
 /// Maia, which stays in memory for as long as someone listens to this. If it has to be downloaded first, the
 /// user is asked, and this waits. Has a [MissingDownload] as its error if they do not want that.
@@ -46,5 +53,5 @@ Future<ChooseLikeAPerson> loadMaia(File file) async {
 Future<Maia> _read(ByteData data) => Isolate.run(() => Maia(MaiaNetwork.read(data)));
 
 ChooseLikeAPerson _playerFrom(Maia maia) =>
-    (positions, {required rating}) =>
-        Isolate.run(() => pickMove(maia.chances(positions, rating: rating), math.Random()));
+    (positions, {required rating, choose = chooseLikePeople}) =>
+        Isolate.run(() => choose(maia.chances, positions, rating: rating, random: math.Random()));

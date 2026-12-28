@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/app.dart';
 import 'package:rooklab/app/load_app.dart';
 import 'package:rooklab/app/router.dart';
+import 'package:rooklab/bots/classics.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/download_store.dart';
@@ -80,6 +81,9 @@ late FakeEngine engine;
 /// The Maia of the app. A new one for each test.
 late FakeMaia maia;
 
+/// The old programs of the app. New ones for each test.
+late FakeClassics classics;
+
 /// The internet of the app. A new one for each test.
 late FakeWeb web;
 
@@ -127,6 +131,7 @@ extension AppTester on WidgetTester {
     addTearDown(() => SharedPreferencesAsyncPlatform.instance = null);
     addTearDown(savedTexts.clear);
     maia = FakeMaia();
+    classics = FakeClassics();
     web = internet ?? FakeWeb();
     sounds = FakeSoundPlayer();
     _makeDatabase();
@@ -154,6 +159,7 @@ extension AppTester on WidgetTester {
         updateInstaller: updateInstaller ?? const NoInstaller(),
         overrides: [
           if (internet == null) looksForUpdatesProvider.overrideWithValue(false),
+          classicsProvider.overrideWithValue(classics.choose),
           puzzleReaderProvider.overrideWithValue((query) async => choosePuzzles(query)),
           splitBookProvider.overrideWithValue((bytes) async => splitBook(bytes)),
           ...overrides,

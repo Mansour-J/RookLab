@@ -566,6 +566,14 @@ Future<void> _playAgainstTheComputer(
 ) async {
   await tester.openScreen('Play');
   await check('choose an opponent');
+  await tester.tapAndSettle(find.text('Bots'));
+  await check('choose a bot');
+  await tester.ensureVisible(find.text('Sargon'));
+  await tester.pumpAndSettle();
+  await tester.tapAndSettle(find.text('Sargon'));
+  await check('choose an old program');
+  await tester.ensureVisible(find.text('Stockfish'));
+  await tester.pumpAndSettle();
   await tester.tapAndSettle(find.text('Stockfish'));
   await check('choose a level');
   await tester.drag(find.byType(Scrollable).last, const Offset(0, -500));

@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/bots/bot.dart';
+import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/features/board/board_screen.dart';
 import 'package:rooklab/features/games/report_screen.dart';
 import 'package:rooklab/features/play/game_setup.dart';
@@ -102,6 +104,55 @@ void main() {
         }
       }
       semantics.dispose();
+    });
+
+    testWidgets('lead to a character with a rating', (tester) async {
+      await tester.startApp();
+      await tester.openScreen('Play');
+      await tester.tapAndSettle(find.text('Bots'));
+      expect(find.textContaining('Brings out its queen'), findsOneWidget);
+      await tester.tapAndSettle(find.text('Granite'));
+      expect(find.textContaining('Brings out its queen'), findsNothing);
+      expect(find.textContaining('defends everything'), findsOneWidget);
+      expect(find.text('Rating 1100'), findsOneWidget);
+      await tester.tapAndSettle(find.text('Black'));
+      await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+      expect(find.text('Granite 1100'), findsOneWidget);
+      await tester.letOpponentMove();
+      expect(maia.ratings, [1100]);
+      expect(maia.choosers, [Character.granite.choose]);
+
+      tester.play.close();
+      await tester.startApp();
+      await tester.openScreen('Play');
+      expect(find.textContaining('defends everything'), findsOneWidget);
+    });
+
+    testWidgets('lead to a program of the past, with as many levels as it has', (tester) async {
+      await tester.startApp(screen: Screens.tablet);
+      await tester.container().read(playFeedbackProvider.notifier).select(false);
+      await tester.openScreen('Play');
+      await tester.tapAndSettle(find.text('Bots'));
+      await tester.tapAndSettle(find.text('Sargon'));
+      await tester.drag(find.byType(Slider), const Offset(600, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('Level 4 of 4'), findsOneWidget);
+      expect(
+        find.text(
+          'Looks 4 moves ahead, about as strong as Maia at ${Classic.sargon.strengths.last}',
+        ),
+        findsOneWidget,
+      );
+      await tester.tapAndSettle(find.text('Turochamp'));
+      expect(find.text('Level 2 of 2'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.tapAndSettle(find.text('White'));
+      await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+      expect(find.text('Turochamp level 2'), findsOneWidget);
+      await tester.playAndWait(['e2e4', 'd2d4']);
+      expect(tester.game.line.moves, hasLength(4));
+      expect(classics.asked, [(Classic.turochamp, 2, 1), (Classic.turochamp, 2, 3)]);
+      expect(maia.ratings, isEmpty);
     });
 
     testWidgets('lead to Stockfish at a level', (tester) async {
@@ -288,6 +339,39 @@ void main() {
       await tester.openScreen('Play');
       expect(tester.takeException(), isNotNull);
       expect(find.byType(PlaySetup), findsOneWidget);
+    });
+
+    test('every opponent is stored, and found again', () {
+      for (final opponent in [
+        _maia,
+        const StockfishOpponent(8),
+        for (final character in Character.values) CharacterOpponent(character, 1400),
+        for (final classic in Classic.values) ClassicOpponent(classic, classic.levels),
+      ]) {
+        final state = PlayState(
+          setup: GameSetup(opponent: opponent, side: Side.white, timeControl: null),
+          game: Game(),
+          times: const [],
+        );
+        final found = readPlay(writePlay(state))!.setup.opponent;
+        expect((found.runtimeType, found.name), (opponent.runtimeType, opponent.name));
+      }
+    });
+
+    test('an opponent that does not exist is not one', () {
+      for (final opponent in const [
+        '{"character": "nobody", "rating": 1500}',
+        '{"classic": "deepBlue", "level": 1}',
+        '{"classic": "turochamp", "level": 3}',
+        '{"stockfish": 9}',
+        'null',
+      ]) {
+        expect(
+          () => readPlay('{"version": 1, "moves": [], "opponent": $opponent}'),
+          throwsFormatException,
+          reason: opponent,
+        );
+      }
     });
   });
 

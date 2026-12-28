@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rooklab/bots/bot.dart';
 import 'package:rooklab/chessboard/board_design.dart';
 import 'package:rooklab/chessboard/piece_design.dart';
 import 'package:rooklab/downloads/download.dart';
@@ -41,6 +42,20 @@ void main() {
     ]) {
       expect(File(file).readAsStringSync(), contains(text), reason: file);
     }
+  });
+
+  test('the programs of the past are credited, with those who wrote them', () {
+    for (final classic in Classic.values) {
+      expect(notices, contains('| ${classic.title} |'));
+      final source = File('lib/bots/${classic.name}.dart').readAsStringSync();
+      expect(source, contains('copyright (c) 2021 Henning Rohde, under the MIT licence'));
+    }
+    final licence = File('tool/classics_reference/LICENSE.txt').readAsStringSync();
+    expect(licence, contains('Permission is hereby granted, free of charge'));
+    expect(
+      File('pubspec.yaml').readAsStringSync(),
+      contains('    - tool/classics_reference/LICENSE.txt\n'),
+    );
   });
 
   test('every piece set we ship is documented, credited in the app, and can be chosen', () {

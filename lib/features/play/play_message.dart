@@ -8,7 +8,6 @@ import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/exercises/exercise_layout.dart';
 import 'package:rooklab/exercises/review_words.dart';
-import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_state.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -31,10 +30,11 @@ class PlayMessage extends ConsumerWidget {
     final controller = ref.read(playProvider.notifier);
     final PlayState(:end, :hint, :review, :line, :setup) = state;
 
-    // Even against Maia, Stockfish gives the hints.
-    final isMissing =
-        !ref.watch(isReadyProvider(Download.stockfish)) ||
-        setup.opponent is MaiaOpponent && !ref.watch(isReadyProvider(Download.maia));
+    // Whoever the opponent is, Stockfish gives the hints.
+    final isMissing = {
+      Download.stockfish,
+      ?setup.opponent.download,
+    }.any((download) => !ref.watch(isReadyProvider(download)));
 
     final turn = state.isUsersTurn ? l10n.yourTurn : l10n.opponentThinks(setup.opponent.name);
     final headline = review?.headline(l10n);
