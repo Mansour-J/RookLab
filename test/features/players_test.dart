@@ -160,7 +160,8 @@ void main() {
     tester.library.add([readGame(operaGame).game]);
     await tester.pumpAndSettle();
     expect(find.text('Paul Morphy'), findsNothing, reason: 'only players are here');
-    await tester.tapAndSettle(find.byTooltip('Other games'));
+    expect(find.text('From files, and played here\n1 game, 0 analysed'), findsOneWidget);
+    await tester.tapAndSettle(find.text('Other games'));
     expect(find.text('Paul Morphy'), findsOneWidget);
     await tester.tapAndSettle(find.byTooltip('Back to the players'));
     // The real sites do not mind upper case.
@@ -168,6 +169,21 @@ void main() {
     await tester.tapAndSettle(find.text('Ada'));
     expect(checkboxes(), findsNWidgets(3));
     expect(find.text('Paul Morphy'), findsNothing);
+  });
+
+  testWidgets('games from a file lead to the page about their player', (tester) async {
+    await tester.startApp();
+    addGames();
+    await findPlayer(tester, 'ada');
+    await tester.tapAndSettle(find.byTooltip('Back to the players'));
+    FakeClipboard(tester.binding.defaultBinaryMessenger).text = [
+      for (final id in ['dddddddd', 'eeeeeeee'])
+        '[Site "https://lichess.org/$id"]\n[White "Ada"]\n[Black "Bob"]\n\n1. e4 *',
+    ].join('\n\n');
+    await tester.tapAndSettle(find.byTooltip('Import games'));
+    await tester.tapAndSettle(find.text('Paste'));
+    await tester.tapAndSettle(find.text('Import 2 games'));
+    expect(find.text('Lichess · 2 games kept here'), findsOneWidget);
   });
 
   group('the page about a player', () {
