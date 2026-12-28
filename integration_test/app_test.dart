@@ -4,7 +4,7 @@
 //
 // The other tests put stand-ins in the place of the platform. This one checks what they cannot:
 // that the app starts through `main`, that the pieces and the licences are in the build, that the engine and
-// Maia can be downloaded and run, and that settings and the game reach the disk.
+// Maia can be downloaded and run, that the bots move, and that settings and the game reach the disk.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -17,6 +17,8 @@ import 'package:flutter_test/flutter_test.dart' hide Evaluation;
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:rooklab/bots/bot.dart';
+import 'package:rooklab/bots/classics.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chessboard/board_appearance.dart';
 import 'package:rooklab/chessboard/piece_design.dart';
@@ -155,6 +157,21 @@ void main() {
     );
     final positions = [before, before.play(Move.parse('d5e4')!)];
     expect(await choose(positions, rating: 2600), Move.parse('c3e4'));
+    // And so does a bot that takes what it can get.
+    expect(
+      await choose(positions, rating: 2200, choose: Character.magnet.choose),
+      Move.parse('c3e4'),
+    );
+  });
+
+  testWidgets('the programs of the past move', (tester) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final ask = container.read(classicsProvider);
+    for (final classic in Classic.values) {
+      final move = await ask(classic, Chess.initial, [], level: classic.levels);
+      expect(Chess.initial.isLegal(move), isTrue, reason: classic.title);
+    }
   });
 
   testWidgets('Stockfish plays weaker when it has to', (tester) async {
@@ -277,6 +294,7 @@ void main() {
       'multistockfish_light',
       'Stockfish 19',
       'Maia-3',
+      'Turochamp, Bernstein and Sargon, after Morlock',
       for (final design in PieceDesign.values) '${design.name.split('_').first} chess pieces',
       'ShareChess boards',
       'Atkinson Hyperlegible Next',
