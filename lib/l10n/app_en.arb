@@ -887,10 +887,13 @@
   "aboutTurochamp": "Alan Turing and David Champernowne wrote it in 1948, when there was no computer that could run it. Turing worked out its moves on paper.",
   "aboutBernstein": "The first program that could play a whole game, from 1957. Its computer filled a room and took eight minutes for a move, so it looks only at the seven moves that seem best to it.",
   "aboutSargon": "Dan and Kathe Spracklen wrote it for home computers and published it as a book. In 1978 it won the first tournament for such programs.",
-  "looksAhead": "Looks {count, plural, one{1 move} other{{count} moves}} ahead",
+  "looksAhead": "Looks {count, plural, one{1 move} other{{count} moves}} ahead, about as strong as Maia at {rating}",
   "@looksAhead": {
     "placeholders": {
       "count": {
+        "type": "int"
+      },
+      "rating": {
         "type": "int"
       }
     }

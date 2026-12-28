@@ -146,6 +146,13 @@ void main() {
     expect(answerTo([move('g1f3')], 0), move('d7d5'));
   });
 
+  test('each level is stronger than the one before', () {
+    for (final classic in Classic.values) {
+      expect(classic.strengths, hasLength(classic.levels));
+      expect(classic.strengths, [...classic.strengths]..sort());
+    }
+  });
+
   test('they can be asked in the background', () async {
     final container = ProviderContainer();
     addTearDown(container.dispose);

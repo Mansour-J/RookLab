@@ -129,17 +129,20 @@ enum Character implements Bot {
 ///
 /// The names of these values are stored. Never change them.
 enum Classic implements Bot {
-  turochamp('Turochamp', depths: [1, 2]),
-  bernstein('Bernstein', depths: [2, 4]),
-  sargon('Sargon', depths: [1, 2, 3, 4]);
+  turochamp('Turochamp', depths: [1, 2], strengths: [1050, 1450]),
+  bernstein('Bernstein', depths: [2, 4], strengths: [950, 1450]),
+  sargon('Sargon', depths: [1, 2, 3, 4], strengths: [1000, 1350, 1650, 2000]);
 
-  const Classic(this.title, {required this.depths});
+  const Classic(this.title, {required this.depths, required this.strengths});
 
   @override
   final String title;
 
   /// How many moves it looks ahead at each level.
   final List<int> depths;
+
+  /// The rating with which Maia is about as strong, at each level. It comes from many games against Maia.
+  final List<int> strengths;
 
   int get levels => depths.length;
 

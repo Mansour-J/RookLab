@@ -137,7 +137,12 @@ void main() {
       await tester.drag(find.byType(Slider), const Offset(600, 0));
       await tester.pumpAndSettle();
       expect(find.text('Level 4 of 4'), findsOneWidget);
-      expect(find.text('Looks 4 moves ahead'), findsOneWidget);
+      expect(
+        find.text(
+          'Looks 4 moves ahead, about as strong as Maia at ${Classic.sargon.strengths.last}',
+        ),
+        findsOneWidget,
+      );
       await tester.tapAndSettle(find.text('Turochamp'));
       expect(find.text('Level 2 of 2'), findsOneWidget);
       expect(tester.takeException(), isNull);

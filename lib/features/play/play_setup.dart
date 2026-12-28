@@ -293,7 +293,8 @@ class _About extends ConsumerWidget {
           provider: classicLevelProvider,
           most: classic.levels,
           labelOf: (level) => l10n.levelOf(level, classic.levels),
-          detailOf: (level) => l10n.looksAhead(classic.depths[level - 1]),
+          detailOf: (level) =>
+              l10n.looksAhead(classic.depths[level - 1], classic.strengths[level - 1]),
         ),
       ),
       StockfishOpponent() => (
