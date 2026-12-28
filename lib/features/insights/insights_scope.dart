@@ -1,7 +1,10 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rooklab/downloads/download.dart';
+import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/insights/topic.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/online/players.dart';
 
@@ -22,6 +25,12 @@ class InsightsScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(InsightsScope old) => old.group != group || old.path != path;
+}
+
+/// Why games are no longer being analysed, if they should be.
+String? analysisProblemIn(AppLocalizations l10n, WidgetRef ref) {
+  if (ref.watch(gameAnalyserProvider.select((it) => it.failed)) == null) return null;
+  return ref.watch(isReadyProvider(Download.stockfish)) ? l10n.analysisFailed : l10n.needsStockfish;
 }
 
 extension GroupInWords on GameGroup {

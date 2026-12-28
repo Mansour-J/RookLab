@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/design/notice.dart';
 import 'package:rooklab/features/insights/insight_filters.dart';
 import 'package:rooklab/features/insights/insight_rows.dart';
 import 'package:rooklab/features/insights/insights_overview.dart';
@@ -57,6 +58,11 @@ class InsightSummary extends ConsumerWidget {
             group.titleIn(l10n, ref),
             explanation: hasEnough && stranger != null ? l10n.youMeans(stranger) : null,
           ),
+          if (analysisProblemIn(l10n, ref) case final problem?)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Notice.warning(problem),
+            ),
           if (!isComplete)
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),

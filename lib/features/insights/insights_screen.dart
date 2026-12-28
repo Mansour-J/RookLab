@@ -136,6 +136,7 @@ class _TooFew extends ConsumerWidget {
       text: [
         l10n.insightsNeedGames(games.length, Insights.minGames),
         if (games.length + open.length < Insights.minGames && hasUnknown) l10n.insightsNeedSide,
+        ?analysisProblemIn(l10n, ref),
       ].join('\n\n'),
       below: waiting > 0
           ? Text(l10n.analysingGames(waiting), textAlign: TextAlign.center)
