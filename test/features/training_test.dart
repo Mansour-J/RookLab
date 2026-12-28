@@ -180,8 +180,13 @@ void main() {
       final remove = find.byTooltip('Stop learning this line');
       await tester.ensureVisible(remove);
       await tester.pumpAndSettle();
+      final before = tester.training.reviews(TrainingKind.opening);
       await tester.tapAndSettle(remove);
       expect(tester.training.reviews(TrainingKind.opening), isEmpty);
+      // With what was learnt.
+      await tester.tapAndSettle(find.text('Undo'));
+      expect(tester.training.reviews(TrainingKind.opening), before);
+      expect(remove, findsOneWidget);
     });
   });
 

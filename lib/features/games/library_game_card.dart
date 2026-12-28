@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game_speed.dart';
 import 'package:rooklab/design/as_button.dart';
+import 'package:rooklab/design/messages.dart';
 import 'package:rooklab/features/games/game_card.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_analyser.dart';
@@ -45,15 +46,12 @@ class LibraryGameCard extends ConsumerWidget {
     ref.read(gameAnalyserProvider.notifier).cancel(game.id);
     final deleted = library.delete(game.id);
     if (deleted == null) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(l10n.gameDeleted),
-          action: SnackBarAction(label: l10n.undo, onPressed: () => library.restore(deleted)),
-          persist: false,
-        ),
-      );
+    showWithUndo(
+      context,
+      l10n.gameDeleted,
+      label: l10n.undo,
+      onUndo: () => library.restore(deleted),
+    );
   }
 
   @override

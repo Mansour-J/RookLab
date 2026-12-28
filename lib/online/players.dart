@@ -27,9 +27,14 @@ class Players extends Notifier<List<PlayerRow>> {
     state = _table.readAll();
   }
 
-  void delete(PlayerRow player) {
-    _table.delete(player.site, player.name);
+  /// Returns how to bring the player back.
+  void Function() delete(PlayerRow player) {
+    final restore = _table.delete(player.site, player.name);
     state = _table.readAll();
+    return () {
+      restore();
+      state = _table.readAll();
+    };
   }
 }
 

@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/design/messages.dart';
 import 'package:rooklab/exercises/exercise_view.dart';
 import 'package:rooklab/features/training/own_puzzle_words.dart';
 import 'package:rooklab/features/training/training_page.dart';
@@ -103,24 +104,16 @@ class _OwnPuzzleScreenState extends ConsumerState<OwnPuzzleScreen> {
     final puzzles = ref.read(ownPuzzlesProvider.notifier);
     final now = ref.read(ownPuzzlesProvider).where((it) => it.id == before.id).firstOrNull;
     if (now == null) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(switch (now.status) {
-            PuzzleStatus.ready => l10n.puzzleBackInReview,
-            PuzzleStatus.published => l10n.puzzlePublished,
-            PuzzleStatus.blocked => l10n.puzzleBlocked,
-          }),
-          action: SnackBarAction(
-            label: l10n.undo,
-            onPressed: () => puzzles.decide(before, before.status),
-          ),
-          persist: false,
-          // On a wide screen it would be in front of the buttons beside the board.
-          width: MediaQuery.sizeOf(context).width < 840 ? null : 360,
-        ),
-      );
+    showWithUndo(
+      context,
+      switch (now.status) {
+        PuzzleStatus.ready => l10n.puzzleBackInReview,
+        PuzzleStatus.published => l10n.puzzlePublished,
+        PuzzleStatus.blocked => l10n.puzzleBlocked,
+      },
+      label: l10n.undo,
+      onUndo: () => puzzles.decide(before, before.status),
+    );
   }
 
   @override

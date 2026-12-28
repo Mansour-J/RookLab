@@ -196,6 +196,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(text)));
 
+  void _choose(VoidCallback change) {
+    // A notice would cover the button that appears.
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    setState(change);
+  }
+
   void _setIsUser(GamesOfPlayer player, {required bool isUser}) {
     ref.read(playersProvider.notifier).setIsUser(player.site, player.name, isUser: isUser);
     if (isUser) {
@@ -288,7 +294,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                     outcome: _outcome,
                     onOutcome: (outcome) => setState(() => _outcome = outcome),
                     toChoose: toChoose.length,
-                    onChooseAll: () => setState(() => _chosen.addAll(toChoose)),
+                    onChooseAll: () => _choose(() => _chosen.addAll(toChoose)),
                   ),
                 ),
               SliverList.builder(
@@ -311,13 +317,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                     side: side,
                     isChosen: _chosen.contains(online.link),
                     onOpen: () => _open(entry),
-                    onChosen: (isChosen) {
-                      // A notice would cover the button that appears.
-                      ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                      setState(
-                        () => isChosen ? _chosen.add(online.link) : _chosen.remove(online.link),
-                      );
-                    },
+                    onChosen: (isChosen) => _choose(
+                      () => isChosen ? _chosen.add(online.link) : _chosen.remove(online.link),
+                    ),
                   );
                 },
               ),

@@ -93,6 +93,20 @@ void main() {
     expect(engine.isSearching, isTrue);
   });
 
+  testWidgets('no message is in front of the button that a choice brings', (tester) async {
+    await tester.startApp(screen: Screens.desktop);
+    final broken = jsonDecode(lichessGame(id: 'dddddddd', black: 'Eve')) as Map<String, dynamic>;
+    web.pages[lichess] = [
+      jsonEncode({...broken, 'pgn': '[FEN "nonsense"]\n\n1. e4 *'}),
+      lichessGame(id: 'aaaaaaaa'),
+    ].join('\n');
+    await findPlayer(tester, 'ada');
+    await tester.tapAndSettle(find.text('Eve'));
+    expect(find.text('This game cannot be read.'), findsOneWidget);
+    await tester.tapAndSettle(find.text('Choose all 2'));
+    expect(find.text('This game cannot be read.'), findsNothing);
+  });
+
   testWidgets('says whose games they are, also in the library', (tester) async {
     await tester.startApp();
     addGames();
@@ -118,11 +132,23 @@ void main() {
     await tester.startApp();
     addGames();
     await findPlayer(tester, 'ada');
+    await tester.tapAndSettle(find.text('This is me'));
     await tester.tapAndSettle(find.byTooltip('Back to the players'));
     expect(find.text('Ada'), findsOneWidget);
     await tester.startApp();
     await tester.openScreen('Games');
+    expect(find.text('Lichess · You'), findsOneWidget);
     await tester.tapAndSettle(find.byTooltip('Remove Ada'));
+    expect(find.text('Ada'), findsNothing);
+    expect(find.text('Ada was removed'), findsOneWidget);
+
+    // It may have been a slip.
+    await tester.tapAndSettle(find.text('Undo'));
+    expect(find.text('Ada'), findsOneWidget);
+    expect(find.text('Lichess · You'), findsOneWidget);
+    await tester.tapAndSettle(find.byTooltip('Remove Ada'));
+    await tester.startApp();
+    await tester.openScreen('Games');
     expect(find.text('Ada'), findsNothing);
   });
 

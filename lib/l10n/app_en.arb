@@ -677,6 +677,7 @@
   "trainAsBlack": "Learn it as Black",
   "stopLearning": "Stop learning this line",
   "openingAdded": "Added to the openings that you are learning",
+  "openingRemoved": "You no longer learn this line",
   "outOfBook": "The book ends here.",
   "rarelyPlayed": "Rarely played",
   "playAlong": "Play the moves that the arrow shows",
@@ -1011,6 +1012,14 @@
   "explainOnline": "RookLab asks the site you choose for the public games and the picture of this player. It sends the name and nothing else, and only when you ask for it.",
   "forgetPlayer": "Remove {name}",
   "@forgetPlayer": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "playerRemoved": "{name} was removed",
+  "@playerRemoved": {
     "placeholders": {
       "name": {
         "type": "String"

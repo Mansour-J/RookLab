@@ -1,3 +1,4 @@
+import 'package:rooklab/storage/deleted_rows.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 /// What can be trained. The names are stored. Never change them.
@@ -77,8 +78,11 @@ class TrainingTable {
         ],
       );
 
-  void removeReview(TrainingKind kind, String item, {String? gameId}) => _database.execute(
-    'DELETE FROM reviews WHERE kind = ? AND item = ? AND game_id IS ?',
+  /// Returns how to bring it back, with what the user has learnt.
+  void Function() removeReview(TrainingKind kind, String item, {String? gameId}) => deleteRows(
+    _database,
+    'reviews',
+    'kind = ? AND item = ? AND game_id IS ?',
     [kind.name, item, gameId],
   );
 

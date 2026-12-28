@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/as_button.dart';
+import 'package:rooklab/design/messages.dart';
 import 'package:rooklab/design/notice.dart';
 import 'package:rooklab/design/theme.dart';
 import 'package:rooklab/features/games/add_player_dialog.dart';
@@ -134,6 +135,12 @@ class _PlayerRow extends ConsumerWidget {
   final PlayerRow row;
   final GamesOfPlayer group;
 
+  void _remove(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final restore = ref.read(playersProvider.notifier).delete(row);
+    showWithUndo(context, l10n.playerRemoved(row.name), label: l10n.undo, onUndo: restore);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -147,7 +154,7 @@ class _PlayerRow extends ConsumerWidget {
       ].join('\n'),
       onTap: () => context.go(groupLocation(group)),
       trailing: IconButton(
-        onPressed: () => ref.read(playersProvider.notifier).delete(row),
+        onPressed: () => _remove(context, ref),
         tooltip: l10n.forgetPlayer(row.name),
         icon: const Icon(Icons.close),
       ),
