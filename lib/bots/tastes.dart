@@ -45,15 +45,23 @@ double _granite(Idea idea) =>
     0.5 * (idea.after.looseOf(idea.side) - idea.before.looseOf(idea.side)) -
     (idea.role == Role.pawn && idea.taken != null ? 0.7 : 0);
 
-double _clamp(Idea idea) => idea.taken != null
-    ? (idea.exchange > 0 ? -1 : 0)
-    : 0.6 * idea.restraint + 0.1 * idea.freedom + 0.8 * idea.space + (idea.locks ? 1 : 0);
+double _clamp(Idea idea) {
+  final cost = 0.5 * idea.price;
+  if (idea.taken != null) {
+    final opensFile = idea.role == Role.pawn && idea.taken == Role.pawn;
+    return (idea.exchange > 0 ? -1 : 0) - (opensFile ? 1 : 0) - cost;
+  }
+  return 0.8 * idea.restraint + 0.1 * idea.freedom + idea.space + (idea.locks ? 2 : 0) - cost;
+}
 
 double _frost(Idea idea) {
-  if (idea.exchange > 0) return 1.5 + 0.3 * idea.exchange;
-  if (idea.offer > 0) return 0.7 + 0.25 * idea.offer;
-  if (idea.before.pieces <= 4 && (idea.role == Role.king || idea.role == Role.pawn)) return 0.5;
-  return idea.givesCheck && idea.taken == null ? -0.5 : 0;
+  final cost = 0.5 * idea.price;
+  if (idea.exchange > 0) return 2.5 + 0.35 * idea.exchange - cost;
+  if (idea.offer > 0) return 2 + 0.35 * idea.offer - cost;
+  if (idea.before.pieces <= 4 && (idea.role == Role.king || idea.role == Role.pawn)) {
+    return 0.5 - cost;
+  }
+  return (idea.givesCheck && idea.taken == null ? -0.5 : 0) - cost;
 }
 
 /// It copies for as long as there is much to copy.

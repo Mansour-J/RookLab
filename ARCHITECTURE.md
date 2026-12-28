@@ -629,17 +629,18 @@ A character could also be an engine with odd values, such as one that overrates 
 made weak errs in ways that no person does, and Maia already knows how people of every strength play. A taste on
 top of that keeps their mistakes, takes no time, and says in a few lines what the character is like.
 
-A taste costs strength, and more so against strong players. What makes up for that is the `boost`: a character
-chooses from the moves of people with a somewhat higher rating. The numbers come from some thousand games against
-Maia, played by `tool/bot_match.dart`, and have to be found again when a taste changes. The highest rating that a
-character can have leaves room for its boost.
+Most tastes cost strength, but some win it: Granite hangs fewer pieces than beginners do. What makes up for that is
+the `boost`: a character chooses from the moves of people with a higher or a lower rating than its own. The numbers
+come from about a thousand games against Maia, and have to be found again when a taste changes.
+`tool/bot_match.dart` plays such games. The highest rating that a character can have leaves room for its boost.
 
 ### Programs of the past, written anew
 
 [Morlock](https://github.com/herohde/morlock) has Turochamp, Bernstein and Sargon in Go. To ship that would mean a
 program or a library for each of five platforms, for opponents that take a few hundred lines of Dart and mostly a
 few milliseconds. Ours give the same values as Morlock, after the correction of five slips that
-`tool/classics_reference` describes, and `test/bots` compares them.
+`tool/classics_reference` describes, and `test/bots` compares them. How strong they are, in ratings of Maia, was
+found with `tool/bot_match.dart` too.
 
 ### dart:io for the web
 

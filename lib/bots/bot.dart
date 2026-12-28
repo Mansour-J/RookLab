@@ -26,7 +26,7 @@ enum Character implements Bot {
   comet('Comet', boost: (240, 10)),
 
   /// Takes what it can get.
-  magnet('Magnet', boost: (350, 110)),
+  magnet('Magnet', boost: (190, 340)),
 
   /// Goes for the king, whatever that costs.
   spark('Spark', boost: (280, 270)),
@@ -35,10 +35,10 @@ enum Character implements Bot {
   granite('Granite', boost: (-320, 250)),
 
   /// Leaves the other pieces nowhere to go.
-  clamp('Clamp', boost: (180, 330)),
+  clamp('Clamp', boost: (50, 350)),
 
   /// Exchanges what it can, and is at home in the endgame.
-  frost('Frost', boost: (-20, 30)),
+  frost('Frost', boost: (80, 210)),
 
   /// Plays what people are likely to answer wrongly.
   mirage('Mirage', boost: (70, -440)),
