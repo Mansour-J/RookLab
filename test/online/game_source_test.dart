@@ -50,6 +50,15 @@ void main() {
       expect(web.asked.single.path, '/api/games/user/ada');
     });
 
+    test('has the names of players without an account from the text', () async {
+      final game = jsonDecode(lichessGame(id: 'aaaaaaaa', black: 'lichess AI level 3')) as Map;
+      (game['players'] as Map)['black'] = {'aiLevel': 3};
+      web.pages[address] = jsonEncode(game);
+      final (:games, next: _) = await load(GameSite.lichess, 'ada');
+      expect(games.single.black, (name: 'lichess AI level 3', rating: null));
+      expect(games.single.sideOf('ada'), Side.white);
+    });
+
     test('goes on before the last game', () async {
       web.pages[address] = [
         for (var i = 0; i < 50; i++)

@@ -20,6 +20,48 @@ class _Paths extends PathProviderPlatform {
   Future<String?> getApplicationSupportPath() async => path;
 }
 
+/// A folder with something in it that is in use, until somebody has tried to delete it this many [times].
+class _FolderInUse extends Fake implements Directory {
+  _FolderInUse(this.path, {this.times = 1 << 30});
+
+  @override
+  final String path;
+
+  int times;
+
+  @override
+  Uri get uri => Uri.directory(path);
+
+  @override
+  bool existsSync() => times >= 0;
+
+  @override
+  Future<FileSystemEntity> delete({bool recursive = false}) async {
+    if (times-- > 0) throw FileSystemException('In use', path);
+    return this;
+  }
+}
+
+/// The folder of all downloads, with something [more] in it.
+class _FolderWith extends Fake implements Directory {
+  _FolderWith(this._folder, this.more);
+
+  final Directory _folder;
+  final Directory more;
+
+  @override
+  String get path => _folder.path;
+
+  @override
+  bool existsSync() => true;
+
+  @override
+  List<FileSystemEntity> listSync({bool recursive = false, bool followLinks = true}) => [
+    ..._folder.listSync(),
+    more,
+  ];
+}
+
 void main() {
   late Directory folder;
   setUp(() => folder = Directory.systemTemp.createTempSync('rooklab-downloads'));
@@ -86,6 +128,66 @@ void main() {
       final store = storeOf(content, () => Stream.error(OnlineException(online)));
       await expectLater(store.fetch(Download.maia).drain<void>(), failsWith(problem));
     }
+  });
+
+  test('says when there is no room, or when it cannot be written for another reason', () async {
+    for (final (code, problem) in [
+      (Platform.isWindows ? 112 : 28, DownloadProblem.noRoom),
+      // The file is read-only.
+      (Platform.isWindows ? 19 : 30, DownloadProblem.notSaved),
+    ]) {
+      final error = FileSystemException('Cannot write', '', OSError('', code));
+      final store = storeOf(content, () => Stream.error(error));
+      await expectLater(store.fetch(Download.maia).drain<void>(), failsWith(problem));
+      expect(folder.listSync(), isEmpty);
+    }
+    // Something is where the folder should be.
+    File('${folder.path}/${Download.maia.folder}.unfinished').createSync();
+    await expectLater(
+      storeOf(content, () => inParts(content)).fetch(Download.maia).drain<void>(),
+      failsWith(DownloadProblem.notSaved),
+    );
+  });
+
+  test('says how large something is, if there is a file for this device', () {
+    expect(storeOf(content, () => inParts(content)).sizeOf(Download.maia), content.length);
+    final nothing = DownloadStore(folder, sourceOf: (_) => null);
+    expect(nothing.sizeOf(Download.maia), isNull);
+    expect(nothing.find(Download.maia), isNull);
+  });
+
+  group('deleting', () {
+    Future<void> delete(_FolderInUse folder) => IOOverrides.runZoned(
+      () => storeOf(content, () => inParts(content)).delete(Download.maia),
+      createDirectory: (_) => folder,
+    );
+
+    testWidgets('waits for a program to end', (tester) async {
+      final inUse = _FolderInUse('maia', times: 3);
+      var isDone = false;
+      delete(inUse).then((_) => isDone = true).ignore();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(isDone, isFalse);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(isDone, isTrue);
+      expect(inUse.existsSync(), isFalse);
+    });
+
+    testWidgets('gives up after some seconds', (tester) async {
+      Object? error;
+      delete(_FolderInUse('maia'))
+          .then(
+            (_) {},
+            onError: (Object it) {
+              error = it;
+            },
+          )
+          .ignore();
+      await tester.pump(const Duration(seconds: 1));
+      expect(error, isNull);
+      await tester.pump(const Duration(seconds: 10));
+      expect((error! as DownloadException).problem, DownloadProblem.notSaved);
+    });
   });
 
   test('leaves nothing behind when it is stopped', () async {
@@ -261,6 +363,25 @@ void main() {
       expect(after.isOlder, isTrue);
       expect(after.problem, DownloadProblem.wrongFile);
       expect(after.file.readAsStringSync(), '2025-06');
+    });
+
+    test('that is still being read does not keep the newer one away', () async {
+      final packed = gzip.encode(content);
+      final inUse = _FolderInUse('${folder.path}/${Download.puzzles100k.olderFolders}2025-06');
+      final store = DownloadStore(
+        _FolderWith(folder, inUse),
+        fetch: (_) => Stream.value(packed),
+        sourceOf: (_) => (
+          address: Uri.https('example.com', '/files/puzzles.db.gz'),
+          bytes: packed.length,
+          sha256: '${sha256.convert(packed)}',
+          member: 'puzzles.db',
+          unpackedBytes: content.length,
+        ),
+      );
+      await store.fetch(Download.puzzles100k).drain<void>();
+      expect(store.find(Download.puzzles100k)!.readAsBytesSync(), content);
+      expect(inUse.existsSync(), isTrue);
     });
 
     test('can be deleted, and does not belong to the others', () async {

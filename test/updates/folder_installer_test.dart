@@ -1,4 +1,5 @@
 // Replaces the files of a stand-in for the app, in real folders and with the real tar.
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -193,6 +194,80 @@ void main() {
       expect(filesOf(app), _before);
     });
   }
+
+  test('puts the old version back if the new one is no program', () async {
+    makeApp();
+    // Starts it as the app does, and not like the other tests.
+    final installer = FolderInstaller(
+      program: File('${app.path}/$_program'),
+      package: _package,
+      lock: lock,
+      isDevelopment: false,
+      environment: const {},
+      leave: () => throw StateError('Ended without a reason'),
+      patience: const Duration(seconds: 2),
+    );
+    open.add(installer);
+    await prepare(installer, _inFolder({..._new, _program: 'exit 3'}));
+    await expectLater(installer.install(), failsWith(UpdateProblem.notStarted));
+    await FileSwap(app).clear();
+    expect(filesOf(app), _before);
+  });
+
+  test('says if not everything could be put back, and does so at the next start', () async {
+    makeApp();
+    final obstacle = File('${app.path}/data/app.so/something');
+    final installer = installerOf(
+      launch: (program) {
+        obstacle.parent.deleteSync(recursive: true);
+        obstacle.createSync(recursive: true);
+        return _crashes(program);
+      },
+    );
+    await prepare(installer);
+    await expectLater(installer.install(), failsWith(UpdateProblem.broken));
+    expect(File('${app.path}/$_program').readAsStringSync(), 'old program');
+    obstacle.parent.deleteSync(recursive: true);
+    await installer.close();
+
+    final started = <String>[];
+    await installerOf(
+      launch: (program) {
+        started.add(program.readAsStringSync());
+        return _crashes(program);
+      },
+      leave: () => started.add('end'),
+    ).start();
+    expect(started, ['old program', 'end']);
+    expect(filesOf(app), _before);
+  });
+
+  test('touches nothing if the list of files is damaged', () async {
+    makeApp();
+    await prepare(installerOf());
+    final list = File('${app.path}/rooklab-update/files')..writeAsBytesSync([0xC3, 0x28, 0xFF]);
+    await installerOf().start();
+    expect(list.existsSync(), isTrue);
+    Directory('${app.path}/rooklab-update').deleteSync(recursive: true);
+    expect(filesOf(app), _before);
+  });
+
+  test('knows what has happened as long as old files cannot be deleted', () async {
+    makeApp();
+    await prepare(installerOf());
+    final swap = FileSwap(app);
+    await swap.replace(_new.keys.toList());
+    final old = Directory('${swap.work.path}/old');
+    // As on Windows, where the old version may still be running.
+    final isClear = await IOOverrides.runZoned(
+      swap.clear,
+      createDirectory: (path) => path == old.path ? _DirectoryInUse() : _realDirectory(path),
+    );
+    expect(isClear, isFalse);
+    expect(swap.isReplaced, isTrue);
+    expect(await swap.clear(), isTrue);
+    expect(filesOf(app), _after);
+  });
 
   test('puts everything back if one file cannot be replaced', () async {
     makeApp();
@@ -390,6 +465,17 @@ void main(List<String> arguments) {
     await expectLater(installer.install(), failsWith(UpdateProblem.notStarted));
   });
 }
+
+class _DirectoryInUse extends Fake implements Directory {
+  @override
+  bool existsSync() => true;
+
+  @override
+  Future<FileSystemEntity> delete({bool recursive = false}) =>
+      throw const FileSystemException('In use');
+}
+
+Directory _realDirectory(String path) => Zone.root.run(() => Directory(path));
 
 /// Does the first [count] steps of a swap, as if the computer was turned off then.
 Future<void> _replaceSome(FileSwap swap, List<String> files, int count) async {

@@ -13,11 +13,25 @@ import 'package:rooklab/features/settings/settings_screen.dart';
 import 'package:rooklab/features/training/training_screen.dart';
 import 'package:rooklab/features/training/traps_screen.dart';
 import 'package:rooklab/notation/move_list.dart';
+import 'package:rooklab/updates/update_installer.dart';
 
 import '../support/app.dart';
 import '../support/games.dart';
+import '../support/updates.dart';
+
+/// Fails when the app starts.
+class _BrokenInstaller extends FakeInstaller {
+  @override
+  Future<void> start() async => throw const UpdateException(UpdateProblem.broken);
+}
 
 void main() {
+  testWidgets('starts even if an update has left something broken behind', (tester) async {
+    await tester.startApp(updateInstaller: _BrokenInstaller());
+    expect(tester.takeException(), isA<UpdateException>());
+    expect(find.byType(BoardScreen), findsOneWidget);
+  });
+
   testWidgets('phones have a bar at the bottom', (tester) async {
     await tester.startApp();
     expect(find.byType(NavigationBar), findsOneWidget);

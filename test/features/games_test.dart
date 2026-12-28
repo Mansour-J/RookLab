@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game_text.dart';
+import 'package:rooklab/chessboard/mini_board.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/board_screen.dart';
 import 'package:rooklab/features/games/evaluation_chart.dart';
@@ -14,10 +15,15 @@ import 'package:rooklab/features/games/games_screen.dart';
 import 'package:rooklab/features/games/player_screen.dart';
 import 'package:rooklab/features/games/report_screen.dart';
 import 'package:rooklab/features/games/review_panel.dart';
+import 'package:rooklab/library/game_analysis.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/notation/move_list.dart';
+import 'package:rooklab/online/online_game.dart';
+import 'package:rooklab/online/players.dart';
+import 'package:rooklab/storage/files.dart';
 
 import '../support/app.dart';
+import '../support/downloads.dart';
 import '../support/games.dart';
 
 /// Stands in for the dialog of the system.
@@ -148,7 +154,61 @@ void main() {
     });
   });
 
+  testWidgets('files that cannot be opened, and a clipboard that is in use', (tester) async {
+    await tester.startApp(
+      overrides: [
+        choosePgnFilesProvider.overrideWithValue(() async => throw Exception('No access')),
+      ],
+    );
+    await paste(tester, '1. e4 *');
+    expect(find.text('1 game found'), findsOneWidget);
+    clipboard.isInUse = true;
+    await tester.tapAndSettle(find.text('Paste'));
+    expect(find.text('There is no text on the clipboard.'), findsOneWidget);
+    expect(find.text('1 game found'), findsNothing);
+    await tester.tapAndSettle(find.text('Choose files'));
+    expect(find.textContaining('No access'), findsOneWidget);
+    clipboard.isInUse = false;
+    await tester.tapAndSettle(find.text('Paste'));
+    expect(find.textContaining('No access'), findsNothing);
+    expect(find.text('1 game found'), findsOneWidget);
+  });
+
+  testWidgets('many games take a while, in which nothing else can be read', (tester) async {
+    await tester.startApp();
+    clipboard = FakeClipboard(tester.binding.defaultBinaryMessenger)
+      ..text = [for (var i = 0; i < 2000; i++) '[White "Player $i"]\n\n1. e4 e5 2. Nf3 *']
+          .join('\n\n');
+    await tester.openScreen('Games');
+    await tester.tapAndSettle(find.text('Import games'));
+    await tester.tap(find.text('Paste'));
+    await tester.pump();
+    expect(find.text('Reading…'), findsOneWidget);
+    expect(
+      tester.widget<OutlinedButton>(find.widgetWithText(OutlinedButton, 'Choose files')).enabled,
+      isFalse,
+    );
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 1000 && find.text('Reading…').evaluate().isNotEmpty; i++) {
+      await tester.pump();
+    }
+    expect(find.text('2000 games found'), findsOneWidget);
+  });
+
   group('the list', () {
+    testWidgets('has a menu to analyse one game', (tester) async {
+      await tester.startApp();
+      tester.library.add([readGame('[White "A"]\n\n1. e4 *').game]);
+      await openOtherGames(tester);
+      await tester.tapAndSettle(find.byTooltip('More'));
+      await tester.tap(find.widgetWithText(MenuItemButton, 'Analyse'));
+      await tester.pump();
+      await tester.pump();
+      expect(engine.isSearching, isTrue);
+      await analyseEverything(tester);
+      expect(find.text('Not analysed yet'), findsNothing);
+    });
+
     testWidgets('deletes a game, and brings it back', (tester) async {
       await tester.startApp();
       tester.addOperaGame();
@@ -196,6 +256,11 @@ void main() {
     expect(find.textContaining('could not open your games'), findsOneWidget);
     tester.addOperaGame();
     await tester.pumpAndSettle();
+    expect(find.textContaining('could not open your games'), findsOneWidget);
+    // Players are not kept either.
+    tester.container().read(playersProvider.notifier).see(GameSite.lichess, 'Ada');
+    await tester.pumpAndSettle();
+    expect(find.text('Ada'), findsOneWidget);
     expect(find.textContaining('could not open your games'), findsOneWidget);
   });
 
@@ -281,6 +346,58 @@ void main() {
       await tester.tapAt(chart.centerLeft + const Offset(1, 0));
       await tester.pumpAndSettle();
       expect(find.text('Go through the moves, or tap the chart.'), findsOneWidget);
+      // A finger can also go along it.
+      final finger = await tester.startGesture(chart.centerLeft + const Offset(2, 0));
+      await finger.moveBy(Offset(chart.width / 2, 0));
+      await finger.moveTo(chart.centerRight - const Offset(1, 0));
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(find.text('17. ♜d8# is the best move'), findsOneWidget);
+    });
+
+    testWidgets('the chart has round marks for the mistakes of White', (tester) async {
+      final chart = find.descendant(
+        of: find.byType(EvaluationChart),
+        matching: find.byType(CustomPaint),
+      );
+      await openReport(tester, screen: Screens.desktop);
+      // Only Black made any.
+      expect(chart, isNot(paints..circle()));
+
+      final game = readGame('[White "Ada"]\n\n1. e4 e5 2. Qh5 *').game;
+      final id = tester.library.add([game]).single.id;
+      tester.library.setAnalysis(
+        id,
+        game,
+        GameAnalysis.read('{"version": 1, "depth": 9, "positions": ["20", "20", "20", "-400"]}'),
+      );
+      await tester.openAt('/games/$id');
+      expect(chart, paints..circle());
+    });
+
+    testWidgets('leads to a key moment, to any move, and to a game from there', (tester) async {
+      await openReport(tester, screen: Screens.desktop, side: Side.black);
+      await tester.scrollUntilVisible(
+        find.text('9… b5 is a mistake'),
+        100,
+        scrollable: find
+            .ancestor(of: find.byType(EvaluationChart), matching: find.byType(Scrollable))
+            .first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.text('9… b5 is a mistake'));
+      await tester.tapAndSettle(find.text('Moves'));
+      expect(tester.currentMove, 'b5?');
+      await tester.tapAndSettle(find.text('d6', findRichText: true));
+      expect(tester.currentMove, 'd6');
+      final position = tester.piecesOnBoard;
+
+      await tester.tapAndSettle(find.byTooltip('Flip board'));
+      expect(tester.orientation, Side.white);
+      await tester.chooseFromMenu('Play on from here');
+      // White is to move after 2… d6, and the user had Black.
+      expect(find.text('The computer makes the first move.'), findsOneWidget);
+      expect(tester.widget<MiniBoard>(find.byType(MiniBoard)).fen, startsWith(position));
     });
 
     testWidgets('is about the mistakes of the user, once it is known who that is', (tester) async {
@@ -315,6 +432,17 @@ void main() {
       await analyseEverything(tester);
       expect(find.byType(EvaluationChart), findsOneWidget);
     });
+  });
+
+  testWidgets('without Stockfish, the report says what is missing', (tester) async {
+    await tester.startApp(downloads: FakeDownloads());
+    tester.library.add([readGame('[White "A"]\n\n1. e4 *').game]);
+    await openOtherGames(tester);
+    await tester.tapAndSettle(find.text('A'));
+    await tester.tapAndSettle(find.text('Analyse'));
+    await tester.tapAndSettle(find.text('Not now'));
+    expect(find.text('This needs Stockfish, which is not downloaded yet.'), findsOneWidget);
+    expect(find.text('Try again'), findsNothing);
   });
 
   group('practising', () {

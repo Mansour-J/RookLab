@@ -23,6 +23,9 @@ class _FakePathProvider extends PathProviderPlatform {
 
   @override
   Future<String?> getApplicationSupportPath() async => directory.path;
+
+  @override
+  Future<String?> getApplicationCachePath() async => '${directory.path}/cache';
 }
 
 /// Collects the errors that the app reports. Otherwise they would make the test fail.
