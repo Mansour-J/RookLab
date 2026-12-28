@@ -96,6 +96,15 @@ const _onlineGames = [
   ('rookie', 'tempo', 'black', '180+2', '1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6'),
 ];
 
+/// The look of the web page, which is not the one that the app starts with.
+final _look = {
+  PreferenceKey.themeMode.storageKey: 'light',
+  PreferenceKey.appColors.storageKey: 'petrol',
+  PreferenceKey.boardColors.storageKey: 'petrol',
+  PreferenceKey.boardBorder.storageKey: 'hidden',
+  PreferenceKey.pieceDesign.storageKey: 'merida',
+};
+
 void main() {
   setUpAll(() => testExecutable(() {}));
 
@@ -105,7 +114,7 @@ void main() {
         // Tests draw shadows as black outlines unless told otherwise.
         debugDisableShadows = false;
         if (size == Screens.desktop) debugDefaultTargetPlatformOverride = TargetPlatform.windows;
-        storePreferences({'appearance.themeMode': theme});
+        storePreferences({..._look, PreferenceKey.themeMode.storageKey: theme});
         await tester.startApp(screen: size);
         final prefix = '${name.replaceAll(' ', '-')}-$theme';
 
@@ -401,6 +410,7 @@ void main() {
       debugDisableShadows = false;
       if (screen == Screens.desktop) debugDefaultTargetPlatformOverride = TargetPlatform.windows;
       storePreferences({
+        ..._look,
         PreferenceKey.themeMode.storageKey: theme,
         PreferenceKey.appColors.storageKey: colors.name,
         PreferenceKey.boardColors.storageKey: switch (colors) {
@@ -466,6 +476,7 @@ void main() {
       final pieces = PieceDesign.values.firstWhere((design) => design.name == 'tatiana_wood');
       await tester.runAsync(pieces.load);
       storePreferences({
+        ..._look,
         PreferenceKey.boardColors.storageKey: 'wood3',
         PreferenceKey.pieceDesign.storageKey: pieces.name,
         PreferenceKey.boardBorder.storageKey: 'shown',
@@ -493,6 +504,7 @@ void main() {
   testWidgets('board colours and piece designs', (tester) async {
     for (final (index, colors) in BoardDesign.own.indexed) {
       storePreferences({
+        ..._look,
         PreferenceKey.boardColors.storageKey: colors.name,
         PreferenceKey.pieceDesign.storageKey:
             PieceDesign.inPackage[index % PieceDesign.inPackage.length].name,

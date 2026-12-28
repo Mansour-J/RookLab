@@ -11,7 +11,7 @@ final boardDesignProvider = SettingProvider<BoardDesign>(
   () => Setting(
     PreferenceKey.boardColors,
     choices: {for (final design in BoardDesign.values) design.name: design},
-    fallback: BoardDesign.petrol,
+    fallback: BoardDesign.values.firstWhere((design) => design.name == 'wood9'),
   ),
 );
 
@@ -20,7 +20,7 @@ final boardBorderProvider = SettingProvider<bool>(
   () => Setting(
     PreferenceKey.boardBorder,
     choices: const {'shown': true, 'hidden': false},
-    fallback: false,
+    fallback: true,
   ),
 );
 
@@ -61,7 +61,7 @@ class PieceDesignSetting extends Setting<PieceDesign> {
     : super(
         PreferenceKey.pieceDesign,
         choices: {for (final design in PieceDesign.values) design.name: design},
-        fallback: PieceDesign.merida,
+        fallback: PieceDesign.cburnett,
       );
 
   late PieceDesign _wanted;

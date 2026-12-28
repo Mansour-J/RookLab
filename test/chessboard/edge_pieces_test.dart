@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chessboard/edge_pieces.dart';
+import 'package:rooklab/storage/preferences.dart';
 
 import '../support/app.dart';
 import '../support/chess.dart';
@@ -64,21 +65,22 @@ void main() {
     tester,
   ) async {
     _useGestures(tester);
-    // The squares are 51 pixels, which leaves a margin.
+    // The squares are 47 pixels, which leaves room for the border.
     await tester.startApp(screen: const Size(411, 900));
     final board = tester.getRect(find.byType(Chessboard));
     expect(board.left, greaterThan(0));
     expect(_areas, hasLength(4));
-    expect(_areas, contains(Rect.fromLTRB(0, board.bottom - 51, board.left + 51, board.bottom)));
+    expect(_areas, contains(Rect.fromLTRB(0, board.bottom - 47, board.left + 47, board.bottom)));
     expect(
       _areas,
-      contains(Rect.fromLTRB(board.right - 51, board.bottom - 102, 411, board.bottom - 51)),
+      contains(Rect.fromLTRB(board.right - 47, board.bottom - 94, 411, board.bottom - 47)),
     );
   }, variant: _android);
 
   testWidgets('are only those near an edge', variant: _android, (tester) async {
     _useGestures(tester);
     // On the left is the navigation, and on the right a margin of 24 pixels.
+    storePreferences({PreferenceKey.boardBorder.storageKey: 'hidden'});
     await tester.startApp(screen: Screens.tablet);
     expect(_excluded(tester), {Square.h1, Square.h2});
   });

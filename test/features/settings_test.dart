@@ -2,12 +2,16 @@ import 'dart:io';
 
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart' show Square;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chessboard/board_appearance.dart';
 import 'package:rooklab/chessboard/board_background.dart';
 import 'package:rooklab/chessboard/board_design.dart';
 import 'package:rooklab/chessboard/piece_design.dart';
+import 'package:rooklab/design/app_colors.dart';
+import 'package:rooklab/features/settings/theme_mode.dart';
+import 'package:rooklab/signals/signals.dart';
 import 'package:rooklab/storage/preferences.dart';
 
 import '../support/app.dart';
@@ -23,28 +27,55 @@ ThemeMode _selectedTheme(WidgetTester tester) => tester
 Brightness _brightness(WidgetTester tester) =>
     Theme.of(tester.element(find.byType(NavigationBar))).brightness;
 
+BoardDesign _boardNamed(String name) =>
+    BoardDesign.values.firstWhere((design) => design.name == name);
+
 void main() {
+  testWidgets('everything looks and sounds as it should until something is chosen', (tester) async {
+    await tester.startApp();
+    final container = tester.container();
+    expect(container.read(themeModeProvider), ThemeMode.dark);
+    expect(container.read(appColorsProvider), AppColors.blue);
+    expect(container.read(boardDesignProvider).label, 'Wood 9');
+    expect(container.read(boardBorderProvider), isTrue);
+    expect(container.read(pieceDesignProvider), PieceDesign.cburnett);
+    expect(container.read(coordinatesProvider), isTrue);
+    expect(container.read(moveSpeedProvider), MoveSpeed.normal);
+    expect(container.read(soundIsOnProvider), isTrue);
+    expect(container.read(soundSetProvider), SoundSet.wood);
+  });
+
   group('the theme', () {
-    testWidgets('follows the system until one is chosen', (tester) async {
-      tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    testWidgets('is dark until another is chosen, whatever the system has', (tester) async {
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      for (final system in Brightness.values) {
+        tester.platformDispatcher.platformBrightnessTestValue = system;
+        await tester.startApp();
+        expect(_brightness(tester), Brightness.dark);
+      }
+      await tester.openScreen('Settings');
+      expect(_selectedTheme(tester), ThemeMode.dark);
+    });
+
+    testWidgets('can follow the system', (tester) async {
       addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
       await tester.startApp();
-      expect(_brightness(tester), Brightness.dark);
-
-      tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
-      await tester.pumpAndSettle();
-      expect(_brightness(tester), Brightness.light);
-
       await tester.openScreen('Settings');
+      await tester.tapAndSettle(find.text('System'));
       expect(_selectedTheme(tester), ThemeMode.system);
+      for (final system in Brightness.values) {
+        tester.platformDispatcher.platformBrightnessTestValue = system;
+        await tester.pumpAndSettle();
+        expect(_brightness(tester), system);
+      }
     });
 
     testWidgets('can be chosen, and is still set after a restart', (tester) async {
       await tester.startApp();
       await tester.openScreen('Settings');
       for (final (label, mode, brightness) in [
-        ('Dark', ThemeMode.dark, Brightness.dark),
         ('Light', ThemeMode.light, Brightness.light),
+        ('Dark', ThemeMode.dark, Brightness.dark),
       ]) {
         await tester.tap(find.text(label));
         await tester.pumpAndSettle();
@@ -59,11 +90,11 @@ void main() {
     });
 
     for (final damaged in ['sepia', 7]) {
-      testWidgets('follows the system when "$damaged" is stored', (tester) async {
+      testWidgets('is dark when "$damaged" is stored', (tester) async {
         storePreferences({_themeKey: damaged});
         await tester.startApp();
         await tester.openScreen('Settings');
-        expect(_selectedTheme(tester), ThemeMode.system);
+        expect(_selectedTheme(tester), ThemeMode.dark);
       });
     }
   });
@@ -76,13 +107,19 @@ void main() {
       WidgetTester tester, {
       required BoardDesign colors,
       required PieceDesign pieces,
+      required bool hasBorder,
       required bool hasCoordinates,
       required MoveSpeed speed,
     }) {
       final actual = settings(tester);
       expect(actual.colorScheme, colors.scheme);
       expect(actual.pieceAssets, pieces.assets);
-      expect(actual.enableCoordinates, hasCoordinates);
+      // They are on the border if there is one.
+      expect(actual.enableCoordinates, hasCoordinates && !hasBorder);
+      expect(
+        [for (final rim in tester.widgetList<BoardRim>(find.byType(BoardRim))) rim.coordinates],
+        [if (hasBorder) hasCoordinates],
+      );
       expect(actual.animationDuration, speed.duration);
     }
 
@@ -92,15 +129,16 @@ void main() {
       // The preview.
       expectAll(
         tester,
-        colors: BoardDesign.petrol,
-        pieces: PieceDesign.merida,
+        colors: _boardNamed('wood9'),
+        pieces: PieceDesign.cburnett,
+        hasBorder: true,
         hasCoordinates: true,
         speed: MoveSpeed.normal,
       );
 
       await tester.tapAndSettle(find.text('Board').last);
       await tester.tapAndSettle(find.byTooltip('Walnut'));
-      expect(find.text('Walnut · Merida'), findsOneWidget);
+      expect(find.text('Walnut · Cburnett'), findsOneWidget);
       await tester.tapAndSettle(find.text('Pieces'));
       await tester.scrollUntilVisible(
         find.byTooltip('Celtic'),
@@ -115,6 +153,7 @@ void main() {
       await tester.tapAndSettle(find.byTooltip('Back'));
       expect(find.text('Walnut'), findsOneWidget);
       expect(find.text('Celtic'), findsOneWidget);
+      await tester.tapAndSettle(find.text('Border around the board'));
       await tester.tapAndSettle(find.text('Coordinates'));
       await tester.tapAndSettle(find.text('Slow'));
 
@@ -122,6 +161,7 @@ void main() {
         tester,
         colors: BoardDesign.walnut,
         pieces: PieceDesign.celtic,
+        hasBorder: false,
         hasCoordinates: false,
         speed: MoveSpeed.slow,
       );
@@ -151,6 +191,7 @@ void main() {
     testWidgets('has a default for everything that is damaged', (tester) async {
       storePreferences({
         PreferenceKey.boardColors.storageKey: 'gone',
+        PreferenceKey.boardBorder.storageKey: 'wide',
         PreferenceKey.pieceDesign.storageKey: 7,
         PreferenceKey.coordinates.storageKey: true,
         PreferenceKey.moveSpeed.storageKey: '',
@@ -158,8 +199,9 @@ void main() {
       await tester.startApp();
       expectAll(
         tester,
-        colors: BoardDesign.petrol,
-        pieces: PieceDesign.merida,
+        colors: _boardNamed('wood9'),
+        pieces: PieceDesign.cburnett,
+        hasBorder: true,
         hasCoordinates: true,
         speed: MoveSpeed.normal,
       );
@@ -185,25 +227,32 @@ void main() {
       semantics.dispose();
     });
 
-    testWidgets('can have a border, which then has the coordinates', (tester) async {
+    testWidgets('has a border with the coordinates, or none', (tester) async {
+      // The pieces are always where they are touched.
+      Future<void> tapMove(Square from, Square to, String move) async {
+        for (final square in [from, to]) {
+          await tester.tapAt(tester.centerOf(square));
+          await tester.pumpAndSettle();
+        }
+        expect(tester.currentMove, move);
+      }
+
       await tester.startApp();
       final width = tester.getSize(find.byType(Chessboard)).width;
-      expect(find.byType(BoardRim), findsNothing);
+      expect(tester.widget<BoardRim>(find.byType(BoardRim)).coordinates, isTrue);
+      expect(settings(tester).enableCoordinates, isFalse);
+      await tapMove(Square.e2, Square.e4, 'e4');
+
       await tester.openAt('/settings');
       final border = find.text('Border around the board');
       await tester.scrollUntilVisible(border, 200, scrollable: find.byType(Scrollable).last);
       await tester.pumpAndSettle();
       await tester.tapAndSettle(border);
       await tester.openBoard();
-      expect(tester.getSize(find.byType(Chessboard)).width, lessThan(width));
-      expect(tester.widget<BoardRim>(find.byType(BoardRim)).coordinates, isTrue);
-      expect(settings(tester).enableCoordinates, isFalse);
-      // The pieces are still where they are touched.
-      for (final square in [Square.e2, Square.e4]) {
-        await tester.tapAt(tester.centerOf(square));
-        await tester.pumpAndSettle();
-      }
-      expect(tester.currentMove, 'e4');
+      expect(tester.getSize(find.byType(Chessboard)).width, greaterThan(width));
+      expect(find.byType(BoardRim), findsNothing);
+      expect(settings(tester).enableCoordinates, isTrue);
+      await tapMove(Square.e7, Square.e5, 'e5');
     });
 
     testWidgets('can be found by its group', (tester) async {
@@ -213,8 +262,8 @@ void main() {
       await tester.tapAndSettle(find.widgetWithText(ChoiceChip, 'Wood'));
       expect(find.byTooltip('Petrol'), findsNothing);
       await tester.tapAndSettle(find.byTooltip('Wood 3'));
-      expect(find.text('Wood 3 · Merida'), findsOneWidget);
-      expect(settings(tester).colorScheme, isNot(BoardDesign.petrol.scheme));
+      expect(find.text('Wood 3 · Cburnett'), findsOneWidget);
+      expect(settings(tester).colorScheme, _boardNamed('wood3').scheme);
     });
 
     testWidgets('can be a surprise', (tester) async {
@@ -222,7 +271,7 @@ void main() {
       await tester.openAt('/settings/board?show=pieces');
       await tester.tap(find.byTooltip('Surprise me'));
       await tester.pumpAndSettle();
-      expect(settings(tester).colorScheme, isNot(BoardDesign.petrol.scheme));
+      expect(settings(tester).colorScheme, isNot(_boardNamed('wood9').scheme));
     });
   });
 

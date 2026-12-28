@@ -8,7 +8,7 @@ final themeModeProvider = SettingProvider<ThemeMode>(
   () => Setting(
     PreferenceKey.themeMode,
     choices: ThemeMode.values.asNameMap(),
-    fallback: ThemeMode.system,
+    fallback: ThemeMode.dark,
   ),
 );
 
@@ -16,6 +16,6 @@ final appColorsProvider = SettingProvider<AppColors>(
   () => Setting(
     PreferenceKey.appColors,
     choices: AppColors.values.asNameMap(),
-    fallback: AppColors.petrol,
+    fallback: AppColors.blue,
   ),
 );
