@@ -3,16 +3,19 @@
 //     flutter test integration_test -d windows
 //
 // The other tests put stand-ins in the place of the platform. This one checks what they cannot:
-// that the app starts through `main`, that the pieces and the licences are in the build, that the engine and
-// Maia can be downloaded and run, that the bots move, and that settings and the game reach the disk.
+// that the app starts through `main`, that the pieces, the sounds and the licences are in the build, that the
+// engine and Maia can be downloaded and run, that the bots move, that settings and the game reach the disk, and
+// that the system answers what the app asks it about updates.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ffi' show Abi;
 import 'dart:io';
 
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart' hide File;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_soloud/flutter_soloud.dart';
 import 'package:flutter_test/flutter_test.dart' hide Evaluation;
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -34,11 +37,17 @@ import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/library/game_report.dart';
 import 'package:rooklab/maia/maia_player.dart';
 import 'package:rooklab/main.dart' as rooklab;
+import 'package:rooklab/signals/signals.dart';
+import 'package:rooklab/signals/sound_player.dart';
 import 'package:rooklab/storage/backup.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/puzzles.dart';
+import 'package:rooklab/updates/android_installer.dart';
+import 'package:rooklab/updates/app_release.dart';
+import 'package:rooklab/updates/open_page.dart';
+import 'package:rooklab/updates/update_installer.dart';
 
 import '../test/support/app.dart';
 
@@ -284,6 +293,98 @@ void main() {
     expect(book.nameOf(Opening.gameOf('e4 c5'))?.name, 'Sicilian Defense');
   });
 
+  final sounds = [
+    for (final set in SoundSet.values)
+      for (final sound in Sound.values) set.assetOf(sound),
+  ];
+
+  testWidgets('the sounds are in the build', (tester) async {
+    for (final asset in sounds) {
+      expect((await rootBundle.load(asset)).lengthInBytes, greaterThan(0), reason: asset);
+    }
+  });
+
+  testWidgets('the sounds can be loaded and played', (tester) async {
+    // Whatever the player reports makes this test fail.
+    final hasLoudspeaker = await _hasLoudspeaker();
+    final player = SoundPlayer()..prepare(sounds);
+    if (!hasLoudspeaker) {
+      player.play(sounds.first);
+      // Waits for its turn, so the player has had its answer by then.
+      expect(await _hasLoudspeaker(), isFalse);
+      await tester.pump();
+      markTestSkipped(
+        'There is no loudspeaker. The player accepts that, but could not load anything.',
+      );
+      return;
+    }
+    Map<String, AudioSource> loaded() => {
+      for (final source in SoLoud.instance.activeSounds) source.soundPath: source,
+    };
+    for (var i = 0; i < 300 && !sounds.every(loaded().containsKey); i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(loaded().keys, unorderedEquals(sounds));
+    final hasEnded = loaded()[sounds.first]!.allInstancesFinished.first;
+    player.play(sounds.first);
+    await hasEnded.timeout(const Duration(seconds: 10));
+  });
+
+  testWidgets('knows how this device gets a new version', (tester) async {
+    final plan = await (await UpdateInstaller.forThisDevice()).plan();
+    if (!Platform.isAndroid) {
+      // This build comes from the source, but the other systems would not let any replace itself.
+      final byHand = Platform.isWindows || Platform.isLinux ? ByHand.development : ByHand.system;
+      expect(plan, (package: null, byHand: byHand));
+      return;
+    }
+    expect(plan.byHand, isNull);
+    expect(plan.package, startsWith('RookLab-android'));
+    // The plan would look the same if the list of processors were empty.
+    final app = await updatesChannel.invokeMapMethod<String, Object?>('describe');
+    expect(
+      app!['processors'],
+      contains(switch (Abi.current()) {
+        Abi.androidArm64 => 'arm64-v8a',
+        Abi.androidArm => 'armeabi-v7a',
+        _ => 'x86_64',
+      }),
+    );
+
+    // Not in the folder of the app, where a real one may be waiting.
+    final folder = Directory.systemTemp.createTempSync('rooklab-test');
+    addTearDown(() => folder.deleteSync(recursive: true));
+    final installer = AndroidInstaller(folder);
+    final package = await installer.placeFor('RookLab-android.apk');
+    package.writeAsStringSync('This is no package');
+    await expectLater(
+      installer.prepare(package, const Version(99, 0, 0)),
+      throwsA(
+        isA<UpdateException>().having((it) => it.problem, 'problem', UpdateProblem.wrongFile),
+      ),
+    );
+  });
+
+  testWidgets('opens nothing but its own pages', (tester) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    expect(await container.read(openPageProvider)(Uri.parse('rooklab-test:nothing')), isFalse);
+    // Phones have no app for this address and say so, if the other side of the channel is there. A Mac might
+    // show a message.
+    if (Platform.isAndroid || Platform.isIOS) {
+      const nowhere = {'address': 'rooklab-test:nothing'};
+      expect(await updatesChannel.invokeMethod<bool>('open', nowhere), isFalse);
+    }
+  });
+
+  testWidgets('Android can be asked to save a file', (tester) async {
+    // Without a name it fails before it shows a dialog. If nobody were there, it would be another error.
+    await expectLater(
+      const MethodChannel('app.rooklab/files').invokeMethod<bool>('save'),
+      throwsA(isA<PlatformException>()),
+    );
+  }, skip: !Platform.isAndroid);
+
   testWidgets('the build credits everybody whose work is in it', (tester) async {
     // This is the file behind the licence page.
     final file = await rootBundle.load('NOTICES.Z');
@@ -304,4 +405,18 @@ void main() {
       expect(notices, contains('$name\n'));
     }
   });
+}
+
+/// Asks the sound library itself, and not the player, which keeps it to itself.
+Future<bool> _hasLoudspeaker() async {
+  try {
+    await SoLoud.instance.init();
+    return true;
+  } on SoLoudBackendNotInitedException {
+    return false;
+  } on SoLoudNoPlaybackDevicesFoundCppException {
+    return false;
+  } on SoLoudAudioDeviceFailedToStartCppException {
+    return false;
+  }
 }
