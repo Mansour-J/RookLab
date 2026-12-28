@@ -98,6 +98,7 @@ Left out on purpose: looking up endgames in a tablebase for the puzzles, because
 
 - Books that anybody may have, to download from the page with the books
 - *Chess Fundamentals* turned from descriptive notation into games and positions that the board can follow
+- Telling the user about a new version when the app starts
 
 ## Release 16: Electronic boards
 

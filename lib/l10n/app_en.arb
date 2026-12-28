@@ -387,7 +387,8 @@
       }
     }
   },
-  "aboutPrivacy": "Without an account, advertising or tracking. Works offline: only the games of players on Lichess and Chess.com, what you download, and new versions of the app come from the internet, when you ask for them.",
+  "aboutPrivacy": "Without an account, advertising or tracking. Works offline: the games of players on Lichess and Chess.com and what you download come from the internet when you ask for them.",
+  "aboutLookingForUpdates": "When it starts, the app also asks GitHub whether there is a new version.",
   "aboutLicence": "Free and open source, under the GNU General Public License, version 3 or later. Two sets of pieces, Staunty and Monarchy, are not for commercial use.",
   "privacyPolicy": "Privacy policy",
   "openSourceLicences": "Open-source licences",
@@ -2118,7 +2119,21 @@
   "skipWasNotUsed": "Not used",
   "updates": "Updates",
   "checkForUpdates": "Check for updates",
-  "aboutUpdates": "The app asks GitHub for a new version only when you press the button.",
+  "aboutUpdates": "The app asks GitHub for a new version when it starts, and when you press the button. It installs nothing by itself.",
+  "newVersionTitle": "There is a new version, for free",
+  "newVersionText": "RookLab {version} is available. You have {installed}. Your games and settings stay as they are.",
+  "@newVersionText": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "installed": {
+        "type": "String"
+      }
+    }
+  },
+  "updateForFree": "Update for free",
+  "stayOnOldVersion": "Stay on the old version",
   "installedVersion": "RookLab {version} is installed",
   "@installedVersion": {
     "placeholders": {
