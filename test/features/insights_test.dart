@@ -4,21 +4,35 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/router.dart';
+import 'package:rooklab/chess/game_text.dart';
+import 'package:rooklab/engine/evaluation.dart';
+import 'package:rooklab/features/games/explanation_words.dart';
+import 'package:rooklab/features/games/games_screen.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/insights/insight_rows.dart';
 import 'package:rooklab/features/insights/topic_words.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_state.dart';
+import 'package:rooklab/insights/explanation.dart';
+import 'package:rooklab/insights/game_facts.dart';
 import 'package:rooklab/insights/insights.dart';
 import 'package:rooklab/insights/insights_provider.dart';
 import 'package:rooklab/insights/missed_chance.dart';
 import 'package:rooklab/insights/mistake_cause.dart';
+import 'package:rooklab/insights/tactics.dart';
 import 'package:rooklab/insights/topic.dart';
 import 'package:rooklab/l10n/app_localizations_en.dart';
+import 'package:rooklab/library/game_analysis.dart';
 import 'package:rooklab/library/game_group.dart';
+import 'package:rooklab/library/game_report.dart';
+import 'package:rooklab/online/online_game.dart';
+import 'package:rooklab/training/training.dart';
 
 import '../support/app.dart';
+import '../support/chess.dart';
 import '../support/games.dart';
+import '../support/insights.dart';
+import '../support/texts.dart';
 
 extension on WidgetTester {
   Future<void> openInsights(int games, {Side side = Side.black}) async {
@@ -32,8 +46,95 @@ extension on WidgetTester {
     await pumpAndSettle();
   }
 
+  /// Ten lost games with everything that can cost points, and ten won ones with everything that can go well.
+  void addTellingGames() {
+    const parts = {
+      GamePart.first: MoveTotals(moves: 10, loss: 200),
+      GamePart.second: MoveTotals(moves: 10, loss: 1500),
+    };
+    const hasty = MoveTotals(moves: 20, blunders: 5);
+    for (var i = 0; i < 10; i++) {
+      addGameThatSays(
+        number: i,
+        result: '0-1',
+        opening: 'Bird Opening',
+        turningPoint: i < 4 ? 3 : null,
+        best: i < 2 ? 0.9 : 0.6,
+        end: i >= 7 ? 0.4 : 0.1,
+        resigned: i >= 7,
+        missedMates: i < 2 ? [1] : const [],
+        hastyBlunders: i < 3 ? [3] : const [],
+        parts: {...parts, if (i < 3) GamePart.third: const MoveTotals(moves: 1, blunders: 5)},
+        times: {
+          if (i < 3) ...{
+            ThinkingTime.under2: hasty,
+            ThinkingTime.longer: const MoveTotals(moves: 60),
+          },
+        },
+      );
+      addGameThatSays(
+        number: 100 + i,
+        opening: 'Italian Game',
+        ratings: (1500, 1750),
+        end: 0.9,
+        chances: [(ply: 3, isTaken: i > 0, kind: ChanceKind.quiet, tactic: null)],
+        parts: parts,
+      );
+    }
+  }
+
+  /// What the overview says about each thing, from top to bottom.
+  List<(String, String)> get rows => [
+    for (final FindingRow(:title, :text) in widgetList<FindingRow>(find.byType(FindingRow)))
+      (title, text),
+  ];
+
   Iterable<Arrow> get arrows => widget<Chessboard>(find.byType(Chessboard)).shapes.whereType();
 }
+
+/// The user loses most in moves 11 to 20.
+Insights _insightsWithWeakPart() => Insights([
+  for (var i = 0; i < 10; i++)
+    InsightGame.of(
+      (
+        id: '$i',
+        white: null,
+        black: null,
+        event: null,
+        date: null,
+        result: '1-0',
+        moves: 40,
+        side: 'white',
+        isAnalysed: true,
+        whiteAccuracy: null,
+        blackAccuracy: null,
+        link: null,
+        timeControl: null,
+      ),
+      Side.white,
+      GameFacts(
+        playedAt: null,
+        rating: null,
+        opponentRating: null,
+        opening: null,
+        mistakes: const [],
+        turningPoint: null,
+        chances: const [],
+        missedMates: const [],
+        hastyBlunders: const [],
+        best: (ply: 0, chances: 0.5),
+        end: (ply: 40, chances: 0.5),
+        resigned: false,
+        parts: {
+          for (final part in GamePart.values)
+            part: part.to == null
+                ? const MoveTotals()
+                : MoveTotals(moves: 10, loss: part == GamePart.second ? 1500 : 200),
+        },
+        times: {for (final time in ThinkingTime.values) time: const MoveTotals()},
+      ),
+    )!,
+]);
 
 void main() {
   group('the page', () {
@@ -58,6 +159,257 @@ void main() {
       await tester.tapAndSettle(find.text('Either side'));
       await tester.tapAndSettle(find.widgetWithText(MenuItemButton, 'White'));
       expect(find.textContaining('too few games like that'), findsOneWidget);
+    });
+
+    testWidgets('names what costs the most, why, and what to do about it', (tester) async {
+      await tester.startApp();
+      tester.addTellingGames();
+      await tester.goTo('/games/insights');
+      // The one in the most lost games.
+      expect(find.text('Work on this first'), findsOneWidget);
+      expect(find.text('One opening costs you points'), findsOneWidget);
+      expect(
+        find.text(
+          'In the Bird Opening as White you made 0% of the points, and 50% in all games together.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Look up its usual moves'), findsOneWidget);
+
+      await tester.tapAndSettle(find.text('See the games'));
+      expect(find.widgetWithText(AppBar, 'One opening costs you points'), findsOneWidget);
+      expect(find.text('Ada – Opponent 9'), findsOneWidget);
+      expect(find.textContaining('Ada – Opponent 10'), findsNothing);
+    });
+
+    testWidgets('names everything else that stands out, with the numbers', (tester) async {
+      await tester.startApp();
+      tester.addTellingGames();
+      await tester.goTo('/games/insights');
+      expect(tester.rows, [
+        // What explains the losses comes first, and of that what is in the most games.
+        (
+          'One move decides your games',
+          '4 of your 10 losses turned on a single move. Before it the game was open, and after it you were '
+              'never back in it.',
+        ),
+        (
+          'You blunder when you hurry',
+          '100% of your blunders came after less than four seconds, but only 25% of your moves did.',
+        ),
+        (
+          'You do not win won games',
+          'In 2 games you were three pawns ahead or more. You did not win 2 of them.',
+        ),
+        (
+          'You let mates go',
+          '2 times there was a mate in five moves or less, and you played something else.',
+        ),
+        (
+          'You lose most in moves 11 to 20',
+          'There you give away 1.50 pawns per move on average, and 0.84 in the whole game.',
+        ),
+        ('You give up too early', '3 times you gave up although the position was not lost.'),
+        ('Making use of mistakes', 'You took 9 of 10 chances that the other side gave you.'),
+        ('Playing without blunders', 'There was no blunder in 17 of your 20 longer games.'),
+        (
+          'Standing up to stronger players',
+          'You did not lose 10 of 10 games against players who are 200 points or more above you.',
+        ),
+      ]);
+
+      final row = find.text('You give up too early');
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      await tester.tapAndSettle(row);
+      expect(find.widgetWithText(AppBar, 'You give up too early'), findsOneWidget);
+      expect(find.textContaining('Play these positions on against the computer'), findsOneWidget);
+      expect(find.textContaining('Ada – Opponent'), findsNWidgets(3));
+    });
+
+    testWidgets('says how well the user knows each idea, and leads to the games', (tester) async {
+      await tester.startApp(screen: Screens.desktop);
+      List<ChanceFact> chances(int taken, int missed, ChanceKind kind, [Tactic? tactic]) => [
+        for (var i = 0; i < taken + missed; i++)
+          (ply: 3, isTaken: i < taken, kind: kind, tactic: tactic),
+      ];
+      for (var i = 0; i < 10; i++) {
+        tester.addGameThatSays(
+          number: i,
+          chances: i > 0
+              ? const []
+              : [
+                  ...chances(10, 0, ChanceKind.movedFree),
+                  ...chances(7, 3, ChanceKind.quiet, Tactic.fork),
+                  ...chances(2, 8, ChanceKind.attack, Tactic.pin),
+                  ...chances(1, 0, ChanceKind.quiet, Tactic.skewer),
+                ],
+        );
+      }
+      await tester.goTo('/games/insights');
+      await tester.tapAndSettle(find.widgetWithText(Tab, 'Mistakes'));
+      expect(find.text('No mistakes yet. Well played!'), findsOneWidget);
+      // What happened most often is first.
+      expect(
+        [
+          for (final CountRow(:label, :count) in tester.widgetList<CountRow>(find.byType(CountRow)))
+            (label, count),
+        ],
+        [('To attack a piece', 8), ('A quiet move, which is hard to find', 3)],
+      );
+      for (final (idea, level) in [
+        ('Unprotected pieces', 'You know this'),
+        ('Fork', 'Getting there'),
+        ('Pin', 'Work on this'),
+        ('Skewer', 'Too few cases'),
+      ]) {
+        expect(
+          find
+              .ancestor(of: find.text(idea), matching: find.byType(Column))
+              .evaluate()
+              .any(
+                (column) =>
+                    find
+                        .descendant(
+                          of: find.byElementPredicate((it) => it == column),
+                          matching: find.text(level),
+                        )
+                        .evaluate()
+                        .length ==
+                    1,
+              ),
+          isTrue,
+          reason: idea,
+        );
+      }
+      expect(find.text('Discovered attack'), findsNothing);
+      expect(tester.widget<TextButton>(find.widgetWithText(TextButton, 'Used 10')).enabled, isTrue);
+      expect(
+        tester.widget<TextButton>(find.widgetWithText(TextButton, 'Allowed 0').first).enabled,
+        isFalse,
+      );
+
+      await tester.ensureVisible(find.text('Missed 8'));
+      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.text('Missed 8'));
+      expect(find.widgetWithText(AppBar, 'Pin: Missed'), findsOneWidget);
+      await tester.tapAndSettle(find.byTooltip('Back'));
+      await tester.tapAndSettle(find.widgetWithText(Tab, 'Mistakes'));
+      await tester.tapAndSettle(find.text('To attack a piece'));
+      expect(find.widgetWithText(AppBar, 'To attack a piece'), findsOneWidget);
+    });
+
+    testWidgets('shows how ratings, time, openings and opponents go', (tester) async {
+      await tester.startApp(screen: Screens.desktop);
+      for (var i = 0; i < 31; i++) {
+        final date = '2025.${10 + i ~/ 11}.${'${1 + i % 11}'.padLeft(2, '0')}';
+        final isWon = i % 2 == 0;
+        tester
+          ..addGameThatSays(
+            number: i,
+            date: date,
+            ratings: (1600 - i, 1900),
+            result: isWon ? '1-0' : '0-1',
+            opening: 'Italian Game',
+            parts: const {
+              GamePart.first: MoveTotals(moves: 10, loss: 200),
+              GamePart.second: MoveTotals(moves: 10, loss: 1500),
+            },
+            times: const {
+              ThinkingTime.under2: MoveTotals(moves: 1, blunders: 3),
+              ThinkingTime.longer: MoveTotals(moves: 3, blunders: 1),
+            },
+          )
+          ..addGameThatSays(
+            number: 100 + i,
+            date: date,
+            site: GameSite.chessCom,
+            timeControl: '600',
+            ratings: (900 + i, 900),
+            result: '1/2-1/2',
+          );
+      }
+      // Too few to say anything about them.
+      tester.addGameThatSays(number: 200, timeControl: '60', ratings: (1400, 1000));
+      await tester.goTo('/games/insights');
+      await tester.tapAndSettle(find.widgetWithText(Tab, 'Progress'));
+
+      final rows = {
+        for (final row in tester.widgetList<NumberRow>(find.byType(NumberRow)))
+          row.label: [...row.values, ?row.detail].join(' · '),
+      };
+      expect(rows, {
+        'Lichess · Blitz': '1570 · −30 in the last 30 games',
+        'Chess.com · Rapid': '930 · +30 in the last 30 games',
+        'Moves 1 to 10': '0.20',
+        'Moves 11 to 20': '1.50',
+        'Less than 2 seconds': '25% · 75%',
+        '2 to 4 seconds': '0% · 0%',
+        '4 to 10 seconds': '0% · 0%',
+        '10 to 30 seconds': '0% · 0%',
+        'Longer': '75% · 25%',
+        'Italian Game, as White': '52% · 16 won, 0 drawn, 15 lost',
+        'About your rating': '50% · 0 won, 31 drawn, 0 lost',
+        'Rated 200 or more above you': '52% · 16 won, 0 drawn, 15 lost',
+      });
+      final weak = tester.widget<Text>(find.text('Moves 11 to 20')).style!.fontWeight;
+      expect(weak, FontWeight.w700);
+      expect(tester.widget<Text>(find.text('Moves 1 to 10')).style!.fontWeight, isNot(weak));
+      // Two numbers in a row mean nothing to somebody who only hears them.
+      expect(
+        find.bySemanticsLabel(RegExp('25% of the moves, 75% of the blunders')),
+        findsOneWidget,
+      );
+      expect(find.text('Points by month'), findsOneWidget);
+      expect(find.textContaining('A chart appears here'), findsNothing);
+    });
+
+    testWidgets('says when there are too few months for a chart', (tester) async {
+      await tester.startApp(screen: Screens.desktop);
+      for (var i = 0; i < 10; i++) {
+        tester.addGameThatSays(number: i);
+      }
+      await tester.goTo('/games/insights');
+      await tester.tapAndSettle(find.widgetWithText(Tab, 'Progress'));
+      expect(find.textContaining('A chart appears here once'), findsOneWidget);
+      expect(find.text('Points by month'), findsNothing);
+      expect(find.text('Time for a move'), findsNothing);
+    });
+
+    testWidgets('can look at the last months only', (tester) async {
+      await tester.startApp(
+        overrides: [clockProvider.overrideWithValue(() => DateTime(2025, 12, 20))],
+      );
+      for (var i = 0; i < 24; i++) {
+        tester.addGameThatSays(number: i, date: i < 12 ? '2025.12.01' : '2025.10.15');
+      }
+      await tester.goTo('/games/insights');
+      expect(find.textContaining('24 games ·'), findsOneWidget);
+      await tester.tapAndSettle(find.text('All time'));
+      await tester.tapAndSettle(find.widgetWithText(MenuItemButton, 'Last month'));
+      expect(find.textContaining('12 games ·'), findsOneWidget);
+      await tester.tapAndSettle(find.text('Last month'));
+      await tester.tapAndSettle(find.widgetWithText(MenuItemButton, 'Last 3 months'));
+      expect(find.textContaining('24 games ·'), findsOneWidget);
+    });
+
+    testWidgets('analyses the games that are needed', (tester) async {
+      await tester.startApp();
+      final id = tester.library.add([readGame(operaGame).game]).single.id;
+      tester.library.setSide(id, Side.black);
+      await tester.goTo('/games/insights');
+      expect(find.textContaining('None of your games is analysed yet.'), findsOneWidget);
+      await tester.tap(find.text('Analyse 1 game'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Analysing. 1 game is left.'), findsOneWidget);
+      expect(engine.isSearching, isTrue);
+    });
+
+    testWidgets('leads to the players if there is nothing to analyse', (tester) async {
+      await tester.openInsights(9);
+      await tester.tapAndSettle(find.text('Games from Lichess or Chess.com'));
+      expect(find.byType(GamesScreen), findsOneWidget);
     });
 
     testWidgets('finds nothing out twice', (tester) async {
@@ -100,6 +452,41 @@ void main() {
       expect(find.text('Practise'), findsOneWidget);
     });
 
+    testWidgets('goes back from practising to its games', (tester) async {
+      await tester.openInsights(12);
+      await tester.goTo('/games/insights/cause-tactic');
+      await tester.tapAndSettle(find.text('Practise'));
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Practise'), findsOneWidget);
+    });
+
+    testWidgets('without a mistake that the engine saw cannot be practised', (tester) async {
+      await tester.startApp();
+      tester.addTellingGames();
+      await tester.goTo('/games/insights/finding-opening');
+      await tester.tapAndSettle(find.text('Practise'));
+      expect(find.text('No mistakes here. Well played!'), findsOneWidget);
+      expect(find.text('Ada – Opponent 9'), findsOneWidget);
+    });
+
+    testWidgets('about won games that were not won lets the user play on', (tester) async {
+      await tester.startApp();
+      tester.addTellingGames();
+      await tester.goTo('/games/insights/finding-unconverted');
+      expect(find.text('Practise'), findsNothing);
+      // How it stood is worth more here than how good the last move was.
+      expect(find.text('Equal'), findsNWidgets(2));
+      await tester.tapAndSettle(find.byTooltip('Play on from here').first);
+      expect(find.text('You make the first move.'), findsOneWidget);
+      await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+      final state = tester.container().read(playProvider)!;
+      expect(state.setup.side, Side.white);
+      expect(state.game.start.position.fen, startsWith('rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/'));
+      tester.container().read(playProvider.notifier).close();
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('that is not there says so', (tester) async {
       await tester.openInsights(12);
       await tester.goTo('/games/insights/nothing');
@@ -108,8 +495,9 @@ void main() {
 
     test('has a name', () {
       final l10n = AppLocalizationsEn();
-      final insights = Insights(const []);
+      final insights = _insightsWithWeakPart();
       final topics = <Topic>[
+        ...Finding.values,
         ...Strength.values,
         ...MistakeCause.values,
         ...Blow.values,
@@ -120,6 +508,39 @@ void main() {
       final names = [for (final topic in topics) topic.title(l10n, insights)];
       expect(names.toSet(), hasLength(topics.length));
       expect({for (final topic in topics) topic.id}, hasLength(topics.length));
+    });
+
+    test('is described with words of its own', () {
+      final l10n = AppLocalizationsEn();
+      expectOwnTexts('strength', Strength.values, (it) => it.label(l10n));
+      expectOwnTexts('cause', MistakeCause.values, (it) => it.label(l10n));
+      expectOwnTexts('blow', Blow.values, (it) => it.label(l10n));
+      expectOwnTexts('chance', ChanceKind.values, (it) => it.label(l10n));
+      expectOwnTexts('idea', IdeaUse.values, (it) => it.label(l10n));
+      expectOwnTexts('level', IdeaLevel.values, (it) => it.label(l10n));
+      expectOwnTexts('advise', Finding.values, (it) => it.advice(l10n));
+      expectOwnTexts(
+        'finding',
+        Finding.values.where((it) => it != Finding.weakPart).toList(),
+        (it) => it.titleIn(l10n, Insights(const [])),
+      );
+      final icons = {
+        for (final finding in Finding.values) finding.icon,
+        for (final strength in Strength.values) strength.icon,
+      };
+      expect(icons, hasLength(Finding.values.length + Strength.values.length));
+    });
+
+    test('says what there is to know about it', () {
+      final l10n = AppLocalizationsEn();
+      final insights = _insightsWithWeakPart();
+      expect(Finding.weakPart.about(l10n, insights), contains('1.50 pawns per move'));
+      expect(Finding.weakPart.about(l10n, insights), endsWith(l10n.adviseWeakPart));
+      expect(MistakeCause.mate.about(l10n, insights), 'Why your moves were mistakes');
+      expect(Blow.check.about(l10n, insights), 'Where the answer hit');
+      expect(ChanceKind.mate.about(l10n, insights), 'The chances you missed');
+      expect(Strength.clean.about(l10n, insights), contains('10 of your 10 longer games'));
+      expect(const IdeaTopic(Idea.pin, IdeaUse.missed).about(l10n, insights), isNull);
     });
   });
 
@@ -154,6 +575,235 @@ void main() {
         {(Square.e8, Square.d8), (Square.b7, Square.b5)},
       );
     });
+  });
+
+  group('the answers about a move', () {
+    final l10n = AppLocalizationsEn();
+
+    /// What is said about [played] to its player, by question. Before it the [score] was this for White.
+    Map<String, String> answers(
+      String fen,
+      String played,
+      String? answer, {
+      Score score = const PawnScore(0),
+      Score after = const PawnScore(0),
+      String? best,
+    }) {
+      final game = gameFrom(fen, [played]);
+      final reviewed = ReviewedMove(
+        game.moves.single,
+        positionBefore: game.start.position,
+        before: AnalysedPosition(score, [if (best != null) move(best)]),
+        after: AnalysedPosition(after, [if (answer != null) move(answer)]),
+      );
+      final words = ExplanationWords(
+        l10n,
+        Explanation(reviewed),
+        user: game.start.position.turn,
+        nameOf: (move) => move.san,
+      );
+      return {for (final (:question, :answer) in words.questions) question: answer};
+    }
+
+    const afterE4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
+    const afterNf3 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2';
+    const trap = 'r4b1r/pp1k1pp1/3p3p/3P1b2/3p4/1P1P3P/P1PB2P1/4RRK1 b - - 2 17';
+
+    for (final (name, fen, played, answer, reason) in [
+      ('a piece for nothing', afterNf3, 'd8h4', 'f3h4', 'It costs the queen on h4: nobody'),
+      (
+        'a bad exchange',
+        'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3',
+        'c6d4',
+        'f3d4',
+        'Nxd4 takes the knight on d4. It can be recaptured, but that is not enough.',
+      ),
+      (
+        'an exchange',
+        'rn1qkbnr/ppp2ppp/3p4/4P3/4P1b1/5N2/PPP2PPP/RNBQKB1R b KQkq - 0 4',
+        'g4f3',
+        'd1f3',
+        'Nothing is lost, but this exchange helps the other side.',
+      ),
+      ('a check', afterE4, 'f7f6', 'd1h5', 'It allows the check Qh5+.'),
+      (
+        'a double attack',
+        'r3r1k1/7p/8/1N6/8/8/8/6K1 b - - 0 1',
+        'h7h6',
+        'b5c7',
+        'It allows the double attack Nc7.',
+      ),
+      (
+        'a piece that it shuts in itself',
+        trap,
+        'g7g6',
+        'g2g4',
+        'After g4, the bishop on f5 is attacked and has nowhere to go. This move took its last good '
+            'square.',
+      ),
+      ('nothing in particular', afterNf3, 'a7a6', 'b1c3', 'Nothing is lost at once.'),
+      ('no answer', afterNf3, 'a7a6', null, 'Nothing is lost at once.'),
+      (
+        'a piece that nothing protects any more',
+        '3r2k1/8/8/8/3N4/8/1B6/6K1 w - - 0 1',
+        'b2a3',
+        'd8d4',
+        'This move stopped protecting it.',
+      ),
+      (
+        'a piece that was loose already',
+        'r6k/8/8/8/N7/8/8/6K1 w - - 0 1',
+        'g1h2',
+        'a8a4',
+        'It was attacked already, and nothing protected it.',
+      ),
+      (
+        'a line that it opened',
+        '3r2k1/8/8/8/3N4/8/8/3Q2K1 w - - 0 1',
+        'd4f5',
+        'd8d1',
+        'The piece that moved had been standing in the way.',
+      ),
+    ]) {
+      test('name $name', () {
+        final found = answers(fen, played, answer);
+        expect(found['Why was it wrong?'], contains(reason));
+        expect(found.containsKey('What can the other side do now?'), answer != null);
+      });
+    }
+
+    test('name a piece that is attacked, and say when it cannot get away', () {
+      // The pawn attacks the knight, which has other squares.
+      expect(
+        answers('6k1/8/8/8/3n4/8/2P4P/6K1 b - - 0 1', 'g8g7', 'c2c3')['Why was it wrong?'],
+        'c3 attacks the knight on d4.',
+      );
+      // The knight in the corner has none.
+      expect(
+        answers('n5k1/7p/8/P7/8/8/4B3/2R3K1 b - - 0 1', 'h7h6', 'e2f3')['Why was it wrong?'],
+        'After Bf3, the knight on a8 is attacked and has nowhere to go.',
+      );
+    });
+
+    test('put a mate before everything else', () {
+      final allowed = answers(
+        afterE4,
+        'g8f6',
+        'd1h5',
+        score: const PawnScore(200),
+        after: const MateScore(Side.white, 2),
+      );
+      expect(allowed['What did it cost?'], 'You were worse. Now the other side can mate in 2.');
+      expect(allowed['Why was it wrong?'], 'It allows a mate in 2.');
+
+      final missed = answers(
+        '7k/2p3pp/8/8/8/8/8/RR4K1 w - - 0 1',
+        'g1f2',
+        'c7c6',
+        score: const MateScore(Side.white, 1),
+        best: 'a1a8',
+        after: const PawnScore(900),
+      );
+      expect(
+        missed['What did it cost?'],
+        'There was a mate in 1, and it is gone. You are winning now.',
+      );
+      expect(missed['What was better?'], 'Ra8# would have started a mate in 1. It is checkmate.');
+      expect(missed['Why was it wrong?'], 'It let a mate go.');
+    });
+
+    test('say what it cost, also if the side that is ahead stays the same', () {
+      String cost(int before, int after) => answers(
+        '3r2k1/8/8/8/8/8/P7/6K1 w - - 0 1',
+        'a2a3',
+        null,
+        score: PawnScore(before),
+        after: PawnScore(after),
+      )['What did it cost?']!;
+      expect(cost(0, -900), 'You were level. Now you are losing.');
+      expect(cost(900, 400), 'You are still winning, but by less than before.');
+      expect(cost(-400, -900), 'You were losing already, and it got worse.');
+    });
+
+    test('name the tactics in the best answer', () {
+      for (final (fen, uci, words) in [
+        ('2r3k1/8/8/3N4/8/8/8/6K1 w - - 0 1', 'd5e7', 'It is a fork: one piece attacks'),
+        ('4k3/8/2n5/8/8/8/8/4KB2 w - - 0 1', 'f1b5', 'It is a pin: a piece cannot leave'),
+        ('3q4/8/8/8/3k4/8/8/R5K1 w - - 0 1', 'a1d1', 'It is a skewer: the piece in front'),
+        (
+          '3qk3/6r1/8/8/3N4/8/8/3RK3 w - - 0 1',
+          'd4f5',
+          'It is a discovered attack on the queen on d8',
+        ),
+      ]) {
+        final position = positionFrom(fen);
+        expect(
+          MoveIdeas.of(position, move(uci)).inWords(l10n).join(' '),
+          contains(words),
+          reason: uci,
+        );
+      }
+    });
+  });
+
+  group('giving up', () {
+    /// A game that White won without a mate, and in which the engine saw this at the end.
+    Future<void> open(WidgetTester tester, String last, {Side? side}) async {
+      await tester.startApp(screen: Screens.desktop);
+      final game = readGame('[White "Ada"]\n[Black "Bob"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 1-0')
+          .game;
+      final id = tester.library.add([game]).single.id;
+      tester.library
+        ..setSide(id, side)
+        ..setAnalysis(
+          id,
+          game,
+          GameAnalysis.read(
+            '{"version": 1, "depth": 16, "positions": ["20 e2e4", "20 e7e5", "20 g1f3", "$last"]}',
+          ),
+        );
+      await tester.goTo('/games/$id?ply=3');
+    }
+
+    testWidgets('too early is said, with the move that was left', (tester) async {
+      await open(tester, '60 b8c6', side: Side.black);
+      expect(find.text('Was it time to give up?'), findsOneWidget);
+      expect(
+        find.text(
+          'No. The engine did not see your position as lost, but as slightly worse. It would have gone on '
+          'with ♞c6.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('is also said about the other side', (tester) async {
+      await open(tester, '60', side: Side.white);
+      expect(
+        find.text('No. The engine did not see Black’s position as lost, but as slightly worse.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('in time is said too', (tester) async {
+      await open(tester, '900 b8c6', side: Side.black);
+      expect(find.text('Yes. The engine thinks that the position was lost.'), findsOneWidget);
+    });
+
+    testWidgets('when ahead is no question, because it was the clock', (tester) async {
+      await open(tester, '-300 b8c6', side: Side.black);
+      expect(find.text('Was it time to give up?'), findsNothing);
+    });
+  });
+
+  testWidgets('where nothing was wrong, it leads to the next mistake', (tester) async {
+    await tester.startApp(screen: Screens.desktop);
+    final id = tester.addOperaGame();
+    await tester.goTo('/games/$id?ply=0');
+    expect(find.textContaining('Go to a move that was not good'), findsOneWidget);
+    await tester.tapAndSettle(find.widgetWithText(OutlinedButton, 'Next mistake'));
+    expect(tester.container().read(reportProvider(id))!.index, 12);
+    expect(find.text('Why was it wrong?'), findsOneWidget);
   });
 
   group('playing on', () {

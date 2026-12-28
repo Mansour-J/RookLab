@@ -188,6 +188,18 @@ void main() {
       expect(close.isOnlyMove, isFalse);
     });
 
+    test('has to win something if it is not a large one', () async {
+      final quiet = _Engine()..at([], [(250, 'd1d2'), (0, 'b2b3')]);
+      expect(await _make(_advantage, quiet, played: 'a2a3', after: 50), isNull);
+      expect(quiet.asked, hasLength(1));
+      final winsPawn = _Engine()
+        ..at([], [(250, 'd1d6'), (0, 'b2b3')])
+        ..at(['d1d6'], [(-250, 'a7a6')])
+        ..at(['d1d6', 'a7a6'], [(250, 'b2b3'), (240, 'b2b4')]);
+      final puzzle = await _make(_advantage, winsPawn, played: 'a2a3', after: 50);
+      expect(puzzle!.line.single, move('d1d6'));
+    });
+
     test('is no puzzle if the engine no longer thinks that it was missed', () async {
       final engine = _onLongLine(600, 200)..at([], [(600, 'a2a3'), (200, 'd1d2')]);
       // It looks further now, and what was played is best after all.

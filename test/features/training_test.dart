@@ -5,16 +5,26 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/router.dart';
 import 'package:rooklab/exercises/exercise_view.dart';
+import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/board_screen.dart';
+import 'package:rooklab/features/games/games_screen.dart';
+import 'package:rooklab/features/training/book_moves.dart';
 import 'package:rooklab/features/training/openings_screen.dart';
+import 'package:rooklab/features/training/own_puzzle_words.dart';
 import 'package:rooklab/features/training/training_screen.dart';
+import 'package:rooklab/features/training/training_words.dart';
+import 'package:rooklab/l10n/app_localizations_en.dart';
+import 'package:rooklab/own_puzzles/own_puzzle.dart';
 import 'package:rooklab/storage/training_table.dart';
 import 'package:rooklab/training/openings.dart';
+import 'package:rooklab/training/puzzle_source.dart';
 import 'package:rooklab/training/puzzles.dart';
 import 'package:rooklab/training/training.dart';
+import 'package:rooklab/training/traps.dart';
 
 import '../support/app.dart';
 import '../support/games.dart';
+import '../support/texts.dart';
 
 extension on WidgetTester {
   Future<void> openTraining(String entry) async {
@@ -54,7 +64,34 @@ extension on WidgetTester {
 }
 
 void main() {
+  test('every trap, theme and difficulty has words of its own', () {
+    final l10n = AppLocalizationsEn();
+    expectOwnTexts('trap', Trap.values, (it) => it.idea(l10n));
+    expectOwnTexts('theme', PuzzleTheme.values, (it) => it.label(l10n));
+    expect(PuzzleDifficulty.values.map((it) => it.label(l10n)), ['Easy', 'Medium', 'Hard']);
+  });
+
   group('puzzles', () {
+    testWidgets('that cannot be read say so', (tester) async {
+      await tester.startApp(
+        overrides: [
+          puzzleSourceProvider.overrideWithValue(
+            PuzzlesInMemory(() async => throw const FormatException('Damaged')),
+          ),
+        ],
+      );
+      await tester.openTraining('Puzzles');
+      expect(tester.takeException(), isFormatException);
+      expect(find.text('The puzzles could not be read.'), findsOneWidget);
+    });
+
+    testWidgets('can be left', (tester) async {
+      await tester.startApp();
+      await tester.openTraining('Puzzles');
+      await tester.tapAndSettle(find.byTooltip('Stop training'));
+      expect(find.byType(TrainingScreen), findsOneWidget);
+    });
+
     testWidgets('are solved one after the other, and change the rating', (tester) async {
       await tester.startApp(screen: Screens.desktop);
       await tester.openTraining('Puzzles');
@@ -130,6 +167,13 @@ void main() {
     expect(find.text('Nothing to repeat today. Well done!'), findsOneWidget);
   });
 
+  testWidgets('without mistakes, there is a way to the games', (tester) async {
+    await tester.startApp();
+    await tester.openTraining('Your mistakes');
+    await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Games'));
+    expect(find.byType(GamesScreen), findsOneWidget);
+  });
+
   group('openings', () {
     testWidgets('the explorer says what people play, and names the opening', (tester) async {
       await tester.startApp(screen: Screens.desktop);
@@ -143,10 +187,89 @@ void main() {
       expect(find.text('Sicilian Defense'), findsNothing);
     });
 
+    testWidgets('the explorer goes through a line, and leads to the board and back', (
+      tester,
+    ) async {
+      await tester.startApp(screen: Screens.desktop);
+      await tester.openTraining('Openings');
+      await tester.tapMoves(['e2e4', 'c7c5']);
+      await tester.tapAndSettle(find.byTooltip('To the start'));
+      expect(find.text('Starting position'), findsOneWidget);
+      await tester.tapAndSettle(find.byTooltip('Next move'));
+      await tester.tapAndSettle(find.byTooltip('Next move'));
+      expect(find.text('Sicilian Defense'), findsOneWidget);
+      // A screen reader has the whole row as one button.
+      tester.semantics.tap(find.semantics.byLabel(RegExp('^knight f3, ')));
+      await tester.pumpAndSettle();
+      expect(tester.container().read(explorerProvider).game.moves.last.san, 'Nf3');
+
+      await tester.tapAndSettle(find.byTooltip('Flip board'));
+      expect(tester.orientation, Side.black);
+      await tester.chooseFromMenu('Open on the board');
+      expect(find.byType(BoardScreen), findsOneWidget);
+      expect(tester.orientation, Side.black);
+      expect(tester.container().read(boardControllerProvider).game.moves, hasLength(3));
+      await tester.openAt('/training/openings');
+      await tester.tapAndSettle(find.byTooltip('Back to the training'));
+      expect(find.byType(TrainingScreen), findsOneWidget);
+    });
+
+    testWidgets('the explorer says where the book ends', (tester) async {
+      await tester.startApp(screen: Screens.desktop);
+      await tester.openTraining('Openings');
+      await tester.tapMoves(['a2a4', 'h7h5', 'h2h4', 'a7a5', 'a1a3', 'h8h6']);
+      expect(find.text('The book ends here.'), findsOneWidget);
+    });
+
+    testWidgets('are repeated one after the other', (tester) async {
+      await tester.startApp(screen: Screens.desktop);
+      tester.container().read(trainingProvider.notifier)
+        ..addOpening(const OpeningLine(Side.white, 'e4'))
+        ..addOpening(const OpeningLine(Side.white, 'd4'));
+      await tester.openAt('/training/openings/repeat');
+      for (final (number, next) in [(1, 'Next'), (2, 'Finish')]) {
+        expect(find.text('$number of 2'), findsOneWidget);
+        // Each is new, so it is shown first.
+        expect(find.text('Play the moves that the arrow shows'), findsOneWidget);
+        await tester.solve();
+        await tester.tapAndSettle(find.text('Now without help'));
+        await tester.solve();
+        await tester.tapAndSettle(find.text(next));
+      }
+      expect(find.byType(OpeningsScreen), findsOneWidget);
+      expect(tester.training.due(TrainingKind.opening), isEmpty);
+    });
+
+    testWidgets('that are learnt lead to their position, and say when they are known', (
+      tester,
+    ) async {
+      await tester.startApp(screen: Screens.desktop);
+      tester
+          .container()
+          .read(trainingProvider.notifier)
+          .addOpening(const OpeningLine(Side.black, 'e4 c5'));
+      database.execute('UPDATE reviews SET due_at = NULL');
+      await tester.startApp(screen: Screens.desktop);
+      await tester.openTraining('Openings');
+      await tester.scrollUntilVisible(
+        find.text('As Black, known'),
+        200,
+        scrollable: find
+            .ancestor(of: find.byType(BookMoves), matching: find.byType(Scrollable))
+            .first,
+      );
+      await tester.tapAndSettle(find.text('Sicilian Defense'));
+      expect(tester.orientation, Side.black);
+      expect(tester.piecesOnBoard, contains('2p5'));
+    });
+
     testWidgets('can be found by their name', (tester) async {
       await tester.startApp();
       await tester.openTraining('Openings');
       await tester.tapAndSettle(find.byTooltip('Search for an opening'));
+      await tester.enterText(find.byType(TextField), 'nonsense');
+      await tester.pumpAndSettle();
+      expect(find.text('No opening has that name.'), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'evans gambit accepted');
       await tester.pumpAndSettle();
       await tester.tapAndSettle(find.text('Italian Game: Evans Gambit Accepted').first);
@@ -223,6 +346,18 @@ void main() {
     expect(find.byIcon(Icons.check_circle), findsOneWidget);
     await tester.openScreen('Training');
     expect(find.text('1 of 22 learnt'), findsOneWidget);
+  });
+
+  testWidgets('the last trap leads back to the list', (tester) async {
+    await tester.startApp(screen: Screens.desktop);
+    await tester.openAt('/training/traps/${Trap.values.last.name}');
+    await tester.letOtherSideMove();
+    await tester.solve();
+    await tester.tapAndSettle(find.text('Now without help'));
+    await tester.letOtherSideMove();
+    await tester.solve();
+    await tester.tapAndSettle(find.text('Finish'));
+    expect(find.text('Légal’s Mate'), findsOneWidget);
   });
 
   testWidgets('the progress page shows what was done', (tester) async {

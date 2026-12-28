@@ -62,9 +62,6 @@ class BookTable {
       ),
   ];
 
-  /// Whether the book is there with all its games.
-  bool has(String id) => _database.select('SELECT 1 FROM books WHERE id = ?', [id]).isNotEmpty;
-
   /// The same book, if it was added before.
   String? find({required int length, required String first, required String last}) =>
       _database.select(

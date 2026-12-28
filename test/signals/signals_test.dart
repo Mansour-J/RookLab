@@ -7,6 +7,9 @@ import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/signals/signals.dart';
+import 'package:rooklab/signals/sound_player.dart';
+import 'package:rooklab/storage/preferences.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../support/app.dart';
 
@@ -163,6 +166,24 @@ void main() {
     await tester.tapMoves(['e7e5']);
     expect(sounds.takePlayed(), isEmpty);
     expect(sounds.prepared, isEmpty);
+  });
+
+  test('sounds are loaded as soon as they are turned on, so that the first is not late', () async {
+    storePreferences({'signals.sound': 'off', 'signals.soundSet': 'piano'});
+    addTearDown(() => SharedPreferencesAsyncPlatform.instance = null);
+    final player = FakeSoundPlayer();
+    final container = ProviderContainer(
+      overrides: [
+        preferencesProvider.overrideWithValue(await openPreferences()),
+        soundPlayerProvider.overrideWithValue(player),
+      ],
+    );
+    addTearDown(container.dispose);
+    container.listen(signalsProvider, (_, _) {});
+    expect(player.prepared, isEmpty);
+    await container.read(soundIsOnProvider.notifier).select(true);
+    await container.pump();
+    expect(player.prepared, {for (final sound in Sound.values) 'piano/${sound.name}'});
   });
 
   testWidgets('choices are felt, unless vibration is off', (tester) async {

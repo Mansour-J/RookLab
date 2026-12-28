@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dartchess/dartchess.dart';
@@ -156,6 +157,46 @@ void main() {
     });
   });
 
+  testWidgets('a book that cannot be added says so, and another can be tried', (tester) async {
+    final arriving = Completer<Uint8List>();
+    await tester.startApp(
+      onBoard: false,
+      overrides: [
+        choosePgnFilesProvider.overrideWithValue(() async => throw StateError('No access')),
+        getSmallFileProvider.overrideWithValue(
+          (address, {required bytes, required sha256Sum}) => arriving.future,
+        ),
+      ],
+    );
+    await tester.openScreen('Books');
+    final add = find.text('Add a book');
+    await tester.tapAndSettle(add);
+    expect(tester.takeException(), isStateError);
+    expect(find.text('The file could not be read.'), findsOneWidget);
+
+    await tester.tap(find.text('Get').first);
+    await tester.pump();
+    // One at a time.
+    expect(find.bySemanticsLabel('Adding the book…'), findsOneWidget);
+    expect(tester.widget<OutlinedButton>(find.byType(OutlinedButton).first).enabled, isFalse);
+    arriving.completeError(StateError('No room'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isStateError);
+    expect(find.text('The file could not be saved. Try again.'), findsOneWidget);
+    expect(find.bySemanticsLabel('Adding the book…'), findsNothing);
+    expect(tester.widget<OutlinedButton>(find.byType(OutlinedButton).first).enabled, isTrue);
+  });
+
+  testWidgets('says that books are not kept if there is nowhere to keep them', (tester) async {
+    await tester.startApp(
+      onBoard: false,
+      openGames: () async => throw StateError('From a newer version'),
+    );
+    expect(tester.takeException(), isStateError);
+    await tester.openScreen('Books');
+    expect(find.textContaining('is gone when you close it'), findsOneWidget);
+  });
+
   test('a file without games is no book', () {
     expect(splitBook(Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 0, 16, 74, 70])), isEmpty);
     expect(splitBook(utf8.encode('Dear diary, today I lost.')), isEmpty);
@@ -166,6 +207,13 @@ void main() {
       'White to play and mate',
       null,
     ]);
+  });
+
+  test('a file is taken apart away from the screen, with the same result', () async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final bytes = utf8.encode(bookPgn);
+    expect(await container.read(splitBookProvider)(bytes), splitBook(bytes));
   });
 
   test('names a book after its file', () {
@@ -257,6 +305,110 @@ void main() {
     expect(find.textContaining('Greco'), findsNothing);
   });
 
+  testWidgets('keeps the place when the app is closed at once', (tester) async {
+    await tester.startApp(onBoard: false);
+    final id = await tester.addBook();
+    await tester.openAt('/books/$id/1');
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    String? stored() =>
+        database.select('SELECT path FROM book_games WHERE number = 1').single['path'] as String?;
+    expect(stored(), isNot('0'));
+    await tester.startApp(onBoard: false);
+    expect(stored(), '0');
+  });
+
+  testWidgets('has the way to each game, and those that were not read', (tester) async {
+    await tester.startApp(onBoard: false, screen: Screens.desktop);
+    final id = await tester.addBook();
+    await tester.openScreen('Books');
+    await tester.tapAndSettle(find.text('My book'));
+    await tester.tapAndSettle(find.textContaining('About pawns'));
+    expect(find.text('2 of 4'), findsOneWidget);
+    await tester.pressKey(LogicalKeyboardKey.pageUp);
+    expect(find.text('1 of 4'), findsOneWidget);
+    await tester.pressKey(LogicalKeyboardKey.end);
+    await tester.openAt('/books/$id');
+    await tester.tapAndSettle(find.text('Not read'));
+    expect(find.textContaining('Greco'), findsNothing);
+    expect(find.textContaining('White to play'), findsOneWidget);
+  });
+
+  testWidgets('a game can be turned round and copied, and says what is missing', (tester) async {
+    final clipboard = FakeClipboard(tester.binding.defaultBinaryMessenger);
+    await tester.startApp(onBoard: false);
+    final id = await tester.addBook('1. e4 (1. d4 Ke4) {King} 1... e5 *');
+    await tester.openAt('/books/$id/1');
+    expect(find.textContaining('1 variation has a move that is not legal'), findsOneWidget);
+    expect(tester.reader(id).orientation, Side.white);
+    await tester.chooseFromMenu('Flip board');
+    expect(tester.orientation, Side.black);
+    await tester.chooseFromMenu('Copy the game (PGN)');
+    expect(find.text('The game was copied'), findsOneWidget);
+    expect(clipboard.text, contains('1. e4'));
+    expect(clipboard.text, contains('( 1. d4 )'));
+  });
+
+  testWidgets('the reading settings count at once, and are kept', (tester) async {
+    await tester.startApp(onBoard: false, screen: Screens.desktop);
+    final id = await tester.addBook('1. e4 (1. d4 d5) e5 *');
+    await tester.openAt('/books/$id/1');
+    double size() => tester.widget<BookView>(find.byType(BookView)).scale;
+    final before = size();
+    await tester.chooseFromMenu('Reading settings');
+    await tester.tapAndSettle(find.text('Very large'));
+    expect(size(), greaterThan(before));
+    await tester.tapAndSettle(find.text('1'));
+    await tester.tapAndSettle(find.byType(Switch));
+    await tester.tapAndSettle(find.text('Black'));
+    await tester.tapAndSettle(find.text('Close'));
+
+    // A move each second, and the variation too.
+    await tester.tap(find.byTooltip('Play through'));
+    final lines = <String>[];
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 1050));
+      lines.add(tester.line(id));
+    }
+    expect(lines, ['e4', 'd4', 'd4 d5', 'e4 e5']);
+    await tester.pumpAndSettle();
+
+    // At the end it begins again, until the user takes over.
+    await tester.tap(find.byTooltip('Play through'));
+    await tester.pump();
+    expect(tester.line(id), '');
+    await tester.pump(const Duration(milliseconds: 1050));
+    expect(tester.line(id), 'e4');
+    await tester.pressKey(LogicalKeyboardKey.arrowLeft);
+    await tester.pump(const Duration(seconds: 3));
+    expect(tester.line(id), '');
+
+    // Only the moves of Black are to be found, so the book plays the others.
+    await tester.chooseFromMenu('Guess the move');
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(tester.line(id), 'e4');
+    expect(find.text('What does the book play for Black?'), findsOneWidget);
+    await tester.tapMoves(['e7e5']);
+    expect(find.text('You found 1 of 1 move at the first attempt.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+
+    await tester.startApp(onBoard: false, screen: Screens.desktop);
+    await tester.openAt('/books/$id/1');
+    expect(size(), greaterThan(before));
+  });
+
+  testWidgets('a move on the board goes on in the book, if it is there', (tester) async {
+    await tester.startApp(onBoard: false);
+    final id = await tester.addBook('1. e4 (1. d4 d5) e5 *');
+    await tester.openAt('/books/$id/1');
+    final controller = tester.container().read(readerProvider((book: id, number: 1)).notifier);
+    controller.playMove(const NormalMove(from: Square.c2, to: Square.c4));
+    expect(tester.line(id), '');
+    controller.playMove(const NormalMove(from: Square.d2, to: Square.d4));
+    expect(tester.line(id), 'd4');
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('turns its own pages, and gives more time to what is written', (tester) async {
     await tester.startApp(onBoard: false);
     final id = await tester.addBook('1. e4 {${'word ' * 20}} e5 2. Nf3 *');
@@ -334,7 +486,8 @@ void main() {
     await tester.tapAndSettle(find.byTooltip('More: My book'));
     await tester.tapAndSettle(find.text('Rename'));
     await tester.enterText(find.byType(EditableText), 'Greco');
-    await tester.tapAndSettle(find.text('Save'));
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
     await tester.tapAndSettle(find.byTooltip('More: Greco'));
     await tester.tapAndSettle(find.text('Remove'));
     await tester.tapAndSettle(find.text('Remove'));

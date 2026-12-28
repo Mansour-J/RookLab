@@ -17,8 +17,11 @@ not on the [roadmap](ROADMAP.md).
 ```sh
 dart format lib test tool integration_test
 flutter analyze
-flutter test
+flutter test --coverage
+dart tool/coverage.dart
 ```
+
+The last one checks that the tests run 98% of the lines in every folder of `lib`, and lists those that they do not.
 
 CI runs the same, builds the app for every platform, and runs the integration test there. The builds
 can be downloaded from the page of the run. To run that test yourself:

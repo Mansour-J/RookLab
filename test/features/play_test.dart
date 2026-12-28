@@ -13,6 +13,7 @@ import 'package:rooklab/features/play/play_setup.dart';
 import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/features/play/play_state.dart';
 import 'package:rooklab/library/game_library.dart';
+import 'package:rooklab/notation/move_field.dart';
 import 'package:rooklab/notation/move_list.dart';
 
 import '../support/app.dart';
@@ -275,6 +276,18 @@ void main() {
       expect(tester.game.line.line, 'e4 e5');
       await tester.tapAndSettle(find.text('Back to the game'));
       expect(tester.game.game.isAtEnd, isTrue);
+      for (final (key, line) in [
+        (LogicalKeyboardKey.home, ''),
+        (LogicalKeyboardKey.arrowRight, 'e4'),
+        (LogicalKeyboardKey.end, 'e4 e5'),
+      ]) {
+        await tester.pressKey(key);
+        expect(tester.game.game.line, line, reason: '$key');
+      }
+      await tester.tapAndSettle(find.byTooltip('Back'));
+      expect(tester.game.game.line, 'e4');
+      await tester.tapAndSettle(find.byTooltip('Forward'));
+      expect(tester.game.game.line, 'e4 e5');
     });
 
     testWidgets('resigning asks first', (tester) async {
@@ -362,6 +375,30 @@ void main() {
       expect(tester.game.line.moves, hasLength(2));
     }, variant: windows);
 
+    testWidgets('a phone has a field for moves when it is asked for', (tester) async {
+      await tester.startGame();
+      expect(find.byType(MoveField), findsNothing);
+      await tester.chooseFromMenu('Type a move');
+      await tester.typeMove('e4');
+      await tester.letOpponentMove();
+      expect(tester.game.line.moves, hasLength(2));
+      await tester.tapAndSettle(find.byTooltip('Close'));
+      expect(find.byType(MoveField), findsNothing);
+    });
+
+    testWidgets('is still over when the app starts again', (tester) async {
+      await tester.startGame();
+      await tester.playAndWait(['e2e4']);
+      tester.play.resign();
+      await tester.pumpAndSettle();
+      await tester.startApp();
+      await tester.openScreen('Play');
+      expect(find.text('You lost'), findsOneWidget);
+      expect(find.text('You resigned'), findsOneWidget);
+      // It is in the library already.
+      expect(tester.library.state, hasLength(1));
+    });
+
     testWidgets('is still there when the app starts again', (tester) async {
       await tester.startGame(timeControl: const TimeControl(5, 0));
       maia.moves.addAll(['e7e5']);
@@ -399,6 +436,19 @@ void main() {
         final found = readPlay(writePlay(state))!.setup.opponent;
         expect((found.runtimeType, found.name), (opponent.runtimeType, opponent.name));
       }
+    });
+
+    test('a text that is no game is not read', () {
+      const start = '{"version": 1, "opponent": {"maia": 1500}';
+      for (final text in [
+        '{"version": 2}',
+        '$start, "moves": ["nonsense"]}',
+        // A clock without times.
+        '$start, "moves": ["e2e4"], "time": [3, 2], "left": [[180000, 180000]]}',
+      ]) {
+        expect(() => readPlay(text), throwsFormatException, reason: text);
+      }
+      expect(readPlay(writePlay(null)), isNull);
     });
 
     test('an opponent that does not exist is not one', () {
@@ -510,7 +560,55 @@ void main() {
     });
   });
 
+  testWidgets('from a position, the user can take the other side', (tester) async {
+    await tester.startGame();
+    await tester.playAndWait(['e2e4']);
+    tester
+        .container()
+        .read(playStartProvider.notifier)
+        .select(positionFrom('6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1'), Side.white);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('This ends the game that you are playing now'), findsOneWidget);
+    expect(find.text('You make the first move.'), findsOneWidget);
+    await tester.ensureVisible(find.text('Black'));
+    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.text('Black'));
+    await tester.scrollUntilVisible(
+      find.text('The computer makes the first move.'),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    maia.moves.add('d1d8');
+    await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+    await tester.letOpponentMove();
+    expect(tester.game.setup.side, Side.black);
+    expect(find.text('You lost'), findsOneWidget);
+  });
+
   group('help', () {
+    testWidgets('comments can be switched, before a game and during it', (tester) async {
+      await tester.startApp(screen: Screens.tablet);
+      await tester.openScreen('Play');
+      bool isOn() => tester.container().read(playFeedbackProvider);
+      final before = isOn();
+      await tester.tapAndSettle(find.text('Comment on my moves'));
+      expect(isOn(), !before);
+      await tester.tapAndSettle(find.text('White'));
+      await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+      await tester.chooseFromMenu('Comment on my moves');
+      expect(isOn(), before);
+    });
+
+    testWidgets('a hint says when the engine has gone', (tester) async {
+      await tester.startGame();
+      await tester.tapAndSettle(find.byTooltip('Hint'));
+      engine.die();
+      await tester.pumpAndSettle();
+      expect(find.text('The engine has stopped working.'), findsOneWidget);
+      await tester.tapAndSettle(find.text('Try again'));
+      expect(find.text('Your move'), findsOneWidget);
+    });
+
     testWidgets('a hint names the piece first, and then the move', (tester) async {
       await tester.startGame();
       await tester.tapAndSettle(find.byTooltip('Hint'));

@@ -17,6 +17,11 @@ EngineTask _task(Game game, {int lines = 1, int? depth = 10}) => EngineTask(
   depth: depth,
 );
 
+class _SilentEngine extends FakeEngine {
+  @override
+  void send(String command) => commands.add(command);
+}
+
 final _throwsEngineException = throwsA(isA<EngineException>());
 
 void main() {
@@ -231,6 +236,22 @@ void main() {
     expect(fake.isSearching, isTrue);
   });
 
+  test('a background task that still waits gives way to another', () async {
+    engine.analyse(_task(Game())).listen(null);
+    var firstIsDone = false;
+    engine
+        .analyse(_task(Game().playAll(['e2e4'])), inBackground: true)
+        .listen(null, onDone: () => firstIsDone = true);
+    engine.analyse(_task(Game().playAll(['d2d4'])), inBackground: true).listen(null);
+    await pumpEventQueue();
+    expect(firstIsDone, isTrue);
+    // What is in front goes on.
+    expect(fake.commands, isNot(contains('stop')));
+    fake.finish();
+    await pumpEventQueue();
+    expect(fake.position, endsWith('moves d2d4'));
+  });
+
   test('tells when the engine breaks down', () async {
     final results = engine.analyse(_task(Game())).toList();
     final expectation = expectLater(results, _throwsEngineException);
@@ -246,6 +267,22 @@ void main() {
       _throwsEngineException,
     );
     expect(broken.isClosed, isTrue);
+  });
+
+  testWidgets('gives up on an engine that never answers', (tester) async {
+    final silent = _SilentEngine();
+    Object? error;
+    Engine.start(
+      () async => silent,
+      threads: 1,
+      memory: 16,
+    ).then<void>((_) {}, onError: (Object it) => error = it).ignore();
+    await tester.pump(const Duration(seconds: 19));
+    expect(error, isNull);
+    await tester.pump(const Duration(seconds: 2));
+    expect(error, isA<EngineException>());
+    expect('$error', contains('uciok'));
+    expect(silent.isClosed, isTrue);
   });
 
   test('ends quietly when it is closed', () async {

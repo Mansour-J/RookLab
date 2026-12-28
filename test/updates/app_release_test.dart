@@ -18,6 +18,7 @@ void main() {
     ].map(Version.parse).toList()..sort();
     expect(sorted.map((it) => '$it'), ['0.99.99', '1.9.0', '1.9.9', '1.9.10', '1.10.0', '2.0.0']);
     expect(Version.parse('1.2.0'), const Version(1, 2, 0));
+    expect({Version.parse('1.2.0'), const Version(1, 2, 0)}, hasLength(1));
   });
 
   for (final text in [

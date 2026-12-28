@@ -78,6 +78,12 @@ void main() {
     expect(pgn, contains('[%eval -0.41,16]'));
     expect(pgn, contains('[%clk 0:05:00]'));
     expect(readGame(pgn).game.start.children.single.note, 'Mine');
+
+    failure = StateError('The disk is full');
+    await tester.tapAndSettle(find.byTooltip('More'));
+    await tester.tapAndSettle(find.text('Save as a file'));
+    expect(tester.takeException(), isStateError);
+    expect(find.text('The file could not be saved.'), findsOneWidget);
     // The game itself did not change.
     final stored = tester.container().read(gameLibraryProvider.notifier).pgnOf(id);
     expect(stored, isNot(contains('eval')));

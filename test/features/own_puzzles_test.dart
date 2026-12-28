@@ -117,6 +117,9 @@ void main() {
     tester.container().read(ownPuzzlesProvider.notifier).decide(puzzle, PuzzleStatus.published);
     await tester.pumpAndSettle();
     await tester.tapAndSettle(find.text('Your other games'));
+    await tester.tapAndSettle(find.byTooltip('Back to the players'));
+    expect(find.text('Puzzles from your analysed games'), findsWidgets);
+    await tester.tapAndSettle(find.text('Your other games'));
     await tester.tapAndSettle(find.text('Solve them'));
     await tester.tapMoves(['g1f2']);
     expect(find.textContaining('That is not the move here.'), findsOneWidget);

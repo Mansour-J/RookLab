@@ -60,8 +60,6 @@ class BookShelf extends Notifier<List<BookRow>> {
 
   void _refresh() => state = _table.readAll();
 
-  BookRow? book(String id) => state.where((book) => book.id == id).firstOrNull;
-
   /// Puts a file on the shelf, and returns the identifier of the book: that of an earlier one if the same
   /// book is there already, or null if there are no games in the file.
   ///
