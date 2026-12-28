@@ -181,8 +181,8 @@ class _OwnPuzzleScreenState extends ConsumerState<OwnPuzzleScreen> {
 }
 
 const _keys = {
-  PuzzleStatus.published: LogicalKeyboardKey.keyA,
-  PuzzleStatus.blocked: LogicalKeyboardKey.keyR,
+  PuzzleStatus.published: LogicalKeyboardKey.keyK,
+  PuzzleStatus.blocked: LogicalKeyboardKey.keyL,
 };
 
 extension on PuzzleStatus {

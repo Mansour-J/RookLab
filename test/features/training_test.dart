@@ -153,6 +153,24 @@ void main() {
       expect(find.text('Italian Game: Evans Gambit Accepted'), findsOneWidget);
     });
 
+    testWidgets('can be learnt without looking for it in a menu', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.startApp();
+      await tester.openTraining('Openings');
+      // Nothing was played yet.
+      expect(find.text('Learn it as'), findsNothing);
+      await tester.tapMoves(['e2e4']);
+      FilledButton button(String side) => tester.widget(find.widgetWithText(FilledButton, side));
+      expect(button('White').enabled, isTrue);
+      expect(button('Black').enabled, isFalse);
+      await tester.tapMoves(['c7c5']);
+      expect(find.bySemanticsLabel('Learn it as Black'), findsOneWidget);
+      await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Black'));
+      expect(find.text('Added to the openings that you are learning'), findsOneWidget);
+      expect(tester.training.reviews(TrainingKind.opening).single.item, 'black e4 c5');
+      semantics.dispose();
+    });
+
     testWidgets('can be learnt, repeated, and forgotten again', (tester) async {
       await tester.startApp(screen: Screens.desktop);
       await tester.openTraining('Openings');
@@ -220,6 +238,21 @@ void main() {
     expect(find.text('Hanging piece'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('Chart of your puzzle rating')), findsOneWidget);
   });
+
+  for (final screen in [Screens.phone, Screens.desktop]) {
+    testWidgets('puzzles from own games come first once there can be some, at $screen', (
+      tester,
+    ) async {
+      await tester.startApp(screen: screen);
+      await tester.openScreen('Training');
+      double top(String entry) => tester.getTopLeft(find.text(entry)).dy;
+      const own = 'Puzzles from your analysed games';
+      expect(top(own), greaterThan(top('What your games say')));
+      tester.library.setSide(tester.addOperaGame(), Side.white);
+      await tester.pumpAndSettle();
+      expect(top(own), lessThan(top('Puzzles')));
+    });
+  }
 
   testWidgets('is still there when the app starts again', (tester) async {
     await tester.startApp();

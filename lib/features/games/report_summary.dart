@@ -49,6 +49,16 @@ class ReportSummary extends ConsumerWidget {
         if (progress != null || hasFailed) ...[_NoReport(id), const SizedBox(height: 16)],
         EvaluationChart(report: report, index: state.index, onSelected: controller.goToMove),
         const SizedBox(height: 12),
+        // Before the numbers, or it would be below the edge of a phone.
+        if (moments.isEmpty)
+          Text(l10n.noMistakes)
+        else
+          FilledButton.icon(
+            onPressed: controller.startPractice,
+            icon: const Icon(Icons.fitness_center),
+            label: Text(l10n.practiseMistakes(moments.length)),
+          ),
+        const SizedBox(height: 12),
         _Numbers(report),
         const SizedBox(height: 16),
         Text(l10n.iPlayed, style: theme.textTheme.titleSmall),
@@ -62,15 +72,7 @@ class ReportSummary extends ConsumerWidget {
           selected: state.side,
           onSelected: controller.setSide,
         ),
-        const SizedBox(height: 16),
-        if (moments.isEmpty)
-          Text(l10n.noMistakes)
-        else ...[
-          FilledButton.icon(
-            onPressed: controller.startPractice,
-            icon: const Icon(Icons.fitness_center),
-            label: Text(l10n.practiseMistakes(moments.length)),
-          ),
+        if (moments.isNotEmpty) ...[
           const SizedBox(height: 16),
           Text(l10n.keyMoments, style: theme.textTheme.titleSmall),
           for (final moment in moments)

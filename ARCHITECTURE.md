@@ -418,7 +418,8 @@ better. The other side's chances are not used, because the point is to do better
   are analysed while the app runs are searched by themselves. Earlier ones are searched when the user wants it,
   because that can take hours. It never asks for the engine by itself.
 - **`OwnPuzzles`** has them all. A new puzzle is `ready`: the user decides whether it is `published`, which means
-  that it is there to be trained, or `blocked`. Nothing is published by itself.
+  that it is there to be trained, or `blocked`. Nothing is published by itself. The user reads "Keep" and "Leave
+  out" instead, because nothing leaves the device.
 
 The name of a puzzle consists of the player, the position and the first move. So the same puzzle from two games,
 two analyses or two devices is one, and keeps its decisions and results. When a game is analysed again, only

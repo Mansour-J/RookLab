@@ -293,6 +293,13 @@ void main() {
       expect(tester.container().read(gameLibraryProvider).single.userSide, Side.black);
     });
 
+    testWidgets('has the mistakes to practise in sight on a phone', (tester) async {
+      await openReport(tester, side: Side.black);
+      final practise = tester.getRect(find.text('Practise 2 mistakes'));
+      expect(practise.bottom, lessThan(tester.getRect(find.text('Accuracy')).top));
+      expect(practise.bottom, lessThan(tester.getRect(find.byType(NavigationBar)).top));
+    });
+
     testWidgets('can be cancelled, can fail, and can be tried again', (tester) async {
       await tester.startApp();
       tester.library.add([readGame('[White "A"]\n\n1. e4 *').game]);

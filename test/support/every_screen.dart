@@ -546,19 +546,19 @@ Future<void> _ownPuzzles(
   await check('a puzzle to decide about, done');
   // With large text, the buttons are further down.
   await tester.scrollUntilVisible(
-    find.text('Publish'),
+    find.text('Keep'),
     50,
     scrollable: find
         .descendant(of: find.byType(ExerciseView), matching: find.byType(Scrollable))
         .last,
   );
   await tester.pumpAndSettle();
-  await tester.tapAndSettle(find.text('Publish'));
+  await tester.tapAndSettle(find.text('Keep'));
   await check('the next puzzle');
   await go('own/other/puzzle?show=published&id=1');
   await tester.tapAndSettle(find.byTooltip('Decide about this puzzle'));
-  await check('a published puzzle');
-  await tester.tapAndSettle(find.text('Block'));
+  await check('a puzzle that was kept');
+  await tester.tapAndSettle(find.text('Leave out'));
   await go('own/other/puzzle?id=gone');
   await check('no such puzzle');
 }

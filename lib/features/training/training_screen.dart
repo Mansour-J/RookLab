@@ -5,9 +5,11 @@ import 'package:rooklab/design/accents.dart';
 import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/theme.dart';
 import 'package:rooklab/design/window_size.dart';
+import 'package:rooklab/features/training/own_puzzle_words.dart';
 import 'package:rooklab/features/training/own_puzzles_entry.dart';
 import 'package:rooklab/features/training/streak_and_storm.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/own_puzzles/own_puzzles.dart';
 import 'package:rooklab/storage/training_table.dart';
 import 'package:rooklab/training/training.dart';
 import 'package:rooklab/training/traps.dart';
@@ -46,6 +48,8 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(trainingProvider);
     final hasRoom = WindowSize.of(context) != WindowSize.compact;
+    // Before a game is analysed there are no puzzles from it, so until then they come last.
+    final hasAnalysedGames = ref.watch(puzzlePlayersProvider.select((it) => it.isNotEmpty));
     String due(TrainingKind kind) => l10n.dueCount(state.due(kind).length);
 
     final entries = [
@@ -102,6 +106,15 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
         accent: Accent.blue,
         path: '/games/insights',
       ),
+      if (!hasAnalysedGames)
+        _Entry(
+          icon: Icons.lightbulb_outline,
+          title: l10n.ownPuzzles,
+          text: l10n.ownPuzzlesIntro,
+          status: null,
+          accent: Accent.petrol,
+          path: ownPuzzlesLocation,
+        ),
     ];
 
     return Scaffold(
@@ -117,7 +130,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
             padding: const EdgeInsets.fromLTRB(4, 4, 4, 24),
             children: [
               const StreakAndStorm(),
-              const OwnPuzzlesEntry(),
+              if (hasAnalysedGames) const OwnPuzzlesEntry(),
               if (hasRoom)
                 for (var i = 0; i < entries.length; i += 2)
                   Padding(
