@@ -189,6 +189,16 @@ six million lines of text would take too long. The files of RookLab are SQLite d
   file is used until the newer one has arrived, because its folder begins with `olderFolders`. The content of the
   file may gain themes that the app does not know, but not another structure: that needs another name.
 
+### Free books
+
+`FreeBook` in `features/books` lists them, with their sizes and checksums. They are small, so they do not go
+through `Downloads`: `getSmallFile` gets and checks one in memory, and `BookShelf` adds it like any other file.
+From then on it belongs to the user, and can be renamed or removed.
+
+`tool/build_books.py` makes the files. It takes a move in descriptive notation only if exactly one legal move fits
+it, or if the rest of the game leaves only one, and otherwise stops. Lines in the notes that do not fit the position stay as
+they were printed. The files are in a release of their own, which must stay, and must not be the latest one.
+
 ## Updates
 
 ```

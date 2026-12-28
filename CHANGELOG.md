@@ -4,6 +4,13 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.6.0] - 2026-12-28
+
+### Added
+
+- Free books to download, on the page with your books: *Chess Fundamentals* by Capablanca, with its moves in
+  today's notation, the games of *The Blue Book of Chess*, and 99 famous games
+
 ## [1.5.0] - 2026-12-28
 
 ### Added
