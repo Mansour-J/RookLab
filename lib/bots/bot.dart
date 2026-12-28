@@ -23,28 +23,28 @@ sealed class Bot {
 /// The names of these values are stored. Never change them.
 enum Character implements Bot {
   /// Brings out its queen at once.
-  comet('Comet', boost: (180, 60)),
+  comet('Comet', boost: (240, 10)),
 
   /// Takes what it can get.
-  magnet('Magnet', boost: (-60, 260)),
+  magnet('Magnet', boost: (350, 110)),
 
   /// Goes for the king, whatever that costs.
-  spark('Spark', boost: (230, 230)),
+  spark('Spark', boost: (280, 270)),
 
   /// Castles, defends everything, and waits.
-  granite('Granite', boost: (-120, 300)),
+  granite('Granite', boost: (-320, 250)),
 
   /// Leaves the other pieces nowhere to go.
-  clamp('Clamp', boost: (20, 350)),
+  clamp('Clamp', boost: (180, 330)),
 
   /// Exchanges what it can, and is at home in the endgame.
-  frost('Frost', boost: (-40, 0)),
+  frost('Frost', boost: (-20, 30)),
 
   /// Plays what people are likely to answer wrongly.
-  mirage('Mirage', boost: (-200, -400)),
+  mirage('Mirage', boost: (70, -440)),
 
   /// Copies the moves of the other side.
-  echo('Echo', boost: (250, 350));
+  echo('Echo', boost: (490, 180));
 
   const Character(this.title, {required this.boost});
 
