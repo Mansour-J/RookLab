@@ -1833,7 +1833,7 @@
   "stopDrawing": "Stop drawing",
   "drawOnBoard": "Draw on the board",
   "backup": "Backup",
-  "aboutBackup": "One file with your games, analyses, training, players and settings. Restoring it adds to what is here. Nothing newer is replaced, except the settings.",
+  "aboutBackup": "One file with your games, analyses, training, puzzles, books, players and settings. Restoring it adds to what is here. Nothing newer is replaced, except the settings.",
   "saveBackup": "Save a backup",
   "restoreBackup": "Restore a backup",
   "backupSaved": "Backup saved",
