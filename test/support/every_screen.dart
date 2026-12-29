@@ -19,7 +19,9 @@ import 'package:rooklab/features/books/book_shelf.dart';
 import 'package:rooklab/features/books/reader_controller.dart';
 import 'package:rooklab/features/games/group_location.dart';
 import 'package:rooklab/features/games/report_controller.dart';
+import 'package:rooklab/features/play/bot_manners.dart';
 import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/game_switches.dart';
 import 'package:rooklab/features/play/help.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_start.dart';
@@ -141,7 +143,7 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await tester.binding.handlePopRoute();
   await tester.pumpAndSettle();
 
-  await _playAgainstTheComputer(tester, check);
+  await _playAgainstTheComputer(tester, check, clipboard);
   await tester.openBoard();
 
   final hasLabel = find.text('Engine').evaluate().isNotEmpty;
@@ -585,6 +587,7 @@ Future<void> _ownPuzzles(
 Future<void> _playAgainstTheComputer(
   WidgetTester tester,
   Future<void> Function(String name) check,
+  FakeClipboard clipboard,
 ) async {
   await tester.openScreen('Play');
   await check('choose an opponent');
@@ -601,6 +604,27 @@ Future<void> _playAgainstTheComputer(
   await tester.drag(find.byType(Scrollable).last, const Offset(0, -500));
   await tester.pumpAndSettle();
   await check('choose a clock');
+  // Large text leaves room for little of it at a time.
+  Future<void> open(String label) async {
+    await tester.scrollUntilVisible(
+      find.text(label),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.text(label));
+  }
+
+  await open('Other clock');
+  await check('choose another clock');
+  await tester.tapAndSettle(find.text('Cancel'));
+  await open('Paste a position (FEN) or a game (PGN)');
+  await check('paste a start');
+  // This game is over.
+  clipboard.text = '1. f3 e5 2. g4 Qh4#';
+  await tester.tapAndSettle(find.text('Paste'));
+  await check('paste a start, with a problem');
+  await tester.tapAndSettle(find.text('Cancel'));
   final container = tester.container();
   await container.read(withoutHelpProvider.notifier).select(true);
   await tester.pumpAndSettle();
@@ -668,6 +692,11 @@ Future<void> _playAgainstTheComputer(
   }
   await tester.tapAndSettle(find.byTooltip('Back'));
   await check('play, an earlier position');
+  await tester.tapAndSettle(find.byTooltip('Back'));
+  await check('play, an earlier position of the user');
+  await tester.tapMoves(['f2f4']);
+  await check('play, go on from there');
+  await tester.tapAndSettle(find.text('Cancel'));
   if (find.widgetWithText(Tab, 'Moves').evaluate().isNotEmpty) {
     await tester.chooseTab('Moves');
     await check('play, the moves');
@@ -682,6 +711,14 @@ Future<void> _playAgainstTheComputer(
   await tester.tapAndSettle(find.text('Resign'));
   await check('play, resign');
   await tester.tapAndSettle(find.text('Keep playing'));
+  await tester.chooseFromMenu('Offer a draw');
+  await check('play, offer a draw');
+  await tester.tapAndSettle(find.text('Keep playing'));
+  for (final talk in [DrawTalk.offered, DrawTalk.standsBetter]) {
+    play.state = play.state!.withHint(null).withDraw(talk);
+    await tester.pumpAndSettle();
+    await check('play, a draw: ${talk.name}');
+  }
   tester.container().read(playFromProvider)(play.state!.game.toStart().position, Side.white);
   await tester.pumpAndSettle();
   await check('play from a position instead');
@@ -690,7 +727,9 @@ Future<void> _playAgainstTheComputer(
   await tester.ensureVisible(find.text('Back to the game'));
   await tester.pumpAndSettle();
   await tester.tapAndSettle(find.text('Back to the game'));
-  await tester.tapMoves(['g2g4']);
+  await tester.container().read(premovesProvider.notifier).select(true);
+  await tester.tapMoves(['g2g4', 'g1f3']);
+  await check('play, a planned move');
   engine
     ..report(14, ['mate 1 pv d8h4'])
     ..finish('d8h4');
@@ -721,6 +760,11 @@ Future<void> _playAgainstTheComputer(
   await tester.tapAndSettle(find.text('Close'));
   play.close();
   await tester.pumpAndSettle();
+  await open('No finished games yet');
+  await check('records');
+  await tester.tapAndSettle(find.text('Reset all records'));
+  await check('reset all records');
+  await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Reset all records'));
 }
 
 /// Visits what the app shows about downloads. Needs an app that was started with [downloads].

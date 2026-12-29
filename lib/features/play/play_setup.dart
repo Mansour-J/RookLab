@@ -8,17 +8,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/chess960.dart';
 import 'package:rooklab/chessboard/mini_board.dart';
 import 'package:rooklab/design/choice_bar.dart';
-import 'package:rooklab/design/selection_feedback.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/download_prompt.dart';
 import 'package:rooklab/features/play/bot_picker.dart';
 import 'package:rooklab/features/play/bot_words.dart';
+import 'package:rooklab/features/play/clock_picker.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/help.dart';
 import 'package:rooklab/features/play/help_switches.dart';
+import 'package:rooklab/features/play/pasted_start.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_options.dart';
 import 'package:rooklab/features/play/play_start.dart';
+import 'package:rooklab/features/play/record_tile.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/storage/setting.dart';
 
@@ -90,9 +92,14 @@ class PlaySetup extends ConsumerWidget {
               children: [
                 Expanded(
                   child: ListView(
+                    // The position is at the top, and what leads to it may be further down.
+                    key: ValueKey(from == null),
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     children: [
-                      if (from != null) _Start(from, endsGame: hasGame),
+                      if (from != null) ...[
+                        _Start(from, endsGame: hasGame),
+                        Chess960Notice(position: from.position, opponent: opponent),
+                      ],
                       _Section(
                         title: l10n.opponent,
                         children: [
@@ -181,9 +188,10 @@ class PlaySetup extends ConsumerWidget {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          const _Clocks(),
+                          const ClockPicker(),
                         ],
                       ),
+                      if (from == null) const PastedStart(),
                       const HelpChoice(),
                       ListTile(
                         title: Text(l10n.whilePlaying),
@@ -325,6 +333,7 @@ class _About extends ConsumerWidget {
         // The key keeps one slider from becoming another: it would ask for the label of its old place, which
         // the other may not have.
         KeyedSubtree(key: ValueKey((strength.provider, strength.most)), child: strength),
+        RecordTile(opponent),
       ],
     );
   }
@@ -369,37 +378,6 @@ class _Strength extends ConsumerWidget {
           semanticFormatterCallback: (index) => labelOf(choices[index.round()]),
           onChanged: (index) => unawaited(setting.select(choices[index.round()])),
         ),
-      ],
-    );
-  }
-}
-
-class _Clocks extends ConsumerWidget {
-  const _Clocks();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final setting = ref.read(timeControlProvider.notifier);
-    final selected = ref.watch(timeControlProvider);
-    return Wrap(
-      spacing: 8,
-      children: [
-        for (final control in setting.choices.values)
-          ChoiceChip(
-            showCheckmark: false,
-            label: Text(
-              control?.name ?? l10n.noClock,
-              semanticsLabel: control == null
-                  ? null
-                  : l10n.spokenTimeControl(control.minutes, control.increment),
-            ),
-            selected: control == selected,
-            onSelected: (_) {
-              unawaited(setting.select(control));
-              SelectionFeedback.give(context);
-            },
-          ),
       ],
     );
   }
