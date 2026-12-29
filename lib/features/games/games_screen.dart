@@ -16,6 +16,8 @@ import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/online/players.dart';
+import 'package:rooklab/statistics/event.dart';
+import 'package:rooklab/statistics/statistics.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/player_table.dart';
 
@@ -41,6 +43,7 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
     if (games == null || !mounted) return;
     final library = ref.read(gameLibraryProvider.notifier);
     final added = library.add(games);
+    if (added.any((it) => it.isNew)) ref.read(countProvider)(Event.sourceAdd(null));
     if (added case [(:final id, isNew: _)]) {
       // Whoever imports one game wants to know about that game.
       if (!library.row(id)!.isAnalysed) ref.read(gameAnalyserProvider.notifier).analyse([id]);
@@ -149,7 +152,17 @@ class _PlayerRow extends ConsumerWidget {
   void _remove(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final restore = ref.read(playersProvider.notifier).delete(row);
-    showWithUndo(context, l10n.playerRemoved(row.name), label: l10n.undo, onUndo: restore);
+    final count = ref.read(countProvider);
+    count(Event.itemRemove(Item.player));
+    showWithUndo(
+      context,
+      l10n.playerRemoved(row.name),
+      label: l10n.undo,
+      onUndo: () {
+        restore();
+        count(Event.changeUndo(Item.player));
+      },
+    );
   }
 
   @override

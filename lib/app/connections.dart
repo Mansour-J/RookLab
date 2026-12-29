@@ -5,6 +5,7 @@ import 'package:rooklab/app/app_destination.dart';
 import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chessboard/open_on_board.dart';
 import 'package:rooklab/chessboard/play_from.dart';
+import 'package:rooklab/downloads/download_prompt.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/board_location.dart';
 import 'package:rooklab/features/games/group_location.dart';
@@ -14,8 +15,23 @@ import 'package:rooklab/library/analyse_game.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/library/open_report.dart';
+import 'package:rooklab/statistics/event.dart';
+import 'package:rooklab/statistics/statistics.dart';
+import 'package:rooklab/storage/preferences.dart';
+import 'package:rooklab/storage/setting.dart';
 
-/// What leads from one feature to another. The features do not know each other.
+/// How the app and the board look.
+const _look = {
+  PreferenceKey.themeMode,
+  PreferenceKey.appColors,
+  PreferenceKey.boardColors,
+  PreferenceKey.boardBorder,
+  PreferenceKey.pieceDesign,
+  PreferenceKey.coordinates,
+  PreferenceKey.moveSpeed,
+};
+
+/// What leads from one feature to another, and to the statistics. They do not know each other.
 final connections = <Override>[
   openOnBoardProvider.overrideWith(
     (ref) => (game, orientation) {
@@ -35,6 +51,16 @@ final connections = <Override>[
     (ref) =>
         (id, {required ply}) =>
             ref.read(routerProvider).go('${ref.read(gameLocationProvider)(id)}?ply=$ply'),
+  ),
+  onDownloadRefusedProvider.overrideWith(
+    (ref) =>
+        (download) =>
+            ref.read(countProvider)(Event.downloadFinish(download, DownloadOutcome.refused)),
+  ),
+  onSettingChosenProvider.overrideWith(
+    (ref) => (key) {
+      if (_look.contains(key)) ref.read(countProvider)(Event.areaUse(Area.look));
+    },
   ),
   analyseGameProvider.overrideWith(
     (ref) => (game) {

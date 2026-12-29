@@ -15,7 +15,10 @@ import 'package:rooklab/notation/figurines.dart';
 import 'package:rooklab/notation/move_words.dart';
 import 'package:rooklab/own_puzzles/own_puzzle.dart';
 import 'package:rooklab/own_puzzles/own_puzzles.dart';
+import 'package:rooklab/statistics/event.dart';
+import 'package:rooklab/statistics/statistics.dart';
 import 'package:rooklab/storage/own_puzzle_table.dart';
+import 'package:rooklab/storage/training_table.dart';
 import 'package:rooklab/training/puzzles.dart';
 import 'package:rooklab/training/training.dart';
 
@@ -58,6 +61,9 @@ class _OwnPuzzleScreenState extends ConsumerState<OwnPuzzleScreen> {
   /// The last puzzle that the user has decided about here, as it was before.
   OwnPuzzle? _decided;
 
+  /// Also needed after the page is closed.
+  late final _count = ref.read(countProvider);
+
   List<OwnPuzzle> _ofGroup() =>
       ref
           .read(puzzlePlayersProvider)
@@ -84,6 +90,7 @@ class _OwnPuzzleScreenState extends ConsumerState<OwnPuzzleScreen> {
 
   void _decide(OwnPuzzle puzzle, PuzzleStatus status) {
     ref.read(ownPuzzlesProvider.notifier).decide(puzzle, status);
+    _count(Event.puzzleDecide(status));
     _decided = puzzle;
     _next();
   }
@@ -91,6 +98,7 @@ class _OwnPuzzleScreenState extends ConsumerState<OwnPuzzleScreen> {
   /// Leads back to the puzzle, because the user wants to look at it again.
   void _undo(OwnPuzzle puzzle) {
     ref.read(ownPuzzlesProvider.notifier).decide(puzzle, puzzle.status);
+    _count(Event.changeUndo(Item.ownPuzzle));
     setState(() {
       _decided = null;
       _id = puzzle.id;
@@ -112,7 +120,10 @@ class _OwnPuzzleScreenState extends ConsumerState<OwnPuzzleScreen> {
         PuzzleStatus.blocked => l10n.puzzleBlocked,
       },
       label: l10n.undo,
-      onUndo: () => puzzles.decide(before, before.status),
+      onUndo: () {
+        puzzles.decide(before, before.status);
+        _count(Event.changeUndo(Item.ownPuzzle));
+      },
     );
   }
 
@@ -167,9 +178,9 @@ class _OwnPuzzleScreenState extends ConsumerState<OwnPuzzleScreen> {
           seenText: isPublished ? null : l10n.puzzleSeen,
           // To look at it before deciding is no training.
           onFinished: ({required isSolved}) {
-            if (isPublished) {
-              ref.read(trainingProvider.notifier).finishOwnPuzzle(puzzle.id, isSolved: isSolved);
-            }
+            if (!isPublished) return;
+            ref.read(trainingProvider.notifier).finishOwnPuzzle(puzzle.id, isSolved: isSolved);
+            _count(Event.exerciseFinish(TrainingKind.ownPuzzle, isSolved: isSolved));
           },
           nextLabel: l10n.nextPuzzle,
           onNext: _next,

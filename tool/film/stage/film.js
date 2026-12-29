@@ -548,8 +548,7 @@ scene('promise', bar[34], bar[35], 'mist', (stage) => {
   stage.append(
     ...line('No account', 'account', 'wK', 0, 1),
     ...line('No ads', 'ads', 'bQ', 4, 1),
-    ...line('No tracking', 'tracking', 'bN', 0, 3),
-    ...line('Works offline', 'works', 'wR', 4, 3),
+    ...line('Works offline', 'works', 'wR', 2, 3),
   );
 }, {wave: 'middle'});
 

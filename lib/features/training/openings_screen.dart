@@ -16,6 +16,8 @@ import 'package:rooklab/features/training/opening_search.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/notation/game_status_text.dart';
 import 'package:rooklab/notation/position_words.dart';
+import 'package:rooklab/statistics/event.dart';
+import 'package:rooklab/statistics/statistics.dart';
 import 'package:rooklab/storage/training_table.dart';
 import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/training.dart';
@@ -164,8 +166,9 @@ class _Header extends ConsumerWidget {
   }
 }
 
-void _learn(BuildContext context, WidgetRef ref, OpeningLine line) {
+void _learn(BuildContext context, WidgetRef ref, OpeningLine line, LearnWay way) {
   ref.read(trainingProvider.notifier).addOpening(line);
+  ref.read(countProvider)(Event.openingLearn(way));
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).openingAdded)));
@@ -193,7 +196,7 @@ class _LearnAs extends ConsumerWidget {
           Expanded(child: Text(l10n.learnLineAs)),
           for (final (line, label, words) in sides)
             FilledButton.tonal(
-              onPressed: line == null ? null : () => _learn(context, ref, line),
+              onPressed: line == null ? null : () => _learn(context, ref, line, LearnWay.button),
               child: Text(label, semanticsLabel: words),
             ),
         ],
@@ -234,7 +237,9 @@ class _Controls extends ConsumerWidget {
                 ])
                   AsButton(
                     child: MenuItemButton(
-                      onPressed: line == null ? null : () => _learn(context, ref, line),
+                      onPressed: line == null
+                          ? null
+                          : () => _learn(context, ref, line, LearnWay.menu),
                       leadingIcon: const Icon(Icons.school_outlined),
                       child: Text(label),
                     ),
@@ -327,7 +332,17 @@ class _Line extends ConsumerWidget {
   void _remove(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final restore = ref.read(trainingProvider.notifier).removeOpening(line);
-    showWithUndo(context, l10n.openingRemoved, label: l10n.undo, onUndo: restore);
+    final count = ref.read(countProvider);
+    count(Event.itemRemove(Item.opening));
+    showWithUndo(
+      context,
+      l10n.openingRemoved,
+      label: l10n.undo,
+      onUndo: () {
+        restore();
+        count(Event.changeUndo(Item.opening));
+      },
+    );
   }
 
   @override

@@ -2,15 +2,20 @@
 
 What the page in the store says, so that a change to it can be reviewed like one to the app. The package is
 made with `flutter build appbundle --dart-define=PLAY=true`, which leaves out the app's own updates: Google
-Play forbids them.
+Play forbids them. Upload `RookLab-google-play.aab` from the run of CI for the release. It also has the key for the
+[statistics](../STATISTICS.md).
 
 - Category: Game, Board
 - Website: https://rooklab.mansour.co.nz
 - Privacy policy: https://rooklab.mansour.co.nz/privacy.html
 - Free, no advertisements, no purchases
-- Data safety: the app collects nothing by itself. What somebody sends as feedback has to be declared as collected and
-  optional: the message, the email address if there is one, and the version and system as diagnostics. It is
-  encrypted on its way, not shared, and deleted when somebody asks
+- Data safety: this has to be declared as collected. All of it is optional, which for Google includes that it can be
+  switched off: everybody can do that with the statistics in the settings, and nobody has to send feedback. It is
+  encrypted on its way, and deleted when somebody asks. It is not shared: PostHog and Netlify only keep it for us
+  - Statistics, for "Analytics": "Device or other IDs" for the random number, "App interactions" for what is used, "Other
+    actions" for games and exercises, and "Diagnostics" for what does not work, the version and the system
+  - Feedback, for "App functionality": "Other user-generated content" for the message, "Email address" if there is one,
+    and "Diagnostics" for the version and the system
 
 ## Name (30 characters)
 
@@ -54,6 +59,7 @@ PLAY
 • Against Maia, which learnt from people and makes mistakes like them
 • Against eight bots, each with a character of its own: one attacks, one defends, one copies your moves
 • Against three chess programs of the past, the first from 1948
+• With a coach: when you blunder, the game pauses, says why, and lets you think again
 • With or without a clock, with hints if you like, and with a review afterwards
 
 WHAT YOUR GAMES SAY

@@ -10,7 +10,10 @@ import 'package:rooklab/exercises/puzzle_collections.dart';
 import 'package:rooklab/features/training/training_page.dart';
 import 'package:rooklab/features/training/training_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/statistics/event.dart';
+import 'package:rooklab/statistics/statistics.dart';
 import 'package:rooklab/storage/report_storage_error.dart';
+import 'package:rooklab/storage/training_table.dart';
 import 'package:rooklab/training/puzzle_source.dart';
 import 'package:rooklab/training/puzzles.dart';
 import 'package:rooklab/training/training.dart';
@@ -71,6 +74,9 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
 
   void _finish({required bool isSolved}) {
     final change = ref.read(trainingProvider.notifier).finishPuzzle(_puzzle!, isSolved: isSolved);
+    ref.read(countProvider)(
+      Event.exerciseFinish(TrainingKind.puzzle, isSolved: isSolved, rating: _puzzle!.rating),
+    );
     setState(() => _change = change);
   }
 

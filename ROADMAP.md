@@ -33,8 +33,8 @@ screens.
 | 15. Free books | 1.6.0 | done |
 | 16. Bots | 1.7.0 | done |
 | 17. Feedback, and a clearer next step | 1.8.0 | done |
-| 18. Coach | 1.9.0 | next |
-| 19. Playing against bots | 1.10.0 | planned |
+| 18. Coach | 1.9.0 | done |
+| 19. Playing against bots | 1.10.0 | next |
 | 20. Threats and key elements | 1.11.0 | planned |
 | 21. Two players, and bot against bot | 1.12.0 | planned |
 | 22. Engine and reports | 1.13.0 | planned |
@@ -163,5 +163,5 @@ chessground and Stockfish, or legal advice.
 
 ## Not planned
 
-Accounts, advertising, paid features, telemetry, or anything that needs a server of ours. Synchronising
-between devices may come one day, but always as an option.
+Accounts, advertising, paid features, or anything that needs a server of ours. Synchronising between devices may come
+one day, but always as an option.

@@ -59,6 +59,7 @@ import 'package:rooklab/training/traps.dart';
 import '../test/flutter_test_config.dart';
 import '../test/support/app.dart';
 import '../test/support/books.dart';
+import '../test/support/every_screen.dart';
 import '../test/support/games.dart';
 import '../test/support/puzzles.dart';
 import '../test/support/web.dart';
@@ -547,6 +548,36 @@ void main() {
       await showPictures();
       await _save(tester, 'gallery-$name-pieces');
     });
+  }
+
+  // The settings for the statistics.
+  for (final (name, screen) in [
+    ('phone', Screens.phone),
+    ('small', Screens.smallPhone),
+    ('tablet', Screens.tablet),
+    ('desktop', Screens.desktop),
+  ]) {
+    for (final theme in ['light', 'dark']) {
+      for (final textSize in [1.0, 2.0]) {
+        final prefix = 'statistics-$name-$theme${textSize == 1 ? '' : '-large'}';
+        testWidgets(prefix, (tester) async {
+          debugDisableShadows = false;
+          if (screen == Screens.desktop) {
+            debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+          }
+          tester.platformDispatcher.textScaleFactorTestValue = textSize;
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          storePreferences({PreferenceKey.themeMode.storageKey: theme});
+          await onStatistics(
+            tester,
+            screen,
+            (page) => _save(tester, '$prefix-${page.split(', ').last.replaceAll(' ', '-')}'),
+          );
+          debugDefaultTargetPlatformOverride = null;
+          debugDisableShadows = true;
+        });
+      }
+    }
   }
 
   testWidgets('board colours and piece designs', (tester) async {

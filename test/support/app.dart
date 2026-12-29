@@ -18,6 +18,7 @@ import 'package:rooklab/features/books/book_shelf.dart';
 import 'package:rooklab/insights/insights_provider.dart';
 import 'package:rooklab/notation/move_list.dart';
 import 'package:rooklab/signals/sound_player.dart';
+import 'package:rooklab/statistics/post_hog.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/puzzle_file.dart';
 import 'package:rooklab/storage/saved_text.dart';
@@ -30,6 +31,7 @@ import 'package:sqlite3/sqlite3.dart';
 
 import 'downloads.dart';
 import 'engine.dart';
+import 'post_hog.dart';
 import 'web.dart';
 
 /// Window sizes, in logical pixels, that stand for the devices RookLab is designed for.
@@ -117,7 +119,8 @@ extension AppTester on WidgetTester {
   /// With [downloads], the engine and Maia are no part of the app. Most tests are about the board, so
   /// this opens it, unless [onBoard] is false. Then the app is on its first page.
   ///
-  /// It only looks for a new version by itself if there is an [internet] for that.
+  /// It only looks for a new version by itself if there is an [internet] for that, and only counts what
+  /// is used if there is a [postHog] to send it to.
   Future<void> startApp({
     Size screen = Screens.phone,
     Future<Database> Function()? openGames,
@@ -126,6 +129,7 @@ extension AppTester on WidgetTester {
     List<Override> overrides = const [],
     bool onBoard = true,
     FakeWeb? internet,
+    FakePostHog? postHog,
   }) async {
     if (SharedPreferencesAsyncPlatform.instance == null) storePreferences({});
     addTearDown(() => SharedPreferencesAsyncPlatform.instance = null);
@@ -155,11 +159,13 @@ extension AppTester on WidgetTester {
         getText: web.getText,
         getBytes: web.getBytes,
         sendForm: web.sendForm,
+        sendJson: (postHog ?? FakePostHog()).sendJson,
         soundPlayer: sounds,
         findFacts: (jobs, openings) async => findFacts(jobs, openings),
         updateInstaller: updateInstaller ?? const NoInstaller(),
         overrides: [
           if (internet == null) looksForUpdatesProvider.overrideWithValue(false),
+          if (postHog != null) statisticsTargetProvider.overrideWithValue(FakePostHog.target),
           classicsProvider.overrideWithValue(classics.choose),
           puzzleReaderProvider.overrideWithValue((query) async => choosePuzzles(query)),
           splitBookProvider.overrideWithValue((bytes) async => splitBook(bytes)),

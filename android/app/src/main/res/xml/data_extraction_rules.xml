@@ -3,5 +3,9 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="downloads"/>
+        <exclude domain="file" path="statistics.json"/>
     </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="statistics.json"/>
+    </device-transfer>
 </data-extraction-rules>
