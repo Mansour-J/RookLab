@@ -9,6 +9,7 @@ import 'package:rooklab/storage/book_table.dart';
 import 'package:rooklab/storage/bot_game_table.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/own_puzzle_table.dart';
+import 'package:rooklab/storage/people_table.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
@@ -360,6 +361,24 @@ void main() {
     final newer = await _Device.make({'engine.gameDepth': '12', 'engine.reportKind': 'deep'});
     await here.backup.restore(newer.backup.make());
     expect(here.container.read(preferencesProvider).getString('engine.reportKind'), 'deep');
+  });
+
+  test('keeps the last decision about whose accounts belong together', () async {
+    final here = await _Device.make();
+    final there = await _Device.make();
+    void set(_Device device, String name, String? person, int time) => PeopleTable(
+      device.database,
+    ).set([(site: 'lichess', name: name)], person, at: DateTime.fromMillisecondsSinceEpoch(time));
+    set(here, 'Ada', 'one', 1);
+    set(here, 'Bob', 'one', 5);
+    set(there, 'ada', null, 3);
+    set(there, 'bob', null, 3);
+    set(there, 'Cleo', 'two', 3);
+    await here.backup.restore(there.backup.make());
+    expect(PeopleTable(here.database).readAll(), [
+      (site: 'lichess', name: 'Bob', person: 'one'),
+      (site: 'lichess', name: 'Cleo', person: 'two'),
+    ]);
   });
 
   test('counts each game against a bot once', () async {

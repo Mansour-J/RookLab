@@ -4,8 +4,14 @@
     <cloud-backup>
         <exclude domain="file" path="downloads"/>
         <exclude domain="file" path="statistics.json"/>
+        <exclude domain="file" path="positions.db"/>
+        <exclude domain="file" path="positions.db-wal"/>
+        <exclude domain="file" path="positions.db-shm"/>
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="statistics.json"/>
+        <exclude domain="file" path="positions.db"/>
+        <exclude domain="file" path="positions.db-wal"/>
+        <exclude domain="file" path="positions.db-shm"/>
     </device-transfer>
 </data-extraction-rules>

@@ -38,7 +38,8 @@ class PositionIndex extends Notifier<IndexState> {
   /// Whether the library has changed since the last look at it.
   bool _hasNews = false;
 
-  Future<void> _last = Future.value();
+  /// What is being written. Null if nothing is.
+  Future<void>? _last;
 
   PositionStore get _store => ref.read(positionStoreProvider);
 
@@ -127,18 +128,24 @@ class PositionIndex extends Notifier<IndexState> {
   }
 
   /// One thing at a time, because only one can write.
-  Future<void> _do(PositionWork work) {
+  Future<void> _do(PositionWork work) async {
+    while (_last != null) {
+      await _last;
+    }
     final store = _store;
-    final done = _last.then((_) async {
+    final done = Completer<void>();
+    _last = done.future;
+    try {
       switch (store.path) {
         case null:
           work.doIn(store.table);
         case final path:
           await _inBackground(path, work);
       }
-    });
-    _last = done.then((_) {}, onError: (_) {});
-    return done;
+    } finally {
+      _last = null;
+      done.complete();
+    }
   }
 
   static Future<void> _inBackground(String path, PositionWork work) => Isolate.run(() {
