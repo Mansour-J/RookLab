@@ -9,6 +9,7 @@ import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/features/board/board_screen.dart';
 import 'package:rooklab/features/games/report_screen.dart';
 import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/help.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_options.dart';
 import 'package:rooklab/features/play/play_setup.dart';
@@ -29,7 +30,7 @@ extension on WidgetTester {
   PlayController get play => container().read(playProvider.notifier);
   PlayState get game => container().read(playProvider)!;
 
-  /// Starts a game without going through the choices.
+  /// Starts a game without going through the choices. `coach_test.dart` is about those that pause.
   Future<void> startGame({
     Opponent opponent = _maia,
     Side side = Side.white,
@@ -39,6 +40,7 @@ extension on WidgetTester {
   }) async {
     await startApp(screen: screen);
     await container().read(playFeedbackProvider.notifier).select(hasFeedback);
+    await container().read(pauseAtBlundersProvider.notifier).select(false);
     await openScreen('Play');
     play.start(
       GameSetup(opponent: opponent, side: side, timeControl: timeControl),
@@ -117,7 +119,7 @@ void main() {
         await tester.tapAndSettle(link);
         final wasOn = isOn();
         await tester.tapAndSettle(
-          find.descendant(of: find.byType(PlayOptions), matching: find.byType(Switch)),
+          find.descendant(of: find.byType(PlayOptions), matching: find.byType(Switch)).first,
         );
         expect(isOn(), !wasOn);
         await tester.tapAndSettle(find.byType(BackButton));
@@ -193,6 +195,7 @@ void main() {
     testWidgets('lead to a program of the past, with as many levels as it has', (tester) async {
       await tester.startApp(screen: Screens.tablet);
       await tester.container().read(playFeedbackProvider.notifier).select(false);
+      await tester.container().read(pauseAtBlundersProvider.notifier).select(false);
       await tester.openScreen('Play');
       await tester.tapAndSettle(find.text('Bots'));
       await tester.tapAndSettle(find.text('Sargon'));
