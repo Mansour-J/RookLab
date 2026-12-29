@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chess/position_key.dart';
 import 'package:rooklab/chessboard/mini_board.dart';
+import 'package:rooklab/design/theme.dart';
 import 'package:rooklab/features/games/game_card.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_analyser.dart';
@@ -83,6 +84,11 @@ class _PositionGames extends ConsumerWidget {
     return Dialog(
       // The cards are made for the background of a page.
       backgroundColor: theme.colorScheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: AppTheme.cardRadius,
+        side: BorderSide(color: theme.colorScheme.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 640, maxHeight: 760),
         child: Column(

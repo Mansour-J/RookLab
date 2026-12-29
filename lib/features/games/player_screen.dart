@@ -418,82 +418,89 @@ class _Header extends ConsumerWidget {
     final path = groupLocation(group);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (accounts.firstOrNull case final account?)
-            PlayerIcon(site: account.site, name: account.name, size: 64)
-          else
-            const AccentIcon(Icons.folder_outlined, accent: Accent.plum, size: 64),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Semantics(
-                  header: true,
-                  child: Text(
-                    row?.name ?? ref.watch(groupNameProvider(group)) ?? l10n.otherGames,
-                    style: theme.textTheme.headlineSmall,
-                  ),
-                ),
-                Text(
-                  [
-                    if (accounts.isEmpty) l10n.aboutOtherGames,
-                    ...{for (final account in accounts) account.site.title},
-                    if (games.isNotEmpty) l10n.keptCount(games.length),
-                  ].join(' · '),
-                  style: faint,
-                ),
-                for (final account in accounts)
-                  if (_ratingsOf(account, l10n) case final ratings when ratings.isNotEmpty)
-                    Text(ratings, style: theme.textTheme.titleSmall),
-                Wrap(
-                  spacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+          Row(
+            children: [
+              if (accounts.firstOrNull case final account?)
+                PlayerIcon(site: account.site, name: account.name, size: 64)
+              else
+                const AccentIcon(Icons.folder_outlined, accent: Accent.plum, size: 64),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        row?.name ?? ref.watch(groupNameProvider(group)) ?? l10n.otherGames,
+                        style: theme.textTheme.headlineSmall,
+                      ),
+                    ),
+                    Text(
+                      [
+                        if (accounts.isEmpty) l10n.aboutOtherGames,
+                        ...{for (final account in accounts) account.site.title},
+                        if (games.isNotEmpty) l10n.keptCount(games.length),
+                      ].join(' · '),
+                      style: faint,
+                    ),
+                    for (final account in accounts)
+                      if (_ratingsOf(account, l10n) case final ratings when ratings.isNotEmpty)
+                        Text(ratings, style: theme.textTheme.titleSmall),
                     if (row != null)
                       FilterChip(
                         label: Text(l10n.thisIsMe),
                         selected: row.isUser,
                         onSelected: onIsUser,
                       ),
-                    if (accounts.isNotEmpty) ...[
-                      TextButton.icon(
-                        onPressed: () => context.go('$path/plays'),
-                        icon: const Icon(Icons.account_tree_outlined),
-                        label: Text(l10n.openingsPlayed),
-                      ),
-                      TextButton.icon(
-                        onPressed: () => context.go('$path/ratings'),
-                        icon: const Icon(Icons.show_chart),
-                        label: Text(l10n.ratings),
-                      ),
-                    ],
-                    if (group is GamesOfPerson && accounts.isNotEmpty)
-                      TextButton.icon(
-                        onPressed: () => _separate(context, ref),
-                        icon: const Icon(Icons.link_off),
-                        label: Text(l10n.separateAccounts),
-                      )
-                    else if (whole case final GamesOfPerson person)
-                      TextButton.icon(
-                        onPressed: () => context.go(groupLocation(person)),
-                        icon: const Icon(Icons.link),
-                        label: Text(l10n.allAccounts),
-                      )
-                    else if (row != null &&
-                        !row.isUser &&
-                        ref.watch(possibleAccountsProvider(player!)).isNotEmpty)
-                      TextButton.icon(
-                        onPressed: () => unawaited(_join(context, ref, player)),
-                        icon: const Icon(Icons.link),
-                        label: Text(l10n.joinAccounts),
-                      ),
                   ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
+          if (accounts.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Wrap(
+                children: [
+                  if (accounts.isNotEmpty) ...[
+                    TextButton.icon(
+                      onPressed: () => context.go('$path/plays'),
+                      icon: const Icon(Icons.account_tree_outlined),
+                      label: Text(l10n.openingsPlayed),
+                    ),
+                    TextButton.icon(
+                      onPressed: () => context.go('$path/ratings'),
+                      icon: const Icon(Icons.show_chart),
+                      label: Text(l10n.ratings),
+                    ),
+                  ],
+                  if (group is GamesOfPerson && accounts.isNotEmpty)
+                    TextButton.icon(
+                      onPressed: () => _separate(context, ref),
+                      icon: const Icon(Icons.link_off),
+                      label: Text(l10n.separateAccounts),
+                    )
+                  else if (whole case final GamesOfPerson person)
+                    TextButton.icon(
+                      onPressed: () => context.go(groupLocation(person)),
+                      icon: const Icon(Icons.link),
+                      label: Text(l10n.allAccounts),
+                    )
+                  else if (row != null &&
+                      !row.isUser &&
+                      ref.watch(possibleAccountsProvider(player!)).isNotEmpty)
+                    TextButton.icon(
+                      onPressed: () => unawaited(_join(context, ref, player)),
+                      icon: const Icon(Icons.link),
+                      label: Text(l10n.joinAccounts),
+                    ),
+                ],
+              ),
+            ),
         ],
       ),
     );
