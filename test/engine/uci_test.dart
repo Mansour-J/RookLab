@@ -47,10 +47,44 @@ void main() {
     }
   });
 
+  test('takes what comes from a tablebase as certain', () {
+    // A few half-moves away from the position that is in there.
+    expect(const PawnScore(19993).winner, Side.white);
+    expect(const PawnScore(-20000).winner, Side.black);
+    expect(const MateScore(Side.black, 5).winner, Side.black);
+    // Stockfish would win this too, but only thinks so.
+    expect(const PawnScore(9800).winner, isNull);
+    expect(const PawnScore(0).winner, isNull);
+    expect(const PawnScore(19993).winningChances, closeTo(1, 0.0001));
+  });
+
   test('turns scores into winning chances', () {
     expect(const PawnScore(0).winningChances, 0.5);
     expect(const PawnScore(100).winningChances, closeTo(0.59, 0.01));
     expect(const PawnScore(-10000).winningChances, closeTo(0, 0.01));
     expect(const MateScore(Side.black, 5).winningChances, 0);
+  });
+
+  test('reads what can be set about an engine', () {
+    final hash = UciOption.read('option name Hash type spin default 16 min 1 max 33554432')!;
+    expect((hash.name, hash.fallback, hash.min, hash.max), ('Hash', '16', 1, 33554432));
+    expect([hash.fit(0), hash.fit(64), hash.fit(1 << 40)], [1, 64, 33554432]);
+
+    // With spaces, without a value, and with several to choose from.
+    expect(UciOption.read('option name Clear Hash type button')!.name, 'Clear Hash');
+    final path = UciOption.read('option name SyzygyPath type string default <empty>')!;
+    expect((path.name, path.fallback, path.fit(5)), ('SyzygyPath', '<empty>', 5));
+    final style = UciOption.read('option name Style type combo default Solid var Solid var Wild')!;
+    expect((style.name, style.fallback), ('Style', 'Solid'));
+    expect(UciOption.read('option name Nothing type string default ')!.fallback, isEmpty);
+
+    for (final text in ['', 'option', 'option name Hash', 'id name Stockfish 19']) {
+      expect(UciOption.read(text), isNull, reason: text);
+    }
+  });
+
+  test('reads what an engine calls itself', () {
+    expect(readEngineName('id name Stockfish 19'), 'Stockfish 19');
+    expect(readEngineName('id author the Stockfish developers'), isNull);
   });
 }

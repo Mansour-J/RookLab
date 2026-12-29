@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart' hide Evaluation;
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/engine/engine.dart';
+import 'package:rooklab/engine/engine_limit.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/library/game_analysis.dart';
@@ -290,6 +291,242 @@ void main() {
     await engine.close();
     expect(await results, isEmpty);
     expect(fake.isClosed, isTrue);
+  });
+
+  test('looks at positions for as long as it is told', () {
+    fake.commands.clear();
+    void analyse(EngineLimit limit) => engine
+        .analyse(
+          EngineTask.analysis(
+            limit,
+            start: Game().start.position,
+            moves: const [],
+            position: Game().position,
+            lines: 1,
+          ),
+        )
+        .listen(null);
+    analyse(const EngineLimit(nodes: 500000));
+    analyse(const EngineLimit(depth: 20, time: Duration(seconds: 5), nodes: 500000));
+    analyse(EngineLimit.none);
+    expect(fake.commands.where((command) => command.startsWith('go')), [
+      'go nodes 500000',
+      'go depth 20 movetime 5000 nodes 500000',
+      'go infinite',
+    ]);
+  });
+
+  group('with tablebases', () {
+    final game = gameFrom('8/8/8/4k3/8/8/8/KQ6 w - - 0 1');
+
+    EngineTask analysis() => EngineTask.analysis(
+      const EngineLimit(depth: 10),
+      start: game.start.position,
+      moves: const [],
+      position: game.position,
+      lines: 1,
+    );
+
+    test('looks into them to analyse, and leaves everybody else alone', () async {
+      fake = FakeEngine();
+      engine = await Engine.start(() async => fake, threads: 2, memory: 64, tables: 'D:/tables');
+      expect(fake.commands, contains('setoption name SyzygyPath value D:/tables'));
+      expect(engine.tables, 'D:/tables');
+
+      fake.commands.clear();
+      engine.analyse(analysis()).listen(null);
+      expect(fake.commands.where((command) => command.contains('Syzygy')), isEmpty);
+      // A bot is as strong as it was before.
+      engine.choose(_task(game)).ignore();
+      expect(fake.commands, contains('setoption name SyzygyProbeLimit value 0'));
+      fake.commands.clear();
+      engine.analyse(analysis()).listen(null);
+      expect(fake.commands, contains('setoption name SyzygyProbeLimit value 7'));
+    });
+
+    test('says nothing about them when there are none', () {
+      engine.analyse(analysis()).listen(null);
+      engine.analyse(_task(game)).listen(null);
+      expect(fake.commands.where((command) => command.contains('Syzygy')), isEmpty);
+    });
+  });
+
+  group('one that is not Stockfish', () {
+    Future<void> start(List<String> options, {String? name = 'Some engine 2.0'}) async {
+      fake = FakeEngine(name: name, options: options);
+      engine = await Engine.start(
+        () async => fake,
+        threads: 6,
+        memory: 512,
+        tables: 'D:/tables',
+        isTrusted: false,
+      );
+    }
+
+    EngineTask task(Game game, {int lines = 1, EngineLimit limit = const EngineLimit(depth: 9)}) =>
+        EngineTask.analysis(
+          limit,
+          start: game.start.position,
+          moves: game.moves.map((node) => node.move),
+          position: game.position,
+          lines: lines,
+        );
+
+    test('gets only what it says it knows', () async {
+      await start(const []);
+      expect(fake.commands, ['uci', 'isready']);
+      expect((engine.name, engine.mostLines, engine.knowsChess960), ('Some engine 2.0', 1, false));
+      engine.choose(_task(Game())).ignore();
+      expect(fake.commands.where((command) => command.startsWith('setoption')), isEmpty);
+    });
+
+    test('gets no more than it can take, in its own spelling', () async {
+      await start([
+        'threads type spin default 1 min 1 max 4',
+        'hash type spin default 32 min 1 max 256',
+        'MultiPV type spin default 1 min 1 max 2',
+      ]);
+      expect(fake.commands, [
+        'uci',
+        'setoption name threads value 4',
+        'setoption name hash value 256',
+        'isready',
+      ]);
+      expect(engine.mostLines, 2);
+
+      // Two lines are all that it has to say, although three were asked for.
+      final results = engine.analyse(task(Game(), lines: 3)).toList();
+      expect(fake.commands, contains('setoption name MultiPV value 2'));
+      fake
+        ..report(9, ['cp 30 pv e2e4', 'cp 20 pv d2d4'])
+        ..finish('e2e4');
+      expect((await results).single.lines, hasLength(2));
+    });
+
+    test('keeps the number of threads that it chooses by itself', () async {
+      await start([
+        'Threads type spin default 0 min 0 max 128',
+        'UCI_Chess960 type check default false',
+      ]);
+      expect(fake.commands, ['uci', 'setoption name UCI_Chess960 value true', 'isready']);
+      expect(engine.knowsChess960, isTrue);
+    });
+
+    test('is told about castling, and may answer, in the usual way', () async {
+      await start(const []);
+      final game = Game().playAll([
+        ...['e2e4', 'e7e5', 'g1f3', 'g8f6', 'f1c4', 'f8c5', 'e1g1'],
+      ]);
+      final results = engine.analyse(task(game)).toList();
+      expect(fake.position, endsWith('moves e2e4 e7e5 g1f3 g8f6 f1c4 f8c5 e1g1'));
+      fake
+        ..report(9, ['cp 30 pv e8g8 d2d3'])
+        ..finish('e8g8');
+      // As everywhere else in the app, the king takes the rook.
+      expect((await results).single.best.moves, [move('e8h8'), move('d2d3')]);
+    });
+
+    test('castling on the other side is told in the usual way too', () async {
+      await start(const []);
+      final game = gameFrom('r3k3/8/8/8/8/8/8/R3K3 w Qq - 0 1').playAll(['e1c1', 'e8c8', 'c1b1']);
+      engine.analyse(task(game)).listen(null);
+      expect(fake.position, endsWith('moves e1c1 e8c8 c1b1'));
+    });
+
+    test('is not believed when it wants to play what is not possible', () async {
+      await start(const []);
+      final results = engine.analyse(task(Game()));
+      final expectation = expectLater(results.toList(), _throwsEngineException);
+      fake
+        ..report(8, ['cp 900 pv e2e5'])
+        ..report(9, ['cp 900 pv e7e5'])
+        ..finish('e2e5');
+      await expectation;
+    });
+
+    test('is believed up to the first move that is not possible', () async {
+      await start(const []);
+      final results = engine.analyse(task(Game())).toList();
+      fake
+        ..report(9, ['cp 30 pv e2e4 e7e5 e4e5'])
+        ..finish('e2e4');
+      expect((await results).single.best.moves, [move('e2e4'), move('e7e5')]);
+    });
+
+    testWidgets('is given up on if it says nothing', (tester) async {
+      await start(const []);
+      Object? error;
+      engine.analyse(task(Game())).listen(null, onError: (Object it) => error = it);
+      fake.say('info string I am still thinking');
+      await tester.pump(const Duration(seconds: 19));
+      expect(error, isNull);
+      await tester.pump(const Duration(seconds: 2));
+      expect(error, isA<EngineException>());
+      expect(fake.isClosed, isTrue);
+    });
+
+    testWidgets('may think for as long as it likes once it has said something', (tester) async {
+      await start(const []);
+      final results = <Evaluation>[];
+      engine.analyse(task(Game(), limit: EngineLimit.none)).listen(results.add);
+      fake.report(1, ['cp 30 pv e2e4']);
+      await tester.pump(const Duration(minutes: 10));
+      fake.report(30, ['cp 20 pv d2d4']);
+      await tester.pump();
+      expect(results.map((it) => it.depth), [1, 30]);
+      expect(fake.isClosed, isFalse);
+      await engine.close();
+    });
+
+    testWidgets('is given up on if it does not stop', (tester) async {
+      await start(const []);
+      fake.isObedient = false;
+      engine.analyse(task(Game())).listen(null);
+      fake.report(1, ['cp 30 pv e2e4']);
+      Object? error;
+      engine
+          .analyse(task(Game().playAll(['e2e4'])))
+          .listen(null, onError: (Object it) => error = it);
+      await tester.pump(const Duration(seconds: 4));
+      expect(error, isNull);
+      await tester.pump(const Duration(seconds: 2));
+      expect(error, isA<EngineException>());
+      expect(fake.isClosed, isTrue);
+    });
+
+    testWidgets('is stopped if it goes on for longer than it may', (tester) async {
+      await start(const []);
+      var isDone = false;
+      final results = <Evaluation>[];
+      engine
+          .analyse(task(Game(), limit: const EngineLimit(time: Duration(seconds: 3))))
+          .listen(results.add, onDone: () => isDone = true);
+      fake.report(5, ['cp 30 pv e2e4']);
+      await tester.pump(const Duration(seconds: 3));
+      expect(isDone, isFalse);
+      await tester.pump(const Duration(seconds: 2));
+      expect(fake.commands.last, 'stop');
+      expect(isDone, isTrue);
+      expect(results, hasLength(1));
+      expect(fake.isClosed, isFalse);
+    });
+
+    testWidgets('has more time to get ready', (tester) async {
+      fake = _SilentEngine();
+      Object? error;
+      Engine.start(
+        () async => fake,
+        threads: 1,
+        memory: 16,
+        isTrusted: false,
+      ).then<void>((_) {}, onError: (Object it) => error = it).ignore();
+      await tester.pump();
+      fake.say('uciok');
+      await tester.pump(const Duration(seconds: 50));
+      expect(error, isNull);
+      await tester.pump(const Duration(seconds: 11));
+      expect('$error', contains('readyok'));
+    });
   });
 
   test('leaves something of the processor for the app', () {

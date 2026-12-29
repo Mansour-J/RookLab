@@ -5,9 +5,28 @@ import 'package:rooklab/bots/bot.dart';
 import 'package:rooklab/engine/engine_connection.dart';
 import 'package:rooklab/maia/maia.dart';
 
+/// What Stockfish 19 says about itself, as far as it matters.
+const stockfishOptions = [
+  'Threads type spin default 1 min 1 max 1024',
+  'Hash type spin default 16 min 1 max 33554432',
+  'Clear Hash type button',
+  'Ponder type check default false',
+  'MultiPV type spin default 1 min 1 max 256',
+  'Skill Level type spin default 20 min 0 max 20',
+  'UCI_Chess960 type check default false',
+  'SyzygyPath type string default <empty>',
+  'SyzygyProbeLimit type spin default 7 min 0 max 7',
+];
+
 /// An engine that says what a test tells it to say. It does answer the questions that every engine has
 /// to answer at once.
 class FakeEngine implements EngineConnection {
+  FakeEngine({this.name = 'Stockfish 19', this.options = stockfishOptions});
+
+  /// What it says about itself.
+  final String? name;
+  final List<String> options;
+
   final commands = <String>[];
   final _lines = StreamController<String>();
   bool isClosed = false;
@@ -29,7 +48,13 @@ class FakeEngine implements EngineConnection {
   @override
   void send(String command) {
     commands.add(command);
-    if (command == 'uci') say('uciok');
+    if (command == 'uci') {
+      if (name != null) say('id name $name');
+      for (final option in options) {
+        say('option name $option');
+      }
+      say('uciok');
+    }
     if (command == 'isready') say('readyok');
     if (command.startsWith('go')) isSearching = true;
     if (command == 'stop' && isObedient) finish();
