@@ -1,4 +1,5 @@
 // What the user can choose for the engine. test/engine/ has the tests of what the engine does with it.
+import 'package:dartchess/dartchess.dart' show Side;
 import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -10,8 +11,12 @@ import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/engine/engine_troubles.dart';
 import 'package:rooklab/engine/own_engine.dart';
 import 'package:rooklab/engine/tablebases.dart';
+import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/help.dart';
+import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/settings/engine_options.dart';
 import 'package:rooklab/library/report_kind.dart';
+import 'package:rooklab/notation/evaluation_bar.dart';
 import 'package:rooklab/storage/places.dart';
 import 'package:rooklab/storage/preferences.dart';
 
@@ -313,6 +318,89 @@ void main() {
       expect(computer.running, isNull);
       expect(engine.isSearching, isTrue);
       expect(find.text('Stockfish'), findsOneWidget);
+    });
+  });
+
+  group('a game against the computer', () {
+    /// Starts a game in which the engine helps the user.
+    Future<void> start(WidgetTester tester) async {
+      await tester.container().read(playEvaluationBarProvider.notifier).select(true);
+      await tester.container().read(playEvaluationNumberProvider.notifier).select(true);
+      await tester.openScreen('Play');
+      tester
+          .container()
+          .read(playProvider.notifier)
+          .start(
+            const GameSetup(
+              opponent: MaiaOpponent(1500),
+              side: Side.white,
+              timeControl: null,
+              hasHelp: true,
+            ),
+            userName: 'Ada',
+          );
+      await tester.pumpAndSettle();
+    }
+
+    /// Stops the clock, because a test may not leave a timer behind.
+    Future<void> end(WidgetTester tester) async {
+      tester.container().read(playProvider.notifier).close();
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('gets the same help, whatever is chosen here', variant: windows, (tester) async {
+      await tester.startApp(screen: Screens.desktop);
+      await start(tester);
+      final usual = engine.go;
+      expect(usual, contains('movetime'));
+      await end(tester);
+
+      final computer = FakeComputer();
+      storePreferences({
+        for (final (key, value) in [
+          (PreferenceKey.quickLimit, 'nodes 100000'),
+          (PreferenceKey.deepLimit, 'movetime 60000'),
+          (PreferenceKey.reportKind, 'deep'),
+          (PreferenceKey.savesPower, 'on'),
+          (PreferenceKey.engineNodes, '100000'),
+          (PreferenceKey.engineThreads, '6'),
+          (PreferenceKey.engineMemory, '1024'),
+          (PreferenceKey.tablebaseFolder, 'D:/tablebases'),
+          (PreferenceKey.ownEngine, _someEngine('this computer')),
+        ])
+          key.storageKey: value,
+      });
+      await tester.startApp(screen: Screens.desktop, overrides: computer.overrides);
+      await start(tester);
+      expect(engine.go, usual);
+      expect(computer.running, isNull);
+      // The tablebases are there, but not for this.
+      final commands = engine.commands;
+      expect(commands.where((it) => it.startsWith('setoption name SyzygyPath')), hasLength(1));
+      expect(commands.lastWhere((it) => it.contains('SyzygyProbeLimit')), endsWith('value 0'));
+      await end(tester);
+    });
+
+    testWidgets('is won when a tablebase says so', variant: windows, (tester) async {
+      await tester.startApp(screen: Screens.desktop);
+      await start(tester);
+      engine
+        ..report(14, ['cp 19987 pv e2e4'])
+        ..finish();
+      await tester.pumpAndSettle();
+      expect(find.text('+−'), findsOneWidget);
+      final bar = tester.widget<EvaluationBar>(find.byType(EvaluationBar));
+      expect(bar.score!.winningChances, closeTo(1, 0.001));
+      expect(find.textContaining('199'), findsNothing);
+
+      // Whoever gives that away has made a blunder, and the game waits for them.
+      await tester.tapMoves(['g2g4']);
+      engine
+        ..report(14, ['cp 0 pv e7e5'])
+        ..finish('e7e5');
+      await tester.pumpAndSettle();
+      expect(find.text('1. g4 is a blunder'), findsOneWidget);
+      await end(tester);
     });
   });
 

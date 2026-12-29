@@ -552,6 +552,7 @@ void main() {
           file: 'KRPPvKRP.rtbw',
         );
         container.invalidate(tablebasesProvider);
+        await tester.pumpAndSettle();
         await tester.openAt(EngineOptions.path);
         await tester.drag(list, const Offset(0, -4000));
         await tester.pumpAndSettle();

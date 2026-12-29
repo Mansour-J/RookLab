@@ -5,7 +5,6 @@ import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/features/board/analysis.dart';
 import 'package:rooklab/library/game_analyser.dart';
-import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/maia/maia_player.dart';
 import 'package:rooklab/statistics/event.dart';
 import 'package:rooklab/statistics/statistics.dart';
@@ -40,9 +39,8 @@ final class UsageObserver extends ProviderObserver {
         if (now.failed != null) return _countFailedEngine(container);
         final game = before.waiting.firstOrNull;
         if (game == null || game == now.waiting.firstOrNull) return;
-        // The user may also have stopped it, or deleted the game.
-        final row = container.read(gameLibraryProvider.notifier).row(game);
-        if (!(row?.isAnalysed ?? false)) return;
+        // The user may also have stopped it, or deleted the game. It can have an analysis from before then.
+        if (before.done < before.total) return;
         if (Event.analysisMarks.contains(++_analysed)) count(Event.analysisFinish(_analysed));
     }
   }

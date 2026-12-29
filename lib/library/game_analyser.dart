@@ -171,6 +171,13 @@ class GameAnalyser extends Notifier<AnalyserState> {
       game,
       GameAnalysis(kind: kind, limit: limit, positions: positions.reversed.toList()),
     );
+    // A game that is cancelled never gets that far.
+    state = AnalyserState(
+      waiting: state.waiting,
+      kinds: state.kinds,
+      done: positions.length,
+      total: positions.length,
+    );
   }
 
   /// Null if the analysis is no longer needed.
