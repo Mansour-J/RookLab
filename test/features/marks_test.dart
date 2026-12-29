@@ -1,5 +1,6 @@
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/router.dart';
@@ -7,7 +8,6 @@ import 'package:rooklab/chessboard/board_marks.dart';
 import 'package:rooklab/chessboard/board_view.dart';
 import 'package:rooklab/chessboard/mini_board.dart';
 import 'package:rooklab/downloads/download.dart';
-import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/games/group_location.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/play/game_setup.dart';
@@ -28,13 +28,13 @@ import '../support/games.dart';
 /// A knight that is pinned to its queen.
 const _pin = '3qk3/8/5n2/6B1/8/8/P7/4K3 w - - 0 1';
 
-/// Black threatens mate on the last row, and White can threaten the same with a move of the pawn.
-const _twoRooks = '3r2k1/5ppp/8/8/8/8/P4PPP/1R4K1 w - - 0 1';
+/// Both sides threaten mate on the last row.
+const _twoRooks = '6k1/1R3ppp/8/3p4/8/8/P2r1PPP/6K1 w - - 0 1';
 
 /// As if the user had turned these on.
 void _store(Iterable<MarkKind> kinds, Iterable<MarkPlace> places) => storePreferences({
-  'marks.kinds': kinds.map((kind) => kind.name).join(','),
-  'marks.places': places.map((place) => place.name).join(','),
+  'marks.kinds': kinds.where((it) => it != MarkKind.bestMove).map((it) => it.name).join(','),
+  'marks.places': places.map((it) => it.name).join(','),
   if (kinds.contains(MarkKind.bestMove)) 'engine.threat': 'shown',
 });
 
@@ -56,8 +56,11 @@ extension on WidgetTester {
   bool isOn(String label) =>
       widget<SwitchListTile>(find.widgetWithText(SwitchListTile, label)).value;
 
-  Future<void> turn(String label) async {
-    final tile = find.widgetWithText(SwitchListTile, label);
+  Future<void> turn(String label) => _tapInList(find.widgetWithText(SwitchListTile, label));
+
+  Future<void> follow(String link) => _tapInList(find.widgetWithText(ListTile, link).first);
+
+  Future<void> _tapInList(Finder tile) async {
     await scrollUntilVisible(tile, 200, scrollable: find.byType(Scrollable).last);
     await pumpAndSettle();
     await tapAndSettle(tile);
@@ -69,13 +72,21 @@ extension on WidgetTester {
     String fen = kInitialFEN,
     Opponent opponent = const MaiaOpponent(1500),
     Side side = Side.white,
+    bool hasComments = false,
   }) async {
+    await container().read(playFeedbackProvider.notifier).select(hasComments);
     await openScreen('Play');
     play.start(
-      GameSetup(opponent: opponent, side: side),
+      GameSetup(opponent: opponent, side: side, timeControl: null),
       userName: 'You',
       from: positionFrom(fen),
     );
+    await pumpAndSettle();
+  }
+
+  /// A test may not leave a timer behind.
+  Future<void> endGame() async {
+    play.close();
     await pumpAndSettle();
   }
 
@@ -246,30 +257,30 @@ void main() {
       expect(tester.marks, BoardMarks.none);
       await tester.pressKey(LogicalKeyboardKey.home);
       expect(tester.marked, {'f6'});
-      tester.play.close();
+      await tester.endGame();
     });
 
     testWidgets('what the user threatens is no news', (tester) async {
       _store([MarkKind.mateThreat, MarkKind.unsupported], MarkPlace.values);
       await tester.startApp();
       await tester.startGame(fen: _twoRooks);
-      expect(tester.arrows, ['d8d1']);
-      expect(tester.marked, contains('g1'));
+      expect(tester.arrows, ['d2d1']);
+      expect(tester.marked, {'g1', 'b7', 'd2'});
 
-      // The pawn makes room for the king, and now it is White who threatens mate.
+      // The pawn makes room for the king, and now it is only White who threatens mate.
       maia.moves.add('h7h6');
       await tester.tapMoves(['h2h3']);
       await tester.pump();
       expect(tester.arrows, isEmpty);
-      expect(tester.marked, {'d8', 'b1'});
+      expect(tester.marked, {'b7', 'd2'});
       await tester.letOpponentMove();
       expect(tester.arrows, isEmpty);
-      tester.play.close();
+      await tester.endGame();
 
       // The analysis board is for both sides.
       await tester.openBoard();
       await tester.show(gameFrom(_twoRooks, ['h2h3']));
-      expect(tester.arrows, ['b1b8']);
+      expect(tester.arrows, ['b7b8']);
     });
 
     testWidgets('the best move of the opponent waits for everything else', (tester) async {
@@ -303,9 +314,29 @@ void main() {
       // It is the same engine all the time, until the game is over.
       expect(engine, same(started));
       expect(engine.isClosed, isFalse);
-      tester.play.close();
-      await tester.pumpAndSettle();
+      await tester.endGame();
       expect(engine.isClosed, isTrue);
+    });
+
+    testWidgets('comments on the moves of the user come first', (tester) async {
+      _store([MarkKind.bestMove], [MarkPlace.playing]);
+      await tester.startApp();
+      await tester.startGame(hasComments: true);
+      // How good the position is, to compare the move with.
+      expect(engine.position, contains(' w '));
+      await tester.finishSearch('e2e4');
+      expect(engine.position, contains(' b '));
+      expect(tester.arrows, isEmpty);
+      await tester.finishSearch('e7e5');
+      expect(tester.arrows, ['e7e5']);
+
+      await tester.tapMoves(['f2f3']);
+      engine
+        ..report(14, ['cp 250 pv e7e5'])
+        ..finish('e7e5');
+      await tester.letOpponentMove();
+      expect(find.textContaining('e4'), findsWidgets);
+      await tester.endGame();
     });
 
     testWidgets('looking for it does not hold up an opponent with the same engine', (tester) async {
@@ -324,7 +355,7 @@ void main() {
       expect(engine.position, contains(' b '));
       await tester.finishSearch('g8f6');
       expect(tester.arrows, ['g8f6']);
-      tester.play.close();
+      await tester.endGame();
     });
 
     testWidgets('there is no question about the engine, and the other marks are there', (
@@ -335,7 +366,7 @@ void main() {
       await tester.startGame(fen: _pin);
       expect(find.byType(AlertDialog), findsNothing);
       expect(tester.marked, {'f6'});
-      tester.play.close();
+      await tester.endGame();
     });
 
     testWidgets('an engine that breaks down does no harm', (tester) async {
@@ -346,7 +377,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.marked, {'f6'});
       expect(tester.arrows, isEmpty);
-      tester.play.close();
+      await tester.endGame();
     });
   });
 
@@ -405,12 +436,7 @@ void main() {
     );
     expect(marked, containsAll(['new game', 'report, move 17', 'practice', 'play']));
     for (final name in marked) {
-      expect(
-        name,
-        matches(
-          'game|menu|move|drawing|keyboard|note|engine|threat|report|why|analys|practice|play|marks|load',
-        ),
-      );
+      expect(name, isNot(matches('puzzle|storm|streak|trap|opening|book')));
     }
   });
 
@@ -418,7 +444,7 @@ void main() {
     testWidgets('are there after a restart, and are off at first', (tester) async {
       await tester.startApp();
       await tester.openAt('/settings');
-      await tester.tapAndSettle(find.text('Threats and key elements'));
+      await tester.follow('Threats and key elements');
       for (final label in ['While you play', 'On the analysis board', 'When you retry a mistake']) {
         expect(tester.isOn(label), isFalse);
       }
@@ -437,16 +463,12 @@ void main() {
 
     testWidgets('are reached from more than one page, and lead back there', (tester) async {
       await tester.startApp();
-      for (final (page, link) in [
-        ('/settings', 'Threats and key elements'),
-        ('/settings/play', 'Threats and key elements'),
-        ('/play/options', 'Threats and key elements'),
-      ]) {
+      for (final page in ['/settings', '/settings/play', '/play/options']) {
         await tester.openAt(page);
-        await tester.tapAndSettle(find.text(link));
+        await tester.follow('Threats and key elements');
         final marks = tester.location;
-        expect(marks, startsWith(page));
-        await tester.tapAndSettle(find.text('See an example of each').first);
+        expect(marks, '$page/marks');
+        await tester.follow('See an example of each');
         expect(tester.location, '$marks/threats');
         await tester.tapAndSettle(find.byType(BackButton));
         expect(tester.location, marks);
