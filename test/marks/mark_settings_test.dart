@@ -2,14 +2,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/marks/mark.dart';
 import 'package:rooklab/marks/mark_settings.dart';
+import 'package:rooklab/storage/backup.dart';
+import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/preferences.dart';
 
 import '../support/app.dart';
 
 /// The app as it is after a start with what was stored before.
 Future<ProviderContainer> _start() async {
+  final database = openTemporaryDatabase();
+  addTearDown(database.close);
   final container = ProviderContainer(
-    overrides: [preferencesProvider.overrideWithValue(await openPreferences())],
+    overrides: [
+      databaseProvider.overrideWithValue(database),
+      preferencesProvider.overrideWithValue(await openPreferences()),
+    ],
   );
   addTearDown(container.dispose);
   return container;
@@ -77,15 +84,48 @@ void main() {
     expect(muchLater.marks.places, {MarkPlace.playing, MarkPlace.analysing});
   });
 
-  test('whoever showed the threat in version 1.8.0 still sees it, and nothing else', () async {
-    storePreferences({'engine.threat': 'shown'});
-    final app = await _start();
-    expect(app.marks.at(MarkPlace.analysing), {MarkKind.bestMove});
-    expect(app.marks.at(MarkPlace.playing), isEmpty);
-    expect(app.marks.at(MarkPlace.retrying), isEmpty);
+  test(
+    'whoever showed the threat in version 1.8.0 or 1.9.0 still sees it, and nothing else',
+    () async {
+      storePreferences({'engine.threat': 'shown'});
+      final app = await _start();
+      expect(app.marks.at(MarkPlace.analysing), {MarkKind.bestMove});
+      expect(app.marks.at(MarkPlace.playing), isEmpty);
+      expect(app.marks.at(MarkPlace.retrying), isEmpty);
 
-    storePreferences({'engine.threat': 'hidden'});
-    expect((await _start()).marks.kinds, isEmpty);
+      storePreferences({'engine.threat': 'hidden'});
+      expect((await _start()).marks.kinds, isEmpty);
+    },
+  );
+
+  test('a backup of version 1.8.0 or 1.9.0 brings the threat along, and leaves the rest', () async {
+    // These versions knew no other marks.
+    storePreferences({'engine.threat': 'shown'});
+    final backup = (await _start()).read(backupProvider).make();
+
+    storePreferences({});
+    final fresh = await _start();
+    expect(fresh.marks.kinds, isEmpty);
+    await fresh.read(backupProvider).restore(backup);
+    expect(fresh.marks.at(MarkPlace.analysing), {MarkKind.bestMove});
+    expect(fresh.marks.at(MarkPlace.playing), isEmpty);
+
+    storePreferences({'marks.kinds': 'pin', 'marks.places': 'playing'});
+    final used = await _start();
+    expect(used.marks.kinds, {MarkKind.pin});
+    await used.read(backupProvider).restore(backup);
+    expect(used.marks.kinds, {MarkKind.pin, MarkKind.bestMove});
+    expect(used.marks.places, {MarkPlace.playing});
+  });
+
+  test('marks go along to another device in a backup', () async {
+    storePreferences({'marks.kinds': 'pin,trapped', 'marks.places': 'retrying'});
+    final backup = (await _start()).read(backupProvider).make();
+    storePreferences({});
+    final other = await _start();
+    await other.read(backupProvider).restore(backup);
+    expect(other.marks.at(MarkPlace.retrying), {MarkKind.pin, MarkKind.trapped});
+    expect(other.marks.at(MarkPlace.analysing), isEmpty);
   });
 
   test('names that this version does not know are left out', () async {
