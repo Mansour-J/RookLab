@@ -43,16 +43,16 @@ extension MarkLook on MarkKind {
   /// Its sign. The one for mobility says how many squares there are.
   BoardSign sign({int count = 0}) => switch (this) {
     // As in written moves.
-    MarkKind.undefended => BoardSign.text('×', color),
-    MarkKind.mateThreat => BoardSign.text('#', color),
-    MarkKind.kingInReach => BoardSign.text('+', color),
+    MarkKind.undefended => BoardSign.icon(Icons.close, color),
+    MarkKind.mateThreat => BoardSign.icon(Icons.tag, color),
+    MarkKind.kingInReach => BoardSign.icon(Icons.add, color),
     MarkKind.mobility => BoardSign.text('$count', color),
     MarkKind.discoveredAttack => BoardSign.icon(Icons.bolt, color),
     MarkKind.bestMove => BoardSign.icon(Icons.north_east, color),
     MarkKind.pin => BoardSign.icon(Icons.push_pin, color),
     MarkKind.unsupported => BoardSign.icon(Icons.link_off, color),
     MarkKind.backwardPawn => BoardSign.icon(Icons.anchor, color),
-    MarkKind.isolatedPawn => BoardSign.icon(Icons.adjust, color),
+    MarkKind.isolatedPawn => BoardSign.icon(Icons.fiber_manual_record, color),
     MarkKind.passedPawn => BoardSign.icon(Icons.flag, color),
     MarkKind.trapped => BoardSign.icon(Icons.lock, color),
   };

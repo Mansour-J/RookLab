@@ -53,7 +53,13 @@ class _SignPainter extends CustomPainter {
           fontFamily: icon == null ? fontFamily : icon.fontFamily,
           package: icon?.fontPackage,
           fontWeight: FontWeight.w800,
-          fontSize: radius * (icon == null ? 1.45 : 1.25),
+          fontSize:
+              radius *
+              switch (sign.text) {
+                null => 1.25,
+                String(length: 1) => 1.45,
+                _ => 1.15,
+              },
           height: 1,
         ),
       ),

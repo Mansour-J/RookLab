@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/features/play/help_switches.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -22,9 +23,25 @@ class PlayOptions extends StatelessWidget {
             horizontal: math.max(0, (constraints.maxWidth - _maxContentWidth) / 2),
             vertical: 8,
           ),
-          children: const [HelpSwitches()],
+          children: const [HelpSwitches(), _MarksLink()],
         ),
       ),
     ),
   );
+}
+
+class _MarksLink extends StatelessWidget {
+  const _MarksLink();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return ListTile(
+      title: Text(l10n.marks),
+      subtitle: Text(l10n.explainMarks),
+      trailing: const Icon(Icons.chevron_right),
+      // This page is in two places, and so is that one.
+      onTap: () => context.go('${GoRouterState.of(context).uri.path}/marks'),
+    );
+  }
 }

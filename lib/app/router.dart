@@ -39,7 +39,10 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: boardLocation,
                 builder: (context, _) => BoardScreen(onBack: () => AppShell.leaveBoard(context)),
-                routes: [GoRoute(path: 'editor', builder: (_, _) => const EditorScreen())],
+                routes: [
+                  GoRoute(path: 'editor', builder: (_, _) => const EditorScreen()),
+                  AppDestination.marks,
+                ],
               ),
             ],
           ),
