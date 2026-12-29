@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/game_switches.dart';
+import 'package:rooklab/features/play/help.dart';
 
 import '../support/app.dart';
 import '../support/games.dart';
@@ -111,6 +112,59 @@ void main() {
     await tester.tapAndSettle(yes);
     await tester.letOpponentMove();
     expect(tester.moves, 'e4 e5 d4 d5');
+  });
+
+  testWidgets('a game without help cannot go back', (tester) async {
+    await tester.startPlaying(hasHelp: false, answers: ['e7e5', 'b8c6']);
+    await tester.playAndWait(['e2e4', 'g1f3']);
+    await goBack(tester, 2);
+    expect(find.text('This is an earlier position'), findsOneWidget);
+    await tester.tapMoves(['d2d4']);
+    expect(question, findsNothing);
+    expect(tester.moves, 'e4 e5 Nf3 Nc6');
+  });
+
+  testWidgets('it is no way around a pause of the coach', (tester) async {
+    await tester.startPlaying(
+      from: beforeBlunder,
+      switches: {pauseAtBlundersProvider: true, asksToPlayOnProvider: false},
+    );
+    await tester.judge('cp 20', best: 'g1f3');
+    await tester.tapMoves(['h5f7']);
+    await tester.judge('cp 900', best: 'e8f7');
+    await tester.letOpponentMove();
+    // Both ways to the position before the move.
+    await tester.tapAndSettle(find.byTooltip('Show the best move'));
+    await tester.tapMoves(['g1f3']);
+    expect(tester.moves, 'Qxf7+');
+    await tester.tapAndSettle(find.byTooltip('Show your move'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pumpAndSettle();
+    expect(find.text('This is an earlier position'), findsOneWidget);
+    await tester.tapMoves(['g1f3']);
+    expect((tester.moves, tester.game.isPaused), ('Qxf7+', true));
+  });
+
+  testWidgets('there is nothing to stop at when the move is gone', (tester) async {
+    await tester.startPlaying(
+      from: beforeBlunder,
+      answers: ['g8f6'],
+      switches: {pauseAtBlundersProvider: true},
+    );
+    await tester.judge('cp 20', best: 'g1f3');
+    await tester.tapMoves(['h5f7']);
+    await goBack(tester, 1);
+    await tester.tapMoves(['g1f3']);
+    expect(question, findsOneWidget);
+    // The coach has only just seen the blunder.
+    await tester.judge('cp 900', best: 'e8f7');
+    await tester.letOpponentMove();
+    expect(tester.game.isPaused, isTrue);
+    await tester.tapAndSettle(yes);
+    await tester.letOpponentMove();
+    expect((tester.moves, tester.game.isPaused), ('Nf3 Nf6', false));
+    // What it knows about the position before is still there. Now it looks at the new one.
+    expect(tester.questions, 3);
   });
 
   testWidgets('it is too late when the game is over', (tester) async {

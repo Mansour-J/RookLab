@@ -23,6 +23,7 @@ import 'package:rooklab/training/training.dart';
 import 'package:rooklab/training/traps.dart';
 
 import '../support/app.dart';
+import '../support/exercises.dart';
 import '../support/games.dart';
 import '../support/texts.dart';
 
@@ -35,32 +36,7 @@ extension on WidgetTester {
     await letOtherSideMove();
   }
 
-  Future<void> letOtherSideMove() async {
-    await pump(const Duration(seconds: 1));
-    await pumpAndSettle();
-  }
-
   TrainingState get training => container().read(trainingProvider);
-
-  ExerciseView get _exercise => widget(find.byType(ExerciseView));
-
-  /// Plays all moves of the user in the exercise on the screen.
-  Future<void> solve() async {
-    final line = _exercise.exercise.line;
-    final usersTurn = _exercise.exercise.isUsersTurn ? 0 : 1;
-    for (var i = usersTurn; i < line.length; i += 2) {
-      final move = line[i] as NormalMove;
-      await tapMoves([NormalMove(from: move.from, to: move.to).uci]);
-      if (move.promotion case final role?) {
-        // The board asks what the pawn becomes, with the queen on the last rank.
-        final offset = const [Role.queen, Role.knight, Role.rook, Role.bishop].indexOf(role);
-        final up = move.to.rank == Rank.eighth ? -1 : 1;
-        await tapAt(centerOf(Square.fromCoords(move.to.file, Rank(move.to.rank + offset * up))));
-        await pumpAndSettle();
-      }
-      await letOtherSideMove();
-    }
-  }
 }
 
 void main() {
@@ -111,7 +87,7 @@ void main() {
     testWidgets('a wrong move can be taken back, but counts', (tester) async {
       await tester.startApp(screen: Screens.desktop);
       await tester.openTraining('Puzzles');
-      final exercise = tester._exercise.exercise.answer();
+      final exercise = tester.exercise.answer();
       final wrong = [
         for (final MapEntry(key: from, value: targets) in exercise.game.position.legalMoves.entries)
           for (final to in targets.squares)

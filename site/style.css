@@ -797,6 +797,11 @@ dd {
   font-size: 1.5rem;
 }
 
+.text h3 {
+  margin-top: 1.4em;
+  font-size: 1.2rem;
+}
+
 form p {
   margin: 0 0 22px;
 }

@@ -10,6 +10,7 @@ import 'package:rooklab/exercises/exercise_layout.dart';
 import 'package:rooklab/exercises/review_words.dart';
 import 'package:rooklab/features/play/bot_manners.dart';
 import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/help.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_state.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -30,7 +31,10 @@ class PlayMessage extends ConsumerWidget {
     final state = ref.watch(playProvider);
     if (state == null) return const SizedBox();
     final controller = ref.read(playProvider.notifier);
-    final PlayState(:end, :hint, :review, :line, :setup) = state;
+    final PlayState(:end, :hint, :line, :setup) = state;
+    final help = ref.watch(helpProvider).within(setup);
+    // The engine may have judged the move for another reason, such as the evaluation bar.
+    final review = help.comments || help.explains ? state.review : null;
 
     // Whoever the opponent is, Stockfish gives the hints.
     final isMissing = {
@@ -99,6 +103,8 @@ class PlayMessage extends ConsumerWidget {
         },
         switch (state.draw!) {
           DrawTalk.offered => l10n.moveDeclinesDraw,
+          // The reasons would tell how the game stands.
+          _ when !setup.hasHelp => null,
           DrawTalk.asked => null,
           DrawTalk.tooEarly => l10n.tooEarlyForDraw,
           DrawTalk.standsBetter => l10n.opponentStandsBetter,

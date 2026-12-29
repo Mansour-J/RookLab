@@ -50,18 +50,6 @@ void main() {
     await tester.tapAndSettle(find.text('Paste'));
   }
 
-  /// Answers for every position that the analysis asks about.
-  Future<void> analyseEverything(WidgetTester tester) async {
-    for (var i = 0; i < 200 && engine.isSearching; i++) {
-      engine
-        ..report(16, ['cp 20 pv e2e4'])
-        ..finish();
-      await tester.pump();
-      await tester.pump();
-    }
-    await tester.pumpAndSettle();
-  }
-
   Future<void> openOtherGames(WidgetTester tester) async {
     await tester.openScreen('Games');
     await tester.tapAndSettle(find.byTooltip('Other games'));
@@ -88,7 +76,7 @@ void main() {
       expect(find.text('Waiting for the engine'), findsOneWidget);
       await tester.pump();
       expect(engine.isSearching, isTrue);
-      await analyseEverything(tester);
+      await tester.analyseEverything();
       expect(find.byType(EvaluationChart), findsOneWidget);
     });
 
@@ -112,7 +100,7 @@ void main() {
       await tester.tap(find.text('Analyse 3 games'));
       await tester.pump();
       await tester.pump();
-      await analyseEverything(tester);
+      await tester.analyseEverything();
       expect(find.text('Not analysed yet'), findsNothing);
       expect(find.text('Analyse 3 games'), findsNothing);
     });
@@ -204,7 +192,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(engine.isSearching, isTrue);
-      await analyseEverything(tester);
+      await tester.analyseEverything();
       expect(find.text('Not analysed yet'), findsNothing);
     });
 
@@ -273,7 +261,7 @@ void main() {
       expect(find.textContaining('Analysing'), findsOneWidget);
       expect(find.byType(EvaluationChart), findsOneWidget);
       await tester.pump();
-      await analyseEverything(tester);
+      await tester.analyseEverything();
       expect(find.textContaining('Analysing'), findsNothing);
     });
 
@@ -435,7 +423,7 @@ void main() {
       await tester.tap(find.text('Try again'));
       await tester.pump();
       await tester.pump();
-      await analyseEverything(tester);
+      await tester.analyseEverything();
       expect(find.byType(EvaluationChart), findsOneWidget);
     });
   });
@@ -525,7 +513,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(ReportScreen), findsOneWidget);
-    await analyseEverything(tester);
+    await tester.analyseEverything();
     await tester.chooseFromMenu('Open on the board');
     expect(find.byType(BoardScreen), findsOneWidget);
     expect(tester.container().read(boardControllerProvider).game.toEnd().moves, hasLength(2));

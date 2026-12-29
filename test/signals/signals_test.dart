@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/help.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/signals/signals.dart';
 import 'package:rooklab/signals/sound_player.dart';
@@ -111,6 +112,7 @@ void main() {
     final play = container.read(playProvider.notifier);
     // The engine of the tests does not answer by itself.
     await container.read(playFeedbackProvider.notifier).select(false);
+    await container.read(pauseAtBlundersProvider.notifier).select(false);
     const control = TimeControl(1, 0);
     play.start(
       GameSetup(opponent: const MaiaOpponent(1500), side: Side.white, timeControl: control),

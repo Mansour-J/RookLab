@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:rooklab/app/app.dart';
 import 'package:rooklab/app/connections.dart';
 import 'package:rooklab/app/save_on_exit.dart';
+import 'package:rooklab/app/usage_observer.dart';
 import 'package:rooklab/chessboard/board_appearance.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/download_store.dart';
@@ -12,11 +13,13 @@ import 'package:rooklab/engine/engine_connection.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/features/board/saved_board.dart';
 import 'package:rooklab/features/play/play_state.dart';
+import 'package:rooklab/features/settings/app_version.dart';
 import 'package:rooklab/insights/insights_provider.dart';
 import 'package:rooklab/maia/maia_player.dart';
 import 'package:rooklab/online/web.dart';
 import 'package:rooklab/own_puzzles/puzzle_finder.dart';
 import 'package:rooklab/signals/sound_player.dart';
+import 'package:rooklab/statistics/statistics.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/storage/report_storage_error.dart';
@@ -28,8 +31,8 @@ import 'package:sqlite3/sqlite3.dart';
 /// colours, without pieces, and with another game.
 ///
 /// Tests pass their own [openText], [openGames], [connectToEngine], [getMaia], [openDownloads],
-/// [builtIn], [getText], [getBytes], [sendForm], [soundPlayer], [findFacts], [updateInstaller] and
-/// [overrides], because files, other programs, the internet, the loudspeaker and calculating in the
+/// [builtIn], [getText], [getBytes], [sendForm], [sendJson], [soundPlayer], [findFacts], [updateInstaller]
+/// and [overrides], because files, other programs, the internet, the loudspeaker and calculating in the
 /// background take real time, which stands still in a test.
 Future<Widget> loadApp({
   Future<SavedText> Function(String name) openText = SavedText.open,
@@ -41,25 +44,32 @@ Future<Widget> loadApp({
   GetText? getText,
   GetBytes? getBytes,
   SendForm? sendForm,
+  SendJson? sendJson,
   SoundPlayer? soundPlayer,
   FactsFinder? findFacts,
   UpdateInstaller? updateInstaller,
   List<Override> overrides = const [],
 }) async {
+  storageErrors.value = 0;
   final installer = updateInstaller ?? await _openInstaller();
   await _tryUpdateStep(installer.start);
-  final (preferences, board, play, database, downloads) = await (
+  final (preferences, board, play, statistics, database, downloads) = await (
     openPreferences(),
     openText('board.json'),
     openText('play.json'),
+    // The rules for backups in `android/app/src/main/res/xml` leave this one out.
+    openText('statistics.json'),
     _open(openGames),
     openDownloads(),
   ).wait;
   final container = ProviderContainer(
+    observers: [UsageObserver()],
     overrides: [
       preferencesProvider.overrideWithValue(preferences),
       savedBoardProvider.overrideWithValue(board),
       savedPlayProvider.overrideWithValue(play),
+      savedStatisticsProvider.overrideWithValue(statistics),
+      countedVersionProvider.overrideWithValue(appVersion),
       databaseProvider.overrideWithValue(database ?? openTemporaryDatabase()),
       isDatabaseTemporaryProvider.overrideWithValue(database == null),
       downloadStoreProvider.overrideWithValue(downloads),
@@ -69,6 +79,7 @@ Future<Widget> loadApp({
       if (getText != null) getTextProvider.overrideWithValue(getText),
       if (getBytes != null) getBytesProvider.overrideWithValue(getBytes),
       if (sendForm != null) sendFormProvider.overrideWithValue(sendForm),
+      if (sendJson != null) sendJsonProvider.overrideWithValue(sendJson),
       if (soundPlayer != null) soundPlayerProvider.overrideWithValue(soundPlayer),
       if (findFacts != null) factsFinderProvider.overrideWithValue(findFacts),
       updateInstallerProvider.overrideWithValue(installer),

@@ -26,6 +26,8 @@ import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/notation/game_speed_words.dart';
 import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/online/players.dart';
+import 'package:rooklab/statistics/event.dart';
+import 'package:rooklab/statistics/statistics.dart';
 import 'package:rooklab/storage/game_table.dart';
 import 'package:rooklab/training/training.dart' show clockProvider;
 
@@ -209,6 +211,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     ref.read(playersProvider.notifier).setIsUser(player.site, player.name, isUser: isUser);
     if (isUser) {
       ref.read(gameLibraryProvider.notifier).setUser(player.name, linkStart: player.site.address);
+      ref.read(countProvider)(Event.playerClaim(player.site));
     }
     SelectionFeedback.give(context);
   }

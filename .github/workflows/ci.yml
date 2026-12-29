@@ -77,9 +77,9 @@ jobs:
             # They have the same version code, so that users can change from one to the other.
             build: |
               flutter build apk --split-per-abi --target-platform android-arm,android-arm64 \
-                -P force-version-code-ignoring-abi=true
-              flutter build apk
-              flutter build appbundle --dart-define=PLAY=true
+                -P force-version-code-ignoring-abi=true $STATISTICS
+              flutter build apk $STATISTICS
+              flutter build appbundle --dart-define=PLAY=true $STATISTICS
             package: |
               cp build/app/outputs/bundle/release/app-release.aab packages/RookLab-google-play.aab
               cd build/app/outputs/flutter-apk
@@ -88,7 +88,7 @@ jobs:
               cp app-release.apk ../../../../packages/RookLab-android.apk
           - platform: iOS
             runner: macos-latest
-            build: flutter build ios --no-codesign
+            build: flutter build ios --no-codesign $STATISTICS
             # Nobody can install this before signing it, so it is not part of a release.
             package: |
               mkdir build/Payload
@@ -98,21 +98,21 @@ jobs:
           - platform: Linux
             # The oldest there is: the app does not run on a system older than the one it was built on.
             runner: ubuntu-22.04
-            build: flutter build linux
+            build: flutter build linux $STATISTICS
             package: >
               tar --create --gzip --file packages/RookLab-linux-x64.tar.gz
               --directory build/linux/x64/release --transform 's/^bundle/RookLab/' bundle
             test: xvfb-run --auto-servernum flutter test integration_test -d linux
           - platform: macOS
             runner: macos-latest
-            build: flutter build macos
+            build: flutter build macos $STATISTICS
             package: >
               ditto -c -k --keepParent build/macos/Build/Products/Release/RookLab.app
               packages/RookLab-macos.zip
             test: flutter test integration_test -d macos
           - platform: Windows
             runner: windows-latest
-            build: flutter build windows
+            build: flutter build windows $STATISTICS
             package: |
               cp -r build/windows/x64/runner/Release build/RookLab
               cd build
@@ -152,6 +152,12 @@ jobs:
 
       # Before the tests: a debug build leaves files behind that would end up in the release.
       - name: Build
+        env:
+          # Only a release counts what people do with it. STATISTICS.md says more. The key is in every app that we
+          # publish, so it is no secret. Without the variable, the release has no statistics.
+          STATISTICS: >-
+            ${{ github.ref_type == 'tag' && vars.POSTHOG_KEY &&
+            format('--dart-define=POSTHOG_KEY={0}', vars.POSTHOG_KEY) || '' }}
         run: ${{ matrix.build }}
       - run: mkdir packages
       - name: Pack

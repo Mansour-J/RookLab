@@ -54,18 +54,19 @@ Future<void> main(List<String> arguments) async {
   for (final game in games) {
     for (final user in Side.values) {
       final manners = BotManners();
+      final chances = <double>[];
       final last = game.positions.length - 1;
       int? end;
       var hasOffered = false;
       for (final (count, position) in game.positions.indexed.take(last)) {
-        final chances = user == Side.white ? game.chances[count] : 1 - game.chances[count];
+        final chance = user == Side.white ? game.chances[count] : 1 - game.chances[count];
         if (position.turn == user) {
-          manners.judge(count, chances);
-          if (!hasOffered && end == null && manners.offersDraw(position)) {
+          chances.add(chance);
+          if (!hasOffered && end == null && manners.offersDraw(position, chances)) {
             hasOffered = true;
             offered.update(_outcome(game, user), (count) => count + 1, ifAbsent: () => 1);
           }
-        } else if (end == null && manners.looksLost && BotManners.isLost(chances)) {
+        } else if (end == null && BotManners.looksLost(chances) && BotManners.isLost(chance)) {
           end = count;
           movesLeft += (last - count) ~/ 2;
           resigned.update(_outcome(game, user), (count) => count + 1, ifAbsent: () => 1);

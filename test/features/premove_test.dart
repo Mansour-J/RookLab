@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/game_switches.dart';
+import 'package:rooklab/features/play/help.dart';
 import 'package:rooklab/features/play/play_state.dart';
 
 import '../support/app.dart';
@@ -193,6 +194,31 @@ void main() {
         ..handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pump();
     }, 'e4 e5 Nf3 Nf6');
+  });
+
+  testWidgets('a pause of the coach drops it, and nothing can be planned until it is over', (
+    tester,
+  ) async {
+    await tester.startPlaying(
+      from: beforeBlunder,
+      answers: ['e8f7'],
+      switches: {premovesProvider: true, pauseAtBlundersProvider: true},
+    );
+    await tester.judge('cp 20', best: 'g1f3');
+    await tester.tapMoves(['h5f7', 'd2d4']);
+    expect(tester.game.premove, move('d2d4'));
+    await tester.judge('cp 900', best: 'e8f7');
+    await tester.letTimePass();
+    expect((tester.game.isPaused, tester.game.premove), (true, null));
+    await tester.plan('d2d4');
+    expect(tester.game.premove, isNull);
+
+    await tester.tap(find.byTooltip('Play on'));
+    await tester.pump();
+    await tester.plan('d2d4');
+    expect(tester.game.premove, move('d2d4'));
+    await tester.waitFor('Qxf7+ Kxf7 d4');
+    await tester.stopPlaying();
   });
 
   testWidgets('nothing follows when the game is over', (tester) async {

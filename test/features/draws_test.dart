@@ -7,7 +7,9 @@ import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/features/play/bot_manners.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/game_switches.dart';
+import 'package:rooklab/features/play/help.dart';
 import 'package:rooklab/features/play/play_state.dart';
+import 'package:rooklab/notation/evaluation_bar.dart';
 
 import '../support/app.dart';
 import '../support/downloads.dart';
@@ -25,20 +27,11 @@ const _answers = ['a7a6', 'b7b6', 'c7c6', 'd7d6', 'a6a5', 'b6b5', 'c6c5', 'd6d5'
 void main() {
   final offer = find.text('Maia 1500 offers a draw');
 
-  /// Lets Stockfish say how it stands for the side that has to move.
-  Future<void> judge(WidgetTester tester, String score) async {
-    expect(engine.isSearching, isTrue);
-    engine
-      ..report(14, ['$score pv a2a3'])
-      ..finish();
-    await tester.pumpAndSettle();
-  }
-
   group('a long and level game', () {
     /// Plays [turns] in which Stockfish sees nothing for anybody.
     Future<void> playLevel(WidgetTester tester, int turns, {int from = 0}) async {
       for (final move in _moves.skip(from).take(turns)) {
-        await judge(tester, 'cp 12');
+        await tester.judge('cp 12');
         await tester.playAndWait([move]);
       }
     }
@@ -47,7 +40,7 @@ void main() {
       await tester.startPlaying(from: _atMove(41), answers: _answers);
       await playLevel(tester, 7);
       expect(offer, findsNothing);
-      await judge(tester, 'cp -20');
+      await tester.judge('cp -20');
       expect(offer, findsOneWidget);
       expect(find.text('Your next move declines it'), findsOneWidget);
       await tester.tapAndSettle(find.text('Accept'));
@@ -65,7 +58,7 @@ void main() {
     testWidgets('a move declines it, and nobody asks again for a good while', (tester) async {
       await tester.startPlaying(from: _atMove(41), answers: _answers);
       await playLevel(tester, 7);
-      await judge(tester, 'cp 0');
+      await tester.judge('cp 0');
       expect(offer, findsOneWidget);
       // Nothing has to be answered first.
       await tester.playAndWait([_moves[7]]);
@@ -75,10 +68,25 @@ void main() {
       expect(engine.isClosed, isTrue);
     });
 
+    testWidgets('is the same without help, and nobody says more about it', (tester) async {
+      await tester.startPlaying(
+        from: _atMove(41),
+        answers: _answers,
+        hasFeedback: true,
+        hasHelp: false,
+        switches: {playEvaluationBarProvider: true},
+      );
+      await playLevel(tester, 7);
+      expect(tester.game.review, isNull);
+      expect(find.byType(EvaluationBar), findsNothing);
+      await tester.judge('cp -20');
+      expect(offer, findsOneWidget);
+    });
+
     testWidgets('has to be long, too', (tester) async {
       await tester.startPlaying(from: _atMove(34), answers: _answers);
       await playLevel(tester, 7);
-      await judge(tester, 'cp 0');
+      await tester.judge('cp 0');
       expect(offer, findsOneWidget);
     });
 
@@ -86,19 +94,19 @@ void main() {
       await tester.startPlaying(side: Side.black, from: _atMove(41), answers: _moves.toList());
       await tester.letOpponentMove();
       for (final move in _answers.take(7)) {
-        await judge(tester, 'cp 12');
+        await tester.judge('cp 12');
         await tester.playAndWait([move]);
       }
-      await judge(tester, 'cp 12');
+      await tester.judge('cp 12');
       expect(offer, findsOneWidget);
     });
 
     testWidgets('starts again when somebody had a chance', (tester) async {
       await tester.startPlaying(from: _atMove(41), answers: _answers);
       await playLevel(tester, 6);
-      await judge(tester, 'cp 60');
+      await tester.judge('cp 60');
       await tester.playAndWait([_moves[6]]);
-      await judge(tester, 'cp 0');
+      await tester.judge('cp 0');
       expect(offer, findsNothing);
     });
 
@@ -109,7 +117,7 @@ void main() {
         switches: {premovesProvider: true},
       );
       await playLevel(tester, 6);
-      await judge(tester, 'cp 0');
+      await tester.judge('cp 0');
       await tester.tapMoves([_moves[6], _moves[7]]);
       expect(tester.game.premove, isNotNull);
       while (!tester.game.isUsersTurn) {
@@ -123,7 +131,7 @@ void main() {
       await tester.letOpponentMove();
       await tester.letOpponentMove();
       expect(tester.game.line.moves, hasLength(16));
-      await judge(tester, 'cp 0');
+      await tester.judge('cp 0');
       expect(offer, findsOneWidget);
     });
 
@@ -139,7 +147,7 @@ void main() {
       expect(offer, findsNothing);
       expect(find.text('Look at your pawn on d3'), findsOneWidget);
       await tester.playAndWait([_moves[7]]);
-      await judge(tester, 'cp 0');
+      await tester.judge('cp 0');
       expect(offer, findsOneWidget);
     });
 
@@ -226,6 +234,17 @@ void main() {
       expect(find.text('It likes its position better'), findsOneWidget);
     });
 
+    testWidgets('and hears no reason in a game without help', (tester) async {
+      await tester.startPlaying(answers: ['e7e5'], hasHelp: false);
+      await tester.playAndWait(['e2e4']);
+      await offerDraw(tester);
+      await hear(tester, 'cp -300');
+      expect(tester.game.draw, DrawTalk.standsBetter);
+      expect(find.text('Maia 1500 declines the draw'), findsOneWidget);
+      // That would say how the game stands.
+      expect(find.text('It likes its position better'), findsNothing);
+    });
+
     testWidgets('and changes their mind with a move', (tester) async {
       await tester.startPlaying(answers: ['e7e5']);
       await offerDraw(tester);
@@ -251,10 +270,10 @@ void main() {
     testWidgets('and takes the one of the opponent with that', (tester) async {
       await tester.startPlaying(from: _atMove(41), answers: _answers);
       for (final move in _moves.take(7)) {
-        await judge(tester, 'cp 0');
+        await tester.judge('cp 0');
         await tester.playAndWait([move]);
       }
-      await judge(tester, 'cp 0');
+      await tester.judge('cp 0');
       expect(offer, findsOneWidget);
       await tester.chooseFromMenu('Offer a draw');
       await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Offer a draw'));
@@ -276,7 +295,7 @@ void main() {
         downloads: FakeDownloads({Download.maia}),
         from: _atMove(41),
         answers: _answers,
-        switches: {botsResignProvider: true},
+        switches: {botsResignProvider: true, pauseAtBlundersProvider: true},
       );
       // Nobody is asked to download it for that, either.
       await tester.playAndWait([_moves[0]]);
@@ -304,13 +323,13 @@ void main() {
     testWidgets('does it when the user was winning for three turns', (tester) async {
       await start(tester);
       for (final move in _moves.take(2)) {
-        await judge(tester, 'cp 1400');
+        await tester.judge('cp 1400');
         await tester.playAndWait([move]);
       }
-      await judge(tester, 'mate 9');
+      await tester.judge('mate 9');
       await tester.tapMoves([_moves[2]]);
       // It looks at the last move, too.
-      await judge(tester, 'cp -1500');
+      await tester.judge('cp -1500');
       await tester.letOpponentMove();
       expect(find.text('You won!'), findsOneWidget);
       expect(find.text('Your opponent resigned'), findsOneWidget);
@@ -323,7 +342,7 @@ void main() {
       // Somebody wants to practise how to win it.
       await start(tester, from: _atMove(1));
       for (final move in _moves.take(5)) {
-        await judge(tester, 'cp 1400');
+        await tester.judge('cp 1400');
         await tester.playAndWait([move]);
       }
       expect(tester.game.end, isNull);
@@ -331,15 +350,15 @@ void main() {
       await tester.stopPlaying();
 
       await start(tester, from: _atMove(1));
-      await judge(tester, 'cp 900');
+      await tester.judge('cp 900');
       await tester.playAndWait([_moves[0]]);
       for (final move in _moves.skip(1).take(2)) {
-        await judge(tester, 'cp 1400');
+        await tester.judge('cp 1400');
         await tester.playAndWait([move]);
       }
-      await judge(tester, 'cp 1400');
+      await tester.judge('cp 1400');
       await tester.tapMoves([_moves[3]]);
-      await judge(tester, 'cp -1400');
+      await tester.judge('cp -1400');
       await tester.letOpponentMove();
       expect(tester.game.end, (reason: EndReason.resignation, winner: Side.white));
     });
@@ -347,12 +366,53 @@ void main() {
     testWidgets('plays on after a move that throws the win away', (tester) async {
       await start(tester);
       for (final move in _moves.take(2)) {
-        await judge(tester, 'cp 1400');
+        await tester.judge('cp 1400');
         await tester.playAndWait([move]);
       }
-      await judge(tester, 'cp 1400');
+      await tester.judge('cp 1400');
       await tester.tapMoves([_moves[2]]);
-      await judge(tester, 'cp 0');
+      await tester.judge('cp 0');
+      await tester.letOpponentMove();
+      expect(tester.game.end, isNull);
+      expect(tester.game.line.moves, hasLength(6));
+    });
+
+    testWidgets('does not ask again what the coach has found out', (tester) async {
+      await tester.startPlaying(
+        answers: _answers,
+        hasFeedback: true,
+        switches: {botsResignProvider: true},
+      );
+      for (final move in _moves.take(3)) {
+        await tester.judge('cp 1400', best: move);
+        await tester.playAndWait([move]);
+      }
+      expect(tester.game.end, (reason: EndReason.resignation, winner: Side.white));
+      expect(tester.questions, 3);
+    });
+
+    testWidgets('does nothing while the coach has stopped the game', (tester) async {
+      await tester.startPlaying(
+        answers: _answers,
+        switches: {botsResignProvider: true, pauseAtBlundersProvider: true},
+      );
+      for (final move in _moves.take(2)) {
+        await tester.judge('cp 1400', best: move);
+        await tester.playAndWait([move]);
+      }
+      await tester.judge('cp 1400', best: 'c2c4');
+      await tester.tapMoves([_moves[2]]);
+      await tester.judge('cp 0', best: 'c7c6');
+      await tester.letOpponentMove();
+      expect((tester.game.isPaused, tester.game.end), (true, null));
+      await tester.tapAndSettle(find.byTooltip('More'));
+      final offer = tester.widget<MenuItemButton>(
+        find.widgetWithText(MenuItemButton, 'Offer a draw'),
+      );
+      expect(offer.onPressed, isNull);
+      await tester.tapAt(Offset.zero);
+      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.byTooltip('Play on'));
       await tester.letOpponentMove();
       expect(tester.game.end, isNull);
       expect(tester.game.line.moves, hasLength(6));
@@ -361,12 +421,13 @@ void main() {
     testWidgets('forgets what the user has taken back', (tester) async {
       await start(tester);
       for (final move in _moves.take(2)) {
-        await judge(tester, 'cp 1400');
+        await tester.judge('cp 1400');
         await tester.playAndWait([move]);
       }
-      await judge(tester, 'cp 1400');
+      await tester.judge('cp 1400');
       await tester.tapAndSettle(find.byTooltip('Take back'));
-      await judge(tester, 'cp 1400');
+      // How it stood there is still known.
+      expect(engine.isSearching, isFalse);
       maia.moves.insert(0, _answers[1]);
       await tester.playAndWait([_moves[1]]);
       expect(tester.game.end, isNull);

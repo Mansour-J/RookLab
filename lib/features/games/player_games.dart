@@ -6,6 +6,8 @@ import 'package:rooklab/online/game_source.dart';
 import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/online/player_picture.dart';
 import 'package:rooklab/online/players.dart';
+import 'package:rooklab/statistics/event.dart';
+import 'package:rooklab/statistics/statistics.dart';
 
 /// What has been loaded of the games of a player.
 final class PlayerGames {
@@ -81,13 +83,16 @@ class PlayerGamesController extends Notifier<PlayerGames> {
         // As the player writes it, not as it was typed.
         final first = games.firstOrNull;
         final side = first?.sideOf(_player.name);
+        final isNew = ref.read(playersProvider).find(_player.site, _player.name) == null;
         ref
             .read(playersProvider.notifier)
             .see(_player.site, side == null ? _player.name : first![side].name);
+        if (isNew) ref.read(countProvider)(Event.sourceAdd(_player.site));
         unawaited(ref.read(loadPlayerPictureProvider)(_player.site, _player.name));
       }
     } on OnlineException catch (error) {
       if (!ref.mounted) return;
+      ref.read(countProvider)(Event.siteFail(_player.site, error.problem));
       state = PlayerGames(
         games: before.games,
         next: before.next,

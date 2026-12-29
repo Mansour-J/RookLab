@@ -29,7 +29,9 @@ class SwitchTile extends StatelessWidget {
   final Widget? subtitle;
   final EdgeInsetsGeometry? contentPadding;
   final bool value;
-  final ValueChanged<bool> onChanged;
+
+  /// Null if it cannot be changed at the moment.
+  final ValueChanged<bool>? onChanged;
 
   @override
   Widget build(BuildContext context) => SwitchListTile(
@@ -37,9 +39,12 @@ class SwitchTile extends StatelessWidget {
     subtitle: subtitle,
     contentPadding: contentPadding,
     value: value,
-    onChanged: (isOn) {
-      onChanged(isOn);
-      SelectionFeedback.give(context);
+    onChanged: switch (onChanged) {
+      null => null,
+      final onChanged => (isOn) {
+        onChanged(isOn);
+        SelectionFeedback.give(context);
+      },
     },
   );
 }

@@ -14,6 +14,7 @@ import 'package:rooklab/features/play/bot_picker.dart';
 import 'package:rooklab/features/play/bot_words.dart';
 import 'package:rooklab/features/play/clock_picker.dart';
 import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/help.dart';
 import 'package:rooklab/features/play/help_switches.dart';
 import 'package:rooklab/features/play/pasted_start.dart';
 import 'package:rooklab/features/play/play_controller.dart';
@@ -43,10 +44,11 @@ class PlaySetup extends ConsumerWidget {
     );
 
     Future<void> start() async {
+      final hasHelp = !ref.read(withoutHelpProvider);
       // Before the game, so that no clock runs while it is downloaded.
       final isReady = await askForDownloads(context, ref, {
         ?opponent.download,
-        if (ref.read(playFeedbackProvider)) Download.stockfish,
+        if (hasHelp && ref.read(helpProvider).needsEngine) Download.stockfish,
       });
       if (!isReady || !context.mounted) return;
       ref
@@ -56,6 +58,7 @@ class PlaySetup extends ConsumerWidget {
               opponent: opponent,
               side: from?.side ?? ref.read(sideChoiceProvider).choose(math.Random()),
               timeControl: ref.read(timeControlProvider),
+              hasHelp: hasHelp,
             ),
             userName: l10n.you,
             from:
@@ -189,7 +192,7 @@ class PlaySetup extends ConsumerWidget {
                         ],
                       ),
                       if (from == null) const PastedStart(),
-                      const HelpSwitches(),
+                      const HelpChoice(),
                       ListTile(
                         title: Text(l10n.whilePlaying),
                         trailing: const Icon(Icons.chevron_right),

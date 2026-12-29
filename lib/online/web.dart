@@ -15,6 +15,17 @@ typedef GetBytes = Future<Uint8List> Function(Uri address, {String accept});
 /// Sends the fields of a form. Throws an [OnlineException] unless the site has taken them.
 typedef SendForm = Future<void> Function(Uri address, Map<String, String> fields);
 
+/// What a site says to something that was sent, and how long it wants to be left alone, if it says so.
+typedef WebAnswer = ({int status, String text, Duration? retryAfter});
+
+/// Sends data. The answer can be that the site does not want them. Throws an [OnlineException] if there is
+/// none.
+typedef SendJson = Future<WebAnswer> Function(
+  Uri address,
+  Object json, {
+  Map<String, String> headers,
+});
+
 /// The only thing in the app that uses the internet.
 final _webProvider = Provider<Web>((ref) {
   final web = Web();
@@ -27,6 +38,8 @@ final getTextProvider = Provider<GetText>((ref) => ref.watch(_webProvider).getTe
 final getBytesProvider = Provider<GetBytes>((ref) => ref.watch(_webProvider).getBytes);
 
 final sendFormProvider = Provider<SendForm>((ref) => ref.watch(_webProvider).sendForm);
+
+final sendJsonProvider = Provider<SendJson>((ref) => ref.watch(_webProvider).sendJson);
 
 /// Gets a large file bit by bit. Whoever stops listening ends it.
 typedef FetchFile = Stream<List<int>> Function(Uri address);
@@ -97,23 +110,56 @@ class Web {
       for (final MapEntry(:key, :value) in fields.entries)
         '${Uri.encodeQueryComponent(key)}=${Uri.encodeQueryComponent(value)}',
     ].join('&');
+    final status = await _post(
+      address,
+      utf8.encode(body),
+      ContentType('application', 'x-www-form-urlencoded'),
+      read: (response) {
+        unawaited(response.listen(null).cancel());
+        return response.statusCode;
+      },
+    );
+    switch (status) {
+      case >= 200 && < 300 || HttpStatus.found || HttpStatus.seeOther:
+        return;
+      default:
+        throw const OnlineException(OnlineProblem.siteFailed);
+    }
+  }
+
+  /// Tries only once as well. When to try again is up to whoever has something to send.
+  Future<WebAnswer> sendJson(Uri address, Object json, {Map<String, String> headers = const {}}) =>
+      _post(
+        address,
+        utf8.encode(jsonEncode(json)),
+        ContentType.json,
+        headers: headers,
+        read: (response) async => (
+          status: response.statusCode,
+          text: await const Utf8Decoder(allowMalformed: true).bind(response).join(),
+          retryAfter: _pauseIn(response),
+        ),
+      );
+
+  Future<T> _post<T>(
+    Uri address,
+    Uint8List body,
+    ContentType type, {
+    Map<String, String> headers = const {},
+    required FutureOr<T> Function(HttpClientResponse response) read,
+  }) async {
     HttpClientRequest? request;
     try {
       request = await _client.postUrl(address).timeout(_patience);
+      headers.forEach(request.headers.set);
       request
         // A page to go on to is an answer too, and nobody would read it here.
         ..followRedirects = false
-        ..headers.contentType = ContentType('application', 'x-www-form-urlencoded')
+        ..headers.contentType = type
         ..contentLength = body.length
-        ..write(body);
+        ..add(body);
       final response = await request.close().timeout(_patience);
-      unawaited(response.listen(null).cancel());
-      switch (response.statusCode) {
-        case >= 200 && < 300 || HttpStatus.found || HttpStatus.seeOther:
-          return;
-        default:
-          throw const OnlineException(OnlineProblem.siteFailed);
-      }
+      return await Future.sync(() => read(response)).timeout(_patience);
     } on IOException {
       throw const OnlineException(OnlineProblem.notConnected);
     } on TimeoutException {
@@ -164,11 +210,13 @@ class Web {
     if (!_staysSafe(address, response)) throw const OnlineException(OnlineProblem.siteFailed);
     final bytes = BytesBuilder(copy: false);
     await response.forEach(bytes.add);
-    final seconds = int.tryParse(response.headers.value(HttpHeaders.retryAfterHeader) ?? '');
-    return (
-      status: response.statusCode,
-      bytes: bytes.takeBytes(),
-      retryAfter: seconds == null ? null : Duration(seconds: seconds),
-    );
+    return (status: response.statusCode, bytes: bytes.takeBytes(), retryAfter: _pauseIn(response));
   }
+
+  /// How long the site wants to be left alone, if it says so.
+  static Duration? _pauseIn(HttpClientResponse response) =>
+      switch (int.tryParse(response.headers.value(HttpHeaders.retryAfterHeader) ?? '')) {
+        final seconds? => Duration(seconds: seconds),
+        null => null,
+      };
 }
