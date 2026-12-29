@@ -113,6 +113,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                 _Section(title: l10n.appearance, child: const _ThemeSetting()),
                 _Section(title: l10n.destinationBoard, child: const BoardSettings()),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.marks),
+                  subtitle: Text(l10n.explainMarks),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.go('/settings/marks'),
+                ),
                 _Section(
                   title: l10n.destinationPlay,
                   child: ListTile(

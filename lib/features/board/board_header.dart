@@ -9,11 +9,11 @@ import 'package:rooklab/design/chess_colors.dart';
 import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/downloads.dart';
-import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/features/board/board_command.dart';
 import 'package:rooklab/features/board/board_controller.dart';
-import 'package:rooklab/features/board/threat.dart';
+import 'package:rooklab/features/board/board_threat.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/marks/threat.dart';
 import 'package:rooklab/notation/figurines.dart';
 import 'package:rooklab/notation/game_status_text.dart';
 import 'package:rooklab/notation/material_balance.dart';
@@ -57,7 +57,7 @@ class _Status extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final threat = ref.watch(threatIsShownProvider) ? ref.watch(threatProvider).move : null;
+    final threat = ref.watch(boardThreatProvider).move;
     final Game(:status, :moves) = game;
     final lastMove = moves.lastOrNull;
     final headline = status.headline(l10n);
@@ -111,10 +111,10 @@ class _ThreatText extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(threatIsShownProvider)) return const SizedBox();
+    if (!ref.watch(showsThreatProvider)) return const SizedBox();
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final Threat(:move, :isLooking, :hasFailed) = ref.watch(threatProvider);
+    final Threat(:move, :isLooking, :hasFailed) = ref.watch(boardThreatProvider);
     final text = switch (move) {
       _ when hasFailed =>
         ref.watch(isReadyProvider(Download.stockfish)) ? l10n.engineFailed : l10n.needsStockfish,
@@ -213,7 +213,8 @@ class _Menu extends ConsumerWidget {
       item(BoardCommand.load),
       item(BoardCommand.editPosition),
       item(BoardCommand.analyse),
-      item(BoardCommand.threat, isOn: ref.watch(threatIsShownProvider)),
+      item(BoardCommand.threat, isOn: ref.watch(showsThreatProvider)),
+      item(BoardCommand.marks),
       const Divider(),
       item(BoardCommand.copyGame),
       item(BoardCommand.copyPosition),

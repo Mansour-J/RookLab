@@ -338,7 +338,7 @@ PlayState? readPlay(String text) {
   throw FormatException('Not a saved game', text);
 }
 
-/// Until version 1.8.0 of the app every game was against the computer. What was kept is the opponent, and
+/// Until version 1.9.0 of the app every game was against the computer. What was kept is the opponent, and
 /// the side of the user.
 Object? _inVersion2(Object? json) {
   if (json is! Map<String, Object?> || json['version'] != 1) return json;

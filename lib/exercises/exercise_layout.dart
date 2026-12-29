@@ -2,6 +2,7 @@ import 'package:dartchess/dartchess.dart' show Move, Side;
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chessboard/board_layout.dart';
+import 'package:rooklab/chessboard/board_marks.dart';
 import 'package:rooklab/chessboard/board_view.dart';
 import 'package:rooklab/design/window_size.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -19,6 +20,7 @@ class ExerciseLayout extends StatelessWidget {
     required this.onClose,
     required this.game,
     this.arrow,
+    this.marks = BoardMarks.none,
     required this.orientation,
     required this.onMove,
     required this.children,
@@ -38,6 +40,9 @@ class ExerciseLayout extends StatelessWidget {
 
   /// A move to show on the board.
   final Move? arrow;
+
+  /// Not in exercises for which they would give the answer away.
+  final BoardMarks marks;
 
   final Side orientation;
 
@@ -109,6 +114,7 @@ class ExerciseLayout extends StatelessWidget {
               position: game.position,
               lastMove: game.moves.lastOrNull?.onBoard,
               arrow: arrow,
+              marks: marks,
               orientation: orientation,
               borderRadius: BorderRadius.circular(fillsWidth ? 0 : 4),
               semanticLabel: l10n.boardDescription(

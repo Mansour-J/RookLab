@@ -41,6 +41,8 @@ import 'package:rooklab/features/training/openings_screen.dart';
 import 'package:rooklab/features/training/storm_controller.dart';
 import 'package:rooklab/features/training/streak_controller.dart';
 import 'package:rooklab/library/game_analyser.dart';
+import 'package:rooklab/marks/mark.dart';
+import 'package:rooklab/marks/mark_settings.dart';
 import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/online/players.dart';
 import 'package:rooklab/own_puzzles/own_puzzles.dart';
@@ -449,6 +451,42 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await check('boards');
   await tester.openAt('/settings/board?show=pieces');
   await check('pieces');
+  await _marks(tester, check);
+}
+
+Future<void> _marks(WidgetTester tester, Future<void> Function(String name) check) async {
+  final settings = tester.container().read(markSettingsProvider.notifier);
+  await tester.openAt('/settings/marks');
+  await check('marks');
+  await tester.drag(find.byType(Scrollable).last, const Offset(0, -900));
+  await tester.pumpAndSettle();
+  await check('marks, further down');
+  for (final (page, kinds) in [
+    ('threats', MarkKind.threats),
+    ('key-elements', MarkKind.keyElements),
+  ]) {
+    await tester.openAt('/settings/marks/$page');
+    for (final kind in kinds) {
+      await check('marks, an example of ${kind.name}');
+      await tester.tapAndSettle(find.byType(FilledButton));
+    }
+  }
+  final before = tester.container().read(markSettingsProvider).kinds;
+  for (final kind in MarkKind.values) {
+    await settings.turnOnAt(MarkPlace.analysing, kind);
+  }
+  await tester.openBoard();
+  await tester.show(gameFrom('r2qr1k1/p4ppp/2n2n2/2pp2B1/1b2n3/2NP1N2/PPP1QPPP/R4K1R b - - 0 1'));
+  await check('marks on the board');
+  engine
+    ..report(14, ['cp 20 pv d3e4'])
+    ..finish();
+  await tester.pumpAndSettle();
+  await check('marks on the board, with an arrow');
+  for (final kind in MarkKind.values) {
+    await settings.turn(kind, isOn: before.contains(kind));
+  }
+  await tester.openAt('/settings');
 }
 
 Future<void> _books(WidgetTester tester, Future<void> Function(String name) check) async {

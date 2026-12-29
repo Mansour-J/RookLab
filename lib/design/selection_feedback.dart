@@ -20,6 +20,7 @@ class SwitchTile extends StatelessWidget {
     super.key,
     required this.title,
     this.subtitle,
+    this.secondary,
     this.contentPadding,
     required this.value,
     required this.onChanged,
@@ -27,6 +28,10 @@ class SwitchTile extends StatelessWidget {
 
   final Widget title;
   final Widget? subtitle;
+
+  /// In front of the text.
+  final Widget? secondary;
+
   final EdgeInsetsGeometry? contentPadding;
   final bool value;
 
@@ -37,6 +42,7 @@ class SwitchTile extends StatelessWidget {
   Widget build(BuildContext context) => SwitchListTile(
     title: title,
     subtitle: subtitle,
+    secondary: secondary,
     contentPadding: contentPadding,
     value: value,
     onChanged: switch (onChanged) {

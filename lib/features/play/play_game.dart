@@ -9,6 +9,7 @@ import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_status.dart';
 import 'package:rooklab/chess/premove.dart';
 import 'package:rooklab/chessboard/board_layout.dart';
+import 'package:rooklab/chessboard/board_marks.dart';
 import 'package:rooklab/chessboard/board_view.dart';
 import 'package:rooklab/chessboard/open_on_board.dart';
 import 'package:rooklab/chessboard/side_tile.dart';
@@ -35,6 +36,8 @@ import 'package:rooklab/features/play/turning.dart';
 import 'package:rooklab/insights/explanation.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/analyse_game.dart';
+import 'package:rooklab/marks/mark_settings.dart';
+import 'package:rooklab/marks/marks_on_board.dart';
 import 'package:rooklab/notation/flowing_moves.dart';
 import 'package:rooklab/notation/game_status_text.dart';
 import 'package:rooklab/notation/material_balance.dart';
@@ -214,6 +217,20 @@ class _PlayGameState extends ConsumerState<PlayGame> {
                   _ => state.plannedMove,
                 },
                 warning: step == PauseStep.answer ? explanation!.answer?.onBoard : null,
+                // While the coach points at something, nothing else does.
+                marks: step == null && (setup.hasHelp || state.end != null)
+                    ? marksOn(
+                        context,
+                        ref,
+                        game,
+                        MarkPlace.playing,
+                        threatsOf: {
+                          for (final side in Side.values)
+                            if (setup.playerOf(side) is Opponent) side,
+                        },
+                        planned: state.plannedMove,
+                      )
+                    : BoardMarks.none,
                 orientation: below,
                 facing: turning == Turning.pieces ? state.facing : null,
                 borderRadius: BorderRadius.circular(isPhone ? 0 : 4),

@@ -13,10 +13,13 @@ import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/features/board/analysis.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/board_location.dart';
+import 'package:rooklab/features/board/board_threat.dart';
 import 'package:rooklab/features/board/note_dialog.dart';
 import 'package:rooklab/features/board/shortcuts_dialog.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/analyse_game.dart';
+import 'package:rooklab/marks/mark.dart';
+import 'package:rooklab/marks/mark_settings.dart';
 import 'package:rooklab/notation/copy_text.dart';
 import 'package:rooklab/notation/load_dialog.dart';
 
@@ -32,6 +35,7 @@ enum BoardCommand {
   flip([SingleActivator(LogicalKeyboardKey.keyF, control: true, includeRepeats: false)]),
   engine([SingleActivator(LogicalKeyboardKey.keyE, control: true, includeRepeats: false)]),
   threat([SingleActivator(LogicalKeyboardKey.keyT, control: true, includeRepeats: false)]),
+  marks([]),
   analyse([SingleActivator(LogicalKeyboardKey.keyR, control: true, includeRepeats: false)]),
   playBestMove([SingleActivator(LogicalKeyboardKey.keyB, control: true, includeRepeats: false)]),
   undo([SingleActivator(LogicalKeyboardKey.keyZ, control: true)], isForEditing: true),
@@ -104,6 +108,7 @@ enum BoardCommand {
     flip => Icons.swap_vert,
     engine => Icons.memory,
     threat => Icons.gpp_maybe_outlined,
+    marks => Icons.tips_and_updates_outlined,
     editPosition => Icons.edit_outlined,
     newChess960 => Icons.shuffle,
     analyse => Icons.query_stats,
@@ -131,6 +136,7 @@ enum BoardCommand {
     flip => l10n.flipBoard,
     engine => l10n.engine,
     threat => l10n.showThreat,
+    marks => l10n.marks,
     editPosition => l10n.editPosition,
     newChess960 => l10n.newChess960,
     analyse => l10n.analyseThisGame,
@@ -207,8 +213,12 @@ enum BoardCommand {
         final isOn = ref.read(engineIsOnProvider);
         await ref.read(engineIsOnProvider.notifier).select(!isOn);
       case threat:
-        final isShown = ref.read(threatIsShownProvider);
-        await ref.read(threatIsShownProvider.notifier).select(!isShown);
+        final settings = ref.read(markSettingsProvider.notifier);
+        await (ref.read(showsThreatProvider)
+            ? settings.turn(MarkKind.bestMove, isOn: false)
+            : settings.turnOnAt(MarkPlace.analysing, MarkKind.bestMove));
+      case marks:
+        context.go(marksLocation);
       case editPosition:
         context.go(editorLocation);
       case newChess960:

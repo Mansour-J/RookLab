@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chessboard/board_appearance.dart';
 import 'package:rooklab/chessboard/board_background.dart';
+import 'package:rooklab/chessboard/board_marks.dart';
 import 'package:rooklab/chessboard/drawing_layer.dart';
 import 'package:rooklab/chessboard/edge_pieces.dart';
 import 'package:rooklab/design/device_pixels.dart';
@@ -27,6 +28,7 @@ class BoardView extends ConsumerStatefulWidget {
     this.lastMove,
     this.arrow,
     this.warning,
+    this.marks = BoardMarks.none,
     this.drawings = const [],
     this.isDrawing = false,
     this.onDraw,
@@ -53,6 +55,9 @@ class BoardView extends ConsumerStatefulWidget {
 
   /// A move that is bad for the user, or for whoever the board is about. Also an arrow.
   final Move? warning;
+
+  /// What the app points out. It is added to what a screen reader says.
+  final BoardMarks marks;
 
   /// The arrows and circles that people drew.
   final List<PgnCommentShape> drawings;
@@ -263,7 +268,10 @@ class _BoardViewState extends ConsumerState<BoardView> {
 
     return Semantics(
       container: true,
-      label: widget.semanticLabel,
+      label: [
+        widget.semanticLabel,
+        if (widget.marks.inWords case final words when words.isNotEmpty) words,
+      ].join('. '),
       child: AspectRatio(
         aspectRatio: 1,
         child: LayoutBuilder(
@@ -299,6 +307,7 @@ class _BoardViewState extends ConsumerState<BoardView> {
                       onMove: (move, {viaDragAndDrop}) => widget.onMove?.call(move),
                       settings: settings,
                       shapes: {
+                        ...widget.marks.linesOn(widget.orientation),
                         for (final drawing in widget.drawings) drawing.onBoard,
                         for (final (move, color) in [
                           (widget.warning, _warningColor),
@@ -307,6 +316,7 @@ class _BoardViewState extends ConsumerState<BoardView> {
                           // A king that castles can end up where it was, in Chess960.
                           if (move case NormalMove(:final from, :final to) when from != to)
                             Arrow(color: color, orig: from, dest: to),
+                        ...widget.marks.movesAndSignsOn(widget.orientation),
                       },
                     ),
                   ),
