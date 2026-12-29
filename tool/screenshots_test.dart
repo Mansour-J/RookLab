@@ -285,8 +285,11 @@ void main() {
             ..add('maia $number', bot: 'Maia 1100', outcome: outcome);
         }
         await tester.pumpAndSettle();
+        final record = find.textContaining('Your record: ');
+        await tester.ensureVisible(record);
+        await tester.pumpAndSettle();
         await _save(tester, '$prefix-play-record');
-        await tester.tapAndSettle(find.textContaining('Your record: '));
+        await tester.tapAndSettle(record);
         await _save(tester, '$prefix-play-records');
         await tester.tapAndSettle(find.text('Close'));
         play.start(
