@@ -188,10 +188,9 @@ final class CountedOpponent {
   CountedOpponent.maia(int rating) : this._('maia', _ratings.of(rating));
 
   CountedOpponent.character(Character character, int rating)
-    : this._(_inSnakeCase(character.name), _ratings.of(rating));
+    : this._(_nameOf(character), _ratings.of(rating));
 
-  CountedOpponent.classic(Classic classic, int level)
-    : this._(_inSnakeCase(classic.name), '$level');
+  CountedOpponent.classic(Classic classic, int level) : this._(_nameOf(classic), '$level');
 
   CountedOpponent.stockfish(int level) : this._('stockfish', '$level');
 
@@ -212,8 +211,8 @@ final class Event {
   /// it in the settings.
   Event.statisticsAllow({required Area? after, required Progress progress, required int days})
     : this._(EventKind.statisticsAllow, {
-        Property.askedAfter: after == null ? 'settings' : _inSnakeCase(after.name),
-        Property.progress: _inSnakeCase(progress.name),
+        Property.askedAfter: after == null ? 'settings' : _nameOf(after),
+        Property.progress: _nameOf(progress),
         Property.daysOfUse: _days.of(days),
       });
 
@@ -223,12 +222,12 @@ final class Event {
   Event.visitContinue(int minutes)
     : this._(EventKind.visitContinue, {Property.minutes: '$minutes'});
 
-  Event.areaUse(Area area) : this._(EventKind.areaUse, {Property.area: _inSnakeCase(area.name)});
+  Event.areaUse(Area area) : this._(EventKind.areaUse, {Property.area: _nameOf(area)});
 
   Event.downloadFinish(Download download, DownloadOutcome outcome)
     : this._(EventKind.downloadFinish, {
-        Property.download: _inSnakeCase(download.name),
-        Property.outcome: _inSnakeCase(outcome.name),
+        Property.download: _nameOf(download),
+        Property.outcome: _nameOf(outcome),
       });
 
   Event.downloadFail(DownloadProblem problem) : this._fail(Part.download, problem);
@@ -243,21 +242,17 @@ final class Event {
   /// The [part] knows no kinds of problems.
   Event.fail(Part part) : this._fail(part, null);
 
-  Event.itemRemove(Item item)
-    : this._(EventKind.itemRemove, {Property.item: _inSnakeCase(item.name)});
+  Event.itemRemove(Item item) : this._(EventKind.itemRemove, {Property.item: _nameOf(item)});
 
-  Event.changeUndo(Item item)
-    : this._(EventKind.changeUndo, {Property.item: _inSnakeCase(item.name)});
+  Event.changeUndo(Item item) : this._(EventKind.changeUndo, {Property.item: _nameOf(item)});
 
   /// There are games from a player on a new [site], or from a file if that is null.
   Event.sourceAdd(GameSite? site)
-    : this._(EventKind.sourceAdd, {
-        Property.source: site == null ? 'file' : _inSnakeCase(site.name),
-      });
+    : this._(EventKind.sourceAdd, {Property.source: site == null ? 'file' : _nameOf(site)});
 
   /// The user has said that they are a player on this [site].
   Event.playerClaim(GameSite site)
-    : this._(EventKind.playerClaim, {Property.source: _inSnakeCase(site.name)});
+    : this._(EventKind.playerClaim, {Property.source: _nameOf(site)});
 
   /// So many [games] have been analysed since the app was started, one of the [analysisMarks].
   Event.analysisFinish(int games) : this._(EventKind.analysisFinish, {Property.games: '$games'});
@@ -270,7 +265,7 @@ final class Event {
     : this._(EventKind.gameStart, {
         Property.opponent: opponent._name,
         Property.opponentLevel: opponent._level,
-        Property.start: _inSnakeCase(start.name),
+        Property.start: _nameOf(start),
         Property.hasClock: hasClock,
       });
 
@@ -279,7 +274,7 @@ final class Event {
     : this._(EventKind.gameFinish, {
         Property.opponent: opponent._name,
         Property.opponentLevel: opponent._level,
-        Property.result: _inSnakeCase(result.name),
+        Property.result: _nameOf(result),
         Property.moves: _moves.of(moves),
       });
 
@@ -290,21 +285,20 @@ final class Event {
     int? rating,
     ExercisePlace place = ExercisePlace.training,
   }) : this._(EventKind.exerciseFinish, {
-         Property.kind: _inSnakeCase(kind.name),
+         Property.kind: _nameOf(kind),
          Property.isSolved: isSolved,
          if (rating != null) Property.level: _ratings.of(rating),
-         Property.place: _inSnakeCase(place.name),
+         Property.place: _nameOf(place),
        });
 
   Event.runFinish(RunKind kind, {required int score, required RunEnd end})
     : this._(EventKind.runFinish, {
-        Property.kind: _inSnakeCase(kind.name),
+        Property.kind: _nameOf(kind),
         Property.score: _scores.of(score),
-        Property.end: _inSnakeCase(end.name),
+        Property.end: _nameOf(end),
       });
 
-  Event.openingLearn(LearnWay way)
-    : this._(EventKind.openingLearn, {Property.way: _inSnakeCase(way.name)});
+  Event.openingLearn(LearnWay way) : this._(EventKind.openingLearn, {Property.way: _nameOf(way)});
 
   Event.puzzleDecide(PuzzleStatus status)
     : this._(EventKind.puzzleDecide, {Property.decision: status._decision});
@@ -315,8 +309,8 @@ final class Event {
 
   Event._fail(Enum part, Enum? problem)
     : this._(EventKind.actionFail, {
-        Property.part: _inSnakeCase(part.name),
-        Property.problem: problem == null ? 'failed' : _inSnakeCase(problem.name),
+        Property.part: _nameOf(part),
+        Property.problem: problem == null ? 'failed' : _nameOf(problem),
       });
 
   Event._(this.kind, [this._facts = const {}])
@@ -345,7 +339,7 @@ final class Event {
 
   /// The part of the app that it is about, if it is about one.
   Area? get area => kind == EventKind.areaUse
-      ? Area.values.firstWhere((area) => _inSnakeCase(area.name) == _facts[Property.area])
+      ? Area.values.firstWhere((area) => _nameOf(area) == _facts[Property.area])
       : null;
 
   /// Whether the user has got something out of the app by then.
@@ -387,7 +381,10 @@ final class _Ranges {
   }
 }
 
-Set<String> _names(Iterable<Enum> values) => {for (final value in values) _inSnakeCase(value.name)};
+Set<String> _names(Iterable<Enum> values) => {for (final value in values) _nameOf(value)};
+
+/// The name in the code. Some enums also have a name for the user.
+String _nameOf(Enum value) => _inSnakeCase(value.name);
 
 String _inSnakeCase(String name) =>
     name.replaceAllMapped(RegExp('[A-Z]'), (match) => '_${match[0]!.toLowerCase()}');
