@@ -32,6 +32,7 @@ import 'package:rooklab/chessboard/board_design.dart';
 import 'package:rooklab/chessboard/piece_design.dart';
 import 'package:rooklab/design/app_colors.dart';
 import 'package:rooklab/engine/engine_settings.dart';
+import 'package:rooklab/engine/tablebases.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/books/book_shelf.dart';
 import 'package:rooklab/features/books/reader_controller.dart';
@@ -47,6 +48,7 @@ import 'package:rooklab/features/play/play_setup.dart';
 import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/features/play/player_names.dart';
 import 'package:rooklab/features/play/turning.dart';
+import 'package:rooklab/features/settings/engine_options.dart';
 import 'package:rooklab/features/settings/theme_mode.dart';
 import 'package:rooklab/features/training/openings_screen.dart';
 import 'package:rooklab/features/training/storm_controller.dart';
@@ -68,6 +70,7 @@ import '../test/flutter_test_config.dart';
 import '../test/support/app.dart';
 import '../test/support/books.dart';
 import '../test/support/chess.dart';
+import '../test/support/engine_options.dart';
 import '../test/support/every_screen.dart';
 import '../test/support/games.dart';
 import '../test/support/puzzles.dart';
@@ -568,6 +571,76 @@ void main() {
       await tester.openScreen('Settings');
       await _save(tester, '$prefix-appearance');
       await tester.pump(const Duration(seconds: 1));
+      debugDefaultTargetPlatformOverride = null;
+      debugDisableShadows = true;
+    });
+  }
+
+  // The engine, with everything that can be chosen for it.
+  for (final (screen, theme) in [
+    (Screens.phone, 'dark'),
+    (Screens.smallPhone, 'light'),
+    (Screens.desktop, 'dark'),
+    (Screens.desktop, 'light'),
+  ]) {
+    final prefix = 'engine-${screen.width.toInt()}-$theme';
+    testWidgets(prefix, (tester) async {
+      debugDisableShadows = false;
+      final isDesktop = screen == Screens.desktop;
+      if (isDesktop) debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      storePreferences({PreferenceKey.themeMode.storageKey: theme});
+      final computer = FakeComputer();
+      await tester.startApp(screen: screen, overrides: computer.overrides);
+      final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+      final list = find.byType(Scrollable).last;
+
+      final game = tester.library.add([readGame(_operaGame).game]).single.id;
+      await tester.openAt('/games/$game');
+      await _save(tester, '$prefix-no-report');
+      final id = tester.addOperaGame();
+      await tester.openAt('/games/$id');
+      await tester.scrollTo(find.text('Make a deep report'), list);
+      await _save(tester, '$prefix-report');
+
+      await tester.openAt(EngineOptions.path);
+      await _save(tester, '$prefix-advanced');
+      if (isDesktop) {
+        await tester.scrollTo(find.text('Choose a folder'), list);
+        await tester.tapAndSettle(find.text('Choose a folder'));
+        await tester.scrollTo(find.text('Choose an engine'), list);
+        await tester.tapAndSettle(find.text('Choose an engine'));
+        computer.answer();
+        await tester.pumpAndSettle();
+      }
+      await tester.drag(list, const Offset(0, -4000));
+      await tester.pumpAndSettle();
+      await _save(tester, '$prefix-advanced-below');
+      if (isDesktop) {
+        await tester.openBoard();
+        await tester.tapAndSettle(find.byIcon(Icons.memory));
+        computer.running!.report(24, [
+          'cp 31 pv e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1h1 f8e7',
+          'cp 19987 pv d2d4 g8f6 c2c4 e7e6 g1f3 d7d5 b1c3 f8e7',
+          'cp 22 pv g1f3 d7d5 d2d4 g8f6 c2c4 e7e6 b1c3 f8e7',
+        ]);
+        await tester.pumpAndSettle();
+        await _save(tester, '$prefix-own-engine');
+        computer.running!.die();
+        await tester.pumpAndSettle();
+        await _save(tester, '$prefix-own-engine-failed');
+        computer.tablebases = const UnusableTablebases(
+          TablebaseProblem.damaged,
+          file: 'KRPPvKRP.rtbw',
+        );
+        container.invalidate(tablebasesProvider);
+        await tester.pumpAndSettle();
+        await tester.openAt(EngineOptions.path);
+        await tester.drag(list, const Offset(0, -4000));
+        await tester.pumpAndSettle();
+        await _save(tester, '$prefix-advanced-failed');
+      }
+      // The message goes away by itself.
+      await tester.pump(const Duration(seconds: 10));
       debugDefaultTargetPlatformOverride = null;
       debugDisableShadows = true;
     });

@@ -14,6 +14,7 @@ import 'package:rooklab/app/load_app.dart';
 import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
+import 'package:rooklab/engine/engine_limit.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/insights/insights_provider.dart';
 import 'package:rooklab/library/game_analysis.dart';
@@ -147,7 +148,7 @@ String _pgn(int index, Random random) {
 GameAnalysis _analysis(Game game, Random random) {
   var score = 0;
   return GameAnalysis(
-    depth: 16,
+    limit: const EngineLimit(depth: 16),
     positions: [
       for (var i = 0; i <= game.toEnd().moves.length; i++)
         AnalysedPosition(PawnScore(score += random.nextInt(161) - 80)),

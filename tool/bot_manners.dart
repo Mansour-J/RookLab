@@ -151,7 +151,7 @@ class _Judge {
     });
     _process.stdin
       ..writeln(task.command)
-      ..writeln('go depth ${task.depth} movetime 1000');
+      ..writeln('go depth ${task.limit.depth} movetime 1000');
     await done;
     return chances!;
   }

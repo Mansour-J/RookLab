@@ -187,7 +187,7 @@ class Engineer {
           _commandFor(game, index): [
             (
               _moment,
-              'info depth ${analysis.depth} multipv 1 score ${_inUci(score, index.isEven ? Side.white : Side.black)} '
+              'info depth ${analysis.limit.depth} multipv 1 score ${_inUci(score, index.isEven ? Side.white : Side.black)} '
                   'pv ${line.map((move) => move.uci).join(' ')}',
             ),
             (_moment, 'bestmove ${line.first.uci}'),

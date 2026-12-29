@@ -5,17 +5,28 @@ import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_status.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/downloads.dart';
+import 'package:rooklab/engine/engine_limit.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/library/game_analysis.dart';
 import 'package:rooklab/library/game_library.dart';
+import 'package:rooklab/library/report_kind.dart';
 
 /// Which games are being analysed.
 final class AnalyserState {
-  const AnalyserState({this.waiting = const [], this.done = 0, this.total = 1, this.failed});
+  const AnalyserState({
+    this.waiting = const [],
+    this.kinds = const {},
+    this.done = 0,
+    this.total = 1,
+    this.failed,
+  });
 
   /// The games to analyse. The engine is at the first.
   final List<String> waiting;
+
+  /// The reports that these are to get, and the one that [failed].
+  final Map<String, ReportKind> kinds;
 
   /// How many positions of the first game have been analysed, and how many there are.
   final int done;
@@ -54,13 +65,25 @@ class GameAnalyser extends Notifier<AnalyserState> {
     return const AnalyserState();
   }
 
-  /// Analyses the games after those that are waiting already.
-  void analyse(Iterable<String> ids) {
+  /// Analyses the games after those that are waiting already. They get a report of this [kind], or of the
+  /// one that the user has chosen. A game that waits for a quick report can still get a deep one instead,
+  /// but not the other way round.
+  void analyse(Iterable<String> ids, {ReportKind? kind}) {
+    final ReportKind wanted = kind ?? ref.read(reportKindProvider);
+    final before = state;
+    final kinds = {for (final id in before.waiting) id: before.kinds[id]!};
+    for (final id in ids) {
+      if (kinds[id] != ReportKind.deep) kinds[id] = wanted;
+    }
+    final current = before.waiting.firstOrNull;
+    final startsAgain = current != null && kinds[current] != before.kinds[current];
     state = AnalyserState(
-      waiting: {...state.waiting, ...ids}.toList(),
-      done: state.done,
-      total: state.total,
+      waiting: kinds.keys.toList(),
+      kinds: kinds,
+      done: startsAgain ? 0 : before.done,
+      total: startsAgain ? 1 : before.total,
     );
+    if (startsAgain) _stopSearch();
     if (!_isRunning) unawaited(_run());
   }
 
@@ -68,6 +91,7 @@ class GameAnalyser extends Notifier<AnalyserState> {
     final isCurrent = state.waiting.firstOrNull == id;
     state = AnalyserState(
       waiting: state.waiting.where((other) => other != id).toList(),
+      kinds: {...state.kinds}..remove(id),
       done: isCurrent ? 0 : state.done,
       total: isCurrent ? 1 : state.total,
     );
@@ -80,7 +104,8 @@ class GameAnalyser extends Notifier<AnalyserState> {
     if (_answer case final answer? when !answer.isCompleted) answer.complete(null);
   }
 
-  bool _isNeeded(String id) => ref.mounted && state.waiting.firstOrNull == id;
+  bool _isNeeded(String id, ReportKind kind) =>
+      ref.mounted && state.waiting.firstOrNull == id && state.kinds[id] == kind;
 
   Future<void> _run() async {
     _isRunning = true;
@@ -91,13 +116,15 @@ class GameAnalyser extends Notifier<AnalyserState> {
     try {
       while (ref.mounted && state.waiting.isNotEmpty) {
         final id = state.waiting.first;
+        final kind = state.kinds[id]!;
         try {
-          await _analyse(id);
-          if (ref.mounted) cancel(id);
+          await _analyse(id, kind);
+          // The user may want a deep report by now.
+          if (_isNeeded(id, kind)) cancel(id);
         } on Exception catch (error) {
           // Without an engine there is no point in going on with the others. The next attempt gets a new one.
           if (!ref.mounted) return;
-          state = AnalyserState(failed: id);
+          state = AnalyserState(failed: id, kinds: {id: kind});
           // That would ask for the download once more.
           if (error is! MissingDownload) ref.invalidate(engineProvider);
         }
@@ -108,13 +135,13 @@ class GameAnalyser extends Notifier<AnalyserState> {
     }
   }
 
-  Future<void> _analyse(String id) async {
+  Future<void> _analyse(String id, ReportKind kind) async {
     final library = ref.read(gameLibraryProvider.notifier);
     final stored = library.read(id);
     if (stored == null) return;
     final game = stored.game.toStart();
     final moves = game.toEnd().moves;
-    final depth = ref.read(gameDepthProvider);
+    var limit = ref.read(kind.limitProvider);
     final positions = <AnalysedPosition>[];
 
     // From the end to the start: what the engine has seen of the later positions helps it to judge the
@@ -122,11 +149,19 @@ class GameAnalyser extends Notifier<AnalyserState> {
     for (var played = moves.length; played >= 0; played--) {
       state = AnalyserState(
         waiting: state.waiting,
+        kinds: state.kinds,
         done: positions.length,
         total: moves.length + 1,
       );
-      final position = await _judge(game.start, moves.take(played).toList(), depth, id);
-      if (position == null || !_isNeeded(id)) return;
+      // Saving power can begin in the middle of a game.
+      limit = ref.read(thriftProvider)(limit);
+      final position = await _judge(
+        game.start,
+        moves.take(played).toList(),
+        limit,
+        isNeeded: () => _isNeeded(id, kind),
+      );
+      if (position == null || !_isNeeded(id, kind)) return;
       positions.add(position);
     }
     // It may have been deleted in the meantime.
@@ -134,7 +169,14 @@ class GameAnalyser extends Notifier<AnalyserState> {
     library.setAnalysis(
       id,
       game,
-      GameAnalysis(depth: depth, positions: positions.reversed.toList()),
+      GameAnalysis(kind: kind, limit: limit, positions: positions.reversed.toList()),
+    );
+    // A game that is cancelled never gets that far.
+    state = AnalyserState(
+      waiting: state.waiting,
+      kinds: state.kinds,
+      done: positions.length,
+      total: positions.length,
     );
   }
 
@@ -142,24 +184,24 @@ class GameAnalyser extends Notifier<AnalyserState> {
   Future<AnalysedPosition?> _judge(
     GameNode start,
     List<MoveNode> moves,
-    int depth,
-    String id,
-  ) async {
+    EngineLimit limit, {
+    required bool Function() isNeeded,
+  }) async {
     final position = (moves.lastOrNull ?? start).position;
     final status = GameStatus.of([start.position, for (final move in moves) move.position]);
     if (status case GameOver(:final winner)) {
       return AnalysedPosition(winner == null ? const PawnScore(0) : MateScore(winner, 0));
     }
-    final task = EngineTask(
+    final task = EngineTask.analysis(
+      limit,
       start: start.position,
       moves: moves.map((node) => node.move),
       position: position,
       lines: 1,
-      depth: depth,
     );
-    while (_isNeeded(id)) {
+    while (isNeeded()) {
       final engine = await ref.read(engineProvider.future);
-      if (!_isNeeded(id)) return null;
+      if (!isNeeded()) return null;
       Evaluation? last;
       final answer = _answer = Completer<Evaluation?>();
       _search = engine
@@ -174,7 +216,7 @@ class GameAnalyser extends Notifier<AnalyserState> {
           );
       final evaluation = await answer.future;
       _search = null;
-      if (!_isNeeded(id)) return null;
+      if (!isNeeded()) return null;
       // The settings of the engine have changed, and there is a new one.
       final current = ref.read(engineProvider);
       if (current.isLoading || !identical(current.value, engine)) continue;

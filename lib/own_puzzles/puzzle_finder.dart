@@ -4,6 +4,7 @@ import 'package:dartchess/dartchess.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/downloads.dart';
+import 'package:rooklab/engine/engine_limit.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/library/game_analyser.dart';
@@ -248,12 +249,12 @@ class PuzzleFinder extends Notifier<FinderState> {
     required int lines,
     required int depth,
   }) async {
-    final task = EngineTask(
+    final task = EngineTask.analysis(
+      ref.read(thriftProvider)(EngineLimit(depth: depth)),
       start: start,
       moves: moves,
       position: moves.fold(start, (position, move) => position.play(move)),
       lines: lines,
-      depth: depth,
     );
     while (_isNeeded(search)) {
       final engine = await ref.read(engineProvider.future);

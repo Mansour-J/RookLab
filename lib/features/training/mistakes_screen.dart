@@ -52,7 +52,7 @@ class _MistakesScreenState extends ConsumerState<MistakesScreen> {
         for (final mistake in _mistakes)
           (
             move: mistake.move,
-            depth: mistake.depth,
+            limit: mistake.report.limit,
             title: mistake.source.game.tags.players ?? l10n.game,
           ),
       ],

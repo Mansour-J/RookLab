@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chessboard/mini_board.dart';
+import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/board_screen.dart';
 import 'package:rooklab/features/games/evaluation_chart.dart';
@@ -15,8 +16,10 @@ import 'package:rooklab/features/games/games_screen.dart';
 import 'package:rooklab/features/games/player_screen.dart';
 import 'package:rooklab/features/games/report_screen.dart';
 import 'package:rooklab/features/games/review_panel.dart';
+import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_analysis.dart';
 import 'package:rooklab/library/game_library.dart';
+import 'package:rooklab/library/report_kind.dart';
 import 'package:rooklab/notation/move_list.dart';
 import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/online/players.dart';
@@ -24,6 +27,7 @@ import 'package:rooklab/storage/files.dart';
 
 import '../support/app.dart';
 import '../support/downloads.dart';
+import '../support/engine_options.dart';
 import '../support/games.dart';
 
 /// Stands in for the dialog of the system.
@@ -428,6 +432,104 @@ void main() {
     });
   });
 
+  group('a report is', () {
+    /// Opens the page of a game that has no report yet.
+    Future<void> openNew(WidgetTester tester) async {
+      await tester.startApp();
+      tester.library.add([readGame('[White "A"]\n\n1. e4 *').game]);
+      await openOtherGames(tester);
+      await tester.tapAndSettle(find.text('A'));
+    }
+
+    Future<void> analyse(WidgetTester tester, String button) async {
+      await tester.scrollTo(find.text(button), find.byType(Scrollable).last);
+      await tester.tap(find.text(button));
+      await tester.pump();
+      await tester.pump();
+    }
+
+    GameAnalysis? analysis(WidgetTester tester) =>
+        tester.library.read(tester.container().read(gameLibraryProvider).single.id)!.analysis;
+
+    testWidgets('quick, until the user wants a deep one of this game', (tester) async {
+      await openNew(tester);
+      expect(find.text('Depth 16'), findsOneWidget);
+      await analyse(tester, 'Analyse');
+      expect(engine.go, 'go depth 16');
+      await tester.analyseEverything();
+      expect(analysis(tester)!.kind, ReportKind.quick);
+
+      await analyse(tester, 'Make a deep report');
+      expect(engine.go, 'go depth 20');
+      // The quick one is still there, and above it is how far the other is.
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Cancel').hitTestable(), findsOneWidget);
+      expect(find.byType(EvaluationChart), findsOneWidget);
+      await tester.analyseEverything();
+      expect(analysis(tester)!.kind, ReportKind.deep);
+      await tester.scrollTo(find.text('Deep report · Depth 20'), find.byType(Scrollable).last);
+      expect(find.text('Make a deep report'), findsNothing);
+
+      // Another try does not make it worse.
+      await tester.tapAndSettle(find.byTooltip('More'));
+      await analyse(tester, 'Analyse again');
+      expect(engine.go, 'go depth 20');
+    });
+
+    testWidgets('deep at once if that is what the user prefers', (tester) async {
+      await openNew(tester);
+      await tester.tapAndSettle(find.text('Deep'));
+      expect(find.text('Depth 20'), findsOneWidget);
+      await analyse(tester, 'Analyse');
+      expect(engine.go, 'go depth 20');
+      expect(tester.container().read(reportKindProvider), ReportKind.deep);
+    });
+
+    testWidgets('as thorough as the app may be while it saves power', (tester) async {
+      await openNew(tester);
+      await tester.container().read(savesPowerProvider.notifier).select(true);
+      await tester.pumpAndSettle();
+      expect(find.text('Depth 16, at most 5 seconds for each position'), findsOneWidget);
+      await analyse(tester, 'Analyse');
+      expect(engine.go, 'go depth 16 movetime 5000');
+      await tester.analyseEverything();
+      await tester.scrollTo(
+        find.text('Quick report · Depth 16, at most 5 seconds for each position'),
+        find.byType(Scrollable).last,
+      );
+    });
+
+    testWidgets('not taken away from somebody who practises with it', (tester) async {
+      await openReport(tester, screen: Screens.desktop, side: Side.black);
+      final id = tester.container().read(gameLibraryProvider).single.id;
+      tester.container().read(gameAnalyserProvider.notifier).analyse([id], kind: ReportKind.deep);
+      await tester.pump();
+      await tester.tapAndSettle(find.text('Practise 2 mistakes'));
+      await tester.tapMoves(['d8f6']);
+      expect(find.text('6… ♛f6: That is the best move!'), findsOneWidget);
+
+      // The new report finds no mistakes at all.
+      await tester.analyseEverything();
+      expect(analysis(tester)!.kind, ReportKind.deep);
+      expect(find.text('Mistake 1 of 2'), findsOneWidget);
+      expect(find.text('6… ♛f6: That is the best move!'), findsOneWidget);
+      await tester.tapAndSettle(find.text('Next'));
+      await tester.tapAndSettle(find.text('Show the answer'));
+      await tester.tapAndSettle(find.text('Finish'));
+      expect(find.text('No mistakes here. Well played!'), findsOneWidget);
+    });
+
+    testWidgets('new even if it has the same numbers as before', (tester) async {
+      await openNew(tester);
+      await analyse(tester, 'Analyse');
+      await tester.analyseEverything();
+      await analyse(tester, 'Make a deep report');
+      // The answers are the same, and so is the accuracy.
+      await tester.analyseEverything();
+      await tester.scrollTo(find.text('Deep report · Depth 20'), find.byType(Scrollable).last);
+    });
+  });
+
   testWidgets('without Stockfish, the report says what is missing', (tester) async {
     await tester.startApp(downloads: FakeDownloads());
     tester.library.add([readGame('[White "A"]\n\n1. e4 *').game]);
@@ -475,7 +577,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 500));
         expect(find.textContaining('Looking at your move'), findsOneWidget);
         expect(engine.isSearching, isTrue);
-        expect(engine.go, 'go depth 18');
+        expect(engine.go, 'go depth 18 movetime 5000');
         engine
           ..report(18, [line])
           ..finish();

@@ -2,6 +2,7 @@ import 'package:dartchess/dartchess.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
+import 'package:rooklab/engine/engine_limit.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/library/game_analysis.dart';
 import 'package:rooklab/library/game_report.dart';
@@ -69,7 +70,7 @@ Future<MissedPuzzle?> _make(
   final report = GameReport(
     game,
     GameAnalysis(
-      depth: 16,
+      limit: const EngineLimit(depth: 16),
       positions: [
         AnalysedPosition(_score(score, turn), [move(best)]),
         AnalysedPosition(_score(after, turn)),
@@ -207,7 +208,7 @@ void main() {
       final report = GameReport(
         game,
         GameAnalysis(
-          depth: 16,
+          limit: const EngineLimit(depth: 16),
           positions: [
             AnalysedPosition(const PawnScore(600), [move('d1d2')]),
             const AnalysedPosition(PawnScore(0)),
@@ -268,7 +269,7 @@ void main() {
         GameReport(
           game,
           GameAnalysis(
-            depth: 16,
+            limit: const EngineLimit(depth: 16),
             positions: [
               for (var i = 0; i < count; i++)
                 AnalysedPosition(PawnScore(scores?[i] ?? 0), [move(best)]),

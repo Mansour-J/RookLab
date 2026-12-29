@@ -1,6 +1,7 @@
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/chess/game_text.dart';
+import 'package:rooklab/engine/engine_limit.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/insights/game_facts.dart';
 import 'package:rooklab/library/game_analysis.dart';
@@ -49,7 +50,10 @@ extension InsightsTester on WidgetTester {
       ..setAnalysis(
         id,
         game,
-        GameAnalysis(depth: 16, positions: List.filled(5, const AnalysedPosition(PawnScore(20)))),
+        GameAnalysis(
+          limit: const EngineLimit(depth: 16),
+          positions: List.filled(5, const AnalysedPosition(PawnScore(20))),
+        ),
       );
     final facts = GameFacts(
       playedAt: date,

@@ -12,6 +12,7 @@ import 'package:rooklab/bots/classics.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/download_store.dart';
+import 'package:rooklab/engine/engine_device.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/board_location.dart';
 import 'package:rooklab/features/books/book_shelf.dart';
@@ -126,6 +127,7 @@ extension AppTester on WidgetTester {
     Future<Database> Function()? openGames,
     DownloadStore? downloads,
     UpdateInstaller? updateInstaller,
+    EngineDevice? device,
     List<Override> overrides = const [],
     bool onBoard = true,
     FakeWeb? internet,
@@ -154,7 +156,7 @@ extension AppTester on WidgetTester {
         openDownloads: () async => downloads ?? FakeDownloads(),
         // Most tests are about something else.
         builtIn: downloads == null ? Download.of(DownloadGroup.players).toSet() : const {},
-        connectToEngine: () async => engine = FakeEngine(),
+        connectToEngine: () async => engine = FakeEngine(listsOptions: !testDevice.isPhone),
         getMaia: () async => maia.choose,
         getText: web.getText,
         getBytes: web.getBytes,
@@ -165,6 +167,7 @@ extension AppTester on WidgetTester {
         updateInstaller: updateInstaller ?? const NoInstaller(),
         overrides: [
           if (internet == null) looksForUpdatesProvider.overrideWithValue(false),
+          engineDeviceProvider.overrideWithValue(device ?? testDevice),
           if (postHog != null) statisticsTargetProvider.overrideWithValue(FakePostHog.target),
           classicsProvider.overrideWithValue(classics.choose),
           puzzleReaderProvider.overrideWithValue((query) async => choosePuzzles(query)),

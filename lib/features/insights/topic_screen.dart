@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chessboard/mini_board.dart';
 import 'package:rooklab/chessboard/play_from.dart';
 import 'package:rooklab/design/as_button.dart';
+import 'package:rooklab/engine/engine_limit.dart';
 import 'package:rooklab/exercises/practice_view.dart';
 import 'package:rooklab/exercises/review_words.dart';
 import 'package:rooklab/features/insights/insights_scope.dart';
@@ -23,7 +24,7 @@ import 'package:rooklab/notation/score_words.dart';
 typedef _Moment = ({
   /// The move that is meant. Null at the start of a game.
   ReviewedMove? move,
-  int depth,
+  EngineLimit limit,
   Side side,
   String? players,
   String? occasion,
@@ -41,7 +42,7 @@ final _momentProvider = Provider.autoDispose.family<_Moment?, (Occurrence, Side)
   final move = occurrence.ply == 0 ? null : report.moves.elementAtOrNull(occurrence.ply - 1);
   return (
     move: move,
-    depth: report.depth,
+    limit: report.limit,
     side: side,
     players: game.game.tags.players,
     occasion: {'Date': ?game.row.date}.occasion,
@@ -84,9 +85,9 @@ class _TopicScreenState extends ConsumerState<TopicScreen> {
     for (final occurrence in occurrences) {
       if (moments.length == _maxPractice) break;
       if (ref.read(_momentProvider((occurrence, sides[occurrence.game]!)))
-          case (move: final move?, :final depth, :final players, side: _, occasion: _, position: _)
+          case (move: final move?, :final limit, :final players, side: _, occasion: _, position: _)
           when move.judgement != null) {
-        moments.add((move: move, depth: depth, title: players ?? l10n.game));
+        moments.add((move: move, limit: limit, title: players ?? l10n.game));
       }
     }
     if (moments.isEmpty) {
@@ -213,7 +214,7 @@ class _MomentRow extends ConsumerWidget {
     final moment = ref.watch(_momentProvider((occurrence, side)));
     if (moment == null) return const SizedBox();
 
-    final (:move, :players, :occasion, :position, side: _, depth: _) = moment;
+    final (:move, :players, :occasion, :position, side: _, limit: _) = moment;
     return Row(
       children: [
         Expanded(

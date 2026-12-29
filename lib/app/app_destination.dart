@@ -15,6 +15,7 @@ import 'package:rooklab/features/insights/topic_screen.dart';
 import 'package:rooklab/features/play/play_options.dart';
 import 'package:rooklab/features/play/play_screen.dart';
 import 'package:rooklab/features/settings/board_gallery.dart';
+import 'package:rooklab/features/settings/engine_options.dart';
 import 'package:rooklab/features/settings/marks_introduction.dart';
 import 'package:rooklab/features/settings/marks_screen.dart';
 import 'package:rooklab/features/settings/settings_screen.dart';
@@ -257,6 +258,7 @@ enum AppDestination {
       ),
       // The same page as below Play, so that going back leads to the settings.
       GoRoute(path: 'play', builder: (_, _) => const PlayOptions(), routes: [marks]),
+      GoRoute(path: 'engine', builder: (_, _) => const EngineOptions()),
       marks,
     ],
     play => [

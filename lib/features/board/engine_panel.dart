@@ -24,7 +24,7 @@ class EnginePanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final Analysis(:task, :evaluation, :hasFailed) = ref.watch(analysisProvider);
+    final Analysis(:task, :evaluation, :hasFailed, :engineName) = ref.watch(analysisProvider);
     if (task == null) return _Message(l10n.gameIsOver);
     if (hasFailed) {
       final isMissing = !ref.watch(isReadyProvider(Download.stockfish));
@@ -37,6 +37,7 @@ class EnginePanel extends ConsumerWidget {
       );
     }
 
+    final theme = Theme.of(context);
     final height = MediaQuery.textScalerOf(context).scale(context.hasMouse ? 32 : 40);
     return Padding(
       padding: const EdgeInsets.only(top: 4),
@@ -46,11 +47,25 @@ class EnginePanel extends ConsumerWidget {
           for (var i = 0; i < task.expectedLines; i++)
             SizedBox(
               height: height,
-              child: evaluation == null
-                  ? null
-                  : _Line(evaluation.lines[i], position: task.position),
+              // An engine may compare fewer moves than it is asked for.
+              child: switch (evaluation?.lines.elementAtOrNull(i)) {
+                final line? => _Line(line, position: task.position),
+                null => null,
+              },
             ),
           const _Summary(),
+          if (engineName != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                engineName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
         ],
       ),
     );

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rooklab/chess/chess960.dart';
 import 'package:rooklab/chess/game_status.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/marks/mark.dart';
@@ -14,6 +15,12 @@ final showsThreatProvider = Provider.autoDispose<bool>(
 final boardThreatProvider = Provider.autoDispose<Threat>((ref) {
   final game = ref.watch(boardControllerProvider.select((state) => state.game));
   return ref.watch(showsThreatProvider) && game.status is GameOngoing
-      ? ref.watch(threatProvider((position: game.position, isInFront: true)))
+      ? ref.watch(
+          threatProvider((
+            position: game.position,
+            isInFront: true,
+            isChess960: game.start.position.castlesAsInChess960,
+          )),
+        )
       : const Threat();
 });

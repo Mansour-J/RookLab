@@ -2,6 +2,7 @@ import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
+import 'package:rooklab/engine/engine_limit.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/insights/game_facts.dart';
 import 'package:rooklab/insights/insights.dart';
@@ -28,7 +29,7 @@ GameFacts _facts(Game game, Side side, List<Object> scores) {
   };
   final report = GameReport(
     game,
-    GameAnalysis(depth: 16, positions: scores.map(position).toList()),
+    GameAnalysis(limit: const EngineLimit(depth: 16), positions: scores.map(position).toList()),
   );
   final facts = GameFacts.of(game, report, side, opening: 'Italian Game');
   // Everything that is found is also kept.

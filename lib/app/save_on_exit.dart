@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rooklab/engine/engine_connection.dart';
 import 'package:rooklab/features/board/saved_board.dart';
 import 'package:rooklab/features/play/play_state.dart';
 import 'package:rooklab/statistics/statistics.dart';
@@ -38,6 +39,7 @@ class _SaveOnExitState extends ConsumerState<SaveOnExit> {
       // The window waits for the answer before it closes.
       onExitRequested: () async {
         await _flush();
+        endPrograms();
         return AppExitResponse.exit;
       },
     );

@@ -25,7 +25,20 @@ enum PreferenceKey {
   enginePower('engine.power'),
   bestMoveArrow('engine.bestMoveArrow'),
   threatIsShown('engine.threat'),
+
+  /// Up to version 1.9.0. Now there are the next three in its place, and it only says what they begin with.
   gameDepth('engine.gameDepth'),
+  reportKind('engine.reportKind'),
+  quickLimit('engine.quickLimit'),
+  deepLimit('engine.deepLimit'),
+  savesPower('engine.savesPower'),
+  engineNodes('engine.nodes'),
+  thinksWhileHidden('engine.thinksWhileHidden'),
+  engineThreads('engine.threads', isOnlyHere: true),
+  engineMemory('engine.memory', isOnlyHere: true),
+  tablebaseFolder('engine.tablebases', isOnlyHere: true),
+  ownEngine('engine.own', isOnlyHere: true),
+
   playOpponent('play.opponent'),
   playRating('play.rating'),
   playLevel('play.level'),
@@ -73,10 +86,14 @@ enum PreferenceKey {
   bookGuesses('books.guesses'),
   countsUse('statistics.countsUse');
 
-  const PreferenceKey(this.storageKey);
+  const PreferenceKey(this.storageKey, {this.isOnlyHere = false});
 
   /// The name the value is stored under. Changing one loses the setting for everybody who has it.
   final String storageKey;
+
+  /// Whether the value is about this device, and makes no sense on another. It is not in a backup then, and
+  /// not taken from one.
+  final bool isOnlyHere;
 }
 
 /// The opened preferences store. Reads are synchronous.

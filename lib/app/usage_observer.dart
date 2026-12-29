@@ -5,7 +5,6 @@ import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/features/board/analysis.dart';
 import 'package:rooklab/library/game_analyser.dart';
-import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/maia/maia_player.dart';
 import 'package:rooklab/statistics/event.dart';
 import 'package:rooklab/statistics/statistics.dart';
@@ -15,8 +14,8 @@ import 'package:rooklab/updates/updates.dart';
 ///
 /// It only hears of changes, and does not use what changes. So nothing runs or is loaded because of it.
 final class UsageObserver extends ProviderObserver {
-  /// How many games were analysed since the app was started.
-  int _analysed = 0;
+  /// The games that were analysed since the app was started.
+  final _analysed = <String>{};
 
   @override
   void didUpdateProvider(ProviderObserverContext context, Object? previousValue, Object? newValue) {
@@ -40,10 +39,12 @@ final class UsageObserver extends ProviderObserver {
         if (now.failed != null) return _countFailedEngine(container);
         final game = before.waiting.firstOrNull;
         if (game == null || game == now.waiting.firstOrNull) return;
-        // The user may also have stopped it, or deleted the game.
-        final row = container.read(gameLibraryProvider.notifier).row(game);
-        if (!(row?.isAnalysed ?? false)) return;
-        if (Event.analysisMarks.contains(++_analysed)) count(Event.analysisFinish(_analysed));
+        // The user may also have stopped it, or deleted the game. It can have an analysis from before then.
+        if (before.done < before.total) return;
+        // With a deep report after a quick one, it is still the same game.
+        if (!_analysed.add(game)) return;
+        final games = _analysed.length;
+        if (Event.analysisMarks.contains(games)) count(Event.analysisFinish(games));
     }
   }
 

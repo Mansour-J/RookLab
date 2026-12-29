@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:dartchess/dartchess.dart' show Move;
 import 'package:rooklab/engine/engine_connection.dart';
+import 'package:rooklab/engine/engine_limit.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/engine/uci.dart';
 
@@ -17,27 +19,40 @@ class EngineException implements Exception {
 
 /// A chess engine that thinks about one position at a time.
 class Engine {
-  Engine._(this._connection) {
+  Engine._(this._connection, {required this.isTrusted}) {
     _connection.lines.listen(_onLine, onError: (_) => _onGone(), onDone: _onGone);
   }
 
-  /// Starts an engine that uses this many [threads], and [memory] in megabytes to remember positions.
+  /// Starts an engine that uses this many [threads], and [memory] in megabytes to remember positions. It
+  /// finds tablebases in the folders of [tables], which are written as the engine wants them.
+  ///
+  /// One that is not [isTrusted] only gets what it says it knows. It may also fall silent, or answer with moves
+  /// that are not legal. That is then the same as if it had broken down.
   static Future<Engine> start(
     Future<EngineConnection> Function() connect, {
     required int threads,
     required int memory,
+    String? tables,
+    bool isTrusted = true,
   }) async {
-    final engine = Engine._(await connect());
+    final engine = Engine._(await connect(), isTrusted: isTrusted);
     try {
       engine._connection.send('uci');
-      await engine._answered('uciok');
-      engine._connection
-        ..send('setoption name Threads value $threads')
-        ..send('setoption name Hash value $memory')
+      await engine._answered('uciok', _patience);
+      // Some choose a number for themselves, and say so with a zero.
+      if (engine._option('Threads')?.fallback != '0') engine._set('Threads', threads);
+      engine
+        .._set('Hash', memory)
         // Castling is then written as dartchess writes it: the king takes the rook.
-        ..send('setoption name UCI_Chess960 value true')
-        ..send('isready');
-      await engine._answered('readyok');
+        .._set('UCI_Chess960', true);
+      if (tables != null) {
+        engine
+          .._tables = tables
+          .._set('SyzygyPath', tables);
+      }
+      engine._connection.send('isready');
+      // Others may have a large network to load.
+      await engine._answered('readyok', isTrusted ? _patience : _patience * 3);
       return engine;
     } on Object {
       await engine.close();
@@ -47,7 +62,35 @@ class Engine {
 
   static const _patience = Duration(seconds: 20);
 
+  /// For how long an engine may go on after it was told to stop.
+  static const _patienceToStop = Duration(seconds: 5);
+
   final EngineConnection _connection;
+
+  /// Whether it is known to behave, which Stockfish is.
+  final bool isTrusted;
+
+  /// What it calls itself.
+  String? name;
+
+  /// What it says can be set, by the name in small letters.
+  final _options = <String, UciOption>{};
+
+  /// How something can be set, or null if the engine does not know it.
+  ///
+  /// Stockfish knows everything that the app sets, and is not asked. On phones it is a part of the app, and lists
+  /// its options only the first time that it is started there.
+  UciOption? _option(String name) => isTrusted ? UciOption(name) : _options[name.toLowerCase()];
+
+  /// How many moves it can compare.
+  int get mostLines => _option('MultiPV')?.fit(_manyLines) ?? 1;
+
+  static const _manyLines = 500;
+
+  bool get knowsChess960 => _option('UCI_Chess960') != null;
+
+  /// The folders in which it finds tablebases, if there are any.
+  String? get tables => _tables;
 
   /// Waits for an answer while the engine starts.
   ({String text, Completer<void> completer})? _expected;
@@ -62,8 +105,13 @@ class Engine {
   /// does.
   final _background = <_Search>[];
 
+  /// When to do something about an engine that is not trusted.
+  Timer? _deadline;
+
   int? _lines;
   int _skill = EngineTask.fullSkill;
+  String? _tables;
+  bool _usesTables = true;
   bool _isGone = false;
 
   /// Thinks about [task], and reports every time it has looked further ahead.
@@ -75,11 +123,11 @@ class Engine {
   /// starts again after that. The newest of them comes first: somebody waits for it, while games are analysed
   /// for as long as it takes.
   Stream<Evaluation> analyse(EngineTask task, {bool inBackground = false}) =>
-      _begin(_Search(task), inBackground: inBackground);
+      _begin(_Search(task, mostLines), inBackground: inBackground);
 
   /// Thinks about [task], and returns what it says in the end. Null and errors are as with [choose].
   Future<Evaluation?> evaluate(EngineTask task) async {
-    final search = _Search(task);
+    final search = _Search(task, mostLines);
     Evaluation? last;
     await for (final evaluation in _begin(search)) {
       last = evaluation;
@@ -93,7 +141,7 @@ class Engine {
   /// Returns null if there was another task before it was finished. Throws an [EngineException] if the
   /// engine breaks down.
   Future<Move?> choose(EngineTask task) async {
-    final search = _Search(task);
+    final search = _Search(task, mostLines);
     await _begin(search).drain<void>();
     return search.choice;
   }
@@ -120,6 +168,7 @@ class Engine {
 
   Future<void> close() {
     _isGone = true;
+    _deadline?.cancel();
     for (final search in {?_current, ?_next, ..._background}) {
       search.finish();
     }
@@ -128,40 +177,61 @@ class Engine {
     return _connection.close();
   }
 
-  Future<void> _answered(String text) {
+  Future<void> _answered(String text, Duration patience) {
     if (_isGone) throw const EngineException('It ended while starting');
     final completer = Completer<void>();
     _expected = (text: text, completer: completer);
     return completer.future.timeout(
-      _patience,
-      onTimeout: () => throw EngineException('No $text in $_patience'),
+      patience,
+      onTimeout: () => throw EngineException('No $text in $patience'),
     );
   }
+
+  void _set(String name, Object value) {
+    final option = _option(name);
+    if (option == null) return;
+    _connection.send(
+      'setoption name ${option.name} value ${value is int ? option.fit(value) : value}',
+    );
+  }
+
+  /// No tablebase has more pieces, and with none they are not used.
+  static const _mostPieces = 7;
 
   void _startNext() {
     final search = _current = _next ?? _background.lastOrNull;
     _next = null;
     if (search == null) return;
-    final EngineTask(:command, :lines, :depth, :time, :skill) = search.task;
-    if (_lines != lines) _connection.send('setoption name MultiPV value ${_lines = lines}');
-    if (_skill != skill) _connection.send('setoption name Skill Level value ${_skill = skill}');
+    final task = search.task;
+    final EngineTask(:lines, :limit, :skill, :usesTables) = task;
+    if (_lines != lines) _set('MultiPV', _lines = lines);
+    if (_skill != skill) _set('Skill Level', _skill = skill);
+    if (_tables != null && _usesTables != usesTables) {
+      _usesTables = usesTables;
+      _set('SyzygyProbeLimit', usesTables ? _mostPieces : 0);
+    }
     _connection
-      ..send(command)
-      ..send(
-        [
-          'go',
-          if (depth == null && time == null) 'infinite',
-          if (depth != null) 'depth $depth',
-          if (time != null) 'movetime ${time.inMilliseconds}',
-        ].join(' '),
-      );
+      ..send(knowsChess960 ? task.command : task.ordinaryCommand)
+      ..send('go ${limit == EngineLimit.none ? 'infinite' : limit.write()}');
+    _expectWithin(_patience, _giveUp);
   }
 
   void _stopCurrent() {
     if (_current case final current? when !current.isStopped) {
       current.isStopped = true;
       _connection.send('stop');
+      _expectWithin(_patienceToStop, _giveUp);
     }
+  }
+
+  void _expectWithin(Duration time, void Function() otherwise) {
+    _deadline?.cancel();
+    if (!isTrusted) _deadline = Timer(time, otherwise);
+  }
+
+  void _giveUp() {
+    _onGone();
+    unawaited(_connection.close());
   }
 
   void _drop(_Search search) {
@@ -171,17 +241,38 @@ class Engine {
   }
 
   void _onLine(String line) {
-    if (_expected case (:final text, :final completer) when line.trim() == text) {
-      _expected = null;
-      completer.complete();
+    if (isTrusted && line.startsWith('No such option')) {
+      // Rather no engine than one that does something else than the user has chosen.
+      _giveUp();
+    } else if (_expected case (:final text, :final completer)) {
+      if (line.trim() == text) {
+        _expected = null;
+        completer.complete();
+      } else if (UciOption.read(line) case final option?) {
+        _options[option.name.toLowerCase()] = option;
+      } else {
+        name ??= readEngineName(line);
+      }
     } else if (line.startsWith('bestmove')) {
+      _deadline?.cancel();
       if (_current case final current? when !current.isStopped) {
         current.choice = Move.parse(line.split(' ').elementAtOrNull(1) ?? '');
       }
       _endCurrent();
       _startNext();
     } else if (_current case final current? when !current.isStopped) {
-      current.read(line);
+      final wasSilent = !current.hasSpoken;
+      current.read(line, isTrusted: isTrusted);
+      if (!wasSilent || !current.hasSpoken) return;
+      // From now on it may take its time, unless it was told how long.
+      _deadline?.cancel();
+      if (current.task.limit.time case final time?) {
+        _expectWithin(time + const Duration(seconds: 1), () {
+          // Its time is over, so it does not wait in the background to start again.
+          _background.remove(current);
+          _stopCurrent();
+        });
+      }
     }
   }
 
@@ -193,12 +284,14 @@ class Engine {
       if (search.isStopped) return search.reset();
       _background.remove(search);
     }
-    search.finish();
+    final isNonsense = !isTrusted && !search.isStopped && !search.hasSpoken && !search.isForced;
+    isNonsense ? search.fail() : search.finish();
   }
 
   void _onGone() {
     if (_isGone) return;
     _isGone = true;
+    _deadline?.cancel();
     _expected?.completer.completeError(const EngineException('It ended while starting'));
     _expected = null;
     for (final search in {?_current, ?_next, ..._background}) {
@@ -210,32 +303,61 @@ class Engine {
 }
 
 class _Search {
-  _Search(this.task);
+  _Search(this.task, int mostLines) : _expectedLines = math.min(task.expectedLines, mostLines);
 
   final EngineTask task;
+  final int _expectedLines;
   final results = StreamController<Evaluation>();
   bool isStopped = false;
+
+  /// Whether the engine has said something that makes sense.
+  bool hasSpoken = false;
 
   /// What the engine would play, once it has finished.
   Move? choice;
 
+  /// Whether that is the only move there is. Some engines do not think before they say it.
+  bool get isForced => switch (choice) {
+    final move? => task.choices == 1 && task.position.isLegal(move),
+    null => false,
+  };
+
   /// The lines of the depth that the engine is at, the best first.
   final _lines = <EngineLine>[];
 
-  void read(String text) {
+  void read(String text, {required bool isTrusted}) {
     final info = readInfo(text, task.position.turn);
     if (info == null) return;
     if (info.rank == 1) _lines.clear();
     // Otherwise the lines before this one were only bounds, and have been left out.
     if (info.rank != _lines.length + 1) return;
-    _lines.add(info.line);
-    if (_lines.length == task.expectedLines) {
+    final line = isTrusted ? info.line : _legalPartOf(info.line);
+    if (line == null) return;
+    _lines.add(line);
+    if (_lines.length == _expectedLines) {
+      hasSpoken = true;
       results.add(Evaluation(depth: info.depth, lines: List.unmodifiable(_lines)));
     }
   }
 
+  /// Nobody looks further than this into what an engine expects.
+  static const _maxMoves = 20;
+
+  /// The first moves of [line] that can be played, written as dartchess writes them. Null if there are none.
+  EngineLine? _legalPartOf(EngineLine line) {
+    final moves = <Move>[];
+    var position = task.position;
+    for (final move in line.moves.take(_maxMoves)) {
+      if (!position.isLegal(move)) break;
+      moves.add(position.normalizeMove(move));
+      position = position.playUnchecked(move);
+    }
+    return moves.isEmpty ? null : EngineLine(score: line.score, moves: moves);
+  }
+
   void reset() {
     isStopped = false;
+    hasSpoken = false;
     _lines.clear();
   }
 
