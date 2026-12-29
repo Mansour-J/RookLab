@@ -15,6 +15,8 @@ import 'package:rooklab/features/insights/topic_screen.dart';
 import 'package:rooklab/features/play/play_options.dart';
 import 'package:rooklab/features/play/play_screen.dart';
 import 'package:rooklab/features/settings/board_gallery.dart';
+import 'package:rooklab/features/settings/marks_introduction.dart';
+import 'package:rooklab/features/settings/marks_screen.dart';
 import 'package:rooklab/features/settings/settings_screen.dart';
 import 'package:rooklab/features/training/mistakes_screen.dart';
 import 'package:rooklab/features/training/openings_screen.dart';
@@ -67,6 +69,20 @@ enum AppDestination {
     books => const BooksScreen(boardMenu: BoardMenu()),
     settings => const SettingsScreen(),
   };
+
+  /// What is pointed out on boards. It is below every page that leads there, so that going back leads to
+  /// where the user was.
+  static GoRoute get marks => GoRoute(
+    path: 'marks',
+    builder: (_, _) => const MarksScreen(),
+    routes: [
+      GoRoute(path: MarksScreen.threats, builder: (_, _) => const MarksIntroduction.threats()),
+      GoRoute(
+        path: MarksScreen.keyElements,
+        builder: (_, _) => const MarksIntroduction.keyElements(),
+      ),
+    ],
+  );
 
   static GoRoute _report([String path = ':id']) => GoRoute(
     path: path,
@@ -240,8 +256,11 @@ enum AppDestination {
             BoardGallery(showsPieces: state.uri.queryParameters['show'] == 'pieces'),
       ),
       // The same page as below Play, so that going back leads to the settings.
-      GoRoute(path: 'play', builder: (_, _) => const PlayOptions()),
+      GoRoute(path: 'play', builder: (_, _) => const PlayOptions(), routes: [marks]),
+      marks,
     ],
-    play => [GoRoute(path: 'options', builder: (_, _) => const PlayOptions())],
+    play => [
+      GoRoute(path: 'options', builder: (_, _) => const PlayOptions(), routes: [marks]),
+    ],
   };
 }

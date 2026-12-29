@@ -51,6 +51,8 @@ void main() {
         'pieceDesign': 'board.pieces',
         'coordinates': 'board.coordinates',
         'moveSpeed': 'board.moveSpeed',
+        'markKinds': 'marks.kinds',
+        'markPlaces': 'marks.places',
         'soundIsOn': 'signals.sound',
         'soundSet': 'signals.soundSet',
         'vibrationIsOn': 'signals.vibration',

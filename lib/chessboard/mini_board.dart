@@ -3,6 +3,7 @@ import 'package:dartchess/dartchess.dart' show Move, Side;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chessboard/board_appearance.dart';
+import 'package:rooklab/chessboard/board_marks.dart';
 import 'package:rooklab/design/device_pixels.dart';
 
 /// A small picture of a position, which cannot be played on. Screen readers skip it.
@@ -12,12 +13,19 @@ class MiniBoard extends ConsumerWidget {
     required this.fen,
     required this.size,
     this.lastMove,
+    this.marks = BoardMarks.none,
+    this.hasCoordinates = false,
     this.orientation = Side.white,
   });
 
   final String fen;
   final double size;
   final Move? lastMove;
+  final BoardMarks marks;
+
+  /// Needed if somebody is to find a square by its name.
+  final bool hasCoordinates;
+
   final Side orientation;
 
   @override
@@ -29,10 +37,12 @@ class MiniBoard extends ConsumerWidget {
           orientation: orientation,
           fen: fen,
           lastMove: lastMove,
+          shapes: marks.shapesOn(orientation),
           settings: StaticChessboardSettings(
             colorScheme: ref.watch(boardDesignProvider).scheme,
             pieceAssets: ref.watch(pieceDesignProvider).assets,
             borderRadius: const BorderRadius.all(Radius.circular(6)),
+            enableCoordinates: hasCoordinates,
             animationDuration: Duration.zero,
           ),
         ),

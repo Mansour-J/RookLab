@@ -8,6 +8,8 @@ import 'package:rooklab/exercises/review_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_report.dart';
 import 'package:rooklab/library/move_judge.dart';
+import 'package:rooklab/marks/mark_settings.dart';
+import 'package:rooklab/marks/marks_on_board.dart';
 import 'package:rooklab/notation/figurines.dart';
 import 'package:rooklab/notation/move_words.dart';
 import 'package:rooklab/signals/signals.dart';
@@ -182,6 +184,13 @@ class _PracticeState extends ConsumerState<_Practice> {
       closeLabel: l10n.stopPractising,
       onClose: widget.onClose,
       game: _game,
+      marks: marksOn(
+        context,
+        ref,
+        _game,
+        MarkPlace.retrying,
+        threatsOf: {_move.node.side.opposite},
+      ),
       orientation: _move.node.side,
       onMove: _isDone || _isChecking || !_game.isAtStart ? null : _attempt,
       buttons: _isDone
