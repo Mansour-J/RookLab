@@ -4,6 +4,9 @@ import 'package:rooklab/storage/preferences.dart';
 
 typedef SettingProvider<T> = NotifierProvider<Setting<T>, T>;
 
+/// Called when the user has chosen something. Overridden in `app/connections.dart`.
+final onSettingChosenProvider = Provider<void Function(PreferenceKey key)>((ref) => (_) {});
+
 /// Something the user can choose, which is kept in the preferences.
 class Setting<T> extends Notifier<T> {
   Setting(this._key, {required this.choices, required this.fallback});
@@ -27,6 +30,7 @@ class Setting<T> extends Notifier<T> {
 
   Future<void> select(T choice) {
     state = choice;
+    ref.read(onSettingChosenProvider)(_key);
     final name = choices.keys.firstWhere((name) => choices[name] == choice);
     return ref.read(preferencesProvider).setString(_key.storageKey, name);
   }

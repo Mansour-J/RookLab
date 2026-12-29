@@ -387,11 +387,41 @@
       }
     }
   },
-  "aboutPrivacy": "Without an account, advertising or tracking. Works offline: the games of players on Lichess and Chess.com and what you download come from the internet when you ask for them.",
+  "aboutPrivacy": "Without an account or advertising. Works offline: the games of players on Lichess and Chess.com and what you download come from the internet when you ask for them. What you use is only counted if you agree to that.",
   "aboutLookingForUpdates": "When it starts, the app also asks GitHub whether there is a new version.",
   "aboutLicence": "Free and open source, under the GNU General Public License, version 3 or later. Two sets of pieces, Staunty and Monarchy, are not for commercial use.",
   "privacyPolicy": "Privacy policy",
   "openSourceLicences": "Open-source licences",
+  "statistics": "Statistics",
+  "askForStatistics": "May RookLab count what you use?",
+  "whyStatistics": "It would show which parts of the app are useful, where people get stuck, and what does not work.",
+  "whatIsCounted": "What is sent says, for example, that a puzzle was solved or a download has failed. With it go the version of the app, the kind of device, and a random number instead of a name. Your name, your games and what you write are never sent.",
+  "whereItIsCounted": "PostHog, a company in the USA, keeps it for one year. You can change your mind in the settings at any time.",
+  "askYourParents": "If you are under 16, please ask your parents first.",
+  "everythingCounted": "Everything that is counted",
+  "refuseStatistics": "No, thank you",
+  "allowStatistics": "Yes, count it",
+  "countUse": "Count what I use",
+  "explainStatistics": "Shows the maker of RookLab which parts are useful, and what does not work. Never sends your name, your games or what you write.",
+  "deleteStatistics": "Have it deleted",
+  "explainDeleteStatistics": "Sends your random number, {id}, as feedback. RookLab forgets it when you switch this off, and then nobody can tell any more what came from you.",
+  "@explainDeleteStatistics": {
+    "placeholders": {
+      "id": {
+        "type": "String",
+        "example": "3f2a91c04d7be85612f0a9d3c4e8b71a"
+      }
+    }
+  },
+  "pleaseDeleteStatistics": "Please delete what was counted under the number {id}.",
+  "@pleaseDeleteStatistics": {
+    "placeholders": {
+      "id": {
+        "type": "String",
+        "example": "3f2a91c04d7be85612f0a9d3c4e8b71a"
+      }
+    }
+  },
   "sendFeedback": "Send feedback",
   "feedbackHint": "What do you like, what is missing, and what does not work?",
   "feedbackEmail": "Email address, if you want an answer",

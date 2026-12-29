@@ -340,6 +340,9 @@ final class Event {
     for (final MapEntry(:key, :value) in _facts.entries) key.key: value,
   };
 
+  @override
+  String toString() => '${kind.key} ${toJson()}';
+
   /// The part of the app that it is about, if it is about one.
   Area? get area => kind == EventKind.areaUse
       ? Area.values.firstWhere((area) => _inSnakeCase(area.name) == _facts[Property.area])

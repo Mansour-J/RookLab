@@ -1,0 +1,142 @@
+import 'dart:async';
+
+import 'package:clock/clock.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rooklab/statistics/event.dart';
+import 'package:rooklab/statistics/statistics.dart';
+import 'package:rooklab/storage/report_storage_error.dart';
+
+/// Counts when the app is open, for how long, and which of its parts.
+class UsageWatcher extends ConsumerStatefulWidget {
+  const UsageWatcher({super.key, required this.location, required this.child});
+
+  /// The address of the page that is open.
+  final String location;
+  final Widget child;
+
+  /// The part of the app at this address. Null for a page that only leads to others, and for a game against
+  /// the computer, which is not always there.
+  static Area? areaAt(String location) => switch (Uri.parse(location).pathSegments) {
+    ['board', ...] => Area.board,
+    ['games', 'insights', ...] ||
+    ['games', 'other', 'insights' || 'about', ...] ||
+    ['games', 'players', _, _, 'insights' || 'about', ...] => Area.insights,
+    ['games', _, ...] => Area.games,
+    ['training', 'puzzles', ...] => Area.puzzles,
+    ['training', 'streak', ...] => Area.streak,
+    ['training', 'storm', ...] => Area.storm,
+    ['training', 'mistakes', ...] => Area.mistakes,
+    ['training', 'openings', ...] => Area.openings,
+    ['training', 'traps', ...] => Area.traps,
+    ['training', 'own', ...] => Area.ownPuzzles,
+    ['books', _, _, ...] => Area.books,
+    _ => null,
+  };
+
+  @override
+  ConsumerState<UsageWatcher> createState() => _UsageWatcherState();
+}
+
+class _UsageWatcherState extends ConsumerState<UsageWatcher> {
+  /// Whoever comes back after more than this begins another visit.
+  static const _longPause = Duration(minutes: 30);
+
+  late final Statistics _statistics;
+  AppLifecycleListener? _listener;
+
+  /// How long the app was on the screen in this visit.
+  final Stopwatch _seen = clock.stopwatch();
+
+  /// How many of [Event.visitMarks] are behind.
+  int _marks = 0;
+
+  /// Runs until the next one.
+  Timer? _nextMark;
+
+  /// Not a stopwatch, because that stands still while a phone sleeps.
+  DateTime? _hiddenAt;
+
+  @override
+  void initState() {
+    super.initState();
+    if (ref.read(statisticsProvider) is NoStatistics) return;
+    _statistics = ref.read(statisticsProvider.notifier);
+    _listener = AppLifecycleListener(onHide: _onHide, onShow: _onShow);
+    // Somebody who agrees begins a visit then.
+    ref.listenManual(statisticsProvider, (_, consent) {
+      if (consent is Allowed) _measure();
+    });
+    storageErrors.addListener(_onStorageError);
+    _beginVisit();
+    if (storageErrors.value > 0) _onStorageError();
+  }
+
+  @override
+  void didUpdateWidget(UsageWatcher oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.location != oldWidget.location) _countArea();
+  }
+
+  @override
+  void dispose() {
+    if (_listener case final listener?) {
+      listener.dispose();
+      storageErrors.removeListener(_onStorageError);
+      _nextMark?.cancel();
+      _statistics.stop();
+    }
+    super.dispose();
+  }
+
+  void _beginVisit() {
+    _statistics.startVisit();
+    _countArea();
+    _measure();
+  }
+
+  void _countArea() {
+    if (UsageWatcher.areaAt(widget.location) case final area?) {
+      ref.read(countProvider)(Event.areaUse(area));
+    }
+  }
+
+  void _measure() {
+    _marks = 0;
+    _seen
+      ..reset()
+      ..start();
+    _waitForMark();
+  }
+
+  void _waitForMark() {
+    _nextMark?.cancel();
+    if (_marks == Event.visitMarks.length) return;
+    final minutes = Event.visitMarks[_marks];
+    _nextMark = Timer(Duration(minutes: minutes) - _seen.elapsed, () {
+      _marks++;
+      _statistics.count(Event.visitContinue(minutes));
+      _waitForMark();
+    });
+  }
+
+  void _onHide() {
+    _hiddenAt = clock.now();
+    _seen.stop();
+    _nextMark?.cancel();
+    _statistics.hurry();
+  }
+
+  void _onShow() {
+    if (_hiddenAt case final time? when clock.now().difference(time) > _longPause) {
+      return _beginVisit();
+    }
+    _seen.start();
+    _waitForMark();
+  }
+
+  void _onStorageError() => _statistics.count(Event.fail(Part.storage));
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
