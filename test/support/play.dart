@@ -22,7 +22,8 @@ extension PlayTester on WidgetTester {
     await pumpAndSettle();
   }
 
-  /// Starts the app with a game against [opponent], without going through the choices.
+  /// Starts the app with a game against [opponent], without going through the choices. Maia will play the
+  /// [answers].
   Future<void> startPlaying({
     Opponent opponent = const MaiaOpponent(1500),
     Side side = Side.white,
@@ -30,9 +31,15 @@ extension PlayTester on WidgetTester {
     bool hasFeedback = false,
     Size screen = Screens.phone,
     Position from = Chess.initial,
+    List<String> answers = const [],
+    Map<SettingProvider<bool>, bool> switches = const {},
   }) async {
     await startApp(screen: screen);
+    maia.moves.addAll(answers);
     await choose(playFeedbackProvider, hasFeedback);
+    for (final MapEntry(key: setting, value: isOn) in switches.entries) {
+      await choose(setting, isOn);
+    }
     await openScreen('Play');
     play.start(
       GameSetup(opponent: opponent, side: side, timeControl: timeControl),
@@ -42,9 +49,10 @@ extension PlayTester on WidgetTester {
     await pumpAndSettle();
   }
 
-  /// Puts the game away, because a test may not leave its clock behind.
+  /// Puts the game away, because a test may not leave its clock or a thoughtful opponent behind.
   Future<void> stopPlaying() async {
     play.close();
+    await pump(const Duration(seconds: 1));
     await pumpAndSettle();
   }
 
@@ -52,6 +60,16 @@ extension PlayTester on WidgetTester {
   Future<void> letOpponentMove() async {
     await pump(const Duration(milliseconds: 700));
     await pumpAndSettle();
+  }
+
+  /// Lets time pass until [moves] are all that was played, and no longer.
+  Future<void> waitFor(String moves) async {
+    for (var i = 0; i < 40 && this.moves != moves; i++) {
+      await pump(const Duration(milliseconds: 50));
+    }
+    expect(this.moves, moves);
+    // For what is on the screen.
+    await pump();
   }
 
   /// Plays each of [moves], and lets the opponent answer.
