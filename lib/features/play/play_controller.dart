@@ -4,6 +4,7 @@ import 'package:clock/clock.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/bots/classics.dart';
+import 'package:rooklab/chess/chess960.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_status.dart';
 import 'package:rooklab/downloads/download.dart';
@@ -11,7 +12,6 @@ import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/features/play/game_setup.dart';
-import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/features/play/play_state.dart';
 import 'package:rooklab/library/game_analysis.dart';
 import 'package:rooklab/library/game_library.dart';
@@ -126,9 +126,9 @@ class PlayController extends Notifier<PlayState?> {
         setup.opponent.counted,
         start: from == Chess.initial
             ? GameStart.ordinary
-            : ref.read(playStartProvider) == null
-            ? GameStart.chess960
-            : GameStart.position,
+            : Chess960.numberOf(from) == null
+            ? GameStart.position
+            : GameStart.chess960,
         hasClock: control != null,
       ),
     );
