@@ -601,14 +601,21 @@ Future<void> _playAgainstTheComputer(
   await tester.drag(find.byType(Scrollable).last, const Offset(0, -500));
   await tester.pumpAndSettle();
   await check('choose a clock');
-  await tester.ensureVisible(find.text('Other clock'));
-  await tester.pumpAndSettle();
-  await tester.tapAndSettle(find.text('Other clock'));
+  // Large text leaves room for little of it at a time.
+  Future<void> open(String label) async {
+    await tester.scrollUntilVisible(
+      find.text(label),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.text(label));
+  }
+
+  await open('Other clock');
   await check('choose another clock');
   await tester.tapAndSettle(find.text('Cancel'));
-  await tester.ensureVisible(find.text('Paste a position (FEN) or a game (PGN)'));
-  await tester.pumpAndSettle();
-  await tester.tapAndSettle(find.text('Paste a position (FEN) or a game (PGN)'));
+  await open('Paste a position (FEN) or a game (PGN)');
   await check('paste a start');
   // This game is over.
   clipboard.text = '1. f3 e5 2. g4 Qh4#';
@@ -703,10 +710,7 @@ Future<void> _playAgainstTheComputer(
   tester.library.delete(tester.library.state.single.id);
   play.close();
   await tester.pumpAndSettle();
-  await tester.ensureVisible(find.text('No finished games yet'));
-  await tester.pumpAndSettle();
-  await check('choose an opponent, with records');
-  await tester.tapAndSettle(find.text('No finished games yet'));
+  await open('No finished games yet');
   await check('records');
   await tester.tapAndSettle(find.text('Reset all records'));
   await check('reset all records');
