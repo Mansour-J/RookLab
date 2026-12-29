@@ -27,6 +27,12 @@ extension SideInWords on Side {
   String inWords(AppLocalizations l10n) => this == Side.white ? l10n.white : l10n.black;
 }
 
+/// For screen readers, which do not see the king beside a [name].
+String spokenName(String name, Side side, AppLocalizations l10n) {
+  final sideInWords = side.inWords(l10n);
+  return name == sideInWords ? name : '$name, $sideInWords';
+}
+
 final _space = RegExp(r'[\s\p{Cc}]+', unicode: true);
 
 /// Whoever typed [text] as their name. It has to fit in one line of a PGN file.

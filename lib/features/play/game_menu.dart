@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/chessboard/side_tile.dart';
 import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/features/play/bot_match.dart';
+import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/player_names.dart';
 import 'package:rooklab/features/play/turning.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/storage/setting.dart';
@@ -60,17 +63,30 @@ List<Widget> _choice<T>(
 }
 
 /// Asks two people which of them gives up. Null if neither does.
-Future<Side?> askWhoResigns(BuildContext context) => showDialog<Side>(
+Future<Side?> askWhoResigns(BuildContext context, GameSetup setup) => showDialog<Side>(
   context: context,
   builder: (context) {
     final l10n = AppLocalizations.of(context);
     return AlertDialog(
+      scrollable: true,
       title: Text(l10n.whoResigns),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.keepPlaying)),
-        FilledButton(onPressed: () => Navigator.pop(context, Side.white), child: Text(l10n.white)),
-        FilledButton(onPressed: () => Navigator.pop(context, Side.black), child: Text(l10n.black)),
-      ],
+      contentPadding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
+      content: Column(
+        children: [
+          for (final side in Side.values)
+            ListTile(
+              leading: SideTile(side: side),
+              title: Text(
+                setup.nameOf(side, l10n),
+                semanticsLabel: spokenName(setup.nameOf(side, l10n), side, l10n),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              onTap: () => Navigator.pop(context, side),
+            ),
+        ],
+      ),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.keepPlaying))],
     );
   },
 );

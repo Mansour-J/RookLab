@@ -236,7 +236,7 @@ class _Player extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sideInWords = side.inWords(AppLocalizations.of(context));
+    final l10n = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
       child: Row(
@@ -249,7 +249,7 @@ class _Player extends StatelessWidget {
               children: [
                 Text(
                   name,
-                  semanticsLabel: name == sideInWords ? name : '$name, $sideInWords',
+                  semanticsLabel: spokenName(name, side, l10n),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(height: 1.2),
@@ -296,8 +296,12 @@ class _Controls extends ConsumerWidget {
     if (isSure ?? false) end();
   }
 
-  Future<void> _askWhoResigns(BuildContext context, PlayController controller) async {
-    if (await askWhoResigns(context) case final side?) controller.resign(side);
+  Future<void> _letOneResign(
+    BuildContext context,
+    PlayController controller,
+    GameSetup setup,
+  ) async {
+    if (await askWhoResigns(context, setup) case final side?) controller.resign(side);
   }
 
   @override
@@ -403,7 +407,7 @@ class _Controls extends ConsumerWidget {
                       leadingIcon: const Icon(Icons.flag_outlined),
                       onPressed: () => unawaited(
                         isBetweenPeople
-                            ? _askWhoResigns(context, controller)
+                            ? _letOneResign(context, controller, state.setup)
                             : _ask(
                                 context,
                                 l10n.resignQuestion,

@@ -78,7 +78,13 @@ class _Names extends ConsumerWidget {
       children: [
         const Expanded(
           child: Column(
-            children: [_NameField(Side.white), SizedBox(height: 8), _NameField(Side.black)],
+            children: [
+              // Room for what each field is called, which is on its upper edge.
+              SizedBox(height: 8),
+              _NameField(Side.white),
+              SizedBox(height: 16),
+              _NameField(Side.black),
+            ],
           ),
         ),
         const SizedBox(width: 4),
@@ -136,9 +142,7 @@ class _NameFieldState extends ConsumerState<_NameField> {
                 : TextInputAction.done,
             inputFormatters: [LengthLimitingTextInputFormatter(_maxLength)],
             onChanged: (name) => unawaited(ref.read(_setting.notifier).select(name)),
-            decoration: InputDecoration(
-              labelText: widget.side == Side.white ? l10n.white : l10n.black,
-            ),
+            decoration: InputDecoration(labelText: widget.side.inWords(l10n)),
           ),
         ),
       ],

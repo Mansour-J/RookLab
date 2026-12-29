@@ -23,7 +23,7 @@ class BotsSetup extends ConsumerWidget {
     final setup = GameSetup.between(
       white: ref.watch(forWhite.opponent),
       black: ref.watch(forBlack.opponent),
-      // Nobody can lose on time by it, and it would only make the game shorter.
+      // How long each takes for a move does not depend on what is left, so a clock would say little.
       timeControl: null,
     );
     // Maia has only learnt from ordinary games, and the old programs know no others.
