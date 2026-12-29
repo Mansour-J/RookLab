@@ -97,6 +97,9 @@ CI signs the Android app with the key in the secrets of the repository, `ROOKLAB
 `ROOKLAB_KEYSTORE_PASSWORD`. There must be a copy somewhere safe: without that key, nobody who has the
 app can ever update it.
 
+It also builds the app with the key for the [statistics](STATISTICS.md), from the variable `POSTHOG_KEY` of the
+repository. Without that variable the release asks nobody and counts nothing.
+
 ## Licence
 
 By contributing you agree that your work is licensed under the GNU General Public License, version 3 or

@@ -1,9 +1,10 @@
 # RookLab
 
-A chess app for getting better at chess. Free and open source, without accounts, advertising or
-tracking. It works offline. It goes online when you ask for something: the games and picture of a
-player from Lichess or Chess.com, the engine, the bots and more puzzles, which you download once, or to send
-feedback to its maker. When it starts, it also asks GitHub whether there is a new version of the app.
+A chess app for getting better at chess. Free and open source, without accounts or advertising. It works
+offline. It goes online when you ask for something: the games and picture of a player from Lichess or Chess.com,
+the engine, the bots and more puzzles, which you download once, or to send feedback to its maker. When it starts,
+it also asks GitHub whether there is a new version of the app. If you agree, it [counts what you use](STATISTICS.md),
+but never sends your name, your games or what you write.
 
 ![The board on a desktop](site/img/desktop-engine-2000.webp)
 
@@ -65,6 +66,7 @@ macOS downloads Stockfish, and checks that it is the right file.
 - [ROADMAP.md](ROADMAP.md): what comes when, and when a release is finished
 - [ARCHITECTURE.md](ARCHITECTURE.md): how the code is organised, and why
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to work on it
+- [STATISTICS.md](STATISTICS.md): what is counted if somebody agrees, and what for
 - [CHANGELOG.md](CHANGELOG.md): what has changed
 - [docs/research.md](docs/research.md): what we learned from Lichess Mobile and Chessis
 
