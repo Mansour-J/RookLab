@@ -43,6 +43,8 @@ const window = Size(1400, 760);
 const asWhite = <PreferenceKey, Object>{
   PreferenceKey.playSide: 'white',
   PreferenceKey.playTime: '10+0',
+  // The games go as they are written, also where the hero goes wrong.
+  PreferenceKey.playPauseAtBlunders: 'off',
 };
 
 /// How the app writes a move.

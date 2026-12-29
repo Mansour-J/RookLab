@@ -20,6 +20,7 @@ import 'package:rooklab/features/books/reader_controller.dart';
 import 'package:rooklab/features/games/group_location.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/help.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/features/settings/settings_screen.dart';
@@ -598,8 +599,17 @@ Future<void> _playAgainstTheComputer(
   await tester.drag(find.byType(Scrollable).last, const Offset(0, -500));
   await tester.pumpAndSettle();
   await check('choose a clock');
+  final container = tester.container();
+  await container.read(withoutHelpProvider.notifier).select(true);
+  await tester.pumpAndSettle();
+  await check('choose a game without help');
+  await container.read(withoutHelpProvider.notifier).select(false);
   await tester.openAt('/play/options');
+  // Some of the switches are only there while another one is on.
+  await container.read(playEvaluationBarProvider.notifier).select(true);
+  await tester.pumpAndSettle();
   await check('while you play');
+  await container.read(playEvaluationBarProvider.notifier).select(false);
   await tester.openScreen('Play');
 
   final play = tester.container().read(playProvider.notifier)
@@ -625,10 +635,31 @@ Future<void> _playAgainstTheComputer(
     ..finish('e7e5');
   await tester.pump(const Duration(seconds: 1));
   await tester.pumpAndSettle();
+  await check('play, paused at a blunder');
+  await tester.tapAndSettle(find.byTooltip('Show the best move'));
+  await check('play, the best move');
+  await tester.tapAndSettle(find.byTooltip('Play on'));
+  await tester.pump(const Duration(seconds: 1));
+  await tester.pumpAndSettle();
   await check('play, a comment');
   engine
     ..report(14, ['cp -30 pv g1h3'])
     ..finish('g1h3');
+  final more = [
+    explainMovesProvider,
+    judgeOpponentProvider,
+    playEvaluationBarProvider,
+    playEvaluationNumberProvider,
+  ];
+  for (final setting in more) {
+    await container.read(setting.notifier).select(true);
+  }
+  await tester.pumpAndSettle();
+  await check('play, all that can be said');
+  for (final setting in more) {
+    await container.read(setting.notifier).select(false);
+  }
+  await tester.pumpAndSettle();
   for (final step in ['piece', 'move']) {
     await tester.tapAndSettle(find.byTooltip('Hint'));
     await check('play, a hint for the $step');
@@ -663,12 +694,29 @@ Future<void> _playAgainstTheComputer(
     ..finish('d8h4');
   await tester.pump(const Duration(seconds: 1));
   await tester.pumpAndSettle();
+  await tester.tapAndSettle(find.byTooltip('Play on'));
+  await tester.pump(const Duration(seconds: 1));
+  await tester.pumpAndSettle();
   await check('play, over');
   tester.container().read(playFromProvider)(play.state!.game.toStart().position, Side.black);
   await tester.pumpAndSettle();
   await check('play from a position');
   tester.container().read(playStartProvider.notifier).clear();
   tester.library.delete(tester.library.state.single.id);
+  play.start(
+    const GameSetup(
+      opponent: MaiaOpponent(1500),
+      side: Side.white,
+      timeControl: null,
+      hasHelp: false,
+    ),
+    userName: 'You',
+  );
+  await tester.pumpAndSettle();
+  await check('play, without help');
+  await tester.tapAndSettle(find.byTooltip('Without help'));
+  await check('play, why there is no help');
+  await tester.tapAndSettle(find.text('Close'));
   play.close();
   await tester.pumpAndSettle();
 }
@@ -703,6 +751,8 @@ Future<void> onEveryDownload(
   await tester.tapAndSettle(start);
   await check('download, two');
   await tester.tapAndSettle(button('Not now'));
+  await tester.openAt('/play/options');
+  await check('download, while you play');
 
   await tester.openScreen('Settings');
   controller.start(Download.maia);

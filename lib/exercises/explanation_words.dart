@@ -1,5 +1,6 @@
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:rooklab/chess/game.dart';
+import 'package:rooklab/exercises/review_words.dart';
 import 'package:rooklab/insights/explanation.dart';
 import 'package:rooklab/insights/mistake_cause.dart';
 import 'package:rooklab/insights/tactics.dart';
@@ -26,7 +27,7 @@ class ExplanationWords {
 
   List<MoveQuestion> get questions => [
     (question: _l10n.whatDidItCost, answer: _cost),
-    if (_better case final answer?) (question: _l10n.whatWasBetter, answer: answer),
+    if (better case final answer?) (question: _l10n.whatWasBetter, answer: answer),
     (question: _l10n.whyWasItWrong, answer: _reason),
     if (_answer case final answer?) (question: _l10n.whatComesNow, answer: answer),
   ];
@@ -52,6 +53,21 @@ class ExplanationWords {
     );
   }
 
+  /// Why the move was wrong, for somebody who is in the middle of a game and does not want to read much.
+  String get inShort {
+    final Explanation(:move, :missedMate, :mateAgainst, :punishment) = _explanation;
+    if (missedMate != null && mateAgainst == null) return _cost;
+    final hasReason =
+        mateAgainst != null ||
+        !punishment.isExchange &&
+            (punishment.cause != MistakeCause.position || punishment.threat != null);
+    return [
+      ?move.explanation(_l10n),
+      // Where the rules cannot tell why, it says more what the move has changed.
+      if (hasReason) _reason else ...[_cost, ?_answer],
+    ].join(' ');
+  }
+
   String get _before => _l10n.standing(_explanation.before.name);
   String get _after => _l10n.standing(_explanation.after.name);
 
@@ -65,7 +81,8 @@ class ExplanationWords {
         : _l10n.costOfMoveSameBad(_who, _after);
   }
 
-  String? get _better {
+  /// What the engine would have played, and what is good about that.
+  String? get better {
     final Explanation(:best, :bestIdeas, :missedMate) = _explanation;
     if (best == null) return null;
     final name = _nameOf(best);
