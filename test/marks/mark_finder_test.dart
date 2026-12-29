@@ -27,10 +27,13 @@ String _sorted(Iterable<String> squares) => ([...squares]..sort()).join(' ');
 String _squaresOf(MarkKind kind, String fen) =>
     _sorted({for (final mark in MarkFinder(_position(fen)).find(kind)) mark.square.name});
 
-/// [squares] on the mirrored board.
+/// [squares] on the mirrored board, with whatever is said about them.
 String _mirrored(String squares) => squares.isEmpty
     ? ''
-    : _sorted([for (final name in squares.split(' ')) '${name[0]}${9 - int.parse(name[1])}']);
+    : _sorted([
+        for (final name in squares.split(' '))
+          '${name[0]}${9 - int.parse(name[1])}${name.substring(2)}',
+      ]);
 
 /// Every position is checked for both colours. Moves are not counted, because no rule looks at them.
 void _expect(MarkKind kind, List<(String, String, String)> positions) => group(kind.name, () {
@@ -238,7 +241,11 @@ void main() {
         'a1=0 a8=0 b1=2 b8=2 c1=0 c8=0 d1=0 d8=0 f1=0 f8=0 g1=2 g8=2 h1=0 h8=0',
       ),
     ]) {
-      test(what, () => expect(counts(fen), expected));
+      test(what, () {
+        expect(counts(fen), expected);
+        final other = swapped('$fen 0 1').split(' ').take(4).join(' ');
+        expect(counts(other), _mirrored(expected), reason: 'with the colours swapped');
+      });
     }
   });
 
