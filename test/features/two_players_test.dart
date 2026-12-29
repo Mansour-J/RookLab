@@ -1,17 +1,14 @@
-import 'package:chessground/chessground.dart' show Chessboard;
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/features/games/report_screen.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/pairing.dart';
 import 'package:rooklab/features/play/people_setup.dart';
-import 'package:rooklab/features/play/play_clock.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_setup.dart';
 import 'package:rooklab/features/play/play_start.dart';
@@ -19,7 +16,6 @@ import 'package:rooklab/features/play/play_state.dart';
 import 'package:rooklab/features/play/player_names.dart';
 import 'package:rooklab/features/play/turning.dart';
 import 'package:rooklab/library/game_library.dart';
-import 'package:rooklab/notation/move_field.dart';
 
 import '../support/app.dart';
 import '../support/chess.dart';
@@ -93,7 +89,7 @@ void main() {
       expect((row.white, row.black), ('Ada Lovelace', 'Charles "the Engine" Babbage'));
       expect((row.side, row.result), (null, '0-1'));
       // The names survive the way through a file.
-      final tags = readGame(tester.library.gameOf(row.id)!.pgn).game.tags;
+      final tags = readGame(tester.library.pgnOf(row.id)!).game.tags;
       expect(tags['Black'], 'Charles "the Engine" Babbage');
     });
 
@@ -326,8 +322,11 @@ void main() {
 
   testWidgets('a link to a game against the computer leads there', (tester) async {
     await tester.openPeople();
-    await tester.openBoard();
-    await tester.chooseFromMenu('Play against the computer');
+    await tester.openAt('/board/editor');
+    final link = find.text('Play against the computer');
+    await tester.ensureVisible(link);
+    await tester.pumpAndSettle();
+    await tester.tapAndSettle(link);
     expect(find.byType(PlaySetup), findsOneWidget);
     expect(find.text('You make the first move.'), findsOneWidget);
   });
