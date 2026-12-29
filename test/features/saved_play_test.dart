@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/chess/chess960.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/help.dart';
 import 'package:rooklab/features/play/pairing.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_state.dart';
@@ -14,7 +15,7 @@ import '../support/app.dart';
 import '../support/chess.dart';
 import '../support/games.dart';
 
-/// What version 1.8.0 wrote, in which every game was against the computer.
+/// What the versions 1.8.0 and 1.9.0 wrote, in which every game was against the computer.
 const _withoutClock =
     '{"version":1,"opponent":{"maia":1500},"side":"white","moves":["e2e4","c7c5","g1f3"],'
     '"tags":{"Event":"RookLab","Date":"2026.12.20","White":"You","Black":"Maia 1500",'
@@ -31,15 +32,23 @@ const _fromPosition =
     '"TimeControl":"-","Result":"1-0","Termination":"normal"},"left":[],'
     '"end":{"reason":"board","winner":"white"}}';
 
+/// Since version 1.9.0 there are games without help. It wrote all others in the same way as before.
+const _withoutHelp =
+    '{"version":1,"opponent":{"maia":1500},"side":"white","withoutHelp":true,"time":[10,5],'
+    '"moves":["e2e4","c7c5","g1f3"],"tags":{"Event":"RookLab","Date":"2026.12.29","White":"You",'
+    '"Black":"Maia 1500","TimeControl":"600+5"},'
+    '"left":[[600000,600000],[605000,600000],[605000,601250],[590000,601250]]}';
+
 extension on WidgetTester {
   PlayState get game => container().read(playProvider)!;
 
-  /// Opens the app after an update from version 1.8.0. The opponent goes on with [answer].
+  /// Opens the app after an update. The opponent goes on with [answer], and nobody comments on that.
   Future<void> openSaved(String text, {required String answer}) async {
     savedTexts['play.json'] = text;
     await startApp();
     maia.moves.add(answer);
     await container().read(playFeedbackProvider.notifier).select(false);
+    await container().read(pauseAtBlundersProvider.notifier).select(false);
     await openScreen('Play');
     await letOpponentMove();
   }
@@ -54,7 +63,7 @@ extension on WidgetTester {
 }
 
 void main() {
-  group('a game that version 1.8.0 saved', () {
+  group('a game that an earlier version saved', () {
     testWidgets('goes on where it was', (tester) async {
       await tester.openSaved(_withoutClock, answer: 'd7d6');
       expect(tester.game.line.line, 'e4 c5 Nf3 d6');
@@ -96,6 +105,50 @@ void main() {
       engine.finish();
       await tester.letOpponentMove();
       expect(tester.game.line.line, 'e4');
+    });
+  });
+
+  group('a game that version 1.9.0 saved', () {
+    testWidgets('stays one without help', (tester) async {
+      await tester.openSaved(_withoutHelp, answer: 'd7d6');
+      expect(tester.game.line.line, 'e4 c5 Nf3 d6');
+      expect(tester.game.setup.hasHelp, isFalse);
+      expect(find.text('Without help'), findsOneWidget);
+      expect(find.byTooltip('Take back'), findsNothing);
+      expect(tester.game.times.last.white, const Duration(seconds: 590));
+      await tester.tapMoves(['d2d4']);
+      expect(tester.saved['version'], 2);
+      expect(tester.saved['withoutHelp'], true);
+      expect(tester.saved['black'], {'maia': 1500});
+      await tester.letOpponentMove();
+      // It is still one after the next start of the app.
+      await tester.startApp();
+      await tester.openScreen('Play');
+      expect(find.text('Without help'), findsOneWidget);
+      await tester.letOpponentMove();
+      tester.container().read(playProvider.notifier).close();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('still pauses at a blunder', (tester) async {
+      savedTexts['play.json'] = _withoutClock;
+      await tester.startApp();
+      maia.moves.add('d7d6');
+      await tester.openScreen('Play');
+      // The engine looks at the position before the last move, and at the one after it.
+      engine
+        ..report(14, ['cp 20 pv b1c3 b8c6'])
+        ..finish('b1c3');
+      await tester.pumpAndSettle();
+      engine
+        ..report(14, ['cp 700 pv d7d6'])
+        ..finish('d7d6');
+      await tester.letOpponentMove();
+      expect(tester.game.isPaused, isTrue);
+      expect(tester.game.line.line, 'e4 c5 Nf3');
+      await tester.tapAndSettle(find.byTooltip('Play on'));
+      await tester.letOpponentMove();
+      expect(tester.game.line.line, 'e4 c5 Nf3 d6');
     });
   });
 

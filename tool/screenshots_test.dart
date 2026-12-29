@@ -38,6 +38,7 @@ import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/play/bot_match.dart';
 import 'package:rooklab/features/play/bots_setup.dart';
 import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/help.dart';
 import 'package:rooklab/features/play/people_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/player_names.dart';
@@ -194,6 +195,7 @@ void main() {
           String move, {
           required String best,
           String scores = '30 -30',
+          String answer = 'a7a6',
         }) async {
           final [before, after] = scores.split(' ');
           engine
@@ -203,8 +205,8 @@ void main() {
           await tester.tapMoves([move]);
           if (move != best) {
             engine
-              ..report(14, ['cp $after pv a7a6'])
-              ..finish('a7a6');
+              ..report(14, ['cp $after pv $answer'])
+              ..finish(answer);
           }
           await tester.pump(const Duration(seconds: 1));
           await tester.pumpAndSettle();
@@ -215,8 +217,35 @@ void main() {
         await moveInGame('g1f3', best: 'g1f3');
         await moveInGame('f1c4', best: 'f1b5', scores: '18 14');
         await _save(tester, '$prefix-play');
-        await moveInGame('f3e5', best: 'f3d4', scores: '129 54');
+        await moveInGame('f3e5', best: 'f3d4', scores: '129 54', answer: 'd8g5');
+        await _save(tester, '$prefix-play-pause');
+        await tester.tapAndSettle(find.byTooltip('Show the best move'));
+        await _save(tester, '$prefix-play-pause-best');
+        await tester.tapAndSettle(find.byTooltip('Play on'));
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
         await _save(tester, '$prefix-play-mistake');
+        final settings = [
+          explainMovesProvider,
+          judgeOpponentProvider,
+          playEvaluationBarProvider,
+          playEvaluationNumberProvider,
+        ];
+        for (final setting in settings) {
+          await tools.read(setting.notifier).select(true);
+        }
+        engine
+          ..report(14, ['cp -54 pv c4f7'])
+          ..finish('c4f7');
+        await tester.pumpAndSettle();
+        await _save(tester, '$prefix-play-coach');
+        await tester.openAt('/play/options');
+        await _save(tester, '$prefix-play-options-all');
+        await tester.openScreen('Play');
+        for (final setting in settings) {
+          await tools.read(setting.notifier).select(false);
+        }
+        await tester.pumpAndSettle();
         if (find.widgetWithText(Tab, 'Moves').evaluate().isNotEmpty) {
           await tester.chooseTab('Moves');
           await _save(tester, '$prefix-play-moves');
@@ -225,6 +254,19 @@ void main() {
         play.resign();
         await tester.pumpAndSettle();
         await _save(tester, '$prefix-play-over');
+        play.close();
+        await tester.pumpAndSettle();
+        play.start(
+          const GameSetup(
+            opponent: MaiaOpponent(1500),
+            side: Side.white,
+            timeControl: null,
+            hasHelp: false,
+          ),
+          userName: 'You',
+        );
+        await tester.pumpAndSettle();
+        await _save(tester, '$prefix-play-without-help');
         play.close();
         await tester.pumpAndSettle();
         final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
@@ -565,15 +607,22 @@ Future<void> _twoBots(WidgetTester tester, String prefix) async {
   final play = container.read(playProvider.notifier);
   await tester.tapAndSettle(find.text('Two bots'));
   await _save(tester, '$prefix-bots-setup');
-  final last = find.text('Slow');
+  final last = find.text('Evaluation bar');
   await tester.scrollUntilVisible(last, 300, scrollable: _choicesOf<BotsSetup>());
   await tester.pumpAndSettle();
+  await tester.tapAndSettle(last);
   await _save(tester, '$prefix-bots-setup-end');
   maia.moves.addAll(['e2e4', 'e7e5', 'd1h5', 'b8c6']);
   await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
   for (var move = 0; move < 4; move++) {
     await tester.pump(MatchSpeed.normal.shortestMove);
     await tester.pumpAndSettle();
+    // Asked only once, because the bots play what it expects.
+    if (move == 0) {
+      engine
+        ..report(14, ['cp 85 pv e2e4 e7e5 d1h5 b8c6'])
+        ..finish();
+    }
   }
   await _save(tester, '$prefix-bots');
   await tester.tapAndSettle(find.byTooltip('Pause'));
@@ -582,6 +631,7 @@ Future<void> _twoBots(WidgetTester tester, String prefix) async {
   await _save(tester, '$prefix-bots-menu');
   await tester.tapAndSettle(find.byTooltip('More'));
   await _putAway(tester, play);
+  await container.read(matchBarProvider.notifier).select(false);
   await tester.tapAndSettle(find.text('Computer'));
 }
 

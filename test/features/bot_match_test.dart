@@ -9,16 +9,19 @@ import 'package:rooklab/bots/bot.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/downloads.dart';
+import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/exercises/exercise_layout.dart';
 import 'package:rooklab/features/play/bot_match.dart';
 import 'package:rooklab/features/play/bots_setup.dart';
 import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/help.dart';
 import 'package:rooklab/features/play/pairing.dart';
 import 'package:rooklab/features/play/play_clock.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/features/play/play_state.dart';
 import 'package:rooklab/maia/maia.dart';
+import 'package:rooklab/notation/evaluation_bar.dart';
 import 'package:rooklab/notation/move_field.dart';
 
 import '../support/app.dart';
@@ -98,11 +101,13 @@ extension on WidgetTester {
     MatchSpeed speed = MatchSpeed.normal,
     FakeMaia? otherMaia,
     List<String> moves = const [],
+    bool hasBar = false,
   }) async {
     await openBots();
     if (otherMaia != null) maia = otherMaia;
     maia.moves.addAll(moves);
     await container().read(matchSpeedProvider.notifier).select(speed);
+    await container().read(matchBarProvider.notifier).select(hasBar);
     play.start(
       GameSetup.between(white: white, black: black, timeControl: null),
       userName: 'You',
@@ -118,6 +123,24 @@ extension on WidgetTester {
     await pump();
     await pump();
   }
+
+  Score? get barScore => widget<EvaluationBar>(find.byType(EvaluationBar)).score;
+
+  /// The engine says how good the position that it looks at is for the side to move, and how it would go on.
+  Future<void> say(String score, String moves) async {
+    engine
+      ..report(14, ['$score pv $moves'])
+      ..finish(moves.split(' ').first);
+    await pump();
+    await pump();
+  }
+
+  /// How often the engine was asked, and with which skill.
+  int get questions => engine.commands.where((command) => command.startsWith('go')).length;
+  List<String> get skills => [
+    for (final command in engine.commands)
+      if (command.startsWith('setoption name Skill Level')) command.split(' ').last,
+  ];
 
   /// Ends the thinking, because a test may not leave a timer behind.
   Future<void> endGame() async {
@@ -387,6 +410,170 @@ void main() {
       expect(find.text('Nobody won in 150 moves'), findsOneWidget);
       expect(tester.game.game.tags['Termination'], 'adjudication');
       expect(tester.library.state.single.result, '1/2-1/2');
+    });
+  });
+
+  group('the evaluation bar', () {
+    testWidgets('shows how the match stands, and nothing else helps', (tester) async {
+      await tester.openBots();
+      final link = find.text('Evaluation bar');
+      await tester.ensureVisible(link);
+      await tester.pumpAndSettle();
+      await tester.tapAndSettle(link);
+      // The games of the user have a switch of their own.
+      expect(tester.container().read(playEvaluationBarProvider), isFalse);
+      expect(tester.container().read(playFeedbackProvider), isTrue);
+      expect(tester.container().read(pauseAtBlundersProvider), isTrue);
+      maia.moves.addAll(['f2f3', 'e7e5', 'g2g4']);
+      await tester.tap(tester.playButton);
+      await tester.pump();
+      await tester.pump();
+      expect(tester.barScore, isNull);
+      await tester.watchOneMove();
+      expect(tester.moves, 'f3');
+      // The next bot waits for the engine, which looks at the start first.
+      expect(engine.go, 'go depth 14 movetime 1000');
+      expect(maia.ratings, hasLength(1));
+      await tester.say('cp 30', 'e2e4 e7e5');
+      expect(engine.position, endsWith('moves f2f3'));
+      await tester.say('cp 90', 'e7e5 g2g3');
+      expect(tester.barScore, const PawnScore(-90));
+      await tester.watchOneMove();
+      expect(tester.moves, 'f3 e5');
+      // That was the best move, so nobody has to look at it again.
+      expect(tester.barScore, const PawnScore(-90));
+      expect(tester.questions, 2);
+      await tester.watchOneMove();
+      expect(tester.moves, 'f3 e5 g4');
+      await tester.say('mate 1', 'd8h4');
+      expect(tester.barScore, const MateScore(Side.black, 1));
+      // A game of the user would wait here, and say why.
+      expect(tester.game.isPaused, isFalse);
+      expect(find.textContaining('blunder'), findsNothing);
+      expect(find.text('Maia 1100 is thinking'), findsOneWidget);
+      await tester.endGame();
+    });
+
+    testWidgets('keeps up when the match goes on move by move', (tester) async {
+      // White thinks of the first when the match is paused, and that comes too late.
+      await tester.startBots(hasBar: true, moves: ['e2e4', 'b1a3']);
+      await tester.tapAndSettle(find.byTooltip('Pause'));
+      await tester.say('cp 30', 'd2d4 d7d5');
+      expect(tester.barScore, const PawnScore(30));
+      await tester.tapAndSettle(find.byTooltip('Next move'));
+      expect(tester.moves, 'Na3');
+      await tester.say('cp 10', 'e7e5');
+      expect(find.text('Paused'), findsOneWidget);
+      expect(tester.barScore, const PawnScore(-10));
+      expect(tester.questions, 2);
+      // It is about the position that the user looks at.
+      await tester.tapAndSettle(find.byTooltip('Back'));
+      expect(tester.barScore, const PawnScore(30));
+      await tester.endGame();
+    });
+
+    testWidgets('can be turned on and off during the match', (tester) async {
+      // If the app starts one, it takes the place of this one.
+      final none = engine = FakeEngine();
+      await tester.startBots(moves: ['e2e4', 'e7e5', 'g1f3', 'b8c6']);
+      await tester.watchOneMove();
+      await tester.tapAndSettle(find.byTooltip('Pause'));
+      // Comet and Maia do not need Stockfish.
+      expect(engine, same(none));
+      expect(find.byType(EvaluationBar), findsNothing);
+      await tester.tapAndSettle(find.byTooltip('More'));
+      expect(find.text('While you play'), findsNothing);
+      await tester.tapAndSettle(find.text('Evaluation bar'));
+      // Nobody has to go on to see it.
+      await tester.say('cp -20', 'e7e5');
+      expect(tester.barScore, const PawnScore(20));
+      await tester.chooseFromMenu('Evaluation bar');
+      expect(find.byType(EvaluationBar), findsNothing);
+      expect(engine.isClosed, isTrue);
+      final asked = tester.questions;
+      await tester.tap(find.byTooltip('Go on'));
+      await tester.watchOneMove();
+      await tester.watchOneMove();
+      expect(tester.questions, asked);
+      await tester.endGame();
+    });
+
+    testWidgets('shares the engine with two levels of Stockfish', (tester) async {
+      await tester.startBots(
+        white: const StockfishOpponent(1),
+        black: const StockfishOpponent(6),
+        hasBar: true,
+      );
+      expect(engine.go, 'go depth 1 movetime 100');
+      engine.finish();
+      await tester.watchOneMove();
+      await tester.say('cp 30', 'e2e4 c7c5');
+      expect(tester.barScore, const PawnScore(30));
+      expect(tester.skills, ['0', '20', '12']);
+      expect(engine.go, 'go depth 10 movetime 500');
+      engine.finish('c7c5');
+      await tester.watchOneMove();
+      // Known already, as it was the best move.
+      expect(tester.skills, ['0', '20', '12', '0']);
+      await tester.endGame();
+    });
+
+    testWidgets('needs a download, and the match can do without', (tester) async {
+      final downloads = FakeDownloads({Download.maia});
+      await tester.openBots(downloads: downloads);
+      await tester.container().read(matchBarProvider.notifier).select(true);
+      await tester.tapAndSettle(tester.playButton);
+      expect(find.byType(AlertDialog), findsOneWidget);
+      await tester.tapAndSettle(find.text('Not now'));
+      expect(tester.container().read(playProvider), isNull);
+      await tester.container().read(matchBarProvider.notifier).select(false);
+      await tester.tap(tester.playButton);
+      await tester.pump();
+      await tester.watchOneMove();
+      // Now it is missing in the middle of the match.
+      await tester.container().read(matchBarProvider.notifier).select(true);
+      // The question comes a few frames later.
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.byType(AlertDialog), findsOneWidget);
+      final count = tester.game.line.moves.length;
+      await tester.tap(find.text('Not now'));
+      await tester.pump(const Duration(seconds: 1));
+      await tester.watchOneMove();
+      await tester.watchOneMove();
+      expect(tester.game.hasFailed, isFalse);
+      expect(tester.game.line.moves.length, greaterThan(count));
+      await tester.endGame();
+    });
+
+    testWidgets('does not stop the match when the engine breaks', (tester) async {
+      await tester.startBots(hasBar: true);
+      await tester.watchOneMove();
+      engine.die();
+      await tester.watchOneMove();
+      await tester.watchOneMove();
+      expect(tester.game.hasFailed, isFalse);
+      expect(tester.game.line.moves.length, greaterThan(1));
+      await tester.endGame();
+    });
+
+    testWidgets('does not leave the page hanging when the engine never answers', (tester) async {
+      await tester.startBots(hasBar: true);
+      await tester.watchOneMove();
+      final stuck = engine..isObedient = false;
+      await tester.pump(const Duration(minutes: 1));
+      await tester.pumpAndSettle();
+      expect(tester.moves, 'Na3');
+      expect(find.text('The engine has stopped working.'), findsOneWidget);
+      await tester.tap(find.text('Try again'));
+      await tester.pump();
+      await tester.pump();
+      expect(engine, isNot(same(stuck)));
+      await tester.say('cp 30', 'b1a3 e7e5');
+      await tester.watchOneMove();
+      expect(tester.game.line.moves, hasLength(2));
+      await tester.endGame();
     });
   });
 

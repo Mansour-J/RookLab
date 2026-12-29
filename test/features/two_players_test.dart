@@ -7,6 +7,7 @@ import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/features/games/report_screen.dart';
 import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/help.dart';
 import 'package:rooklab/features/play/pairing.dart';
 import 'package:rooklab/features/play/people_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
@@ -15,10 +16,13 @@ import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/features/play/play_state.dart';
 import 'package:rooklab/features/play/player_names.dart';
 import 'package:rooklab/features/play/turning.dart';
+import 'package:rooklab/notation/evaluation_bar.dart';
+import 'package:rooklab/notation/score_tile.dart';
 
 import '../support/app.dart';
 import '../support/chess.dart';
 import '../support/downloads.dart';
+import '../support/engine.dart';
 import '../support/games.dart';
 
 extension on WidgetTester {
@@ -200,10 +204,28 @@ void main() {
   });
 
   group('during the game', () {
-    testWidgets('the engine keeps out of it', (tester) async {
+    testWidgets('the engine keeps out of it, whatever help the user wants', (tester) async {
+      // If the app starts one, it takes the place of this one.
+      final none = engine = FakeEngine();
       await tester.startPeople();
-      expect(tester.container().read(playFeedbackProvider), isTrue);
+      for (final setting in [
+        playFeedbackProvider,
+        pauseAtBlundersProvider,
+        pauseAtMistakesProvider,
+        explainMovesProvider,
+        judgeOpponentProvider,
+        playEvaluationBarProvider,
+        playEvaluationNumberProvider,
+        matchBarProvider,
+      ]) {
+        await tester.container().read(setting.notifier).select(true);
+      }
+      await tester.pumpAndSettle();
+      // The first move is a bad one.
       await tester.tapMoves(['f2f3', 'e7e5']);
+      expect(tester.game.isPaused, isFalse);
+      expect(find.byType(EvaluationBar), findsNothing);
+      expect(find.byType(ScoreTile), findsNothing);
       expect(find.byTooltip('Hint'), findsNothing);
       await tester.play.giveHint();
       await tester.pumpAndSettle();
@@ -213,6 +235,27 @@ void main() {
       expect(find.text('White to move'), findsOneWidget);
       await tester.tapAndSettle(find.byTooltip('More'));
       expect(find.text('Comment on my moves'), findsNothing);
+      expect(find.text('While you play'), findsNothing);
+      await tester.pressKey(LogicalKeyboardKey.escape);
+      // Coming back from elsewhere, and taking back, are other reasons to think.
+      await tester.openScreen('Settings');
+      await tester.openScreen('Play');
+      await tester.tapAndSettle(find.byTooltip('Take back'));
+      expect(engine, same(none));
+    });
+
+    testWidgets('they can take back, even if the user wants no help against the computer', (
+      tester,
+    ) async {
+      await tester.openPeople();
+      await tester.container().read(withoutHelpProvider.notifier).select(true);
+      await tester.pumpAndSettle();
+      expect(find.text('Without help'), findsNothing);
+      await tester.tapAndSettle(tester.playButton);
+      await tester.tapMoves(['e2e4', 'e7e5']);
+      expect(find.text('Without help'), findsNothing);
+      await tester.tapAndSettle(find.byTooltip('Take back'));
+      expect(tester.game.line.line, 'e4');
     });
 
     testWidgets('one move at a time can be taken back, with its time', (tester) async {

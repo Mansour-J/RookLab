@@ -7,6 +7,7 @@ import 'package:rooklab/chessboard/side_tile.dart';
 import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/features/play/bot_match.dart';
 import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/help.dart';
 import 'package:rooklab/features/play/player_names.dart';
 import 'package:rooklab/features/play/turning.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -22,12 +23,23 @@ List<Widget> turningItems(BuildContext context, WidgetRef ref) {
   });
 }
 
-/// How fast two bots play.
-List<Widget> speedItems(BuildContext context, WidgetRef ref) {
+/// How fast two bots play, and whether there is a bar.
+List<Widget> matchItems(BuildContext context, WidgetRef ref) {
   final l10n = AppLocalizations.of(context);
-  return _choice(context, ref, matchSpeedProvider, l10n.matchSpeed, {
-    for (final speed in MatchSpeed.values) speed: speed.inWords(l10n),
-  });
+  final hasBar = ref.watch(matchBarProvider);
+  return [
+    ..._choice(context, ref, matchSpeedProvider, l10n.matchSpeed, {
+      for (final speed in MatchSpeed.values) speed: speed.inWords(l10n),
+    }),
+    AsButton(
+      isSelected: hasBar,
+      child: MenuItemButton(
+        leadingIcon: Icon(hasBar ? Icons.check_box : Icons.check_box_outline_blank),
+        onPressed: () => unawaited(ref.read(matchBarProvider.notifier).select(!hasBar)),
+        child: Text(l10n.evaluationBar),
+      ),
+    ),
+  ];
 }
 
 List<Widget> _choice<T>(

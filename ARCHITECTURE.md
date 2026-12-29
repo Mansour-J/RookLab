@@ -16,7 +16,7 @@ lib/
                    explorer, traps, progress
     books/         PGN files to read: the shelf, the contents of a book, the reader
     settings/      the Settings screen
-  exercises/       pages on which the user has to find a move, shared by games and training
+  exercises/       pages on which the user has to find a move, and what to say about moves. Shared by features
   own_puzzles/     puzzles from analysed games: finding them, and what the user has decided about them
   training/        what can be trained, when it comes back, and how it went
   library/         the games that are kept, analysing them, and what follows from an analysis
@@ -322,7 +322,8 @@ The rules only look at the move that the engine would answer with, and at who at
 cannot tell why a move was bad, they say that the position got worse, and do not guess. A habit is only
 named when there are enough cases of it. The limits are in `insights.dart`.
 
-The report uses the same rules to answer "why?". `ExplanationWords` puts the answers into sentences.
+The report uses the same rules to answer "why?". `ExplanationWords` puts the answers into sentences. The game
+against the computer uses it as well, so it is in `exercises`.
 
 ## Playing
 
@@ -350,6 +351,15 @@ There is one engine, and it also comments and gives hints, always with its full 
 after the other: while the user thinks, the engine looks at the position. When the user has moved, it judges the
 move, and only then may the opponent think. If the engine fails, a game with Maia goes on without comments.
 
+What the engine has found about each position stays in the state, in `Coach`. So the moves of both sides can be
+judged without a second search, with the same words as in a report. After a blunder or a missed win the `Coach`
+says that the game is paused. Then the clock stands still, and the opponent only thinks after `playOn`. What
+the user wants to know is in `Help`, one switch each. The pause is on by default, so it alone never asks anybody
+to download Stockfish: without it, the game goes on without a pause.
+
+A game "without help" is one whose `GameSetup` says so, and that is saved with the game. `Help.within` leaves
+nothing of the help then, whatever the switches say, also after a restart.
+
 Anything that is being thought about when the game changes, by taking back a move or by leaving the
 screen, belongs to an old `_turn`, and its answer is ignored.
 
@@ -357,13 +367,18 @@ The clock keeps what was left after every move, and measures the current one wit
 move is only cutting off the end of two lists. It runs while the user can see the game, and not before White's
 first move. When it runs out and the other side could not give mate with what it has, it is a draw.
 
-Two people, or two bots, have no `side`. So the engine keeps out of it, the texts say White and Black instead of
-"you", and the library keeps the game as one of others. When two people play, `Turning` says what turns to the side
-to move: nothing, the board, or the pieces with the name and the clock above them. Two bots go on by themselves, at
-a `MatchSpeed`, until somebody pauses them or looks at an earlier position. `Pace` says whether the game runs, stands
-still, or makes one move and then stands still. Bots do not claim draws, so the first that could be claimed ends the
-game, and so do 150 moves. Nobody waits for their own turn there, so a bot that does not answer for a minute counts as
-one that has stopped working.
+Two people, or two bots, have no `side`. So `Help.within` leaves nothing of the help there either, and for two
+people the engine is not even started. The texts say White and Black instead of "you", and the library keeps the
+game as one of others. When two people play, `Turning` says what turns to the side to move: nothing, the board, or
+the pieces with the name and the clock above them.
+
+Two bots go on by themselves, at a `MatchSpeed`, until somebody pauses them or looks at an earlier position. `Pace`
+says whether the game runs, stands still, or makes one move and then stands still. That has nothing to do with the
+pause of the `Coach`, which waits for the user. Bots do not claim draws, so the first that could be claimed ends the
+game, and so do 150 moves. Whoever watches can have an evaluation bar, with a switch of its own. Then the engine
+looks at every position before the next bot thinks, and at the last one while the match is paused. Nobody waits for
+their own turn there, so a bot, or the engine, that does not answer for a minute counts as one that has stopped
+working.
 
 ## Games from Lichess and Chess.com
 

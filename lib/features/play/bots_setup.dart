@@ -4,9 +4,12 @@ import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/choice_bar.dart';
+import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/download_prompt.dart';
 import 'package:rooklab/features/play/bot_match.dart';
 import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/help.dart';
+import 'package:rooklab/features/play/help_switches.dart';
 import 'package:rooklab/features/play/play_setup.dart';
 import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/features/play/setup_page.dart';
@@ -30,7 +33,10 @@ class BotsSetup extends ConsumerWidget {
     final canBeChess960 = setup.white is StockfishOpponent && setup.black is StockfishOpponent;
 
     Future<void> start() async {
-      final isReady = await askForDownloads(context, ref, setup.downloads);
+      final isReady = await askForDownloads(context, ref, {
+        ...setup.downloads,
+        if (ref.read(helpProvider).within(setup).needsEngine) Download.stockfish,
+      });
       if (!isReady || !context.mounted) return;
       startBetween(ref, setup, userName: l10n.you, canBeChess960: canBeChess960);
     }
@@ -54,6 +60,11 @@ class BotsSetup extends ConsumerWidget {
               onSelected: (speed) => unawaited(ref.read(matchSpeedProvider.notifier).select(speed)),
             ),
           ],
+        ),
+        HelpSwitch(
+          matchBarProvider,
+          title: l10n.evaluationBar,
+          subtitle: l10n.explainEvaluationBar,
         ),
       ],
     );

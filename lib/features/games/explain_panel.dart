@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chessboard/play_from.dart';
-import 'package:rooklab/features/games/explanation_words.dart';
+import 'package:rooklab/exercises/explanation_words.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/insights/explanation.dart';
 import 'package:rooklab/insights/game_facts.dart';

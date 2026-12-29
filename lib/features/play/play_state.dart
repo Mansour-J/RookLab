@@ -4,6 +4,7 @@ import 'package:dartchess/dartchess.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/bots/bot.dart';
 import 'package:rooklab/chess/game.dart';
+import 'package:rooklab/features/play/coach.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/pairing.dart';
 import 'package:rooklab/library/game_report.dart';
@@ -78,6 +79,7 @@ final class PlayState {
     this.hint,
     this.hasFailed = false,
     this.pace = Pace.running,
+    this.coach = const Coach(),
   });
 
   final GameSetup setup;
@@ -102,6 +104,7 @@ final class PlayState {
   final bool hasFailed;
 
   final Pace pace;
+  final Coach coach;
 
   /// The game, opened at its last position.
   late final Game line = game.toEnd();
@@ -117,20 +120,38 @@ final class PlayState {
 
   /// Whether the user, or one of two people, has made a move that can be taken back.
   bool get canTakeBack =>
-      end == null && line.moves.any((move) => setup.playerOf(move.side) is Person);
+      end == null && setup.hasHelp && line.moves.any((move) => setup.playerOf(move.side) is Person);
 
-  PlayState copyWith({Game? game, List<Times>? times, GameEnd? end, bool? hasFailed, Pace? pace}) =>
-      PlayState(
-        setup: setup,
-        game: game ?? this.game,
-        times: times ?? this.times,
-        end: end ?? this.end,
-        review: review,
-        hintStep: hintStep,
-        hint: hint,
-        hasFailed: hasFailed ?? this.hasFailed,
-        pace: pace ?? this.pace,
-      );
+  /// Whether the game waits until the user has decided what to do about their last move.
+  bool get isPaused => coach.pause != null;
+
+  /// What the user sees of a pause. Null if there is none, or if they look at another position.
+  PauseStep? get pauseStep => switch (coach.pause) {
+    null => null,
+    _ when game.isAtEnd => PauseStep.answer,
+    PauseStep.best when game.moves.length == line.moves.length - 1 => PauseStep.best,
+    _ => null,
+  };
+
+  PlayState copyWith({
+    Game? game,
+    List<Times>? times,
+    GameEnd? end,
+    bool? hasFailed,
+    Pace? pace,
+    Coach? coach,
+  }) => PlayState(
+    setup: setup,
+    game: game ?? this.game,
+    times: times ?? this.times,
+    end: end ?? this.end,
+    review: review,
+    hintStep: hintStep,
+    hint: hint,
+    hasFailed: hasFailed ?? this.hasFailed,
+    pace: pace ?? this.pace,
+    coach: coach ?? this.coach,
+  );
 
   PlayState withReview(ReviewedMove? review) => PlayState(
     setup: setup,
@@ -142,6 +163,7 @@ final class PlayState {
     hint: hint,
     hasFailed: hasFailed,
     pace: pace,
+    coach: coach,
   );
 
   PlayState withHint(HintStep? step, [Move? hint]) => PlayState(
@@ -154,6 +176,7 @@ final class PlayState {
     hint: hint,
     hasFailed: hasFailed,
     pace: pace,
+    coach: coach,
   );
 }
 
@@ -163,6 +186,7 @@ String writePlay(PlayState? state) => jsonEncode({
   if (state != null) ...{
     'white': _write(state.setup.white),
     'black': _write(state.setup.black),
+    if (!state.setup.hasHelp) 'withoutHelp': true,
     if (state.setup.timeControl case TimeControl(:final minutes, :final increment))
       'time': [minutes, increment],
     if (state.game.start.position case final start when start != Chess.initial) 'start': start.fen,
@@ -220,6 +244,7 @@ PlayState? readPlay(String text) {
           [final int minutes, final int increment] => TimeControl(minutes, increment),
           _ => null,
         },
+        hasHelp: json['withoutHelp'] != true,
       ),
       game: game,
       times: [

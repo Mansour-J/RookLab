@@ -7,15 +7,17 @@ import 'package:rooklab/bots/classics.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_status.dart';
 import 'package:rooklab/downloads/download.dart';
+import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/features/play/bot_match.dart';
+import 'package:rooklab/features/play/coach.dart';
 import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/help.dart';
 import 'package:rooklab/features/play/pairing.dart';
 import 'package:rooklab/features/play/play_state.dart';
 import 'package:rooklab/library/game_analysis.dart';
 import 'package:rooklab/library/game_library.dart';
-import 'package:rooklab/library/game_report.dart';
 import 'package:rooklab/maia/maia.dart';
 import 'package:rooklab/maia/maia_player.dart';
 import 'package:rooklab/signals/signals.dart';
@@ -37,7 +39,7 @@ class PlayController extends Notifier<PlayState?> {
   static const _helpDepth = 14;
   static const _helpTime = Duration(seconds: 1);
 
-  /// How long a bot may think when two of them play, and nobody would notice that nothing happens any more.
+  /// How long may be thought when two bots play, and nobody would notice that nothing happens any more.
   /// None needs more than a few seconds.
   static const _patience = Duration(minutes: 1);
 
@@ -50,7 +52,7 @@ class PlayController extends Notifier<PlayState?> {
   /// Goes up whenever what somebody is thinking about is no longer needed.
   int _turn = 0;
 
-  /// What the engine thinks of the position in which the user has to move, once it is known.
+  /// The position that the engine is looking at for the user. What it has found is kept in the [Coach].
   ({Position position, Future<AnalysedPosition?> result})? _help;
 
   /// Whether a hint was asked for in this game, which needs the engine.
@@ -78,7 +80,8 @@ class PlayController extends Notifier<PlayState?> {
       if (isSame) return;
       saved.save(() => writePlay(next));
     });
-    ref.listen(playFeedbackProvider, (_, _) => _keepReady());
+    // Nothing else would ask how a match stands that is paused.
+    ref.listen(helpProvider, (_, _) => state?.pace == Pace.paused ? _goOn() : _keepReady());
     try {
       if (saved.initial case final text?) return readPlay(text);
     } on Object catch (error, stackTrace) {
@@ -87,9 +90,6 @@ class PlayController extends Notifier<PlayState?> {
     }
     return null;
   }
-
-  /// Whether the engine says something about each move. It only does that for a user who plays the computer.
-  bool get _hasComments => state?.setup.side != null && ref.read(playFeedbackProvider);
 
   /// What [side] has left now. Only for a game with a clock.
   Duration timeLeft(Side side) {
@@ -165,24 +165,25 @@ class PlayController extends Notifier<PlayState?> {
     final state = this.state;
     if (state == null) return;
     final game = at(state.game);
-    if (!game.isAtEnd) pause();
+    if (!game.isAtEnd) pauseMatch();
     this.state = this.state!.copyWith(game: game);
   }
 
   /// Lets a game between two bots stand still.
-  void pause() {
+  void pauseMatch() {
     final state = this.state;
     if (state == null || !state.isBetweenBots || state.end != null) return;
     if (state.pace == Pace.paused) return;
     _stop();
     this.state = this.state!.copyWith(pace: Pace.paused);
+    _goOn();
   }
 
   /// Lets two bots go on from where they are.
-  void resume() => _letBotsPlay(Pace.running);
+  void resumeMatch() => _letBotsPlay(Pace.running);
 
   /// Lets two bots play one more move.
-  void step() => _letBotsPlay(Pace.step);
+  void stepMatch() => _letBotsPlay(Pace.step);
 
   void _letBotsPlay(Pace pace) {
     final state = this.state;
@@ -209,7 +210,30 @@ class PlayController extends Notifier<PlayState?> {
     final times = state.times.isEmpty
         ? const <Times>[]
         : state.times.sublist(0, game.moves.length + 1);
-    this.state = PlayState(setup: state.setup, game: game, times: times);
+    this.state = PlayState(
+      setup: state.setup,
+      game: game,
+      times: times,
+      coach: state.coach.before(game),
+    );
+    _goOn();
+  }
+
+  /// During a pause: shows what would have been better, or goes back to what was played.
+  void show(PauseStep step) {
+    final state = this.state;
+    if (state == null || !state.isPaused) return;
+    this.state = state.copyWith(
+      game: step == PauseStep.best ? state.line.back() : state.line,
+      coach: state.coach.withPause(step),
+    );
+  }
+
+  /// Ends a pause. The move stays as it is.
+  void playOn() {
+    final state = this.state;
+    if (state == null || !state.isPaused) return;
+    this.state = state.copyWith(game: state.line, coach: state.coach.withPause(null));
     _goOn();
   }
 
@@ -240,7 +264,9 @@ class PlayController extends Notifier<PlayState?> {
   /// First says which piece to look at, and the next time what to do with it.
   Future<void> giveHint() async {
     final state = this.state;
-    if (state == null || !state.isUsersTurn || state.setup.side == null) return;
+    if (state == null || !state.isUsersTurn) return;
+    // Nobody helps one of two people against the other.
+    if (!state.setup.hasHelp || state.setup.side == null) return;
     if (state.hintStep == HintStep.piece) {
       this.state = state.copyWith(game: state.line).withHint(HintStep.move, state.hint);
       return;
@@ -291,6 +317,7 @@ class PlayController extends Notifier<PlayState?> {
       // What was said about the user's move stays until the next one.
       review: state.mover is Person ? null : state.review,
       pace: state.pace == Pace.step ? Pace.paused : state.pace,
+      coach: state.coach,
     );
     if (game.status case GameOver(:final winner)) {
       _finish((reason: EndReason.board, winner: winner));
@@ -305,14 +332,26 @@ class PlayController extends Notifier<PlayState?> {
     _keepReady();
     final state = this.state;
     if (!_isWatched || state == null || state.end != null || state.hasFailed) return;
-    if (state.pace == Pace.paused) return;
+    if (state.isPaused) return;
+    if (state.pace == Pace.paused) {
+      // A bar has to show how it stands now, and not how it stood before the last move.
+      if (_isCoached) unawaited(_helpWith(state.line));
+      return;
+    }
     _startClock();
     if (state.mover case final Opponent opponent) {
       unawaited(_letOpponentPlay(opponent));
-    } else if (_hasComments) {
-      // By the time the user has moved, there is something to compare the move with.
-      unawaited(_helpWith(state.line));
+    } else if (_isCoached) {
+      unawaited(_lookAhead(state.line));
     }
+  }
+
+  /// The clock stands still and the opponent does not think, until the user has decided.
+  void _pause() {
+    _stop();
+    final state = this.state!;
+    this.state = state.copyWith(game: state.line, coach: state.coach.withPause(PauseStep.answer));
+    ref.read(signalsProvider).give(Signal.wrong);
   }
 
   void _stop() {
@@ -371,7 +410,9 @@ class PlayController extends Notifier<PlayState?> {
         },
       },
     ).toEnd();
-    this.state = state.withHint(null).copyWith(game: game, end: end);
+    this.state = state
+        .withHint(null)
+        .copyWith(game: game, end: end, coach: state.coach.withPause(null));
     ref.read(signalsProvider).give(switch (end.winner) {
       null => Signal.gameDrawn,
       // If nobody in particular is the user, whoever won may be glad.
@@ -403,10 +444,12 @@ class PlayController extends Notifier<PlayState?> {
       // Whoever asks for one move wants to see it.
       _ => Duration.zero,
     });
+    Future<T> inTime<T>(Future<T> thinking) =>
+        state.isBetweenBots ? thinking.timeout(_patience) : thinking;
     try {
-      await _reviewLastMove(isNeeded);
-      if (!isNeeded()) return;
       if (state.isBetweenBots) await _waitFor(opponent);
+      if (!isNeeded()) return;
+      await inTime(_reviewLastMove(isNeeded));
       if (!isNeeded()) return;
       final answer = switch (opponent) {
         MaiaOpponent(:final rating) => _askMaia(state.line, rating, chooseLikePeople),
@@ -423,7 +466,7 @@ class PlayController extends Notifier<PlayState?> {
         ),
         final StockfishOpponent stockfish => _askStockfish(state.line, stockfish, isNeeded),
       };
-      final move = await (state.isBetweenBots ? answer.timeout(_patience) : answer);
+      final move = await inTime(answer);
       await shortest;
       if (isNeeded() && move != null) _play(move);
     } on Object {
@@ -433,7 +476,8 @@ class PlayController extends Notifier<PlayState?> {
     }
   }
 
-  /// Waits until [opponent] can think. It may have to be downloaded, and that takes as long as it takes.
+  /// Waits until [opponent] can think, and the engine too if there is a bar. They may have to be downloaded,
+  /// and that takes as long as it takes.
   Future<void> _waitFor(Opponent opponent) async {
     switch (opponent.download) {
       case Download.stockfish:
@@ -441,6 +485,12 @@ class PlayController extends Notifier<PlayState?> {
       case Download.maia:
         await ref.read(maiaProvider.future);
       case _:
+    }
+    if (!_isCoached) return;
+    try {
+      await ref.read(engineProvider.future);
+    } on Object {
+      // Two bots can play without a bar.
     }
   }
 
@@ -493,46 +543,72 @@ class PlayController extends Notifier<PlayState?> {
     skill: skill,
   );
 
-  /// Says what the engine thinks of the last move, if that is what the user wants.
-  Future<void> _reviewLastMove(bool Function() isNeeded) async {
-    final state = this.state!;
-    final line = state.line;
-    if (!_hasComments || line.isAtStart) return;
-    final previous = line.back();
-    final before = await _helpWith(previous);
-    if (before == null || !isNeeded()) return;
-    final after = before.line.firstOrNull == line.moves.last.move
-        ? before
-        : await _analyse(line, isNeeded);
-    if (after == null || !isNeeded()) return;
-    this.state = this.state!.withReview(
-      ReviewedMove(
-        line.moves.last,
-        positionBefore: previous.position,
-        before: before,
-        after: after,
-      ),
-    );
+  /// What the user gets to know in this game without asking for it.
+  Help get _wantedHelp => switch (state) {
+    PlayState(:final setup) => ref.read(helpProvider).within(setup),
+    null => Help.none,
+  };
+
+  /// Whether the engine looks at every position. If only the pause needs that, it has to be there already.
+  bool get _isCoached {
+    final help = _wantedHelp;
+    return help.needsEngine ||
+        help.pausesAtBlunders && ref.read(isReadyProvider(Download.stockfish));
   }
 
-  /// What the engine thinks of the last position of [game]. Asked only once. Null if the engine does not
-  /// work, because the game can go on without.
+  /// Looks at the position in which the user has to move. By the time they have, there is something to
+  /// compare the move with.
+  Future<void> _lookAhead(Game line) async {
+    final turn = _turn;
+    await _helpWith(line);
+    if (!ref.mounted || turn != _turn || !_wantedHelp.judgesOpponent) return;
+    // Known already, unless the computer began or the app was started again.
+    await _helpWith(line.back());
+  }
+
+  /// Finds out what the last move of the user was worth, if they want to know. That can be a reason to
+  /// stop the game.
+  Future<void> _reviewLastMove(bool Function() isNeeded) async {
+    final line = state!.line;
+    if (!_isCoached || line.isAtStart) return;
+    // After a pause, and after the user was elsewhere.
+    if (identical(state!.review?.node.position, line.position)) return;
+    if (await _helpWith(line.back()) == null || !isNeeded()) return;
+    if (state!.coach.afterBestMove(line) case final coach?) {
+      state = state!.copyWith(coach: coach);
+    } else if (await _helpWith(line) == null || !isNeeded()) {
+      return;
+    }
+    final review = state!.coach.review(line)!;
+    state = state!.withReview(review);
+    if (_wantedHelp.pausesAt(review)) _pause();
+  }
+
+  /// What the engine thinks of the last position of [game], which is the game that is on or an earlier part
+  /// of it. Asked only once. Null if the engine does not work, because the game can go on without.
   Future<AnalysedPosition?> _helpWith(Game game) {
+    if (state!.coach.found[game.moves.length] case final known?) return Future.value(known);
     // The nodes of a game are replaced when it goes on, but the positions in them stay the same.
     final position = game.position;
     if (_help case (position: final known, :final result) when identical(known, position)) {
       return result;
     }
+    late final Future<AnalysedPosition?> result;
+    // The same position can be asked about again, after the user was elsewhere.
+    bool isNeeded() => ref.mounted && identical(_help?.result, result);
     Future<AnalysedPosition?> ask() async {
       try {
-        return await _analyse(game, () => ref.mounted && identical(_help?.position, position));
+        final found = await _analyse(game, isNeeded);
+        if (found == null || !isNeeded()) return null;
+        state = state!.copyWith(coach: state!.coach.knowing(game, found));
+        return found;
       } on Object {
         return null;
       }
     }
 
     // The first question is asked after this is set, because it looks at it.
-    final result = Future.microtask(ask);
+    result = Future.microtask(ask);
     _help = (position: position, result: result);
     return result;
   }
@@ -559,7 +635,7 @@ class PlayController extends Notifier<PlayState?> {
     final state = this.state;
     final isOn = _isWatched && state != null && state.end == null;
     final downloads = state?.setup.downloads ?? const {};
-    final needsEngine = downloads.contains(Download.stockfish) || _needsEngine || _hasComments;
+    final needsEngine = downloads.contains(Download.stockfish) || _needsEngine || _isCoached;
     if (isOn && needsEngine) {
       _engine ??= ref.listen(engineProvider, (_, _) {});
     } else {
