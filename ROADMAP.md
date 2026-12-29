@@ -32,7 +32,8 @@ screens.
 | 14. Boards and pieces | 1.5.0 | done |
 | 15. Free books | 1.6.0 | done |
 | 16. Bots | 1.7.0 | done |
-| 17. Electronic boards | 1.8.0 | next |
+| 17. Feedback, and a clearer next step | 1.8.0 | done |
+| 18. Electronic boards | 1.9.0 | next |
 
 ## Release 7: What your games tell you
 
@@ -107,7 +108,13 @@ Left out on purpose: looking up endgames in a tablebase for the puzzles, because
   each to its own taste, and have openings that suit them
 - Three programs from the history of computer chess: Turochamp, Bernstein and Sargon
 
-## Release 17: Electronic boards
+## Release 17: Feedback, and a clearer next step
+
+- Writing to the maker of RookLab, from the app and from the website
+- Keeping an unfinished game against the computer, and taking back the removal of a player or an opening
+- The next step in sight: after an import, in the report of a game, in the openings and on the training page
+
+## Release 18: Electronic boards
 
 - Playing, reading and training with the pieces of a real board that is connected to the device
 
