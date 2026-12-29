@@ -356,15 +356,17 @@ there and still legal when the opponent has moved, it is played after a short pa
 
 `BotManners` decides when an opponent resigns, offers a draw, or takes one. It goes by what Stockfish thinks of the
 positions in which the user has to move. Stockfish is asked only when that matters, while the user thinks, and
-nobody has to download it for that: without it, opponents do none of this.
+nobody has to download it for that: without it, opponents do none of this. One that was lost from the beginning, in
+a position that the user had set up, does not resign, because they want to practise how to win that.
 
 The records against the opponents are not numbers that go up, but a row for each finished game, with the
 identifier that it has in the library. So the same game cannot count twice when a backup is restored, and deleting it
 from the library does not change the record.
 
 The clock keeps what was left after every move, and measures the current one with a stopwatch. So taking back a
-move, or playing on from an earlier position, is only cutting off the end of two lists. It runs while the user can see the game, and not before White's
-first move. When it runs out and the other side could not give mate with what it has, it is a draw.
+move, or playing on from an earlier position, is only cutting off the end of two lists. It runs while the user can
+see the game, and not before White's first move. When it runs out and the other side could not give mate with what it
+has, it is a draw.
 
 ## Games from Lichess and Chess.com
 

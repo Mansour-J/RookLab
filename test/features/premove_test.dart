@@ -147,15 +147,17 @@ void main() {
   });
 
   testWidgets('it can still be cancelled when the opponent has just moved', (tester) async {
-    await tester.startPlanning(timeControl: const TimeControl(3, 0), answers: ['e7e5']);
-    await tester.tapMoves(['e2e4', 'g1f3']);
-    await tester.waitFor('e4 e5');
-    await tester.tap(find.text('Cancel'));
-    // From now on it takes time to think.
-    await tester.pump(const Duration(seconds: 5));
-    expect(tester.moves, 'e4 e5');
-    expect(tester.play.timeLeft(Side.white), const Duration(minutes: 2, seconds: 55));
-    await tester.stopPlaying();
+    for (final button in [find.text('Cancel'), find.byTooltip('Back')]) {
+      await tester.startPlanning(timeControl: const TimeControl(3, 0), answers: ['e7e5']);
+      await tester.tapMoves(['e2e4', 'g1f3']);
+      await tester.waitFor('e4 e5');
+      await tester.tap(button);
+      // From now on it takes time to think.
+      await tester.pump(const Duration(seconds: 5));
+      expect(tester.moves, 'e4 e5');
+      expect(tester.play.timeLeft(Side.white), const Duration(minutes: 2, seconds: 55));
+      await tester.stopPlaying();
+    }
   });
 
   testWidgets('whoever looks away does not play', (tester) async {

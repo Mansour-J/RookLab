@@ -186,9 +186,10 @@ class PlayController extends Notifier<PlayState?> {
   void look(Game Function(Game game) at) {
     final state = this.state;
     if (state == null) return;
-    final next = state.copyWith(game: at(state.game));
+    final game = at(state.game);
     // Nothing is played that cannot be seen.
-    this.state = next.game.isAtEnd ? next : next.withPremove(null);
+    if (!game.isAtEnd) premove(null);
+    this.state = this.state!.copyWith(game: game);
   }
 
   /// Takes back the last move of the user, and the answer if there was one. The clocks go back too.
@@ -204,7 +205,7 @@ class PlayController extends Notifier<PlayState?> {
 
   /// Plays a move of the user in an earlier [position] of the game. The game loses what came after that, and
   /// the clocks go back too.
-  void playOn(Position position, Move move) {
+  void playFrom(Position position, Move move) {
     final state = this.state;
     // It may have ended while the user was asked, or gone on. The positions stay the same objects then.
     if (state == null || state.end != null) return;
@@ -443,13 +444,17 @@ class PlayController extends Notifier<PlayState?> {
     _count(isNew ? id : newId());
   }
 
-  /// Adds the game to the record against the opponent, if it has a result and nobody had set up the position.
+  /// Whether nobody had set up the position in which the game began.
+  static bool _isOrdinary(Game game) {
+    final start = game.start.position;
+    return start == Chess.initial || Chess960.numberOf(start) != null;
+  }
+
+  /// Adds the game to the record against the opponent, if it has a result and is an ordinary one.
   void _count(String id) {
     final PlayState(:setup, :end, :game) = state!;
     final opponent = setup.opponent;
-    final start = game.start.position;
-    final isOrdinary = start == Chess.initial || Chess960.numberOf(start) != null;
-    if (opponent == null || end == null || !isOrdinary) return;
+    if (opponent == null || end == null || !_isOrdinary(game)) return;
     ref
         .read(botRecordsProvider.notifier)
         .add(
@@ -610,6 +615,8 @@ class PlayController extends Notifier<PlayState?> {
   /// Whether the opponent, who has to move, resigns instead.
   Future<bool> _isGivingUp(PlayState state) async {
     if (!ref.read(botsResignProvider) || !_needsJudgement || !_manners.looksLost) return false;
+    // Who starts from a position that is won already wants to practise how that is done.
+    if (!_isOrdinary(state.game) && !_manners.hadHope) return false;
     // The last move of the user may have changed everything.
     final judged = await _helpWith(state.line);
     return judged != null && BotManners.isLost(_chancesOfUser(judged));

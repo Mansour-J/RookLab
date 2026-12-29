@@ -19,7 +19,7 @@ import 'package:rooklab/maia/maia.dart';
 import 'package:rooklab/maia/network.dart';
 
 /// How many games are played at the same time.
-final _workers = min(4, max(1, Platform.numberOfProcessors ~/ 4));
+final _workers = max(1, Platform.numberOfProcessors ~/ 4);
 
 typedef _Player = Move Function(List<Position> positions, List<Move> moves);
 

@@ -290,13 +290,16 @@ void main() {
   });
 
   group('an opponent that resigns', () {
-    Future<void> start(WidgetTester tester, {Opponent opponent = const MaiaOpponent(1500)}) =>
-        tester.startPlaying(
-          opponent: opponent,
-          from: _atMove(1),
-          answers: _answers,
-          switches: {botsResignProvider: true},
-        );
+    Future<void> start(
+      WidgetTester tester, {
+      Opponent opponent = const MaiaOpponent(1500),
+      Position from = Chess.initial,
+    }) => tester.startPlaying(
+      opponent: opponent,
+      from: from,
+      answers: _answers,
+      switches: {botsResignProvider: true},
+    );
 
     testWidgets('does it when the user was winning for three turns', (tester) async {
       await start(tester);
@@ -314,6 +317,31 @@ void main() {
       expect(tester.game.end, (reason: EndReason.resignation, winner: Side.white));
       expect(tester.game.line.moves, hasLength(5));
       expect(tester.library.state.single.result, '1-0');
+    });
+
+    testWidgets('plays on from a position that was lost from the beginning', (tester) async {
+      // Somebody wants to practise how to win it.
+      await start(tester, from: _atMove(1));
+      for (final move in _moves.take(5)) {
+        await judge(tester, 'cp 1400');
+        await tester.playAndWait([move]);
+      }
+      expect(tester.game.end, isNull);
+      expect(tester.game.line.moves, hasLength(10));
+      await tester.stopPlaying();
+
+      await start(tester, from: _atMove(1));
+      await judge(tester, 'cp 900');
+      await tester.playAndWait([_moves[0]]);
+      for (final move in _moves.skip(1).take(2)) {
+        await judge(tester, 'cp 1400');
+        await tester.playAndWait([move]);
+      }
+      await judge(tester, 'cp 1400');
+      await tester.tapMoves([_moves[3]]);
+      await judge(tester, 'cp -1400');
+      await tester.letOpponentMove();
+      expect(tester.game.end, (reason: EndReason.resignation, winner: Side.white));
     });
 
     testWidgets('plays on after a move that throws the win away', (tester) async {

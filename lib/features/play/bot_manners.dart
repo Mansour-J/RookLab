@@ -62,6 +62,9 @@ class BotManners {
   /// Whether the opponent may want to resign.
   bool get looksLost => _wereLast(_lostTurns, isLost);
 
+  /// Whether the opponent stood better than that in any of the positions that were judged.
+  bool get hadHope => _chances.values.any((chances) => !isLost(chances));
+
   /// Whether nobody would play on for the opponent when the user has these [chances].
   static bool isLost(double chances) => chances >= _lost;
 

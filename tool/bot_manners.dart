@@ -15,7 +15,7 @@ import 'package:rooklab/engine/uci.dart';
 import 'package:rooklab/features/play/bot_manners.dart';
 
 /// How many games are judged at the same time.
-final _workers = min(4, max(1, Platform.numberOfProcessors ~/ 4));
+final _workers = max(1, Platform.numberOfProcessors ~/ 4);
 
 /// How likely White is to win in each position.
 typedef _Game = ({List<Position> positions, List<double> chances, String result, String name});

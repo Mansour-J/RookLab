@@ -24,6 +24,11 @@ void main() {
     expect(after([0.01, 0.01, 0.01]).looksLost, isFalse);
   });
 
+  test('it was not always lost', () {
+    expect(after([0.98, 0.99, 0.99, 0.99]).hadHope, isTrue);
+    expect(after([0.99, 0.99, 0.99]).hadHope, isFalse);
+  });
+
   test('what came later is forgotten when the game goes back', () {
     final manners = after([0.99, 0.99, 0.99])..goBackTo(2);
     expect(manners.looksLost, isFalse);

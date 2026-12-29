@@ -112,7 +112,7 @@ class _PlayGameState extends ConsumerState<PlayGame> {
   /// Plays [move] in the earlier position that the user looks at, if they are sure.
   Future<void> _playOn(PlayState state, Move move) async {
     if (ref.read(asksToPlayOnProvider) && !await askToPlayOn(context, state)) return;
-    _controller.playOn(state.game.position, move);
+    _controller.playFrom(state.game.position, move);
   }
 
   @override
