@@ -598,6 +598,9 @@ Future<void> _playAgainstTheComputer(
   await tester.drag(find.byType(Scrollable).last, const Offset(0, -500));
   await tester.pumpAndSettle();
   await check('choose a clock');
+  await tester.openAt('/play/options');
+  await check('while you play');
+  await tester.openScreen('Play');
 
   final play = tester.container().read(playProvider.notifier)
     ..start(

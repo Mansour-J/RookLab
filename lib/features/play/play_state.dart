@@ -87,10 +87,14 @@ final class PlayState {
   /// The game, opened at its last position.
   late final Game line = game.toEnd();
 
-  bool get isUsersTurn => end == null && line.position.turn == setup.side;
+  /// Who has to move, or had to when the game ended.
+  Player get mover => setup.playerOf(line.position.turn);
+
+  bool get isUsersTurn => end == null && mover is Person;
 
   /// Whether the user has made a move that can be taken back.
-  bool get canTakeBack => end == null && line.moves.any((move) => move.side == setup.side);
+  bool get canTakeBack =>
+      end == null && line.moves.any((move) => setup.playerOf(move.side) is Person);
 
   PlayState copyWith({Game? game, List<Times>? times, GameEnd? end, bool? hasFailed}) => PlayState(
     setup: setup,
@@ -130,7 +134,8 @@ final class PlayState {
 String writePlay(PlayState? state) => jsonEncode({
   'version': 1,
   if (state != null) ...{
-    'opponent': switch (state.setup.opponent) {
+    // The app starts no games between two people or two opponents yet.
+    'opponent': switch (state.setup.opponent!) {
       MaiaOpponent(:final rating) => {'maia': rating},
       CharacterOpponent(:final character, :final rating) => {
         'character': character.name,
@@ -139,7 +144,7 @@ String writePlay(PlayState? state) => jsonEncode({
       ClassicOpponent(:final classic, :final level) => {'classic': classic.name, 'level': level},
       StockfishOpponent(:final level) => {'stockfish': level},
     },
-    'side': state.setup.side.name,
+    'side': state.setup.side!.name,
     if (state.setup.timeControl case TimeControl(:final minutes, :final increment))
       'time': [minutes, increment],
     if (state.game.start.position case final start when start != Chess.initial) 'start': start.fen,

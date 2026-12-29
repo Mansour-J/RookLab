@@ -4,6 +4,7 @@ import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/theme.dart';
+import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/signals/signals.dart';
@@ -35,7 +36,7 @@ class _PlayClockState extends ConsumerState<PlayClock> {
   void _warn() {
     final state = ref.read(playProvider);
     if (_isWarned || state == null || state.end != null) return;
-    if (_seconds >= _shortTime || widget.side != state.setup.side) return;
+    if (_seconds >= _shortTime || state.setup.playerOf(widget.side) is! Person) return;
     _isWarned = true;
     ref.read(signalsProvider).give(Signal.lowTime);
   }

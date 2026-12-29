@@ -12,6 +12,7 @@ import 'package:rooklab/features/games/report_screen.dart';
 import 'package:rooklab/features/insights/insight_summary.dart';
 import 'package:rooklab/features/insights/insights_screen.dart';
 import 'package:rooklab/features/insights/topic_screen.dart';
+import 'package:rooklab/features/play/play_options.dart';
 import 'package:rooklab/features/play/play_screen.dart';
 import 'package:rooklab/features/settings/board_gallery.dart';
 import 'package:rooklab/features/settings/settings_screen.dart';
@@ -238,7 +239,9 @@ enum AppDestination {
         builder: (_, state) =>
             BoardGallery(showsPieces: state.uri.queryParameters['show'] == 'pieces'),
       ),
+      // The same page as below Play, so that going back leads to the settings.
+      GoRoute(path: 'play', builder: (_, _) => const PlayOptions()),
     ],
-    play => const [],
+    play => [GoRoute(path: 'options', builder: (_, _) => const PlayOptions())],
   };
 }
