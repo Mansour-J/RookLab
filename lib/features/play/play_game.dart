@@ -209,7 +209,10 @@ class _PlayGameState extends ConsumerState<PlayGame> {
                         ref,
                         game,
                         MarkPlace.playing,
-                        user: setup.side,
+                        threatsOf: {
+                          for (final side in Side.values)
+                            if (setup.playerOf(side) is Opponent) side,
+                        },
                         planned: state.plannedMove,
                       )
                     : BoardMarks.none,

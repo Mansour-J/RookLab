@@ -1,17 +1,21 @@
-import 'dart:ui';
-
 import 'package:dartchess/dartchess.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/chess960.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chessboard/board_marks.dart';
+import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/marks/mark.dart';
 import 'package:rooklab/marks/mark_finder.dart';
 import 'package:rooklab/marks/mark_look.dart';
+import 'package:rooklab/marks/mark_settings.dart';
 import 'package:rooklab/marks/marks_on_board.dart';
 
+import '../support/app.dart';
 import '../support/chess.dart';
+import '../support/marks.dart';
 
 final _l10n = lookupAppLocalizations(const Locale('en'));
 
@@ -92,6 +96,51 @@ void main() {
     final alone = _marks('4k3/8/8/8/8/8/8/R3K3 b Q - 0 1', {MarkKind.bestMove}, threat: 'e1a1');
     expect(_names(alone.moves), ['e1c1']);
     expect(alone.signs, isEmpty);
+  });
+
+  testWidgets('threats are only those of the sides that are asked for', (tester) async {
+    storeMarks([MarkKind.mateThreat, MarkKind.bestMove], [MarkPlace.playing]);
+    await tester.startApp();
+    final container = tester.container();
+    // Both sides threaten mate.
+    final blackToMove = gameFrom('6k1/1R3ppp/8/3p4/8/8/P2r1PPP/6K1 b - - 0 1');
+    final whiteToMove = gameFrom('6k1/1R3ppp/8/3p4/8/8/P2r1PPP/6K1 w - - 0 1');
+
+    Future<List<String>> arrowsOf(Set<Side> sides, Game game) async {
+      late BoardMarks marks;
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            home: Consumer(
+              builder: (context, ref, _) {
+                marks = marksOn(context, ref, game, MarkPlace.playing, threatsOf: sides);
+                return const SizedBox();
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return _names(marks.moves);
+    }
+
+    // Then nobody needs the engine either.
+    expect(await arrowsOf({}, blackToMove), isEmpty);
+    expect(container.read(engineProvider.exists), isFalse);
+    // Not now, but after the next move.
+    expect(await arrowsOf({Side.black}, blackToMove), isEmpty);
+    expect(engine.isSearching, isFalse);
+    final started = engine;
+    expect(await arrowsOf({Side.black}, whiteToMove), ['d2d1']);
+    expect(engine, same(started));
+    expect(engine.isSearching, isTrue);
+
+    expect(await arrowsOf({Side.white}, whiteToMove), isEmpty);
+    expect(await arrowsOf({Side.white}, blackToMove), ['b7b8']);
+    expect(await arrowsOf({...Side.values}, blackToMove), ['b7b8']);
+    expect(await arrowsOf({...Side.values}, whiteToMove), ['d2d1']);
   });
 
   test('every kind has a name, a meaning and a sign of its own', () {

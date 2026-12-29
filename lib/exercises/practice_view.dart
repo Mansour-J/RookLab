@@ -184,7 +184,13 @@ class _PracticeState extends ConsumerState<_Practice> {
       closeLabel: l10n.stopPractising,
       onClose: widget.onClose,
       game: _game,
-      marks: marksOn(context, ref, _game, MarkPlace.retrying, user: _move.node.side),
+      marks: marksOn(
+        context,
+        ref,
+        _game,
+        MarkPlace.retrying,
+        threatsOf: {_move.node.side.opposite},
+      ),
       orientation: _move.node.side,
       onMove: _isDone || _isChecking || !_game.isAtStart ? null : _attempt,
       buttons: _isDone
