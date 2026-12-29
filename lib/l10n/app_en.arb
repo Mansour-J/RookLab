@@ -366,6 +366,54 @@
   "speedFast": "Fast",
   "speedNormal": "Normal",
   "speedSlow": "Slow",
+  "marks": "Threats and key elements",
+  "explainMarks": "Signs on the board for what is easy to miss",
+  "aboutMarks": "Signs point out what is easy to miss, for both sides. Begin with one or two kinds: among many, none stands out. Puzzles never have any, because they would give the answer away.",
+  "whereMarks": "Where you see them",
+  "whenAnalysing": "On the analysis board",
+  "explainWhenAnalysing": "And in the report on a game",
+  "whenRetrying": "When you retry a mistake",
+  "threats": "Threats",
+  "keyElements": "Key elements",
+  "markUndefended": "Undefended piece",
+  "explainUndefended": "Taking it wins something, even if a piece takes back",
+  "markMateThreat": "Mate threat",
+  "explainMateThreat": "The other side could give mate in one move if it were its turn",
+  "markDiscoveredAttack": "Discovered attack",
+  "explainDiscoveredAttack": "When this piece leaves, the one behind it attacks something",
+  "markBestMove": "Best move of the other side",
+  "explainMarkBestMove": "What Stockfish would play for the other side if it were its turn",
+  "markPin": "Pin",
+  "explainPin": "This piece cannot leave without giving up the king or something more valuable",
+  "markKingInReach": "King in reach",
+  "explainKingInReach": "The other side can give check with its next move",
+  "markUnsupported": "Unsupported piece",
+  "explainUnsupported": "Nothing of its own side protects it",
+  "markBackwardPawn": "Backward pawn",
+  "explainBackwardPawn": "The pawns beside it are all ahead, and an enemy pawn guards the square in front of it",
+  "markIsolatedPawn": "Isolated pawn",
+  "explainIsolatedPawn": "It has no pawn of its own side on the files beside it",
+  "markPassedPawn": "Passed pawn",
+  "explainPassedPawn": "No enemy pawn is ahead of it, on its own file or beside it",
+  "markMobility": "Mobility",
+  "explainMobility": "To how many safe squares a piece can go",
+  "markTrapped": "Trapped piece",
+  "explainTrapped": "It has no safe square at all",
+  "markOnLine": "{square}, {from} to {to}",
+  "@markOnLine": {
+    "description": "For screen readers: a marked piece, and the line from the piece that acts through it to what is behind it",
+    "placeholders": {
+      "square": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
   "coordinates": "Coordinates",
   "engineDepth": "Depth",
   "explainEngineDepth": "How many half-moves the engine looks ahead. With ∞ it does not stop by itself",

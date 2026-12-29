@@ -21,6 +21,9 @@ enum MarkKind {
   /// What the other side can do.
   static const threats = [undefended, mateThreat, discoveredAttack, bestMove];
 
+  /// What only the side that has just moved can do. All others are about the pieces of both sides.
+  static const againstSideToMove = {mateThreat, bestMove};
+
   /// What makes a position good or bad.
   static const keyElements = [
     pin,
@@ -36,14 +39,16 @@ enum MarkKind {
 
 /// Something to point out about the piece on [square].
 final class Mark {
-  const Mark(this.kind, this.square, {this.from, this.to, this.count});
+  const Mark(this.kind, this.square, {this.move, this.line, this.count});
 
   final MarkKind kind;
   final Square square;
 
-  /// The move or the line that it is about, if there is one.
-  final Square? from;
-  final Square? to;
+  /// What gives mate. Only for [MarkKind.mateThreat].
+  final NormalMove? move;
+
+  /// From the piece that acts through this one, to what is behind it. Only for a pin and a discovered attack.
+  final ({Square from, Square to})? line;
 
   /// How many safe squares it has. Only for [MarkKind.mobility].
   final int? count;

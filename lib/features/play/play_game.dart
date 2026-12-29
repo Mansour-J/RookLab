@@ -21,6 +21,8 @@ import 'package:rooklab/features/play/play_state.dart';
 import 'package:rooklab/features/play/play_tabs.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/analyse_game.dart';
+import 'package:rooklab/marks/mark_settings.dart';
+import 'package:rooklab/marks/marks_on_board.dart';
 import 'package:rooklab/notation/flowing_moves.dart';
 import 'package:rooklab/notation/game_status_text.dart';
 import 'package:rooklab/notation/material_balance.dart';
@@ -166,6 +168,7 @@ class _PlayGameState extends ConsumerState<PlayGame> {
                 position: game.position,
                 lastMove: game.moves.lastOrNull?.onBoard,
                 arrow: state.hintStep == HintStep.move && game.isAtEnd ? state.hint : null,
+                marks: marksOn(context, ref, game, MarkPlace.playing, user: setup.side),
                 orientation: setup.below,
                 borderRadius: BorderRadius.circular(isPhone ? 0 : 4),
                 semanticLabel: l10n.boardDescription(

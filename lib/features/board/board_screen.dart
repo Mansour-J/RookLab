@@ -17,8 +17,9 @@ import 'package:rooklab/features/board/board_header.dart';
 import 'package:rooklab/features/board/drawing_controls.dart';
 import 'package:rooklab/features/board/engine_panel.dart';
 import 'package:rooklab/features/board/no_moves.dart';
-import 'package:rooklab/features/board/threat.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/marks/mark_settings.dart';
+import 'package:rooklab/marks/marks_on_board.dart';
 import 'package:rooklab/notation/evaluation_bar.dart';
 import 'package:rooklab/notation/game_status_text.dart';
 import 'package:rooklab/notation/move_field.dart';
@@ -120,9 +121,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
               engine: hasEngine ? const EnginePanel() : null,
               board: BoardView(
                 arrow: _bestMove,
-                warning: ref.watch(threatIsShownProvider)
-                    ? ref.watch(threatProvider).move?.onBoard
-                    : null,
+                marks: marksOn(context, ref, game, MarkPlace.analysing, isInFront: true),
                 drawings: game.current.drawings,
                 isDrawing: pen != null,
                 onDraw: controller.draw,

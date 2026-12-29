@@ -244,8 +244,8 @@ void main() {
 
   test('a mark knows the move or the line that it is about', () {
     String lines(MarkKind kind, String fen) => _sorted([
-      for (final Mark(:square, :from, :to) in MarkFinder(_position(fen)).find(kind))
-        '${square.name}:${from!.name}${to!.name}',
+      for (final Mark(:square, :move, :line) in MarkFinder(_position(fen)).find(kind))
+        '${square.name}:${move?.uci ?? '${line!.from.name}${line.to.name}'}',
     ]);
     expect(lines(MarkKind.pin, '3qk3/8/5n2/6B1/8/8/8/4K3 w - -'), 'f6:g5d8');
     expect(lines(MarkKind.discoveredAttack, '3qk3/8/8/8/3N4/8/8/3RK3 w - -'), 'd4:d1d8');

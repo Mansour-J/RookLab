@@ -100,7 +100,7 @@ class MarkFinder {
     if (king == null || threat == null) return;
     for (final (:move, :after) in _checksIn(threat)) {
       if (after.isCheckmate) {
-        yield Mark(MarkKind.mateThreat, king, from: move.from, to: move.to);
+        yield Mark(MarkKind.mateThreat, king, move: move);
       }
     }
   }
@@ -157,7 +157,7 @@ class MarkFinder {
           _valueOf(back) > _valueOf(front) &&
               !_seenFrom(front).has(slider) &&
               _isGivenUp(back, front);
-      if (isPinned) yield Mark(MarkKind.pin, front, from: slider, to: back);
+      if (isPinned) yield Mark(MarkKind.pin, front, line: (from: slider, to: back));
     }
   }
 
@@ -190,7 +190,7 @@ class MarkFinder {
       if (_board.pawns.has(back) || !_isWorthAttacking(back, slider, front)) continue;
       final line = between(slider, back).withSquare(back);
       if (_asIfToMove(side).legalMovesOf(front).diff(line).isEmpty) continue;
-      yield Mark(MarkKind.discoveredAttack, front, from: slider, to: back);
+      yield Mark(MarkKind.discoveredAttack, front, line: (from: slider, to: back));
     }
   }
 
