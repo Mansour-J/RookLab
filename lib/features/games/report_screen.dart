@@ -24,6 +24,8 @@ import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/library/report_kind.dart';
+import 'package:rooklab/marks/mark_settings.dart';
+import 'package:rooklab/marks/marks_on_board.dart';
 import 'package:rooklab/notation/copy_text.dart';
 import 'package:rooklab/notation/evaluation_bar.dart';
 import 'package:rooklab/notation/game_status_text.dart';
@@ -131,6 +133,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
               lastMove: game.moves.lastOrNull?.onBoard,
               arrow: state.arrows.best,
               warning: state.arrows.bad,
+              marks: marksOn(context, ref, game, MarkPlace.analysing),
               drawings: game.current.drawings,
               orientation: state.orientation,
               borderRadius: BorderRadius.circular(fillsWidth ? 0 : 4),

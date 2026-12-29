@@ -20,6 +20,8 @@ lib/
   training/        what can be trained, when it comes back, and how it went
   library/         the games that are kept, analysing them, and what follows from an analysis
   notation/        chess in words and signs: the move list, scores, titles, the evaluation bar
+  marks/           what is pointed out on a board, such as pins and passed pawns: finding it, naming it, and
+                   where the user wants to see it
   chessboard/      the board, how it looks, and the layout of a board with a panel
   downloads/       what is not part of the app: getting it, asking for it, deleting it
   updates/         a new version of the app itself: finding it, checking it, putting it in place
@@ -75,6 +77,7 @@ Stockfish.
 | `statistics` | clock, Flutter, Riverpod, `bots`, `design`, `downloads`, `online`, `storage`, `training`, `updates` |
 | `own_puzzles` | dartchess, Riverpod, `chess`, `downloads`, `engine`, `insights`, `library`, `online`, `storage`, `training` |
 | `notation` | dartchess, Flutter, Material, `chess`, `design`, `engine`, `l10n` |
+| `marks` | dartchess, Flutter, Material, Riverpod, `chess`, `chessboard`, `downloads`, `engine`, `insights`, `l10n`, `notation`, `storage` |
 | `exercises` | everything that `features` may use, except `storage` |
 | `features/*` | all of the above and `l10n`, but **not another feature** |
 | `app` | everything |
@@ -155,7 +158,7 @@ EngineConnection     lines of text to and from Stockfish               engine
   moves that led to a position, so that going back in a game shows it at once.
 
 A search can also be *in the background*. It makes way for any other, and starts again when that is done.
-The engine remembers most of what it had found, so little is lost.
+The engine remembers most of what it had found, so little is lost. If more than one waits, the newest is first.
 
 What the user chooses for the engine is for the position on the board, reports, and puzzles from games. These
 ask with `EngineTask.analysis`, which has an `EngineLimit` (a depth, a time, a number of nodes, or several of
@@ -539,11 +542,27 @@ keeps what is drawn to itself and forgets it at the next move, so `DrawingLayer`
 A click on the board that neither chooses a piece nor moves one removes the drawings of the position, as on
 Lichess. `BoardView` finds out by comparing what is chosen before and after the click (`onIdleTap`). Notes stay.
 
-## Threats
+## Threats and key elements
 
-A threat is the best move for the side that is *not* to move. `threatProvider` turns the position around and
-asks the engine, for a short time. There is one engine, and it does one thing at a time, so the analysis waits
-until the threat is known. In check there is no such position, and no threat.
+Marks point out what is easy to miss. `marksIn` gets a position and says what there is on which square, for
+both sides, by the rules of chess alone. The `Mark`s become signs, arrows and lines (`BoardMarks`), which the
+board draws and adds to its words for screen readers. A page asks for them with `marksOn`, which also knows
+whether the user wants them there. They are worked out once for each position. All of them together take about
+a third of a millisecond on a desktop PC.
+
+Only the boards on which marks give nothing away ask: the analysis board, a report, a game against the
+computer, and repeating mistakes. A test visits every page and looks for others. A game without help has none
+until it is over, and while the coach points at something, nothing else does.
+
+`gainOn` in `marks/exchange.dart` plays the captures on a square one by one, because a mark has to be right:
+a piece that is pinned can still take what pins it, and taking can end a pin.
+
+One mark needs the engine: the best move for the side that is *not* to move. `threatProvider` turns the
+position around and asks, for a short time. An engine does one thing at a time. On the analysis board the engine
+of the board is asked, so that the threat agrees with the lines, and the analysis waits until it is known.
+Everywhere else Stockfish is asked without tablebases, and the threat waits for everything else. The limit of
+nodes, saving power and resting in a hidden window hold for it everywhere. In check there is no such position,
+and no threat.
 
 ## Commands
 

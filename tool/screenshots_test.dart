@@ -36,6 +36,8 @@ import 'package:rooklab/features/training/openings_screen.dart';
 import 'package:rooklab/features/training/storm_controller.dart';
 import 'package:rooklab/features/training/streak_controller.dart';
 import 'package:rooklab/library/game_library.dart';
+import 'package:rooklab/marks/mark.dart';
+import 'package:rooklab/marks/mark_settings.dart';
 import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/online/players.dart';
 import 'package:rooklab/storage/preferences.dart';
@@ -47,6 +49,7 @@ import 'package:rooklab/training/traps.dart';
 import '../test/flutter_test_config.dart';
 import '../test/support/app.dart';
 import '../test/support/books.dart';
+import '../test/support/chess.dart';
 import '../test/support/engine_options.dart';
 import '../test/support/every_screen.dart';
 import '../test/support/games.dart';
@@ -63,6 +66,11 @@ const _operaGame = r'''
 
 1. e4 e5 2. Nf3 d6 3. d4 Bg4?! {This gives up the bishop for a knight.} (3... exd4 4. Nxd4 (4. Qxd4 Nc6 5. Bb5) 4... Nf6 $14) 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 (8. Qxb7 {wins a pawn} Qb4+ {but the queens come off.}) 8... c6 9. Bg5 b5? 10. Nxb5! cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+!! Nxb8 17. Rd8# 1-0
 ''';
+
+/// There is something of almost every kind to mark in it.
+final _positionForMarks = gameFrom(
+  'r2qr1k1/p4ppp/2n2n2/2pp2B1/1b2n3/2NP1N2/PPP1QPPP/R4K1R b - - 0 1',
+);
 
 /// What Stockfish 19 says about the pictured positions, at depth 22.
 const _spanishLines = [
@@ -428,6 +436,28 @@ void main() {
         }
         await container.read(appColorsProvider.notifier).select(AppColors.petrol);
         await tester.pumpAndSettle();
+
+        final marks = container.read(markSettingsProvider.notifier);
+        for (final kind in [MarkKind.pin, MarkKind.mateThreat, MarkKind.trapped]) {
+          await marks.turnOnAt(MarkPlace.playing, kind);
+        }
+        for (final (page, count) in [('', 1), ('/threats', 4), ('/key-elements', 8)]) {
+          await tester.openAt('/settings/marks$page');
+          for (var i = 1; i <= count; i++) {
+            await _save(tester, '$prefix-marks${page.replaceAll('/', '-')}-$i');
+            if (i < count) await tester.tapAndSettle(find.text('Next'));
+          }
+        }
+        for (final kind in MarkKind.values) {
+          await marks.turnOnAt(MarkPlace.analysing, kind);
+        }
+        await tester.openBoard();
+        await tester.show(_positionForMarks);
+        engine
+          ..report(14, ['cp 20 pv d3e4'])
+          ..finish();
+        await tester.pumpAndSettle();
+        await _save(tester, '$prefix-marks-board');
         debugDefaultTargetPlatformOverride = null;
         debugDisableShadows = true;
       });

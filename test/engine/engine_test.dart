@@ -227,32 +227,55 @@ void main() {
     expect(fake.isSearching, isFalse);
   });
 
-  test('replaces one background task by another', () async {
+  test('the newest background task comes first, and the others go on after it', () async {
+    final first = <int>[];
     var firstIsDone = false;
     engine
         .analyse(_task(Game()), inBackground: true)
-        .listen(null, onDone: () => firstIsDone = true);
-    engine.analyse(_task(Game().playAll(['e2e4'])), inBackground: true).listen(null);
-    await pumpEventQueue();
-    expect(firstIsDone, isTrue);
-    expect(fake.position, endsWith('moves e2e4'));
-    expect(fake.isSearching, isTrue);
-  });
-
-  test('a background task that still waits gives way to another', () async {
-    engine.analyse(_task(Game())).listen(null);
-    var firstIsDone = false;
+        .listen((it) => first.add(it.depth), onDone: () => firstIsDone = true);
+    var secondIsDone = false;
     engine
         .analyse(_task(Game().playAll(['e2e4'])), inBackground: true)
-        .listen(null, onDone: () => firstIsDone = true);
-    engine.analyse(_task(Game().playAll(['d2d4'])), inBackground: true).listen(null);
+        .listen(null, onDone: () => secondIsDone = true);
     await pumpEventQueue();
-    expect(firstIsDone, isTrue);
-    // What is in front goes on.
-    expect(fake.commands, isNot(contains('stop')));
+    expect(fake.position, endsWith('moves e2e4'));
     fake.finish();
     await pumpEventQueue();
-    expect(fake.position, endsWith('moves d2d4'));
+    expect((firstIsDone, secondIsDone), (false, true));
+    expect(fake.position, isNot(contains('moves')));
+    fake
+      ..report(12, ['cp 20 pv e2e4', 'cp 10 pv d2d4', 'cp 5 pv g1f3'])
+      ..finish();
+    await pumpEventQueue();
+    expect(firstIsDone, isTrue);
+    expect(first, [12]);
+    expect(fake.isSearching, isFalse);
+  });
+
+  test('background tasks that still wait do not disturb what is in front', () async {
+    engine.analyse(_task(Game())).listen(null);
+    engine.analyse(_task(Game().playAll(['e2e4'])), inBackground: true).listen(null);
+    final newest = engine.analyse(_task(Game().playAll(['d2d4'])), inBackground: true).listen(null);
+    await pumpEventQueue();
+    expect(fake.commands, isNot(contains('stop')));
+    // Nobody waits for the newest any more, so the other one is next.
+    await newest.cancel();
+    fake.finish();
+    await pumpEventQueue();
+    expect(fake.position, endsWith('moves e2e4'));
+  });
+
+  test('all background tasks hear of it when the engine breaks down', () async {
+    final failed = <String>[];
+    for (final uci in ['e2e4', 'd2d4']) {
+      engine
+          .analyse(_task(Game().playAll([uci])), inBackground: true)
+          .listen(null, onError: (_) => failed.add(uci));
+    }
+    await pumpEventQueue();
+    fake.die();
+    await pumpEventQueue();
+    expect(failed, unorderedEquals(['e2e4', 'd2d4']));
   });
 
   test('tells when the engine breaks down', () async {
@@ -518,6 +541,57 @@ void main() {
       expect(isDone, isTrue);
       expect(results, hasLength(1));
       expect(fake.isClosed, isFalse);
+    });
+
+    testWidgets('takes turns in the background, and does not start again when its time is over', (
+      tester,
+    ) async {
+      await start(const []);
+      final done = <String>[];
+      final failed = <String>[];
+      void look(String uci, EngineLimit limit) => engine
+          .analyse(task(Game().playAll([uci]), limit: limit), inBackground: true)
+          .listen(null, onError: (_) => failed.add(uci), onDone: () => done.add(uci));
+      look('e2e4', const EngineLimit(nodes: 50000));
+      look('d2d4', const EngineLimit(time: Duration(seconds: 3)));
+      await tester.pump();
+      expect(fake.position, endsWith('moves d2d4'));
+      expect(fake.go, 'go movetime 3000');
+      fake.report(5, ['cp 30 pv e7e5']);
+      await tester.pump(const Duration(seconds: 3));
+      expect(done, isEmpty);
+      await tester.pump(const Duration(seconds: 2));
+      expect(done, ['d2d4']);
+      expect(fake.position, endsWith('moves e2e4'));
+      expect(fake.go, 'go nodes 50000');
+
+      // Something in front comes in between, and then it has to answer in time once more.
+      unawaited(engine.evaluate(task(Game())));
+      await tester.pump();
+      fake
+        ..report(9, ['cp 30 pv e2e4'])
+        ..finish('e2e4');
+      await tester.pump();
+      expect(fake.position, endsWith('moves e2e4'));
+      await tester.pump(const Duration(seconds: 19));
+      expect(failed, isEmpty);
+      await tester.pump(const Duration(seconds: 2));
+      expect(failed, ['e2e4']);
+      expect(fake.isClosed, isTrue);
+    });
+
+    test('may say the only move there is without having thought', () async {
+      await start(const []);
+      final forced = gameFrom('1r5k/8/8/8/8/8/8/K7 w - - 0 1');
+      for (final (move, isAllowed) in [('a1a2', true), ('a1b1', false)]) {
+        final results = engine.analyse(task(forced)).toList();
+        final expectation = expectLater(
+          results,
+          isAllowed ? completion(isEmpty) : _throwsEngineException,
+        );
+        fake.finish(move);
+        await expectation;
+      }
     });
 
     testWidgets('has more time to get ready', (tester) async {

@@ -126,6 +126,11 @@ final thinksWhileHiddenProvider = SettingProvider<bool>(
   ),
 );
 
+/// Whether the engine leaves positions alone while nobody can see their board.
+final restsWhileHiddenProvider = Provider<bool>(
+  (ref) => ref.watch(engineDeviceProvider).isPhone || !ref.watch(thinksWhileHiddenProvider),
+);
+
 /// How much of the processor the engine may use.
 enum EnginePower {
   low,

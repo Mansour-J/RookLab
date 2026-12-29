@@ -5,14 +5,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/chess/chess960.dart';
 import 'package:rooklab/chess/game_status.dart';
 import 'package:rooklab/engine/engine.dart';
-import 'package:rooklab/engine/engine_device.dart';
 import 'package:rooklab/engine/engine_limit.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/engine/engine_troubles.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/engine/own_engine.dart';
 import 'package:rooklab/features/board/board_controller.dart';
-import 'package:rooklab/features/board/threat.dart';
+import 'package:rooklab/features/board/board_threat.dart';
 
 /// What the engine has to say about the position on the board.
 @immutable
@@ -88,8 +87,7 @@ class AnalysisController extends Notifier<Analysis> {
 
   @override
   Analysis build() {
-    final canGoOn = !ref.watch(engineDeviceProvider).isPhone;
-    if (!canGoOn || !ref.watch(thinksWhileHiddenProvider)) {
+    if (ref.watch(restsWhileHiddenProvider)) {
       final visibility = AppLifecycleListener(onHide: _stop, onShow: _restart);
       ref.onDispose(visibility.dispose);
     }
@@ -111,9 +109,7 @@ class AnalysisController extends Notifier<Analysis> {
     final known = _recall(task);
     final evaluation = known?.evaluation;
     // Both need the engine, and the threat is found at once.
-    final isWaiting =
-        ref.watch(threatIsShownProvider) &&
-        ref.watch(threatProvider.select((threat) => threat.isLooking));
+    final isWaiting = ref.watch(boardThreatProvider.select((threat) => threat.isLooking));
     final name = _nameOf(engine.value);
     if (engine.hasError && !isStarting) {
       return Analysis(task: task, evaluation: evaluation, hasFailed: true, engineName: name);

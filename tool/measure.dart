@@ -21,6 +21,8 @@ import 'package:rooklab/library/game_analysis.dart';
 import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/library/game_report.dart';
+import 'package:rooklab/marks/mark.dart';
+import 'package:rooklab/marks/mark_finder.dart';
 import 'package:rooklab/storage/backup.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/saved_text.dart';
@@ -71,6 +73,19 @@ Future<void> main() async {
     return GameReport(game, analysis!).annotate(game);
   });
   _time('find the mistakes to train', () => container.read(trainingProvider));
+  final positions = [
+    for (final game in games.take(25))
+      for (final MoveNode(:position) in game.toEnd().moves) position,
+  ];
+  for (final kinds in [
+    for (final kind in MarkKind.values) {kind},
+    MarkKind.values.toSet(),
+  ]) {
+    _time(
+      'find ${kinds.length == 1 ? kinds.single.name : 'all marks'} in ${positions.length} positions',
+      () => positions.map((position) => marksIn(position, kinds).length).fold(0, max),
+    );
+  }
   final backup = _time('make a backup', () => container.read(backupProvider).make());
   _say('           of ${backup.length ~/ 1024} kB');
 

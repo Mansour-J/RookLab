@@ -95,8 +95,9 @@ class Engine {
   /// What it will think about after that.
   _Search? _next;
 
-  /// What it thinks about when there is nothing else to do. The same as [_current] while it does.
-  _Search? _background;
+  /// What it thinks about when there is nothing else to do, the newest last. One of them is [_current] while it
+  /// does.
+  final _background = <_Search>[];
 
   /// When to do something about an engine that is not trusted.
   Timer? _deadline;
@@ -113,7 +114,8 @@ class Engine {
   /// engine stops when nobody listens any more, or when there is another task.
   ///
   /// A task [inBackground] waits until there is nothing else to do. If something comes in between, it
-  /// starts again after that. Only another background task takes its place.
+  /// starts again after that. The newest of them comes first: somebody waits for it, while games are analysed
+  /// for as long as it takes.
   Stream<Evaluation> analyse(EngineTask task, {bool inBackground = false}) =>
       _begin(_Search(task, mostLines), inBackground: inBackground);
 
@@ -143,14 +145,12 @@ class Engine {
     if (_isGone) {
       search.fail();
     } else if (inBackground) {
-      final previous = _background;
-      _background = search;
+      final isIdle = _background.contains(_current);
+      _background.add(search);
       if (_current == null) {
         _startNext();
-      } else if (identical(_current, previous)) {
+      } else if (isIdle) {
         _stopCurrent();
-      } else {
-        previous?.finish();
       }
     } else {
       _next?.finish();
@@ -163,10 +163,11 @@ class Engine {
   Future<void> close() {
     _isGone = true;
     _deadline?.cancel();
-    _current?.finish();
-    _next?.finish();
-    _background?.finish();
-    _current = _next = _background = null;
+    for (final search in {?_current, ?_next, ..._background}) {
+      search.finish();
+    }
+    _current = _next = null;
+    _background.clear();
     return _connection.close();
   }
 
@@ -192,7 +193,7 @@ class Engine {
   static const _mostPieces = 7;
 
   void _startNext() {
-    final search = _current = _next ?? _background;
+    final search = _current = _next ?? _background.lastOrNull;
     _next = null;
     if (search == null) return;
     final task = search.task;
@@ -229,7 +230,7 @@ class Engine {
 
   void _drop(_Search search) {
     if (identical(search, _next)) _next = null;
-    if (identical(search, _background)) _background = null;
+    _background.remove(search);
     if (identical(search, _current)) _stopCurrent();
   }
 
@@ -257,7 +258,11 @@ class Engine {
       // From now on it may take its time, unless it was told how long.
       _deadline?.cancel();
       if (current.task.limit.time case final time?) {
-        _expectWithin(time + const Duration(seconds: 1), _stopCurrent);
+        _expectWithin(time + const Duration(seconds: 1), () {
+          // Its time is over, so it does not wait in the background to start again.
+          _background.remove(current);
+          _stopCurrent();
+        });
       }
     }
   }
@@ -265,12 +270,12 @@ class Engine {
   void _endCurrent() {
     final search = _current;
     if (search == null) return;
-    if (identical(search, _background)) {
+    if (_background.contains(search)) {
       // Something else came in between, so it has to start again later.
       if (search.isStopped) return search.reset();
-      _background = null;
+      _background.remove(search);
     }
-    final isNonsense = !isTrusted && !search.isStopped && !search.hasSpoken;
+    final isNonsense = !isTrusted && !search.isStopped && !search.hasSpoken && !search.isForced;
     isNonsense ? search.fail() : search.finish();
   }
 
@@ -280,10 +285,11 @@ class Engine {
     _deadline?.cancel();
     _expected?.completer.completeError(const EngineException('It ended while starting'));
     _expected = null;
-    _current?.fail();
-    _next?.fail();
-    if (!identical(_background, _current)) _background?.fail();
-    _current = _next = _background = null;
+    for (final search in {?_current, ?_next, ..._background}) {
+      search.fail();
+    }
+    _current = _next = null;
+    _background.clear();
   }
 }
 
@@ -300,6 +306,12 @@ class _Search {
 
   /// What the engine would play, once it has finished.
   Move? choice;
+
+  /// Whether that is the only move there is. Some engines do not think before they say it.
+  bool get isForced => switch (choice) {
+    final move? => task.choices == 1 && task.position.isLegal(move),
+    null => false,
+  };
 
   /// The lines of the depth that the engine is at, the best first.
   final _lines = <EngineLine>[];

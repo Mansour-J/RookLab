@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chess/chess960.dart';
+import 'package:rooklab/chessboard/board_view.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/play/game_setup.dart';
@@ -20,6 +21,8 @@ extension on WidgetTester {
   List<(Square, Square)> get arrows => [
     for (final arrow in widget<Chessboard>(find.byType(Chessboard)).shapes.whereType<Arrow>())
       (arrow.orig, arrow.dest),
+    for (final (:from, :to, color: _) in widget<BoardView>(find.byType(BoardView)).marks.moves)
+      (from, to),
   ];
 
   Future<void> finishSearch(String move) async {

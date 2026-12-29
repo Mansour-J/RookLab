@@ -113,13 +113,14 @@ final class EngineTask {
          usesTables: false,
        );
 
-  /// To find out the truth about a position. Only this looks into tablebases.
+  /// To find out the truth about a position. Only this looks into tablebases, if it [usesTables].
   EngineTask.analysis(
     EngineLimit limit, {
     required Position start,
     required Iterable<Move> moves,
     required Position position,
     required int lines,
+    bool usesTables = true,
   }) : this._(
          start: start,
          moves: moves.toList(),
@@ -127,7 +128,7 @@ final class EngineTask {
          lines: lines,
          limit: limit,
          skill: fullSkill,
-         usesTables: true,
+         usesTables: usesTables,
        );
 
   EngineTask._({
@@ -189,11 +190,14 @@ final class EngineTask {
   /// Whether tablebases may answer it, if there are any.
   final bool usesTables;
 
-  /// How many lines the engine will report: there are no more than legal moves.
-  late final expectedLines = math.min(
-    lines,
-    position.legalMoves.values.fold(0, (count, squares) => count + squares.size),
+  /// From how many moves the engine can choose. A pawn that promotes has one, whatever it becomes.
+  late final int choices = position.legalMoves.values.fold(
+    0,
+    (count, squares) => count + squares.size,
   );
+
+  /// How many lines the engine will report: there are no more than legal moves.
+  late final expectedLines = math.min(lines, choices);
 
   /// The same with another [limit].
   EngineTask to(EngineLimit limit) => EngineTask._(
