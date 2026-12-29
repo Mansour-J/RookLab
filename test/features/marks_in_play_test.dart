@@ -465,6 +465,8 @@ void main() {
         expect(tester.arrows, isTold ? ['b7b8'] : isEmpty);
         expect(tester.marked, containsAll(['b7', 'd2']));
         await tester.stopPlaying();
+        // For as long as one bot waits for another.
+        await tester.pump(const Duration(minutes: 1));
       }
     });
 
