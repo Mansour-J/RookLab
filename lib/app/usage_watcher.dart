@@ -7,7 +7,10 @@ import 'package:rooklab/statistics/event.dart';
 import 'package:rooklab/statistics/statistics.dart';
 import 'package:rooklab/storage/report_storage_error.dart';
 
-/// Counts when the app is open, for how long, and which of its parts.
+/// Counts when the app is in use, for how long, and which of its parts.
+///
+/// On a computer, its window can stay open for days while the user does something else. So what counts is
+/// whether they are in it, and not whether they could see it.
 class UsageWatcher extends ConsumerStatefulWidget {
   const UsageWatcher({super.key, required this.location, required this.child});
 
@@ -45,7 +48,7 @@ class _UsageWatcherState extends ConsumerState<UsageWatcher> {
   late final Statistics _statistics;
   AppLifecycleListener? _listener;
 
-  /// How long the app was on the screen in this visit.
+  /// How long the user was in the app in this visit.
   final Stopwatch _seen = clock.stopwatch();
 
   /// How many of [Event.visitMarks] are behind.
@@ -54,15 +57,15 @@ class _UsageWatcherState extends ConsumerState<UsageWatcher> {
   /// Runs until the next one.
   Timer? _nextMark;
 
-  /// Not a stopwatch, because that stands still while a phone sleeps.
-  DateTime? _hiddenAt;
+  /// When the user turned to something else. Not a stopwatch, because that stands still while a phone sleeps.
+  DateTime? _leftAt;
 
   @override
   void initState() {
     super.initState();
     if (ref.read(statisticsProvider) is NoStatistics) return;
     _statistics = ref.read(statisticsProvider.notifier);
-    _listener = AppLifecycleListener(onHide: _onHide, onShow: _onShow);
+    _listener = AppLifecycleListener(onInactive: _onLeave, onResume: _onReturn);
     // Somebody who agrees begins a visit then.
     ref.listenManual(statisticsProvider, (_, consent) {
       if (consent is Allowed) _measure();
@@ -120,15 +123,15 @@ class _UsageWatcherState extends ConsumerState<UsageWatcher> {
     });
   }
 
-  void _onHide() {
-    _hiddenAt = clock.now();
+  void _onLeave() {
+    _leftAt = clock.now();
     _seen.stop();
     _nextMark?.cancel();
     _statistics.hurry();
   }
 
-  void _onShow() {
-    if (_hiddenAt case final time? when clock.now().difference(time) > _longPause) {
+  void _onReturn() {
+    if (_leftAt case final time? when clock.now().difference(time) > _longPause) {
       return _beginVisit();
     }
     _seen.start();

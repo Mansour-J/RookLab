@@ -54,7 +54,7 @@
     <p>We would like to know which parts of RookLab are useful, whether people come back, and what does not work. So the app asks you once whether it may count what you use. It asks when you have used it for something, such as a game or a puzzle, and are done with that. <b>It counts nothing unless you say yes,</b> and it can do just as much if you say no. Versions up to 1.8.0 have no statistics at all.</p>
     <p>If you agree, the app makes a random number, and sends this:</p>
     <ul>
-      <li><b>Your visits:</b> <span data-event="app:visit_start">when you open the app</span>, <span data-event="app:visit_continue minutes">and when it has been open for 1, 5, 15 and 60 minutes</span>.</li>
+      <li><b>Your visits:</b> <span data-event="app:visit_start">when you open the app</span>, <span data-event="app:visit_continue minutes">and when you have been in it for 1, 5, 15 and 60 minutes</span>.</li>
       <li><b>What you use:</b> <span data-event="app:area_use area">which parts of the app, such as the board, the puzzles or the books</span>.</li>
       <li><b>Your own games:</b> <span data-event="games:source_add source">that you have added games, and whether they are from Lichess, Chess.com or a file</span>; <span data-event="games:player_claim source">that you have said which player you are on one of these sites, but not the name</span>; <span data-event="games:analysis_finish games">when the first, the tenth and the hundredth game are analysed</span>; <span data-event="games:report_open is_own">that you open the report on a game, and whether you played it yourself</span>; <span data-event="games:practice_start">and that you practise the mistakes in it</span>.</li>
       <li><b>Games against the computer:</b> <span data-event="play:game_start opponent opponent_level start has_clock">when one begins, against which opponent, how strong it is, whether you play with a clock, and whether from the usual position, one of Chess960 or another</span>; <span data-event="play:game_finish opponent opponent_level result moves">and when it is over or you leave it, how it has ended, and about how many moves it had</span>.</li>
@@ -69,10 +69,10 @@
     <p><b>It never sends</b> your name or that of anybody else, accounts, games, positions, moves, notes, what you search for, files, messages or addresses. The random number says nothing about you either. It only tells apart what different people do.</p>
 
     <h3>Who has it, and for how long</h3>
-    <p>PostHog, a company in the USA, receives the statistics and keeps them for us, on computers in the USA. After one year it deletes them. We have set it not to keep the internet address of your device with them. We use them only to make RookLab better, and give them to nobody else.</p>
+    <p>PostHog, a company in the USA, receives the statistics and keeps them for us, on computers in the USA. After one year they expire. PostHog then deletes them, but not always at once, so it can take longer until they are gone. We have set it not to keep the internet address of your device with them. We use them only to make RookLab better, and give them to nobody else.</p>
 
     <h3>How to stop it, and how to have it deleted</h3>
-    <p>Switch off “Count what I use” in the settings, under “Statistics”. Then the app sends nothing more, and forgets the random number and whatever it has not sent yet. After that nobody can tell which of the statistics came from you, not even we. They are deleted when the year is over.</p>
+    <p>Switch off “Count what I use” in the settings, under “Statistics”. Then the app sends nothing more, and forgets the random number and whatever it has not sent yet. After that nobody can tell which of the statistics came from you, not even we. They are deleted once they have expired.</p>
     <p>If you want to have them deleted earlier, press “Have it deleted” <b>before</b> you switch it off. That writes feedback with your random number, which you only have to send. We let PostHog delete everything that it has under this number, and then delete your message as well. In the same way you can ask us what PostHog has. If you are not happy with how we handle all this, you can also complain to the authority for data protection where you live.</p>
 
     <h2 id="feedback">Feedback</h2>

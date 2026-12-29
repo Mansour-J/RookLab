@@ -218,7 +218,7 @@ final class Event {
 
   Event.visitStart() : this._(EventKind.visitStart);
 
-  /// The app has been open for this many [minutes], one of the [visitMarks].
+  /// The user has been in the app for this many [minutes], one of the [visitMarks].
   Event.visitContinue(int minutes)
     : this._(EventKind.visitContinue, {Property.minutes: '$minutes'});
 

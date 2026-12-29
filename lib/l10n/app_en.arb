@@ -396,7 +396,7 @@
   "askForStatistics": "May RookLab count what you use?",
   "whyStatistics": "It would show which parts are useful, and what does not work.",
   "whatIsCounted": "For example, it sends when a puzzle is solved, with the version of the app, the kind of device, and a random number instead of a name. It never sends your name, your games or what you write.",
-  "whereItIsCounted": "PostHog, a company in the USA, keeps it for one year. You can change your mind in the settings.",
+  "whereItIsCounted": "PostHog, a company in the USA, keeps it for at least one year. You can change your mind in the settings.",
   "askYourParents": "If you are under 16, ask your parents first.",
   "everythingCounted": "Everything that is counted",
   "refuseStatistics": "No, thank you",

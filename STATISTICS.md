@@ -23,8 +23,9 @@ back, and what does not work. This page lists everything that can be sent, and t
   again later and says nothing. No more than 200 wait, and none for longer than 14 days.
 - **Only our releases do it.** All other builds have no key, so they neither ask nor send:
   see [below](#a-build-that-sends).
-- **Not for ever.** PostHog keeps events for one year in its free plan, and the privacy policy promises that. With a
-  paid plan it keeps them for two, so then the policy has to change first.
+- **Not for ever.** In the free plan of PostHog, events expire after one year. It deletes them
+  [some time after that](https://posthog.com/docs/data/events-retention#how-retention-works), and the privacy policy
+  says so. In a paid plan they expire after two years, so then the policy has to change first.
 
 ## What every event has
 
@@ -80,8 +81,8 @@ play against, and with what result?
 
 | Event | When | What it says |
 | --- | --- | --- |
-| `app:visit_start` | The app was opened, or comes back after more than 30 minutes. Right after the yes, too | |
-| `app:visit_continue` | It has been on the screen for so many minutes of this visit | `minutes` |
+| `app:visit_start` | Somebody opens the app, or comes back to it after more than 30 minutes elsewhere. Right after the yes, too | |
+| `app:visit_continue` | They have been in the app for so many minutes of this visit. On a computer, that is while its window is the active one | `minutes` |
 | `play:game_start` | A game against the computer begins | `opponent`, `opponent_level`, `start`, `has_clock` |
 | `play:game_finish` | It is over, or left for another | `opponent`, `opponent_level`, `result`, `moves` |
 | `training:exercise_finish` | An exercise is over | `kind`, `is_solved`, `level`, `place` |
@@ -185,7 +186,7 @@ build from it is not ours to count.
    has written it.
 
 After somebody has switched the statistics off, nobody can find out which events were theirs, not even they. Then
-the events stay until the year is over.
+the events stay until they expire.
 
 ## Changing something
 

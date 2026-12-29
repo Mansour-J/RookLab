@@ -46,6 +46,26 @@ import '../support/post_hog.dart';
 import '../support/puzzles.dart';
 import '../support/web.dart';
 
+/// How the app learns that the user turns to something else, and that they come back.
+const _ways = [
+  (
+    where: 'elsewhere',
+    leaving: [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.paused],
+    returning: [AppLifecycleState.hidden, AppLifecycleState.inactive, AppLifecycleState.resumed],
+  ),
+  (
+    where: 'in a window beside it',
+    leaving: [AppLifecycleState.inactive],
+    returning: [AppLifecycleState.resumed],
+  ),
+  // The app comes into sight again when that one is moved, but the user is still there.
+  (
+    where: 'in a window that covered it',
+    leaving: [AppLifecycleState.inactive, AppLifecycleState.hidden, AppLifecycleState.inactive],
+    returning: [AppLifecycleState.resumed],
+  ),
+];
+
 const _agreed = '{"version": 1, "answer": "yes", "id": "somebody", "waiting": []}';
 
 late FakePostHog _postHog;
@@ -137,24 +157,8 @@ extension on WidgetTester {
     }
   }
 
-  void changeLifecycle(List<AppLifecycleState> states) =>
-      states.forEach(binding.handleAppLifecycleStateChanged);
-
-  Future<void> leaveApp() async {
-    changeLifecycle([
-      AppLifecycleState.inactive,
-      AppLifecycleState.hidden,
-      AppLifecycleState.paused,
-    ]);
-    await pump();
-  }
-
-  Future<void> returnToApp() async {
-    changeLifecycle([
-      AppLifecycleState.hidden,
-      AppLifecycleState.inactive,
-      AppLifecycleState.resumed,
-    ]);
+  Future<void> changeLifecycle(List<AppLifecycleState> states) async {
+    states.forEach(binding.handleAppLifecycleStateChanged);
     await pump();
   }
 }
@@ -203,43 +207,44 @@ void main() {
     ]);
   });
 
-  _testEvent(EventKind.visitStart, 'begins again after half an hour elsewhere', (tester) async {
-    await tester.startCounted();
-    await tester.openAt('/training/puzzles');
-    expect(await tester.takeTold(), ['app:area_use {area: puzzles}']);
+  for (final (:where, :leaving, :returning) in _ways) {
+    _testEvent(EventKind.visitStart, 'begins again after half an hour $where', (tester) async {
+      await tester.startCounted();
+      await tester.openAt('/training/puzzles');
+      expect(await tester.takeTold(), ['app:area_use {area: puzzles}']);
 
-    await tester.leaveApp();
-    await tester.pump(const Duration(minutes: 29));
-    await tester.returnToApp();
-    expect(await tester.takeTold(), isEmpty);
+      await tester.changeLifecycle(leaving);
+      await tester.pump(const Duration(minutes: 29));
+      await tester.changeLifecycle(returning);
+      expect(await tester.takeTold(), isEmpty);
 
-    await tester.leaveApp();
-    await tester.pump(const Duration(minutes: 31));
-    await tester.returnToApp();
-    expect(await tester.takeTold(), ['app:visit_start', 'app:area_use {area: puzzles}']);
-  });
+      await tester.changeLifecycle(leaving);
+      await tester.pump(const Duration(minutes: 31));
+      await tester.changeLifecycle(returning);
+      expect(await tester.takeTold(), ['app:visit_start', 'app:area_use {area: puzzles}']);
+    });
 
-  _testEvent(EventKind.visitContinue, 'says how long the app was on the screen', (tester) async {
-    await tester.startCounted();
-    await tester.startApp(onBoard: false, postHog: _postHog);
-    await tester.pump(const Duration(seconds: 40));
-    expect(await tester.takeTold(), ['app:visit_start']);
-    await tester.pump(const Duration(seconds: 5));
-    await tester.leaveApp();
-    await tester.pump(const Duration(minutes: 20));
-    await tester.returnToApp();
-    // The minutes elsewhere do not count.
-    await tester.pump(const Duration(seconds: 5));
-    expect(await tester.takeTold(), ['app:visit_continue {minutes: 1}']);
-    await tester.pump(const Duration(minutes: 3, seconds: 30));
-    expect(await tester.takeTold(), isEmpty);
-    await tester.pump(const Duration(hours: 5));
-    expect(await tester.takeTold(), [
-      'app:visit_continue {minutes: 5}',
-      'app:visit_continue {minutes: 15}',
-      'app:visit_continue {minutes: 60}',
-    ]);
-  });
+    _testEvent(EventKind.visitContinue, 'does not count the minutes $where', (tester) async {
+      await tester.startCounted();
+      await tester.startApp(onBoard: false, postHog: _postHog);
+      await tester.pump(const Duration(seconds: 40));
+      expect(await tester.takeTold(), ['app:visit_start']);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.changeLifecycle(leaving);
+      await tester.pump(const Duration(minutes: 20));
+      await tester.changeLifecycle(returning);
+      await tester.pump(const Duration(seconds: 5));
+      expect(await tester.takeTold(), ['app:visit_continue {minutes: 1}']);
+      await tester.pump(const Duration(minutes: 3, seconds: 30));
+      expect(await tester.takeTold(), isEmpty);
+      await tester.pump(const Duration(hours: 5));
+      expect(await tester.takeTold(), [
+        'app:visit_continue {minutes: 5}',
+        'app:visit_continue {minutes: 15}',
+        'app:visit_continue {minutes: 60}',
+      ]);
+    });
+  }
 
   _testEvent(EventKind.areaUse, 'names each part of the app once in a visit', (tester) async {
     await tester.startCounted();
