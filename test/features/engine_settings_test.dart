@@ -155,16 +155,29 @@ void main() {
       await tester.scrollTo(title('Limit of nodes'), list);
       expect(title('Limit of nodes', 'None'), findsOneWidget);
       int? nodes() => tester.container().read(engineNodesProvider);
-      await tester.tapAt(tester.getCenter(slider('Limit of nodes')));
-      await tester.pumpAndSettle();
-      final before = nodes();
-      expect(before, isNotNull);
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-      await tester.pumpAndSettle();
-      expect(nodes(), isNot(before));
+      final knob = tester.element(slider('Limit of nodes'));
+      bool isFocused() {
+        var isInside = false;
+        FocusManager.instance.primaryFocus?.context?.visitAncestorElements((parent) {
+          isInside = parent == knob;
+          return !isInside;
+        });
+        return isInside;
+      }
+
+      for (var i = 0; i < 40 && !isFocused(); i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+      }
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
       await tester.pumpAndSettle();
-      expect(nodes(), before);
+      expect(nodes(), nodeCounts.last);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pumpAndSettle();
+      expect(nodes(), nodeCounts[nodeCounts.length - 2]);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      expect(nodes(), nodeCounts.last);
     });
 
     testWidgets('with one thread there are none to choose', variant: windows, (tester) async {
