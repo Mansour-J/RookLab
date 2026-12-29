@@ -8,6 +8,7 @@ import 'package:rooklab/chessboard/board_marks.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/features/play/bot_manners.dart';
+import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/game_switches.dart';
 import 'package:rooklab/features/play/play_state.dart';
 import 'package:rooklab/marks/mark.dart';
@@ -438,6 +439,51 @@ void main() {
       expect(tester.hasEngine, isFalse);
       expect(find.byType(AlertDialog), findsNothing);
       expect(tester.boardInWords, isNot(contains('Best move of the other side')));
+    });
+  });
+
+  group('when nobody in particular is the user', () {
+    testWidgets('nobody at the board is told what they threaten themselves', (tester) async {
+      const maia = MaiaOpponent(1500);
+      for (final (white, black, isTold) in const [
+        (Person(), maia, false),
+        (maia, Person(), true),
+        // They look at the same board.
+        (Person(), Person(), false),
+        (maia, maia, true),
+      ]) {
+        storeMarks([MarkKind.mateThreat, MarkKind.unsupported], [MarkPlace.playing]);
+        await tester.startApp();
+        await tester.openScreen('Play');
+        // White threatens mate, and Black has to do something about it.
+        tester.play.start(
+          GameSetup.between(white: white, black: black, timeControl: null),
+          userName: 'You',
+          from: positionFrom(_twoRooks),
+        );
+        await tester.pump();
+        expect(tester.arrows, isTold ? ['b7b8'] : isEmpty);
+        expect(tester.marked, containsAll(['b7', 'd2']));
+        await tester.stopPlaying();
+        // For as long as one bot waits for another.
+        await tester.pump(const Duration(minutes: 1));
+      }
+    });
+
+    testWidgets('two people need no engine, also after some moves', (tester) async {
+      storeMarks(MarkKind.values, [MarkPlace.playing]);
+      await tester.startApp();
+      await tester.openScreen('Play');
+      tester.play.start(
+        const GameSetup.between(white: Person(), black: Person(), timeControl: null),
+        userName: 'You',
+      );
+      await tester.pumpAndSettle();
+      await tester.tapMoves(['e2e4', 'd7d5']);
+      expect(tester.moves, 'e4 d5');
+      expect(tester.marked, contains('e4'));
+      expect(tester.arrows, isEmpty);
+      expect(tester.hasEngine, isFalse);
     });
   });
 }

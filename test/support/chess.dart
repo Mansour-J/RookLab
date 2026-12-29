@@ -36,6 +36,9 @@ String _treeAfter(GameNode node) => switch (node.children) {
 /// Four moves after which the starting position is on the board again.
 const knightsOutAndBack = ['g1f3', 'g8f6', 'f3g1', 'f6g8'];
 
+/// The same when Black begins.
+const knightsBackAndOut = ['g8f6', 'g1f3', 'f6g8', 'f3g1'];
+
 /// The position [fen] with the colours swapped: what was White's is now Black's, and the board is mirrored.
 String swapped(String fen) {
   String swapCase(String text) => [

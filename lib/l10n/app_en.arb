@@ -1359,6 +1359,58 @@
   "youWon": "You won!",
   "youLost": "You lost",
   "youResigned": "You resigned",
+  "forGamesAgainstComputer": "For games against the computer",
+  "endedTooLong": "Nobody won in {count} moves",
+  "@endedTooLong": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sideResigned": "{side, select, white{White} other{Black}} resigned",
+  "@sideResigned": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "sideTimeUp": "The time of {side, select, white{White} other{Black}} is up",
+  "@sideTimeUp": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "sideCanClaimDraw": "{side, select, white{White} other{Black}} can claim a draw",
+  "@sideCanClaimDraw": {
+    "placeholders": {
+      "side": {
+        "type": "String"
+      }
+    }
+  },
+  "whoResigns": "Who resigns?",
+  "agreeOnDraw": "Agree on a draw",
+  "agreeOnDrawQuestion": "Do you both want a draw?",
+  "playComputer": "Computer",
+  "twoPlayers": "Two players",
+  "twoBots": "Two bots",
+  "names": "Names",
+  "swapNames": "Swap the names",
+  "whatTurns": "What turns after a move",
+  "turnNothing": "Nothing",
+  "turnBoard": "The board",
+  "turnPieces": "The pieces",
+  "explainTurnNothing": "White stays below. For two who sit next to each other.",
+  "explainTurnBoard": "Whoever has to move is below. For a device that goes from hand to hand.",
+  "explainTurnPieces": "They stand upright for whoever has to move. For a phone that lies between you.",
+  "matchSpeed": "Speed",
+  "explainMatchSpeed": "How fast the moves follow each other. During the game you can change it, pause, and go on move by move.",
+  "matchPaused": "Paused",
+  "goOnPlaying": "Go on",
   "yourTimeUp": "Your time is up",
   "opponentTimeUp": "The time of your opponent is up",
   "timeUpDraw": "The time is up, but the other side could not give mate any more",

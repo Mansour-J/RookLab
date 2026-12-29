@@ -15,8 +15,18 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart'
-    show ChoiceChip, Checkbox, CustomScrollView, Icons, Scaffold, Scrollable, Tab;
+    show
+        ChoiceChip,
+        Checkbox,
+        CustomScrollView,
+        FilledButton,
+        Icons,
+        ListTile,
+        Scaffold,
+        Scrollable,
+        Tab;
 import 'package:rooklab/app/router.dart';
+import 'package:rooklab/chess/chess960.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chessboard/board_design.dart';
 import 'package:rooklab/chessboard/piece_design.dart';
@@ -27,10 +37,17 @@ import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/books/book_shelf.dart';
 import 'package:rooklab/features/books/reader_controller.dart';
 import 'package:rooklab/features/games/report_controller.dart';
+import 'package:rooklab/features/play/bot_match.dart';
+import 'package:rooklab/features/play/bots_setup.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/game_switches.dart';
 import 'package:rooklab/features/play/help.dart';
+import 'package:rooklab/features/play/people_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
+import 'package:rooklab/features/play/play_setup.dart';
+import 'package:rooklab/features/play/play_start.dart';
+import 'package:rooklab/features/play/player_names.dart';
+import 'package:rooklab/features/play/turning.dart';
 import 'package:rooklab/features/settings/engine_options.dart';
 import 'package:rooklab/features/settings/theme_mode.dart';
 import 'package:rooklab/features/training/openings_screen.dart';
@@ -176,7 +193,11 @@ void main() {
 
         await tester.openScreen('Play');
         await _save(tester, '$prefix-play-setup');
-        await tester.ensureVisible(find.text('Other clock'));
+        await tester.scrollUntilVisible(
+          find.text('Other clock'),
+          200,
+          scrollable: _choicesOf<PlaySetup>(),
+        );
         await tester.pumpAndSettle();
         await tester.tapAndSettle(find.text('Other clock'));
         await _save(tester, '$prefix-play-clock');
@@ -275,8 +296,11 @@ void main() {
             ..add('maia $number', bot: 'Maia 1100', outcome: outcome);
         }
         await tester.pumpAndSettle();
+        final record = find.textContaining('Your record: ');
+        await tester.ensureVisible(record);
+        await tester.pumpAndSettle();
         await _save(tester, '$prefix-play-record');
-        await tester.tapAndSettle(find.textContaining('Your record: '));
+        await tester.tapAndSettle(record);
         await _save(tester, '$prefix-play-records');
         await tester.tapAndSettle(find.text('Close'));
         play.start(
@@ -295,6 +319,8 @@ void main() {
         final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
         final library = container.read(gameLibraryProvider.notifier);
         library.delete(container.read(gameLibraryProvider).single.id);
+        await _twoPlayers(tester, prefix);
+        await _twoBots(tester, prefix);
 
         final id = tester.addOperaGame();
         tester.library
@@ -705,6 +731,96 @@ void main() {
       await _save(tester, 'design-${index + 1}');
     }
   });
+}
+
+/// Two people who share the device.
+Future<void> _twoPlayers(WidgetTester tester, String prefix) async {
+  final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+  final play = container.read(playProvider.notifier);
+  await tester.tapAndSettle(find.text('Two players'));
+  await container.read(playerNameProviders[Side.white]!.notifier).select('Ada');
+  await container.read(playerNameProviders[Side.black]!.notifier).select('Charles');
+  await container.read(timeControlProvider.notifier).select(const TimeControl(5, 0));
+  await tester.pumpAndSettle();
+  await _save(tester, '$prefix-people-setup');
+  final last = find.text('Play from a position');
+  await tester.scrollUntilVisible(last, 200, scrollable: _choicesOf<PeopleSetup>());
+  await tester.pumpAndSettle();
+  await _save(tester, '$prefix-people-setup-end');
+  await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+  await tester.tapMoves(['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5', 'a7a6', 'b5c6']);
+  await _save(tester, '$prefix-people');
+  for (final turning in [Turning.board, Turning.pieces]) {
+    await container.read(turningProvider.notifier).select(turning);
+    await tester.pumpAndSettle();
+    await _save(tester, '$prefix-people-turned-${turning.name}');
+  }
+  await tester.tapAndSettle(find.byTooltip('More'));
+  await _save(tester, '$prefix-people-menu');
+  await tester.tapAndSettle(find.text('Resign'));
+  await _save(tester, '$prefix-people-resign');
+  await tester.tapAndSettle(find.widgetWithText(ListTile, 'Charles'));
+  await _save(tester, '$prefix-people-over');
+  await container.read(turningProvider.notifier).select(Turning.nothing);
+  await container.read(timeControlProvider.notifier).select(null);
+  await _putAway(tester, play);
+}
+
+/// What scrolls on a page before a game. The navigation can scroll too.
+Finder _choicesOf<T>() =>
+    find.descendant(of: find.byType(T), matching: find.byType(Scrollable)).first;
+
+/// Two bots, while the user watches.
+Future<void> _twoBots(WidgetTester tester, String prefix) async {
+  final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+  final play = container.read(playProvider.notifier);
+  await tester.tapAndSettle(find.text('Two bots'));
+  await _save(tester, '$prefix-bots-setup');
+  final bar = find.text('Evaluation bar');
+  await tester.scrollUntilVisible(bar, 300, scrollable: _choicesOf<BotsSetup>());
+  await tester.pumpAndSettle();
+  await tester.tapAndSettle(bar);
+  final last = find.text('Play from a position');
+  await tester.scrollUntilVisible(last, 300, scrollable: _choicesOf<BotsSetup>());
+  await tester.pumpAndSettle();
+  await _save(tester, '$prefix-bots-setup-end');
+  final start = container.read(playStartProvider.notifier)..select(Chess960.start(0), Side.white);
+  await tester.pumpAndSettle();
+  await _save(tester, '$prefix-bots-setup-position');
+  start.clear();
+  await tester.pumpAndSettle();
+  maia.moves.addAll(['e2e4', 'e7e5', 'd1h5', 'b8c6']);
+  await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+  for (var move = 0; move < 4; move++) {
+    await tester.pump(MatchSpeed.normal.shortestMove);
+    await tester.pumpAndSettle();
+    // Asked only once, because the bots play what it expects.
+    if (move == 0) {
+      engine
+        ..report(14, ['cp 85 pv e2e4 e7e5 d1h5 b8c6'])
+        ..finish();
+    }
+  }
+  await _save(tester, '$prefix-bots');
+  await tester.tapAndSettle(find.byTooltip('Pause'));
+  await _save(tester, '$prefix-bots-paused');
+  await tester.tapAndSettle(find.byTooltip('More'));
+  await _save(tester, '$prefix-bots-menu');
+  await tester.tapAndSettle(find.byTooltip('More'));
+  await _putAway(tester, play);
+  await container.read(matchBarProvider.notifier).select(false);
+  await tester.tapAndSettle(find.text('Computer'));
+}
+
+/// Leaves nothing for the pictures that follow.
+Future<void> _putAway(WidgetTester tester, PlayController play) async {
+  play.close();
+  await tester.pumpAndSettle();
+  final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+  container
+      .read(gameLibraryProvider)
+      .forEach((game) => container.read(gameLibraryProvider.notifier).delete(game.id));
+  await tester.pumpAndSettle();
 }
 
 Future<void> _save(WidgetTester tester, String name) => tester.runAsync(() async {

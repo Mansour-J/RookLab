@@ -179,6 +179,8 @@ void main() {
       expect(find.textContaining('Brings out its queen'), findsNothing);
       expect(find.textContaining('defends everything'), findsOneWidget);
       expect(find.text('Rating 1100'), findsOneWidget);
+      await tester.ensureVisible(find.text('Black'));
+      await tester.pumpAndSettle();
       await tester.tapAndSettle(find.text('Black'));
       await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
       expect(find.text('Granite 1100'), findsOneWidget);
@@ -506,7 +508,7 @@ void main() {
     test('a text that is no game is not read', () {
       const start = '{"version": 1, "opponent": {"maia": 1500}';
       for (final text in [
-        '{"version": 2}',
+        '{"version": 3}',
         '$start, "moves": ["nonsense"]}',
         // A clock without times.
         '$start, "moves": ["e2e4"], "time": [3, 2], "left": [[180000, 180000]]}',

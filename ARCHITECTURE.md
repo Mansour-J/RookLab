@@ -10,7 +10,8 @@ lib/
   features/
     board/         the Board screen, which other pages open: the game on it, the move list, the commands
     games/         the list of games, importing, players online, the report on a game, practising mistakes
-    play/          games against the computer: the choices, the clock, the opponent, hints
+    play/          games against the computer, between two people, and between two bots: the choices, the clock,
+                   the opponents, hints
     training/      puzzles, puzzles from the user's games, Streak and Storm, repeating mistakes, the opening
                    explorer, traps, progress
     books/         PGN files to read: the shelf, the contents of a book, the reader
@@ -354,10 +355,13 @@ named when there are enough cases of it. The limits are in `insights.dart`.
 The report uses the same rules to answer "why?". `ExplanationWords` puts the answers into sentences. The game
 against the computer uses it as well, so it is in `exercises`.
 
-## Playing against the computer
+## Playing
 
-`PlayController` holds the game and decides who does what. Four kinds of opponent answer the same question, which
-move to play:
+`PlayController` holds the game and decides who does what. `GameSetup` has a player for each side: a `Person` at
+this device, or an `Opponent`. That makes three kinds of game, which `Pairing` names. If only one of the two is a
+person, it is the user, and `side` says which side that is.
+
+Four kinds of opponent answer the same question, which move to play:
 
 - **Maia** gives every legal move a chance: how often people with that rating would play it. `pickMove` draws
   one by those chances, and leaves out the least likely, so that the same position does not always
@@ -405,6 +409,20 @@ The clock keeps what was left after every move, and measures the current one wit
 move, or playing on from an earlier position, is only cutting off the end of two lists. It runs while the user can
 see the game, and not before White's first move. When it runs out and the other side could not give mate with what it
 has, it is a draw.
+
+Two people, or two bots, have no `side`. So `Help.within` leaves nothing of the help there either, and for two
+people the engine is not even started. The texts say White and Black instead of "you", and the library keeps the
+game as one of others. They have no `opponent` either, and what is about one asks for that: pre-moves, resigning,
+offers of a draw, records, and playing on from an earlier position. When two people play, `Turning` says what turns
+to the side to move: nothing, the board, or the pieces with the name and the clock above them.
+
+Two bots go on by themselves, at a `MatchSpeed`, until somebody pauses them or looks at an earlier position. `Pace`
+says whether the game runs, stands still, or makes one move and then stands still. That has nothing to do with the
+pause of the `Coach`, which waits for the user. Bots do not claim draws, so the first that could be claimed ends the
+game, and so do 150 moves. Whoever watches can have an evaluation bar, with a switch of its own. Then the engine
+looks at every position before the next bot thinks, and at the last one while the match is paused. Nobody waits for
+their own turn there, so a bot, or the engine, that does not answer for a minute counts as one that has stopped
+working.
 
 ## Games from Lichess and Chess.com
 
@@ -609,8 +627,9 @@ if the user has them on, include it too.
   at every change, but only a few times a second, and when the app is left. That moment alone would not
   do: on Windows an app is not always told that its window closes. The file is replaced as a whole, so it
   is never half written. What could be undone is not kept.
-- **The game against the computer** is in `play.json` in the same way, with its clock. Once it is over, or the user
-  leaves it for another, it is also in the library.
+- **The game that is being played** is in `play.json` in the same way, with its players and its clock. Once it is
+  over, or the user leaves it for another, it is also in the library. Until version 1.9.0 every game was against the
+  computer, and `readPlay` still understands how that was written.
 - **The number for the statistics** is in `statistics.json`. It is only about this device, so it is not part of a backup
   of RookLab or Android.
 - **Games, reviews, training results, runs of Streak and Storm, and the results against bots** are in `rooklab.db`,
