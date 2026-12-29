@@ -124,17 +124,19 @@ class PlayController extends Notifier<PlayState?> {
     );
     final count = ref.read(countProvider);
     count(Event.areaUse(Area.play));
-    count(
-      Event.gameStart(
-        setup.opponent.counted,
-        start: from == Chess.initial
-            ? GameStart.ordinary
-            : Chess960.numberOf(from) == null
-            ? GameStart.position
-            : GameStart.chess960,
-        hasClock: control != null,
-      ),
-    );
+    if (setup.opponent case final opponent?) {
+      count(
+        Event.gameStart(
+          opponent.counted,
+          start: from == Chess.initial
+              ? GameStart.ordinary
+              : Chess960.numberOf(from) == null
+              ? GameStart.position
+              : GameStart.chess960,
+          hasClock: control != null,
+        ),
+      );
+    }
     ref.read(signalsProvider).give(Signal.gameStart);
     _goOn();
   }
@@ -346,9 +348,14 @@ class PlayController extends Notifier<PlayState?> {
     _keep(game, state.setup.side);
   }
 
-  void _count(Game game, GameResult result) => ref.read(countProvider)(
-    Event.gameFinish(state!.setup.opponent.counted, result: result, moves: game.moves.length),
-  );
+  /// Only games against the computer are counted.
+  void _count(Game game, GameResult result) {
+    if (state!.setup.opponent case final opponent?) {
+      ref.read(countProvider)(
+        Event.gameFinish(opponent.counted, result: result, moves: game.moves.length),
+      );
+    }
+  }
 
   void _keepUnfinished() {
     if (state case PlayState(end: null, :final line, :final setup)) {
@@ -393,7 +400,7 @@ class PlayController extends Notifier<PlayState?> {
       if (!isNeeded()) return;
       // Whoever does not want the download knows why nobody plays.
       if (error is! MissingDownload) {
-        final isMaia = state.setup.opponent.download == Download.maia;
+        final isMaia = opponent.download == Download.maia;
         ref.read(countProvider)(Event.fail(isMaia ? Part.maia : Part.engine));
       }
       _stop();
