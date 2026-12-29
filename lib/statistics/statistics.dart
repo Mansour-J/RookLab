@@ -73,6 +73,7 @@ class Statistics extends Notifier<Consent> {
   // These are never kept nor sent, except that somebody who agrees tells how far they had come by then.
   Area? _lastArea;
   bool _hasOpenedReport = false;
+  bool _hasPractised = false;
   bool _wasOfUse = false;
 
   /// Whether the user has got something out of the app since it was started. That is the time to ask.
@@ -123,6 +124,7 @@ class Statistics extends Notifier<Consent> {
   void count(Event event) {
     _lastArea = event.area ?? _lastArea;
     _hasOpenedReport |= event.kind == EventKind.reportOpen;
+    _hasPractised |= event.kind == EventKind.practiceStart;
     _wasOfUse |= event.isOfUse;
     if ((state, _outbox) case (Allowed(:final id), final outbox?)) {
       if (event.kind.isOncePerVisit && !_told.add('$event')) return;
@@ -148,7 +150,7 @@ class Statistics extends Notifier<Consent> {
   }
 
   Progress _progressOf(Usage usage) {
-    if (usage.hasPractised) return Progress.practice;
+    if (usage.hasPractised || _hasPractised) return Progress.practice;
     if (_hasOpenedReport) return Progress.report;
     if (usage.hasAnalysis) return Progress.analysis;
     return usage.hasGames ? Progress.games : Progress.nothing;

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/features/settings/app_version.dart';
 import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/online/web.dart';
+import 'package:rooklab/statistics/event.dart';
+import 'package:rooklab/statistics/statistics.dart';
 
 /// Where the website takes its forms.
 final feedbackAddress = Uri.https('rooklab.mansour.co.nz', '/');
@@ -58,6 +60,7 @@ class FeedbackController extends Notifier<FeedbackDraft> {
       problem = exception.problem;
     }
     if (ref.mounted) {
+      ref.read(countProvider)(problem == null ? Event.feedbackSend() : Event.feedbackFail(problem));
       state = problem == null
           ? const FeedbackDraft()
           : FeedbackDraft(message: message, email: email, problem: problem);

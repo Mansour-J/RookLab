@@ -7,9 +7,11 @@ import 'package:rooklab/bots/classics.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_status.dart';
 import 'package:rooklab/downloads/download.dart';
+import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/features/play/play_state.dart';
 import 'package:rooklab/library/game_analysis.dart';
 import 'package:rooklab/library/game_library.dart';
@@ -17,6 +19,8 @@ import 'package:rooklab/library/game_report.dart';
 import 'package:rooklab/maia/maia.dart';
 import 'package:rooklab/maia/maia_player.dart';
 import 'package:rooklab/signals/signals.dart';
+import 'package:rooklab/statistics/event.dart';
+import 'package:rooklab/statistics/statistics.dart';
 import 'package:rooklab/storage/report_storage_error.dart';
 
 /// The game against the computer, or null if there is none.
@@ -115,6 +119,19 @@ class PlayController extends Notifier<PlayState?> {
       ),
       times: [if (time != null) (white: time, black: time)],
     );
+    final count = ref.read(countProvider);
+    count(Event.areaUse(Area.play));
+    count(
+      Event.gameStart(
+        setup.opponent.counted,
+        start: from == Chess.initial
+            ? GameStart.ordinary
+            : ref.read(playStartProvider) == null
+            ? GameStart.chess960
+            : GameStart.position,
+        hasClock: control != null,
+      ),
+    );
     ref.read(signalsProvider).give(Signal.gameStart);
     _goOn();
   }
@@ -134,6 +151,7 @@ class PlayController extends Notifier<PlayState?> {
     if (!ref.mounted || isWatched == _isWatched) return;
     _isWatched = isWatched;
     if (state == null) return;
+    if (isWatched) ref.read(countProvider)(Event.areaUse(Area.play));
     _stop();
     isWatched ? _goOn() : _keepReady();
   }
@@ -316,11 +334,23 @@ class PlayController extends Notifier<PlayState?> {
       _ => Signal.gameLost,
     });
     _keepReady();
+    _count(game, switch (end.winner) {
+      null => GameResult.drawn,
+      final winner when winner == state.setup.side => GameResult.won,
+      _ => GameResult.lost,
+    });
     _keep(game, state.setup.side);
   }
 
+  void _count(Game game, GameResult result) => ref.read(countProvider)(
+    Event.gameFinish(state!.setup.opponent.counted, result: result, moves: game.moves.length),
+  );
+
   void _keepUnfinished() {
-    if (state case PlayState(end: null, :final line, :final setup)) _keep(line, setup.side);
+    if (state case PlayState(end: null, :final line, :final setup)) {
+      if (line.moves.length >= minMovesToKeep) _count(line, GameResult.unfinished);
+      _keep(line, setup.side);
+    }
   }
 
   void _keep(Game game, Side side) {
@@ -355,8 +385,13 @@ class PlayController extends Notifier<PlayState?> {
       };
       await shortest;
       if (isNeeded() && move != null) _play(move);
-    } on Object {
+    } on Object catch (error) {
       if (!isNeeded()) return;
+      // Whoever does not want the download knows why nobody plays.
+      if (error is! MissingDownload) {
+        final isMaia = state.setup.opponent.download == Download.maia;
+        ref.read(countProvider)(Event.fail(isMaia ? Part.maia : Part.engine));
+      }
       _stop();
       this.state = this.state!.copyWith(hasFailed: true);
     }
@@ -492,4 +527,16 @@ class PlayController extends Notifier<PlayState?> {
       _maia = null;
     }
   }
+}
+
+extension on Opponent {
+  CountedOpponent get counted => switch (this) {
+    MaiaOpponent(:final rating) => CountedOpponent.maia(rating),
+    CharacterOpponent(:final character, :final rating) => CountedOpponent.character(
+      character,
+      rating,
+    ),
+    ClassicOpponent(:final classic, :final level) => CountedOpponent.classic(classic, level),
+    StockfishOpponent(:final level) => CountedOpponent.stockfish(level),
+  };
 }
