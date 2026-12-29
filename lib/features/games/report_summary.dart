@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/chess_colors.dart';
 import 'package:rooklab/design/choice_bar.dart';
+import 'package:rooklab/design/motion.dart';
 import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/downloads.dart';
@@ -106,6 +107,18 @@ class _Thoroughness extends ConsumerWidget {
   /// Whether another report is on its way already, or has failed.
   final bool isBusy;
 
+  void _makeDeep(BuildContext context, WidgetRef ref) {
+    ref.read(gameAnalyserProvider.notifier).analyse([id], kind: ReportKind.deep);
+    // The top says how far it is.
+    final position = Scrollable.of(context).position;
+    final duration = Motion.of(context, Motion.standard);
+    if (duration == Duration.zero) {
+      position.jumpTo(0);
+    } else {
+      unawaited(position.animateTo(0, duration: duration, curve: Curves.easeOut));
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
@@ -123,8 +136,7 @@ class _Thoroughness extends ConsumerWidget {
         ),
         if (!isDeep && !isBusy)
           OutlinedButton.icon(
-            onPressed: () =>
-                ref.read(gameAnalyserProvider.notifier).analyse([id], kind: ReportKind.deep),
+            onPressed: () => _makeDeep(context, ref),
             icon: const Icon(Icons.query_stats),
             label: Text(l10n.makeDeepReport),
           ),

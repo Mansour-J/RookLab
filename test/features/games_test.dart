@@ -473,12 +473,13 @@ void main() {
 
       await analyse(tester, 'Make a deep report');
       expect(engine.go, 'go depth 20');
-      // There is a report all the time, and no second way to a better one.
+      // The quick one is still there, and above it is how far the other is.
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('Cancel').hitTestable(), findsOneWidget);
       expect(find.byType(EvaluationChart), findsOneWidget);
-      expect(find.text('Make a deep report'), findsNothing);
       await analyseEverything(tester);
       expect(analysis(tester)!.kind, ReportKind.deep);
-      expect(find.text('Deep report · Depth 20'), findsOneWidget);
+      await tester.scrollTo(find.text('Deep report · Depth 20'), find.byType(Scrollable).last);
       expect(find.text('Make a deep report'), findsNothing);
 
       // Another try does not make it worse.
@@ -504,7 +505,10 @@ void main() {
       await analyse(tester, 'Analyse');
       expect(engine.go, 'go depth 16 movetime 5000');
       await analyseEverything(tester);
-      expect(find.textContaining('at most 5 seconds'), findsOneWidget);
+      await tester.scrollTo(
+        find.text('Quick report · Depth 16, at most 5 seconds for each position'),
+        find.byType(Scrollable).last,
+      );
     });
 
     testWidgets('not taken away from somebody who practises with it', (tester) async {
@@ -534,7 +538,7 @@ void main() {
       await analyse(tester, 'Make a deep report');
       // The answers are the same, and so is the accuracy.
       await analyseEverything(tester);
-      expect(find.text('Deep report · Depth 20'), findsOneWidget);
+      await tester.scrollTo(find.text('Deep report · Depth 20'), find.byType(Scrollable).last);
     });
   });
 

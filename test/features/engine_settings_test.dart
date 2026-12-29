@@ -41,10 +41,14 @@ class _FakeSelector extends FileSelectorPlatform {
 void main() {
   final list = find.byType(Scrollable).last;
 
-  /// The slider below this [title].
-  Finder slider(String title) => find.descendant(
+  /// The title of a setting, which can have its value behind it.
+  Finder title(String text, [String? value]) =>
+      value == null ? find.textContaining(RegExp('^$text(  |\$)')) : find.text('$text  $value');
+
+  /// The slider below this title.
+  Finder slider(String text) => find.descendant(
     of: find.ancestor(
-      of: find.text(title),
+      of: title(text),
       matching: find.byWidgetPredicate(
         (widget) => '${widget.runtimeType}'.startsWith('StepSlider'),
       ),
@@ -60,10 +64,10 @@ void main() {
 
     testWidgets('a deep report can be the usual one', (tester) async {
       await open(tester);
-      await tester.scrollTo(find.text('Reports on games'), list);
-      expect(find.text('Depth 16'), findsOneWidget);
+      await tester.scrollTo(title('Reports on games'), list);
+      expect(title('Reports on games', 'Depth 16'), findsOneWidget);
       await tester.tapAndSettle(find.text('Deep'));
-      expect(find.text('Depth 20'), findsOneWidget);
+      expect(title('Reports on games', 'Depth 20'), findsOneWidget);
       expect(tester.container().read(reportKindProvider), ReportKind.deep);
     });
 
@@ -130,15 +134,15 @@ void main() {
 
     testWidgets('a slider counts when it is let go', variant: windows, (tester) async {
       await open(tester);
-      await tester.scrollTo(find.text('Threads'), list);
-      expect(find.text('Automatic: 4'), findsOneWidget);
+      await tester.scrollTo(title('Threads'), list);
+      expect(title('Threads', 'Automatic: 4'), findsOneWidget);
       int? threads() => tester.container().read(engineThreadsProvider);
       final Rect(:left, :right, :center) = tester.getRect(slider('Threads'));
       final finger = await tester.startGesture(Offset(left + 12, center.dy));
       await finger.moveTo(center);
       await finger.moveTo(Offset(right, center.dy));
       await tester.pump();
-      expect(find.text('8'), findsOneWidget);
+      expect(title('Threads', '8'), findsOneWidget);
       expect(threads(), isNull);
       await finger.up();
       await tester.pumpAndSettle();
@@ -148,8 +152,8 @@ void main() {
 
     testWidgets('the sliders work with the keyboard', variant: windows, (tester) async {
       await open(tester);
-      await tester.scrollTo(find.text('Limit of nodes'), list);
-      expect(find.text('None'), findsOneWidget);
+      await tester.scrollTo(title('Limit of nodes'), list);
+      expect(title('Limit of nodes', 'None'), findsOneWidget);
       int? nodes() => tester.container().read(engineNodesProvider);
       Focus.of(tester.element(slider('Limit of nodes'))).unfocus();
       await tester.tapAt(tester.getCenter(slider('Limit of nodes')));
@@ -169,8 +173,8 @@ void main() {
       await tester.container().read(engineThreadsProvider.notifier).select(6);
       await tester.container().read(savesPowerProvider.notifier).select(true);
       await tester.pumpAndSettle();
-      await tester.scrollTo(find.text('Threads'), list);
-      expect(find.text('Automatic: 1'), findsOneWidget);
+      await tester.scrollTo(title('Threads'), list);
+      expect(title('Threads', 'Automatic: 1'), findsOneWidget);
       expect(find.text('Just one while the app saves power'), findsOneWidget);
       expect(tester.widget<Slider>(slider('Threads')).onChanged, isNull);
       // What was chosen comes back later.
@@ -179,12 +183,12 @@ void main() {
 
     testWidgets('says when there is not enough memory', variant: windows, (tester) async {
       await open(tester);
-      await tester.scrollTo(find.text('Memory'), list);
+      await tester.scrollTo(title('Memory'), list);
       final automatic = tester.container().read(engineSizeProvider).ordinaryMemory;
-      expect(find.text('Automatic: $automatic MB'), findsOneWidget);
+      expect(title('Memory', 'Automatic: $automatic MB'), findsOneWidget);
       await tester.drag(slider('Memory'), const Offset(1000, 0));
       await tester.pumpAndSettle();
-      expect(find.text('4,096 MB'), findsOneWidget);
+      expect(title('Memory', '4,096 MB'), findsOneWidget);
       expect(tester.container().read(engineSizeProvider).memory, 4096);
 
       final troubles = tester.container().read(engineTroublesProvider.notifier);
@@ -257,6 +261,7 @@ void main() {
       expect(computer.running!.isClosed, isTrue);
 
       // One that is none does not take the place of one that works.
+      await tester.scrollTo(find.text('Another engine'), list);
       computer
         ..program = 'D:/calculator.exe'
         ..start = () => FakeEngine()..die();
@@ -302,14 +307,14 @@ void main() {
   testWidgets('a phone and a Mac have neither tablebases nor other engines', (tester) async {
     await tester.startApp(screen: Screens.tablet);
     await tester.openAt(EngineOptions.path);
-    await tester.scrollTo(find.text('Memory'), list);
+    await tester.scrollTo(title('Memory'), list);
     expect(find.text('Tablebases'), findsNothing);
     expect(find.text('An engine of your own'), findsNothing);
     expect(find.text('Go on while the window is hidden'), findsNothing);
     // It must not run out of memory.
     await tester.drag(slider('Memory'), const Offset(1000, 0));
     await tester.pumpAndSettle();
-    expect(find.text('128 MB'), findsOneWidget);
+    expect(title('Memory', '128 MB'), findsOneWidget);
   });
 
   testWidgets('the engine says on every page what it has to do without', variant: windows, (

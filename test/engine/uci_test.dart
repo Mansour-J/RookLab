@@ -18,6 +18,16 @@ void main() {
     expect(line.moves, [move('d2d4'), move('g8f6'), move('e7e8q')]);
   });
 
+  test('reads what other engines write a little differently', () {
+    final (:depth, :rank, :line) = readInfo(
+      ' info depth  7 time   12 score cp   -5  pv e2e4  e7e5 ',
+      Side.white,
+    )!;
+    expect((depth, rank), (7, 1));
+    expect(line.score, const PawnScore(-5));
+    expect(line.moves, [move('e2e4'), move('e7e5')]);
+  });
+
   test('sees every score from the side of White', () {
     Score scoreOf(String score, Side turn) =>
         readInfo('info depth 1 score $score pv e2e4', turn)!.line.score;

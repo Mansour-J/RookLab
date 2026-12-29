@@ -12,7 +12,7 @@ typedef UciInfo = ({int depth, int rank, EngineLine line});
 /// Returns null for everything that is not a complete line with an exact score, such as `info string`
 /// and scores that are only an upper or lower bound.
 UciInfo? readInfo(String text, Side turn) {
-  final words = text.split(' ');
+  final words = text.trim().split(_spaces);
   if (words.first != 'info') return null;
 
   int? depth;
@@ -44,6 +44,9 @@ UciInfo? readInfo(String text, Side turn) {
   }
   return null;
 }
+
+/// Some engines write numbers below each other.
+final _spaces = RegExp(r'\s+');
 
 /// Something that can be set about an engine, as it says itself.
 final class UciOption {
