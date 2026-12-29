@@ -11,6 +11,7 @@ import 'package:rooklab/features/settings/mark_switch.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/marks/mark.dart';
 import 'package:rooklab/marks/mark_finder.dart';
+import 'package:rooklab/marks/mark_look.dart';
 import 'package:rooklab/marks/marks_on_board.dart';
 import 'package:rooklab/notation/game_status_text.dart';
 import 'package:rooklab/notation/position_words.dart';
@@ -29,6 +30,10 @@ class MarksIntroduction extends StatefulWidget {
 
 class _MarksIntroductionState extends State<MarksIntroduction> {
   static const _maxBoard = 400.0;
+
+  /// On a low screen the board is smaller than it could be, so that what is said about it can be seen too.
+  static const _minBoard = 240.0;
+
   static const _maxText = 520.0;
 
   int _index = 0;
@@ -41,24 +46,46 @@ class _MarksIntroductionState extends State<MarksIntroduction> {
     final isLast = _index == kinds.length - 1;
     final isAboutThreats = kinds == MarkKind.threats;
 
-    final text = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
+    final theme = Theme.of(context);
+    final heading = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+      child: Row(
+        children: [
+          MarkSign(kind),
+          const SizedBox(width: 12),
+          Expanded(
+            // Read out when another one is there, because the button that leads to it stays the same.
+            child: Semantics(
+              container: true,
+              header: true,
+              liveRegion: true,
+              child: Text(kind.title(l10n), style: theme.textTheme.titleLarge),
+            ),
+          ),
+        ],
+      ),
+    );
+    final text = [
+      for (final (index, text) in [
+        '${kind.meaning(l10n)}.',
+        kind.example(l10n),
+        if (_index == 0) isAboutThreats ? l10n.aboutThreats : l10n.aboutKeyElements,
+      ].indexed)
         Padding(
-          padding: const EdgeInsets.all(16),
-          child: Semantics(
-            liveRegion: true,
-            child: Text(kind.example(l10n), style: Theme.of(context).textTheme.bodyLarge),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: Text(
+            text,
+            style: index == 0
+                ? theme.textTheme.titleMedium
+                : theme.textTheme.bodyLarge?.copyWith(
+                    color: index == 1 ? null : theme.colorScheme.onSurfaceVariant,
+                  ),
           ),
         ),
-        MarkSwitch(kind),
-        if (_index == 0)
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(isAboutThreats ? l10n.aboutThreats : l10n.aboutKeyElements),
-          ),
-      ],
-    );
+      const SizedBox(height: 8),
+      MarkSwitch.explained(kind),
+      const SizedBox(height: 8),
+    ];
 
     return Scaffold(
       appBar: AppBar(title: Text(isAboutThreats ? l10n.threats : l10n.keyElements)),
@@ -76,14 +103,25 @@ class _MarksIntroductionState extends State<MarksIntroduction> {
                     kind,
                     size: isWide
                         ? [_maxBoard, height - 32, width / 2 - 16].reduce(math.min)
-                        : math.min(_maxBoard, width - 32),
+                        : [
+                            _maxBoard,
+                            width - 32,
+                            math.max(_minBoard, height - 190),
+                          ].reduce(math.min),
                   );
                   if (!isWide) {
                     return SingleChildScrollView(
                       child: Center(
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: _maxText),
-                          child: Column(children: [const SizedBox(height: 8), board, text]),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              heading,
+                              Center(child: board),
+                              ...text,
+                            ],
+                          ),
                         ),
                       ),
                     );
@@ -95,7 +133,12 @@ class _MarksIntroductionState extends State<MarksIntroduction> {
                       Flexible(
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: _maxText),
-                          child: SingleChildScrollView(child: text),
+                          child: SingleChildScrollView(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [heading, ...text],
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -157,7 +200,7 @@ class _Example extends StatelessWidget {
         l10n.boardDescription(game.status.headline(l10n), position.board.inWords(l10n)),
         marks.inWords,
       ].join('. '),
-      child: MiniBoard(fen: kind.exampleFen, size: size, marks: marks),
+      child: MiniBoard(fen: kind.exampleFen, size: size, marks: marks, hasCoordinates: true),
     );
   }
 }

@@ -49,22 +49,25 @@ typedef _Board = ({
   AppLocalizations l10n,
 });
 
-final _kindsProvider = Provider.autoDispose.family<Set<MarkKind>, _Board>((ref, board) {
+/// Once for each position, however often its board is built.
+final _marksProvider = Provider.autoDispose.family<List<Mark>, _Board>((ref, board) {
   final kinds = ref.watch(markSettingsProvider).at(board.place);
-  return board.hasThreats ? kinds : kinds.difference(MarkKind.againstSideToMove);
+  return marksIn(
+    board.position,
+    board.hasThreats ? kinds : kinds.difference(MarkKind.againstSideToMove),
+  );
 });
 
-/// Once for each position, however often its board is built.
-final _marksProvider = Provider.autoDispose.family<List<Mark>, _Board>(
-  (ref, board) => marksIn(board.position, ref.watch(_kindsProvider(board))),
-);
-
 final _boardMarksProvider = Provider.autoDispose.family<BoardMarks, _Board>((ref, board) {
-  final (:position, place: _, hasThreats: _, :isInFront, :l10n) = board;
-  final threat = ref.watch(_kindsProvider(board)).contains(MarkKind.bestMove)
-      ? ref.watch(threatProvider((position: position, isInFront: isInFront))).move
-      : null;
-  return boardMarksOf(position, ref.watch(_marksProvider(board)), l10n, threat: threat);
+  final (:position, :place, :hasThreats, :isInFront, :l10n) = board;
+  final wantsThreat = ref.watch(markSettingsProvider).at(place).contains(MarkKind.bestMove);
+  final search = (position: hasThreats ? position : null, isInFront: isInFront);
+  return boardMarksOf(
+    position,
+    ref.watch(_marksProvider(board)),
+    l10n,
+    threat: wantsThreat ? ref.watch(threatProvider(search)).move : null,
+  );
 });
 
 /// Draws [marks], and the best move of the other side if that is known.
@@ -88,7 +91,7 @@ BoardMarks boardMarksOf(
     (words[kind] ??= {}).add(switch (line) {
       _ when move != null => mates.last.inWords(l10n),
       _ when count != null => '${square.name} $count',
-      (:final from, :final to) => l10n.markOnLine(square.name, from.name, to.name),
+      (:final from, :final to) => l10n.markBetween(square.name, from.name, to.name),
       null => square.name,
     });
   }
@@ -97,13 +100,16 @@ BoardMarks boardMarksOf(
     signs: {
       for (final MapEntry(:key, :value) in signs.entries) key: [...value.values],
     },
+    // The same move can be both.
     moves: {
-      for (final node in [...mates, ?threat]) node.onBoard as NormalMove,
+      for (final node in [...mates, ?threat])
+        if (node.onBoard case NormalMove(:final from, :final to))
+          (from: from, to: to, color: MarkKind.bestMove.color),
     },
-    lines: [
+    lines: {
       for (final Mark(:kind, :line) in marks)
         if (line case (:final from, :final to)) (from: from, to: to, color: kind.color),
-    ],
+    },
     inWords: [
       for (final MapEntry(key: kind, value: words) in words.entries)
         '${kind.title(l10n)}: ${words.join(', ')}',

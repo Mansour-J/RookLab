@@ -12,22 +12,30 @@ import 'package:rooklab/marks/mark.dart';
 import 'package:rooklab/marks/mark_look.dart';
 import 'package:rooklab/marks/mark_settings.dart';
 
-/// Turns a kind of mark on or off, and says what it means.
+/// Turns a kind of mark on or off.
 class MarkSwitch extends ConsumerWidget {
-  const MarkSwitch(this.kind, {super.key});
+  /// With its sign, its name and what it means.
+  const MarkSwitch(this.kind, {super.key}) : isExplained = false;
+
+  /// For a page that says all this already.
+  const MarkSwitch.explained(this.kind, {super.key}) : isExplained = true;
 
   final MarkKind kind;
+  final bool isExplained;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final isOn = ref.watch(markSettingsProvider).kinds.contains(kind);
-    final needsEngine = kind == MarkKind.bestMove;
-    final isMissing = needsEngine && !ref.watch(isReadyProvider(Download.stockfish));
+    final isMissing = kind == MarkKind.bestMove && !ref.watch(isReadyProvider(Download.stockfish));
+    final subtitle = [
+      if (!isExplained) '${kind.meaning(l10n)}.',
+      if (isOn && isMissing) l10n.needsStockfish,
+    ];
     return SwitchTile(
-      secondary: SizedBox.square(dimension: 32, child: SignView(kind.sign(count: 8))),
-      title: Text(kind.title(l10n)),
-      subtitle: Text([kind.meaning(l10n), if (isOn && isMissing) l10n.needsStockfish].join('. ')),
+      secondary: isExplained ? null : MarkSign(kind),
+      title: Text(isExplained ? l10n.markThis : kind.title(l10n)),
+      subtitle: subtitle.isEmpty ? null : Text(subtitle.join(' ')),
       value: isOn,
       onChanged: (isOn) {
         unawaited(ref.read(markSettingsProvider.notifier).turn(kind, isOn: isOn));
@@ -35,4 +43,15 @@ class MarkSwitch extends ConsumerWidget {
       },
     );
   }
+}
+
+/// The sign for a kind of mark, as large as an icon in a list.
+class MarkSign extends StatelessWidget {
+  const MarkSign(this.kind, {super.key});
+
+  final MarkKind kind;
+
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox.square(dimension: 32, child: SignView(kind.sign(count: 8)));
 }

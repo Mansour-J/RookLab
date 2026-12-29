@@ -5,16 +5,18 @@ import 'package:dartchess/dartchess.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chessboard/board_sign.dart';
 
-/// A straight line along which a piece acts, through another one.
-typedef BoardLine = ({Square from, Square to, Color color});
+/// Leads from one square to another. The colour is that of the signs that it belongs to.
+typedef BoardLink = ({Square from, Square to, Color color});
 
 /// What the app points out on a board.
+///
+/// Everything has a light edge, because it has to stand out on squares and pieces of every colour.
 @immutable
 final class BoardMarks {
   const BoardMarks({
     this.signs = const {},
     this.moves = const {},
-    this.lines = const [],
+    this.lines = const {},
     this.inWords = '',
   });
 
@@ -23,41 +25,45 @@ final class BoardMarks {
   /// What there is to say about each square, the most important first. There is room for two.
   final Map<Square, List<BoardSign>> signs;
 
-  /// Moves that are bad for whoever the board is about, drawn as arrows.
-  final Set<NormalMove> moves;
+  /// Moves that somebody could make, drawn as arrows.
+  final Set<BoardLink> moves;
 
-  final List<BoardLine> lines;
+  /// Along which a piece acts through another one, drawn as dashed lines.
+  final Set<BoardLink> lines;
 
   /// All of it, for screen readers.
   final String inWords;
 
-  static const moveColor = Color(0xCCB3261E);
-
-  /// Thinner than the arrows of an analysis, which say what was played and what was better.
-  static const _arrowScale = 0.6;
-
-  /// From back to front. The corners are the two in which there never is a coordinate.
+  /// From back to front.
   Set<Shape> shapesOn(Side orientation) => {
-    for (final (:from, :to, :color) in lines)
-      CustomShape(
-        orig: from,
-        child: CustomPaint(painter: _LinePainter(_distance(from, to, orientation), color)),
-      ),
-    for (final NormalMove(:from, :to) in moves)
-      if (from != to) Arrow(color: moveColor, orig: from, dest: to, scale: _arrowScale),
-    for (final MapEntry(key: square, value: signs) in signs.entries)
-      for (final (index, sign) in signs.take(2).indexed)
-        CustomShape(
-          orig: square,
-          child: Align(
-            alignment: index == 0 ? Alignment.topLeft : Alignment.bottomRight,
-            child: FractionallySizedBox(
-              widthFactor: _signSize,
-              heightFactor: _signSize,
-              child: SignView(sign),
+    for (final (links, isMove) in [(lines, false), (moves, true)])
+      for (final (:from, :to, :color) in links)
+        // A king that castles can end up where it was, in Chess960.
+        if (from != to)
+          CustomShape(
+            orig: from,
+            child: CustomPaint(
+              painter: _LinkPainter(_distance(from, to, orientation), color, isMove: isMove),
             ),
           ),
-        ),
+    for (final MapEntry(key: square, value: signs) in signs.entries)
+      for (final (sign, corner) in [
+        // Not in the other corners, where the coordinates are.
+        (signs.elementAtOrNull(0), Alignment.topLeft),
+        (signs.elementAtOrNull(1), Alignment.bottomRight),
+      ])
+        if (sign != null)
+          CustomShape(
+            orig: square,
+            child: Align(
+              alignment: corner,
+              child: FractionallySizedBox(
+                widthFactor: _signSize,
+                heightFactor: _signSize,
+                child: SignView(sign),
+              ),
+            ),
+          ),
   };
 
   /// As a part of a square.
@@ -70,36 +76,68 @@ final class BoardMarks {
   }
 }
 
-/// A dashed line that begins on the square it is painted on, and leaves the pieces at its ends alone.
-class _LinePainter extends CustomPainter {
-  const _LinePainter(this.distance, this.color);
+/// An arrow or a dashed line. It begins on the square that it is painted on, and does not cover the pieces at
+/// its ends.
+class _LinkPainter extends CustomPainter {
+  const _LinkPainter(this.distance, this.color, {required this.isMove});
 
   final Offset distance;
   final Color color;
+  final bool isMove;
+
+  static const _edge = Color(0xE6FFFFFF);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final square = size.shortestSide;
-    final direction = distance / distance.distance;
-    final start = size.center(Offset.zero) + direction * square * 0.35;
-    final length = (distance.distance - 0.7) * square;
-    final dashes = math.max(1, (length / (square * 0.3)).round());
-    final step = length / dashes;
-    for (final (width, paintColor) in [(0.13, const Color(0xCCFFFFFF)), (0.07, color)]) {
+    canvas
+      ..translate(size.width / 2, size.height / 2)
+      ..rotate(distance.direction)
+      // From here on it leads to the right, and a square is as long as 1.
+      ..scale(size.shortestSide);
+    isMove ? _paintArrow(canvas) : _paintDashes(canvas);
+  }
+
+  void _paintArrow(Canvas canvas) {
+    final tip = distance.distance - 0.15;
+    final neck = tip - 0.32;
+    final arrow = Path()
+      ..addPolygon([
+        const Offset(0.3, -0.06),
+        Offset(neck, -0.06),
+        Offset(neck, -0.18),
+        Offset(tip, 0),
+        Offset(neck, 0.18),
+        Offset(neck, 0.06),
+        const Offset(0.3, 0.06),
+      ], true);
+    canvas
+      ..drawPath(
+        arrow,
+        Paint()
+          ..color = _edge
+          ..style = PaintingStyle.stroke
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = 0.08,
+      )
+      ..drawPath(arrow, Paint()..color = color);
+  }
+
+  void _paintDashes(Canvas canvas) {
+    const start = 0.35;
+    final length = distance.distance - 2 * start;
+    final dash = length / math.max(1, (length / 0.3).round());
+    for (final (width, color) in [(0.13, _edge), (0.07, color)]) {
       final paint = Paint()
-        ..color = paintColor
-        ..strokeWidth = square * width
+        ..color = color
+        ..strokeWidth = width
         ..strokeCap = StrokeCap.round;
-      for (var i = 0; i < dashes; i++) {
-        canvas.drawLine(
-          start + direction * step * (i + 0.2),
-          start + direction * step * (i + 0.8),
-          paint,
-        );
+      for (var from = start; from < start + length - dash / 2; from += dash) {
+        canvas.drawLine(Offset(from + dash * 0.2, 0), Offset(from + dash * 0.8, 0), paint);
       }
     }
   }
 
   @override
-  bool shouldRepaint(_LinePainter old) => old.distance != distance || old.color != color;
+  bool shouldRepaint(_LinkPainter old) =>
+      old.distance != distance || old.color != color || old.isMove != isMove;
 }

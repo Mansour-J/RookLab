@@ -14,6 +14,7 @@ class MiniBoard extends ConsumerWidget {
     required this.size,
     this.lastMove,
     this.marks = BoardMarks.none,
+    this.hasCoordinates = false,
     this.orientation = Side.white,
   });
 
@@ -21,6 +22,10 @@ class MiniBoard extends ConsumerWidget {
   final double size;
   final Move? lastMove;
   final BoardMarks marks;
+
+  /// Needed if somebody is to find a square by its name.
+  final bool hasCoordinates;
+
   final Side orientation;
 
   @override
@@ -37,6 +42,7 @@ class MiniBoard extends ConsumerWidget {
             colorScheme: ref.watch(boardDesignProvider).scheme,
             pieceAssets: ref.watch(pieceDesignProvider).assets,
             borderRadius: const BorderRadius.all(Radius.circular(6)),
+            enableCoordinates: hasCoordinates,
             animationDuration: Duration.zero,
           ),
         ),

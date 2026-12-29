@@ -374,10 +374,11 @@
   "explainWhenAnalysing": "And in the report on a game",
   "whenRetrying": "When you retry a mistake",
   "threats": "Threats",
-  "aboutThreats": "What can happen next. A mate threat and the best move are about the side that has just moved. The other marks are for both sides.",
+  "aboutThreats": "What can happen next. Mate threats and best moves are those of the side that has just moved. The other marks are for both sides.",
   "keyElements": "Key elements",
   "aboutKeyElements": "What makes a position good or bad. All of these are marked for both sides.",
   "showExamples": "See an example of each",
+  "markThis": "Show this on the board",
   "markUndefended": "Undefended piece",
   "explainUndefended": "Taking it wins something, even if a piece takes back",
   "markMateThreat": "Mate threat",
@@ -414,9 +415,9 @@
   "examplePassedPawn": "No black pawn can stop the pawn on d5 or take it on its way to the last row, where it becomes a queen.",
   "exampleMobility": "The knight in the middle of the board has 8 safe squares. The one in the corner has only 2.",
   "exampleTrapped": "The bishop took a pawn on a2, and then the pawn on b3 closed the way back. The king guards b1, so the bishop is lost wherever it goes.",
-  "markOnLine": "{square}, {from} to {to}",
-  "@markOnLine": {
-    "description": "For screen readers: a marked piece, and the line from the piece that acts through it to what is behind it",
+  "markBetween": "{square} between {from} and {to}",
+  "@markBetween": {
+    "description": "For screen readers: the square of a pinned piece, of the piece that pins it, and of what is behind it",
     "placeholders": {
       "square": {
         "type": "String"

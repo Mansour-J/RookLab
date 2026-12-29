@@ -22,11 +22,12 @@ final class Threat {
   final bool hasFailed;
 }
 
-/// The threat in [position], for the side that is to move there. There is none in check.
+/// Asks for the best move of the side that is *not* to move in [position]. In check there is none. Without a
+/// position there is nothing to look for right now, but the engine stays ready.
 ///
-/// With [isInFront] it comes before everything else that the engine has to do, and the user is asked for the
+/// With [isInFront] this comes before everything else that the engine has to do, and the user is asked for the
 /// engine if it is not there. Otherwise nothing waits for this, and nothing is said when it is missing.
-typedef ThreatSearch = ({Position position, bool isInFront});
+typedef ThreatSearch = ({Position? position, bool isInFront});
 
 /// Looks for the threat for as long as someone watches this. That is short.
 final threatProvider = NotifierProvider.autoDispose.family<ThreatController, Threat, ThreatSearch>(
@@ -51,15 +52,20 @@ class ThreatController extends Notifier<Threat> {
 
   @override
   Threat build() {
-    ref.onDispose(_stop);
-    final position = _task.position.withOtherTurn;
+    ref
+      ..onDispose(_stop)
+      // Nobody asks about this position any more. When the engine goes on to the next one, what it had found
+      // until then must not pass for the answer.
+      ..onCancel(_stop)
+      // Riverpod does not allow this during the call itself.
+      ..onResume(() => scheduleMicrotask(_restart));
+    final position = _task.position?.withOtherTurn;
     final known = ref.watch(_knownProvider);
     if (known[position?.fen] case final move?) return Threat(move: _nodeOf(position!, move));
-    if (position == null && _task.isInFront) return const Threat();
     if (!_task.isInFront && !ref.watch(isReadyProvider(Download.stockfish))) return const Threat();
 
     final engine = ref.watch(engineProvider);
-    // Even when there is nothing to look for, so that the engine does not start again after every check.
+    // Only now, so that the engine does not stop and start again at every move.
     if (position == null) return const Threat();
     if (engine.isLoading) return const Threat(isLooking: true);
     if (engine.hasError) return const Threat(hasFailed: true);
@@ -100,5 +106,9 @@ class ThreatController extends Notifier<Threat> {
   void _stop() {
     unawaited(_search?.cancel());
     _search = null;
+  }
+
+  void _restart() {
+    if (ref.mounted && state.isLooking && _search == null) ref.invalidateSelf();
   }
 }
