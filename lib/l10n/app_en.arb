@@ -975,7 +975,7 @@
   "playFeedback": "Comment on my moves",
   "explainPlayFeedback": "Stockfish says after each of your moves how good it was.",
   "whilePlaying": "While you play",
-  "help": "Help against the computer",
+  "help": "Help",
   "pauseAtBlunders": "Pause at blunders",
   "explainPauseAtBlunders": "When you blunder or miss a win, the game stops, and you can think again.",
   "pauseAtMistakes": "Pause at mistakes too",
@@ -996,6 +996,129 @@
   "showBestMove": "Show the best move",
   "showYourMove": "Show your move",
   "startGame": "Play",
+  "otherClock": "Other clock",
+  "clockMinutes": "{count, plural, one{1 minute} other{{count} minutes}} for each side",
+  "@clockMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "clockIncrement": "{count, plural, =0{No seconds added} one{1 second more for each move} other{{count} seconds more for each move}}",
+  "@clockIncrement": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "minuteLess": "One minute less",
+  "minuteMore": "One minute more",
+  "secondLess": "One second less",
+  "secondMore": "One second more",
+  "useClock": "Use this clock",
+  "explainPastedStart": "Paste a position (FEN) or a game (PGN)",
+  "startsAtLastMove": "A game goes on from its last move.",
+  "useStart": "Use this position",
+  "startIsOver": "{ending, select, checkmate{This is checkmate, so the game is over already.} stalemate{This is stalemate, so the game is over already.} insufficientMaterial{Neither side has the pieces to give mate, so the game is over already.} other{There were 75 moves without a capture or a pawn move, so the game is over already.}}",
+  "@startIsOver": {
+    "placeholders": {
+      "ending": {
+        "type": "String"
+      }
+    }
+  },
+  "chess960Start": "This is Chess960, which only Stockfish knows. The others keep to the rules, but may play worse than usual.",
+  "premoves": "Pre-moves",
+  "explainPremoves": "Choose your next move while your opponent is thinking. It is played at once, if it is still legal by then.",
+  "premoveWaits": "Planned: {move}",
+  "@premoveWaits": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "spokenPremove": "Planned: {piece} from {from} to {to}",
+  "@spokenPremove": {
+    "placeholders": {
+      "piece": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "premoveIsIllegal": "Your move. The planned one is not legal now",
+  "playOnByMoving": "Move to play on from here",
+  "playOnQuestion": "Do you want to play on from here?",
+  "playOnLoses": "The game loses everything from {move} on.",
+  "@playOnLoses": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "clocksGoBack": "The clocks go back too.",
+  "asksToPlayOn": "Ask before playing on from an earlier move",
+  "explainAsksToPlayOn": "When you go back and make another move, the game loses what came after it.",
+  "botsResign": "Opponents resign",
+  "explainBotsResign": "When Stockfish sees no hope left for them. Without Stockfish, they play on.",
+  "botsOfferDraws": "Opponents offer a draw",
+  "explainBotsOfferDraws": "In long games that Stockfish calls level. Without Stockfish, they do not ask.",
+  "opponentResigned": "Your opponent resigned",
+  "offersDraw": "{name} offers a draw",
+  "@offersDraw": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "moveDeclinesDraw": "Your next move declines it",
+  "acceptDraw": "Accept",
+  "offerDraw": "Offer a draw",
+  "offerDrawQuestion": "Do you want to offer a draw?",
+  "offerDrawAgain": "Again from move {number} on",
+  "@offerDrawAgain": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "drawNeedsStockfish": "Stockfish has to judge it",
+  "youOfferDraw": "You offer a draw",
+  "declinesDraw": "{name} declines the draw",
+  "@declinesDraw": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tooEarlyForDraw": "The game is still open",
+  "opponentStandsBetter": "It likes its position better",
+  "endedByAgreement": "By agreement",
+  "yourRecord": "Your record: {record}",
+  "@yourRecord": {
+    "placeholders": {
+      "record": {
+        "type": "String"
+      }
+    }
+  },
+  "noRecord": "No finished games yet",
+  "yourRecords": "Your records",
+  "resetRecords": "Reset all records",
+  "resetRecordsQuestion": "Do you want to reset all records?",
+  "explainResetRecords": "They begin again with your next game. Your games stay in the library.",
   "yourTurn": "Your move",
   "opponentThinks": "{name} is thinking",
   "@opponentThinks": {
@@ -1039,7 +1162,7 @@
   "youWon": "You won!",
   "youLost": "You lost",
   "youResigned": "You resigned",
-  "endedByAgreement": "By agreement",
+  "forGamesAgainstComputer": "For games against the computer",
   "endedTooLong": "Nobody won in {count} moves",
   "@endedTooLong": {
     "placeholders": {

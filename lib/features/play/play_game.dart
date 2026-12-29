@@ -1,12 +1,13 @@
 import 'dart:async';
 
-import 'package:dartchess/dartchess.dart' show Board, Chess, Side;
+import 'package:dartchess/dartchess.dart' show Board, Chess, Move, Side;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_status.dart';
+import 'package:rooklab/chess/premove.dart';
 import 'package:rooklab/chessboard/board_layout.dart';
 import 'package:rooklab/chessboard/board_view.dart';
 import 'package:rooklab/chessboard/open_on_board.dart';
@@ -18,11 +19,14 @@ import 'package:rooklab/features/play/coach.dart';
 import 'package:rooklab/features/play/coach_message.dart';
 import 'package:rooklab/features/play/game_menu.dart';
 import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/game_switches.dart';
 import 'package:rooklab/features/play/help.dart';
+import 'package:rooklab/features/play/offer_draw_item.dart';
 import 'package:rooklab/features/play/pairing.dart';
 import 'package:rooklab/features/play/play_clock.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_evaluation.dart';
+import 'package:rooklab/features/play/play_on_dialog.dart';
 import 'package:rooklab/features/play/play_options.dart';
 import 'package:rooklab/features/play/play_state.dart';
 import 'package:rooklab/features/play/play_tabs.dart';
@@ -119,6 +123,12 @@ class _PlayGameState extends ConsumerState<PlayGame> {
     return KeyEventResult.handled;
   }
 
+  /// Plays [move] in the earlier position that the user looks at, if they are sure.
+  Future<void> _playOn(PlayState state, Move move) async {
+    if (ref.read(asksToPlayOnProvider) && !await askToPlayOn(context, state)) return;
+    _controller.playFrom(state.game.position, move);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -129,6 +139,8 @@ class _PlayGameState extends ConsumerState<PlayGame> {
     final Size(:width, :shortestSide) = MediaQuery.sizeOf(context);
     final isPhone = WindowSize.forWidth(width) == WindowSize.compact;
     final canMove = state.isUsersTurn && game.isAtEnd;
+    final canPremove = state.canPremove && ref.watch(premovesProvider);
+    void playOn(Move move) => unawaited(_playOn(state, move));
     final canType = !state.isBetweenBots;
     final hasField = state.end == null && canType && (context.hasMouse || _hasMoveField);
     final turning = setup.pairing == Pairing.people ? ref.watch(turningProvider) : Turning.nothing;
@@ -151,16 +163,17 @@ class _PlayGameState extends ConsumerState<PlayGame> {
       if (hasField)
         MoveField(
           controller: _typedMove,
-          position: state.line.position,
-          problem: state.isUsersTurn
-              ? null
-              : state.isPaused
-              ? l10n.gamePaused
-              : l10n.notYourTurn,
+          position: state.canPlayOn ? game.position : state.line.position,
+          positionFor: canPremove && !state.canPlayOn ? state.line.position.toReadPremove : null,
+          problem: switch (null) {
+            _ when state.isUsersTurn || state.canPlayOn || canPremove => null,
+            _ when state.isPaused => l10n.gamePaused,
+            _ => l10n.notYourTurn,
+          },
           onMove: (move) {
-            _controller
-              ..look((game) => game.toEnd())
-              ..play(move);
+            if (state.canPlayOn) return playOn(move);
+            _controller.look((game) => game.toEnd());
+            canPremove ? _controller.premove(move) : _controller.play(move);
           },
           onClose: () => setState(() => _hasMoveField = false),
         ),
@@ -194,11 +207,12 @@ class _PlayGameState extends ConsumerState<PlayGame> {
               board: BoardView(
                 position: game.position,
                 lastMove: game.moves.lastOrNull?.onBoard,
-                arrow: step == PauseStep.best
-                    ? explanation!.best?.onBoard
-                    : state.hintStep == HintStep.move && game.isAtEnd
-                    ? state.hint
-                    : null,
+                arrow: switch (state.hintStep) {
+                  _ when step == PauseStep.best => explanation!.best?.onBoard,
+                  _ when !game.isAtEnd => null,
+                  HintStep.move => state.hint,
+                  _ => state.plannedMove,
+                },
                 warning: step == PauseStep.answer ? explanation!.answer?.onBoard : null,
                 orientation: below,
                 facing: turning == Turning.pieces ? state.facing : null,
@@ -207,7 +221,13 @@ class _PlayGameState extends ConsumerState<PlayGame> {
                   game.status.headline(l10n),
                   game.position.board.inWords(l10n),
                 ),
-                onMove: canMove ? _controller.play : null,
+                onMove: canMove
+                    ? _controller.play
+                    : state.canPlayOn
+                    ? playOn
+                    : null,
+                premove: state.premove,
+                onPremove: canPremove && game.isAtEnd ? _controller.premove : null,
               ),
               controls: Column(children: [...user, actions]),
               controlsBelow: Column(children: user),
@@ -475,6 +495,17 @@ class _Controls extends ConsumerWidget {
                       leadingIcon: const Icon(Icons.balance),
                       onPressed: canClaim ? controller.claimDraw : null,
                       child: Text(l10n.claimDraw),
+                    ),
+                  ),
+                if (setup.opponent != null)
+                  OfferDrawItem(
+                    onPressed: () => unawaited(
+                      _ask(
+                        context,
+                        l10n.offerDrawQuestion,
+                        answer: l10n.offerDraw,
+                        end: () => unawaited(controller.offerDraw()),
+                      ),
                     ),
                   ),
                 if (isBetweenPeople)

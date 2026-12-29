@@ -168,6 +168,30 @@ const _steps = [
     PRIMARY KEY (book_id, number)
   ) STRICT;
   ''',
+  // The games against bots that count for the records. To begin with, those from the library that have a
+  // result, unless somebody had set up the position: only ordinary chess has no FEN, and in Chess960 both sides
+  // have the same eight pieces behind their pawns.
+  '''
+  CREATE TABLE bot_games (
+    id TEXT NOT NULL PRIMARY KEY,
+    bot TEXT NOT NULL,
+    outcome TEXT NOT NULL,
+    played_at INTEGER NOT NULL
+  ) STRICT;
+  INSERT INTO bot_games (id, bot, outcome, played_at)
+    SELECT id, bot,
+      CASE result WHEN '1/2-1/2' THEN 'drawn' WHEN win THEN 'won' ELSE 'lost' END, added_at
+    FROM (
+      SELECT id, pgn, result, added_at, instr(pgn, '[FEN "') + 6 AS fen,
+        iif(side = 'white', black, white) AS bot, iif(side = 'white', '1-0', '0-1') AS win
+      FROM games WHERE event = 'RookLab' AND side IN ('white', 'black')
+    )
+    WHERE result IN ('1-0', '0-1', '1/2-1/2') AND bot GLOB '* [1-9]*' AND (fen = 6 OR (
+      substr(pgn, fen, 8) NOT GLOB '*[0-9]*'
+      AND substr(pgn, fen + 8, 27) = '/pppppppp/8/8/8/8/PPPPPPPP/'
+      AND substr(pgn, fen + 35, 8) = upper(substr(pgn, fen, 8))
+      AND substr(pgn, fen + 43, 14) = ' w KQkq - 0 1"'));
+  ''',
 ];
 
 /// The version that this app makes.

@@ -10,6 +10,7 @@ import 'package:rooklab/features/play/bot_match.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/help.dart';
 import 'package:rooklab/features/play/help_switches.dart';
+import 'package:rooklab/features/play/pasted_start.dart';
 import 'package:rooklab/features/play/play_setup.dart';
 import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/features/play/setup_page.dart';
@@ -31,6 +32,7 @@ class BotsSetup extends ConsumerWidget {
     );
     // Maia has only learnt from ordinary games, and the old programs know no others.
     final canBeChess960 = setup.white is StockfishOpponent && setup.black is StockfishOpponent;
+    final position = ref.watch(playStartProvider)?.position;
 
     Future<void> start() async {
       final isReady = await askForDownloads(context, ref, {
@@ -44,9 +46,14 @@ class BotsSetup extends ConsumerWidget {
     return SetupPage(
       onStart: start,
       children: [
+        if (position != null)
+          Chess960Notice(
+            position: position,
+            opponent: ref.watch((setup.white is StockfishOpponent ? forBlack : forWhite).opponent),
+          ),
         SetupSection(title: l10n.white, children: [OpponentPicker(forWhite)]),
         SetupSection(title: l10n.black, children: [OpponentPicker(forBlack)]),
-        if (canBeChess960 && ref.watch(playStartProvider) == null) const StartKindSection(),
+        if (canBeChess960 && position == null) const StartKindSection(),
         SetupSection(
           title: l10n.matchSpeed,
           explanation: l10n.explainMatchSpeed,

@@ -8,6 +8,7 @@ import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/exercises/exercise_layout.dart';
 import 'package:rooklab/exercises/review_words.dart';
+import 'package:rooklab/features/play/bot_manners.dart';
 import 'package:rooklab/features/play/bot_match.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/help.dart';
@@ -43,6 +44,7 @@ class PlayMessage extends ConsumerWidget {
     }.any((download) => !ref.watch(isReadyProvider(download)));
 
     final turn = switch (state.mover) {
+      Person() when state.isPremoveIllegal => l10n.premoveIsIllegal,
       Person() when setup.side == null => line.status.headline(l10n),
       Person() => l10n.yourTurn,
       Opponent(:final name) => l10n.opponentThinks(name),
@@ -50,6 +52,8 @@ class PlayMessage extends ConsumerWidget {
     final headline = review?.headline(l10n);
     // If nobody in particular is the user, that goes for whoever won.
     final isWon = end?.winner != null && end?.winner == (setup.side ?? end?.winner);
+    final planned = state.plannedMove as NormalMove?;
+    final plan = planned == null ? null : l10n.premoveWaits(planned.figurineIn(line.position));
     final (icon, color, text, detail) = switch (null) {
       _ when end != null => (
         end.winner == null
@@ -67,13 +71,20 @@ class PlayMessage extends ConsumerWidget {
         isMissing ? l10n.needsDownload : l10n.engineFailed,
         null,
       ),
-      _ when !state.game.isAtEnd => (Icons.history, colors.primary, l10n.lookingBack, null),
+      _ when !state.game.isAtEnd => (
+        Icons.history,
+        colors.primary,
+        // There is no room for both beside the button, which says that the game is somewhere else.
+        state.canPlayOn ? l10n.playOnByMoving : l10n.lookingBack,
+        null,
+      ),
       _ when state.pace == Pace.paused => (
         Icons.pause,
         colors.primary,
         l10n.matchPaused,
         line.status.headline(l10n),
       ),
+      _ when plan != null => (Icons.update, colors.primary, plan, turn),
       _ when state.hintStep == HintStep.waiting => (
         Icons.lightbulb,
         colors.primary,
@@ -91,6 +102,23 @@ class PlayMessage extends ConsumerWidget {
         colors.primary,
         l10n.hintMove(line.play(hint).moves.last.figurine),
         null,
+      ),
+      _ when state.draw != null => (
+        Icons.handshake_outlined,
+        colors.primary,
+        switch (state.draw!) {
+          DrawTalk.offered => l10n.offersDraw(setup.opponent!.name),
+          DrawTalk.asked => l10n.youOfferDraw,
+          DrawTalk.tooEarly || DrawTalk.standsBetter => l10n.declinesDraw(setup.opponent!.name),
+        },
+        switch (state.draw!) {
+          DrawTalk.offered => l10n.moveDeclinesDraw,
+          // The reasons would tell how the game stands.
+          _ when !setup.hasHelp => null,
+          DrawTalk.asked => null,
+          DrawTalk.tooEarly => l10n.tooEarlyForDraw,
+          DrawTalk.standsBetter => l10n.opponentStandsBetter,
+        },
       ),
       _ when review != null => (
         review.icon,
@@ -130,9 +158,18 @@ class PlayMessage extends ConsumerWidget {
                 detail: detail,
                 semanticLabel: [
                   // A game can be followed without looking.
-                  if (state.game.isAtEnd) ?line.moves.lastOrNull?.inWords(l10n),
+                  if (state.game.isAtEnd)
+                    ?line.moves.lastOrNull?.inWords(l10n)
+                  else if (state.canPlayOn)
+                    l10n.lookingBack,
                   if (end == null && review != null && identical(text, headline))
                     review.spokenHeadline(l10n)
+                  else if (planned != null && identical(text, plan))
+                    l10n.spokenPremove(
+                      line.position.board.roleAt(planned.from)!.name(l10n),
+                      planned.from.name,
+                      planned.to.name,
+                    )
                   // One move of a bot follows the other, and there is no time for more than that.
                   else if (!state.isBetweenBots || line.isAtStart || !identical(text, turn))
                     text,
@@ -151,7 +188,11 @@ class PlayMessage extends ConsumerWidget {
               TextButton(
                 onPressed: () => controller.look((game) => game.toEnd()),
                 child: Text(l10n.backToGame),
-              ),
+              )
+            else if (planned != null)
+              TextButton(onPressed: () => controller.premove(null), child: Text(l10n.cancel))
+            else if (state.draw == DrawTalk.offered && state.hintStep == null)
+              TextButton(onPressed: controller.acceptDraw, child: Text(l10n.acceptDraw)),
           ],
         ),
       ),
@@ -187,6 +228,7 @@ class PlayMessage extends ConsumerWidget {
       switch (end.reason) {
         EndReason.board => status.details(l10n).firstOrNull?.text,
         EndReason.resignation when side == null => l10n.sideResigned(end.winner!.opposite.name),
+        EndReason.resignation when end.winner == side => l10n.opponentResigned,
         EndReason.resignation => l10n.youResigned,
         EndReason.claim => status.details(l10n).lastOrNull?.text,
         EndReason.agreement => l10n.endedByAgreement,

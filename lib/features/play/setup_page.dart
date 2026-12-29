@@ -8,6 +8,7 @@ import 'package:rooklab/chess/chess960.dart';
 import 'package:rooklab/design/choice_bar.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/pairing_bar.dart';
+import 'package:rooklab/features/play/pasted_start.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_setup.dart';
 import 'package:rooklab/features/play/play_start.dart';
@@ -49,6 +50,8 @@ class SetupPage extends ConsumerWidget {
               children: [
                 Expanded(
                   child: ListView(
+                    // The position is at the top, and what leads to it is at the bottom.
+                    key: ValueKey(position == null),
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     children: [
                       const PairingBar(),
@@ -58,6 +61,7 @@ class SetupPage extends ConsumerWidget {
                           side: Side.white,
                         ), text: position.turn == Side.white ? l10n.whiteToMove : l10n.blackToMove),
                       ...children,
+                      if (position == null) const PastedStart(),
                     ],
                   ),
                 ),

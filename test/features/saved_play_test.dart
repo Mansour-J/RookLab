@@ -39,6 +39,13 @@ const _withoutHelp =
     '"Black":"Maia 1500","TimeControl":"600+5"},'
     '"left":[[600000,600000],[605000,600000],[605000,601250],[590000,601250]]}';
 
+/// In the version after that, both sides could agree on a draw.
+const _agreed =
+    '{"version":1,"opponent":{"maia":1500},"side":"black","moves":["e2e4","e7e5"],'
+    '"tags":{"Event":"RookLab","Date":"2026.12.30","White":"Maia 1500","Black":"You",'
+    '"TimeControl":"-","Result":"1/2-1/2","Termination":"normal"},"left":[],'
+    '"end":{"reason":"agreement","winner":null}}';
+
 extension on WidgetTester {
   PlayState get game => container().read(playProvider)!;
 
@@ -106,6 +113,13 @@ void main() {
       await tester.letOpponentMove();
       expect(tester.game.line.line, 'e4');
     });
+  });
+
+  testWidgets('a draw by agreement stays one', (tester) async {
+    await tester.openSaved(_agreed, answer: 'g1f3');
+    expect(find.text('By agreement'), findsOneWidget);
+    expect(tester.game.line.line, 'e4 e5');
+    expect(tester.game.end, (reason: EndReason.agreement, winner: null));
   });
 
   group('a game that version 1.9.0 saved', () {

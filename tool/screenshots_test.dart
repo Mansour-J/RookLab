@@ -26,6 +26,7 @@ import 'package:material_ui/material_ui.dart'
         Scrollable,
         Tab;
 import 'package:rooklab/app/router.dart';
+import 'package:rooklab/chess/chess960.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chessboard/board_design.dart';
 import 'package:rooklab/chessboard/piece_design.dart';
@@ -38,18 +39,22 @@ import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/play/bot_match.dart';
 import 'package:rooklab/features/play/bots_setup.dart';
 import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/game_switches.dart';
 import 'package:rooklab/features/play/help.dart';
 import 'package:rooklab/features/play/people_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
+import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/features/play/player_names.dart';
 import 'package:rooklab/features/play/turning.dart';
 import 'package:rooklab/features/settings/theme_mode.dart';
 import 'package:rooklab/features/training/openings_screen.dart';
 import 'package:rooklab/features/training/storm_controller.dart';
 import 'package:rooklab/features/training/streak_controller.dart';
+import 'package:rooklab/library/bot_records.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/online/players.dart';
+import 'package:rooklab/storage/bot_game_table.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/puzzles.dart';
@@ -176,6 +181,11 @@ void main() {
 
         await tester.openScreen('Play');
         await _save(tester, '$prefix-play-setup');
+        await tester.ensureVisible(find.text('Other clock'));
+        await tester.pumpAndSettle();
+        await tester.tapAndSettle(find.text('Other clock'));
+        await _save(tester, '$prefix-play-clock');
+        await tester.tapAndSettle(find.text('Cancel'));
         await tester.openAt('/play/options');
         await _save(tester, '$prefix-play-options');
         await tester.openScreen('Play');
@@ -252,11 +262,28 @@ void main() {
           await _save(tester, '$prefix-play-moves');
           await tester.chooseTab('Game');
         }
+        await tools.read(premovesProvider.notifier).select(true);
+        await tester.tapMoves(['e5f7', 'f7h8']);
+        await _save(tester, '$prefix-play-planned');
         play.resign();
         await tester.pumpAndSettle();
         await _save(tester, '$prefix-play-over');
         play.close();
+        final records = tools.read(botRecordsProvider.notifier);
+        for (final (number, outcome) in [
+          for (var win = 0; win < 3; win++) BotGameOutcome.won,
+          BotGameOutcome.drawn,
+          BotGameOutcome.lost,
+        ].indexed) {
+          records
+            ..add('comet $number', bot: 'Comet 1100', outcome: outcome)
+            ..add('maia $number', bot: 'Maia 1100', outcome: outcome);
+        }
         await tester.pumpAndSettle();
+        await _save(tester, '$prefix-play-record');
+        await tester.tapAndSettle(find.textContaining('Your record: '));
+        await _save(tester, '$prefix-play-records');
+        await tester.tapAndSettle(find.text('Close'));
         play.start(
           const GameSetup(
             opponent: MaiaOpponent(1500),
@@ -605,7 +632,7 @@ Future<void> _twoPlayers(WidgetTester tester, String prefix) async {
   await container.read(timeControlProvider.notifier).select(const TimeControl(5, 0));
   await tester.pumpAndSettle();
   await _save(tester, '$prefix-people-setup');
-  final last = find.text('What turns after a move');
+  final last = find.text('Play from a position');
   await tester.scrollUntilVisible(last, 200, scrollable: _choicesOf<PeopleSetup>());
   await tester.pumpAndSettle();
   await _save(tester, '$prefix-people-setup-end');
@@ -638,11 +665,19 @@ Future<void> _twoBots(WidgetTester tester, String prefix) async {
   final play = container.read(playProvider.notifier);
   await tester.tapAndSettle(find.text('Two bots'));
   await _save(tester, '$prefix-bots-setup');
-  final last = find.text('Evaluation bar');
+  final bar = find.text('Evaluation bar');
+  await tester.scrollUntilVisible(bar, 300, scrollable: _choicesOf<BotsSetup>());
+  await tester.pumpAndSettle();
+  await tester.tapAndSettle(bar);
+  final last = find.text('Play from a position');
   await tester.scrollUntilVisible(last, 300, scrollable: _choicesOf<BotsSetup>());
   await tester.pumpAndSettle();
-  await tester.tapAndSettle(last);
   await _save(tester, '$prefix-bots-setup-end');
+  final start = container.read(playStartProvider.notifier)..select(Chess960.start(0), Side.white);
+  await tester.pumpAndSettle();
+  await _save(tester, '$prefix-bots-setup-position');
+  start.clear();
+  await tester.pumpAndSettle();
   maia.moves.addAll(['e2e4', 'e7e5', 'd1h5', 'b8c6']);
   await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
   for (var move = 0; move < 4; move++) {

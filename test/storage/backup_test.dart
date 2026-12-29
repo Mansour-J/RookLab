@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/storage/backup.dart';
 import 'package:rooklab/storage/book_table.dart';
+import 'package:rooklab/storage/bot_game_table.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/own_puzzle_table.dart';
 import 'package:rooklab/storage/preferences.dart';
@@ -87,7 +88,8 @@ void main() {
     old.database
       ..execute("INSERT INTO attempts VALUES ('t', 'puzzle', 'x', 1, 1500, 5, 'fork pin')")
       ..execute("INSERT INTO players VALUES ('lichess', 'Somebody', 1, 5, x'0102')")
-      ..execute("INSERT INTO runs VALUES ('s', 'storm', 9, 1500, 20, 1, 12, 180000, 1, 2, NULL)");
+      ..execute("INSERT INTO runs VALUES ('s', 'storm', 9, 1500, 20, 1, 12, 180000, 1, 2, NULL)")
+      ..execute("INSERT INTO bot_games VALUES ('a', 'Maia 1500', 'won', 5)");
     old.findPuzzles('a', ['p', 'q']);
     old.puzzles.setStatus('p', PuzzleStatus.blocked, now: DateTime(2026));
     final bytes = old.backup.make();
@@ -95,7 +97,7 @@ void main() {
     final fresh = await _Device.make();
     expect(await fresh.backup.restore(bytes), 2);
     for (final table in [
-      ...['games', 'reviews', 'attempts', 'players', 'runs'],
+      ...['games', 'reviews', 'attempts', 'players', 'runs', 'bot_games'],
       ...['own_puzzles', 'own_puzzle_games', 'own_puzzle_searches'],
     ]) {
       expect(
@@ -307,5 +309,30 @@ void main() {
         ),
     );
     expect(await here.backup.restore(bytes), 1);
+  });
+
+  test('counts each game against a bot once', () async {
+    const wonAgainstMaia =
+        'INSERT INTO games (id, pgn, white, black, event, result, moves, side, added_at, changed_at) '
+        "VALUES (?, '1. e4 1-0', 'You', 'Maia 1500', 'RookLab', '1-0', 1, 'white', 1, 1)";
+    // Version 1.8.0 had no records.
+    final bytes = _file(
+      (file) => prepareDatabase(file, upTo: 8)
+        ..execute('CREATE TABLE settings (name TEXT, value TEXT)')
+        ..execute(wonAgainstMaia, ['a']),
+    );
+    // Here the same game can have come from somewhere else, and so have another identifier.
+    for (final id in [null, 'a', 'b']) {
+      final here = await _Device.make();
+      final table = BotGameTable(here.database);
+      if (id != null) {
+        here.database.execute(wonAgainstMaia, [id]);
+        table.add(id, bot: 'Maia 1500', outcome: BotGameOutcome.won, playedAt: DateTime(2026));
+      }
+      for (var time = 0; time < 2; time++) {
+        expect(await here.backup.restore(bytes), id == null && time == 0 ? 1 : 0);
+        expect(table.readAll(), {'Maia 1500': (won: 1, drawn: 0, lost: 0)}, reason: id);
+      }
+    }
   });
 }

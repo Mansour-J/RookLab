@@ -4,6 +4,7 @@ import 'package:dartchess/dartchess.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/bots/bot.dart';
 import 'package:rooklab/chess/game.dart';
+import 'package:rooklab/features/play/bot_manners.dart';
 import 'package:rooklab/features/play/coach.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/pairing.dart';
@@ -37,7 +38,7 @@ enum EndReason {
   /// Somebody claimed a draw that the rules allow. For two bots that happens by itself.
   claim,
 
-  /// Both sides wanted a draw.
+  /// One side offered a draw and the other took it, or two people wanted one.
   agreement,
 
   /// Two bots have played for so long that nobody has to watch any further. A draw.
@@ -80,6 +81,8 @@ final class PlayState {
     this.hasFailed = false,
     this.pace = Pace.running,
     this.coach = const Coach(),
+    this.premove,
+    this.draw,
   });
 
   final GameSetup setup;
@@ -106,6 +109,13 @@ final class PlayState {
   final Pace pace;
   final Coach coach;
 
+  /// What the user wants to play as soon as the opponent has moved. One that is not legal then stays here
+  /// until the user has found another.
+  final Move? premove;
+
+  /// What was said about a draw since the last move.
+  final DrawTalk? draw;
+
   /// The game, opened at its last position.
   late final Game line = game.toEnd();
 
@@ -117,6 +127,26 @@ final class PlayState {
 
   /// Whether it is up to somebody at this device to move.
   bool get isUsersTurn => end == null && mover is Person;
+
+  /// Whether the opponent is thinking, and the user can do that too.
+  bool get canPremove =>
+      end == null && !hasFailed && !isPaused && mover is Opponent && setup.opponent != null;
+
+  /// Whether the opponent has moved, and left no way to play the [premove].
+  bool get isPremoveIllegal => isUsersTurn && premove != null && !line.position.isLegal(premove!);
+
+  /// The [premove], if it still can be the next move of the user.
+  Move? get plannedMove => isPremoveIllegal ? null : premove;
+
+  /// Whether the user looks at an earlier position in which they had to move, and can do that again. During a
+  /// pause they first have to decide about their last move.
+  bool get canPlayOn =>
+      end == null &&
+      !game.isAtEnd &&
+      !isPaused &&
+      setup.hasHelp &&
+      setup.opponent != null &&
+      setup.playerOf(game.position.turn) is Person;
 
   /// Whether the user, or one of two people, has made a move that can be taken back.
   bool get canTakeBack =>
@@ -151,6 +181,8 @@ final class PlayState {
     hasFailed: hasFailed ?? this.hasFailed,
     pace: pace ?? this.pace,
     coach: coach ?? this.coach,
+    premove: premove,
+    draw: draw,
   );
 
   PlayState withReview(ReviewedMove? review) => PlayState(
@@ -164,6 +196,8 @@ final class PlayState {
     hasFailed: hasFailed,
     pace: pace,
     coach: coach,
+    premove: premove,
+    draw: draw,
   );
 
   PlayState withHint(HintStep? step, [Move? hint]) => PlayState(
@@ -177,6 +211,38 @@ final class PlayState {
     hasFailed: hasFailed,
     pace: pace,
     coach: coach,
+    premove: premove,
+    draw: draw,
+  );
+
+  PlayState withPremove(Move? premove) => PlayState(
+    setup: setup,
+    game: game,
+    times: times,
+    end: end,
+    review: review,
+    hintStep: hintStep,
+    hint: hint,
+    hasFailed: hasFailed,
+    pace: pace,
+    coach: coach,
+    premove: premove,
+    draw: draw,
+  );
+
+  PlayState withDraw(DrawTalk? draw) => PlayState(
+    setup: setup,
+    game: game,
+    times: times,
+    end: end,
+    review: review,
+    hintStep: hintStep,
+    hint: hint,
+    hasFailed: hasFailed,
+    pace: pace,
+    coach: coach,
+    premove: premove,
+    draw: draw,
   );
 }
 

@@ -17,9 +17,11 @@ import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/help.dart';
 import 'package:rooklab/features/play/help_switches.dart';
 import 'package:rooklab/features/play/pairing_bar.dart';
+import 'package:rooklab/features/play/pasted_start.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_options.dart';
 import 'package:rooklab/features/play/play_start.dart';
+import 'package:rooklab/features/play/record_tile.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/storage/setting.dart';
 
@@ -83,15 +85,22 @@ class PlaySetup extends ConsumerWidget {
               children: [
                 Expanded(
                   child: ListView(
+                    // The position is at the top, and what leads to it may be further down.
+                    key: ValueKey(from == null),
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     children: [
                       const PairingBar(),
-                      if (from case (:final position, :final side))
+                      if (from case (:final position, :final side)) ...[
                         StartPreview(
                           from,
                           text: position.turn == side ? l10n.youMoveFirst : l10n.computerMovesFirst,
                         ),
-                      _Section(title: l10n.opponent, children: [OpponentPicker(opponentChoices)]),
+                        Chess960Notice(position: position, opponent: opponent),
+                      ],
+                      _Section(
+                        title: l10n.opponent,
+                        children: [OpponentPicker(opponentChoices, hasRecord: true)],
+                      ),
                       // Maia has only learnt from ordinary games, and the old programs know no others.
                       if (from == null && opponent is StockfishOpponent)
                         _Section(
@@ -154,6 +163,7 @@ class PlaySetup extends ConsumerWidget {
                           const ClockPicker(),
                         ],
                       ),
+                      if (from == null) const PastedStart(),
                       const HelpChoice(),
                       ListTile(
                         title: Text(l10n.whilePlaying),
@@ -257,9 +267,12 @@ class _Section extends StatelessWidget {
 
 /// A choice of the kind of opponent, of one of the bots, and of how strong it should be.
 class OpponentPicker extends ConsumerWidget {
-  const OpponentPicker(this.choices, {super.key});
+  const OpponentPicker(this.choices, {super.key, this.hasRecord = false});
 
   final OpponentChoices choices;
+
+  /// Whether to tell how the user has done against the opponent.
+  final bool hasRecord;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -283,6 +296,7 @@ class OpponentPicker extends ConsumerWidget {
           const SizedBox(height: 12),
         ],
         _About(opponent, choices),
+        if (hasRecord) RecordTile(opponent),
       ],
     );
   }
