@@ -24,13 +24,14 @@ class PlayOptions extends StatelessWidget {
             horizontal: math.max(0, (constraints.maxWidth - _maxContentWidth) / 2),
             vertical: 8,
           ),
-          children: const [HelpSwitches(), _MarksLink(), GameSwitches()],
+          children: const [_MarksLink(), HelpSwitches(), GameSwitches()],
         ),
       ),
     ),
   );
 }
 
+/// For every game, and so above what is only for some.
 class _MarksLink extends StatelessWidget {
   const _MarksLink();
 

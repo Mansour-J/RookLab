@@ -23,7 +23,7 @@ class HelpSwitches extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // The first line of the page, and true for all of it.
+        // True for everything below it.
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
           child: Text(
