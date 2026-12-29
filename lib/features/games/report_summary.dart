@@ -65,8 +65,6 @@ class ReportSummary extends ConsumerWidget {
           ),
         const SizedBox(height: 12),
         _Numbers(report),
-        const SizedBox(height: 8),
-        _Thoroughness(id, report, isBusy: progress != null || hasFailed),
         const SizedBox(height: 16),
         Text(l10n.iPlayed, style: theme.textTheme.titleSmall),
         const SizedBox(height: 8),
@@ -91,6 +89,8 @@ class ReportSummary extends ConsumerWidget {
               },
             ),
         ],
+        const SizedBox(height: 16),
+        _Thoroughness(id, report, isBusy: progress != null || hasFailed),
       ],
     );
   }

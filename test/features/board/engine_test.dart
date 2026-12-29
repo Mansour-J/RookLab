@@ -231,7 +231,7 @@ void main() {
     // Looking further is still possible, for as long as somebody wants.
     await tester.tapAndSettle(find.byTooltip('Look further ahead'));
     expect(engine.go, 'go infinite');
-    await tester.tapAndSettle(find.byTooltip('Stop'));
+    await tester.tapAndSettle(find.byTooltip('Stop thinking'));
 
     // With a higher limit there is more to find out.
     await container.read(engineNodesProvider.notifier).select(2000000);
