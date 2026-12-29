@@ -10,7 +10,8 @@ lib/
   features/
     board/         the Board screen, which other pages open: the game on it, the move list, the commands
     games/         the list of games, importing, players online, the report on a game, practising mistakes
-    play/          games against the computer: the choices, the clock, the opponent, hints
+    play/          games against the computer, between two people, and between two bots: the choices, the clock,
+                   the opponents, hints
     training/      puzzles, puzzles from the user's games, Streak and Storm, repeating mistakes, the opening
                    explorer, traps, progress
     books/         PGN files to read: the shelf, the contents of a book, the reader
@@ -323,10 +324,13 @@ named when there are enough cases of it. The limits are in `insights.dart`.
 
 The report uses the same rules to answer "why?". `ExplanationWords` puts the answers into sentences.
 
-## Playing against the computer
+## Playing
 
-`PlayController` holds the game and decides who does what. Four kinds of opponent answer the same question, which
-move to play:
+`PlayController` holds the game and decides who does what. `GameSetup` has a player for each side: a `Person` at
+this device, or an `Opponent`. That makes three kinds of game, which `Pairing` names. If only one of the two is a
+person, it is the user, and `side` says which side that is.
+
+Four kinds of opponent answer the same question, which move to play:
 
 - **Maia** gives every legal move a chance: how often people with that rating would play it. `pickMove` draws
   one by those chances, and leaves out the least likely, so that the same position does not always
@@ -352,6 +356,14 @@ screen, belongs to an old `_turn`, and its answer is ignored.
 The clock keeps what was left after every move, and measures the current one with a stopwatch. So taking back a
 move is only cutting off the end of two lists. It runs while the user can see the game, and not before White's
 first move. When it runs out and the other side could not give mate with what it has, it is a draw.
+
+Two people, or two bots, have no `side`. So the engine keeps out of it, the texts say White and Black instead of
+"you", and the library keeps the game as one of others. When two people play, `Turning` says what turns to the side
+to move: nothing, the board, or the pieces with the name and the clock above them. Two bots go on by themselves, at
+a `MatchSpeed`, until somebody pauses them or looks at an earlier position. `Pace` says whether the game runs, stands
+still, or makes one move and then stands still. Bots do not claim draws, so the first that could be claimed ends the
+game, and so do 150 moves. Nobody waits for their own turn there, so a bot that does not answer for a minute counts as
+one that has stopped working.
 
 ## Games from Lichess and Chess.com
 
@@ -507,8 +519,9 @@ include it too.
   at every change, but only a few times a second, and when the app is left. That moment alone would not
   do: on Windows an app is not always told that its window closes. The file is replaced as a whole, so it
   is never half written. What could be undone is not kept.
-- **The game against the computer** is in `play.json` in the same way, with its clock. Once it is over, or the user
-  leaves it for another, it is also in the library.
+- **The game that is being played** is in `play.json` in the same way, with its players and its clock. Once it is
+  over, or the user leaves it for another, it is also in the library. Until version 1.8.0 every game was against the
+  computer, and `readPlay` still understands how that was written.
 - **Games, reviews, training results and runs of Streak and Storm** are in `rooklab.db`, an SQLite database. A game is
   its PGN, what the list shows of it, and the analysis.
   `database.dart` has the steps that bring an older file up to date. A damaged file is set aside. If it

@@ -36,7 +36,9 @@ import 'package:rooklab/features/books/book_shelf.dart';
 import 'package:rooklab/features/books/reader_controller.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/play/bot_match.dart';
+import 'package:rooklab/features/play/bots_setup.dart';
 import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/people_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/player_names.dart';
 import 'package:rooklab/features/play/turning.dart';
@@ -531,7 +533,7 @@ Future<void> _twoPlayers(WidgetTester tester, String prefix) async {
   await tester.pumpAndSettle();
   await _save(tester, '$prefix-people-setup');
   final last = find.text('What turns after a move');
-  await tester.scrollUntilVisible(last, 200, scrollable: find.byType(Scrollable).first);
+  await tester.scrollUntilVisible(last, 200, scrollable: _choicesOf<PeopleSetup>());
   await tester.pumpAndSettle();
   await _save(tester, '$prefix-people-setup-end');
   await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
@@ -553,6 +555,10 @@ Future<void> _twoPlayers(WidgetTester tester, String prefix) async {
   await _putAway(tester, play);
 }
 
+/// What scrolls on a page before a game. The navigation can scroll too.
+Finder _choicesOf<T>() =>
+    find.descendant(of: find.byType(T), matching: find.byType(Scrollable)).first;
+
 /// Two bots, while the user watches.
 Future<void> _twoBots(WidgetTester tester, String prefix) async {
   final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
@@ -560,7 +566,7 @@ Future<void> _twoBots(WidgetTester tester, String prefix) async {
   await tester.tapAndSettle(find.text('Two bots'));
   await _save(tester, '$prefix-bots-setup');
   final last = find.text('Slow');
-  await tester.scrollUntilVisible(last, 300, scrollable: find.byType(Scrollable).first);
+  await tester.scrollUntilVisible(last, 300, scrollable: _choicesOf<BotsSetup>());
   await tester.pumpAndSettle();
   await _save(tester, '$prefix-bots-setup-end');
   maia.moves.addAll(['e2e4', 'e7e5', 'd1h5', 'b8c6']);
