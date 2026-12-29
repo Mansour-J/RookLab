@@ -43,6 +43,7 @@ import 'package:rooklab/features/play/game_switches.dart';
 import 'package:rooklab/features/play/help.dart';
 import 'package:rooklab/features/play/people_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
+import 'package:rooklab/features/play/play_setup.dart';
 import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/features/play/player_names.dart';
 import 'package:rooklab/features/play/turning.dart';
@@ -181,7 +182,11 @@ void main() {
 
         await tester.openScreen('Play');
         await _save(tester, '$prefix-play-setup');
-        await tester.ensureVisible(find.text('Other clock'));
+        await tester.scrollUntilVisible(
+          find.text('Other clock'),
+          200,
+          scrollable: _choicesOf<PlaySetup>(),
+        );
         await tester.pumpAndSettle();
         await tester.tapAndSettle(find.text('Other clock'));
         await _save(tester, '$prefix-play-clock');
