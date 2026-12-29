@@ -378,19 +378,20 @@ void main() {
 
     testWidgets('it waits until the coach knows both positions', (tester) async {
       _store([MarkKind.bestMove], [MarkPlace.playing]);
-      maia.moves.add('e2e4');
       await tester.startApp();
+      maia.moves.add('e2e4');
       await tester.startGame(side: Side.black, judgesOpponent: true);
       await tester.letOpponentMove();
       expect(engine.position, endsWith('moves e2e4'));
       await tester.finishSearch('e7e5');
-      expect(engine.position, endsWith(' w KQkq - 0 1'), reason: 'to compare the move with');
+      expect(engine.position, endsWith('RNBQKBNR w KQkq - 0 1'), reason: 'to compare it with');
+      expect(engine.position, isNot(contains('/4P3/')));
       expect(tester.arrows, isEmpty);
       await tester.finishSearch('d2d4');
       expect(find.textContaining('e4'), findsWidgets);
 
-      expect(engine.position, contains(' w KQkq'));
-      expect(engine.position, isNot(endsWith(' w KQkq - 0 1')));
+      // Now the position on the board, as if it were White's turn again.
+      expect(engine.position, endsWith('/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 1'));
       await tester.finishSearch('d2d4');
       expect(tester.arrows, ['d2d4']);
       await tester.endGame();
@@ -432,9 +433,9 @@ void main() {
     });
 
     testWidgets('during a pause they are there again on other positions', (tester) async {
-      _store([MarkKind.undefended], [MarkPlace.playing]);
-      maia.moves.add('a7a6');
+      _store([MarkKind.unsupported], [MarkPlace.playing]);
       await tester.startApp();
+      maia.moves.add('a7a6');
       await tester.startGame(fen: _beforeBlunder, pausesAtBlunders: true);
       await tester.finishSearch('g1f3');
       await tester.tapMoves(['g1f3']);
