@@ -58,8 +58,9 @@ class Engine {
   /// What it will think about after that.
   _Search? _next;
 
-  /// What it thinks about when there is nothing else to do. The same as [_current] while it does.
-  _Search? _background;
+  /// What it thinks about when there is nothing else to do, the newest last. One of them is [_current] while it
+  /// does.
+  final _background = <_Search>[];
 
   int? _lines;
   int _skill = EngineTask.fullSkill;
@@ -71,7 +72,8 @@ class Engine {
   /// engine stops when nobody listens any more, or when there is another task.
   ///
   /// A task [inBackground] waits until there is nothing else to do. If something comes in between, it
-  /// starts again after that. Only another background task takes its place.
+  /// starts again after that. The newest of them comes first: somebody waits for it, while games are analysed
+  /// for as long as it takes.
   Stream<Evaluation> analyse(EngineTask task, {bool inBackground = false}) =>
       _begin(_Search(task), inBackground: inBackground);
 
@@ -101,14 +103,12 @@ class Engine {
     if (_isGone) {
       search.fail();
     } else if (inBackground) {
-      final previous = _background;
-      _background = search;
+      final isIdle = _background.contains(_current);
+      _background.add(search);
       if (_current == null) {
         _startNext();
-      } else if (identical(_current, previous)) {
+      } else if (isIdle) {
         _stopCurrent();
-      } else {
-        previous?.finish();
       }
     } else {
       _next?.finish();
@@ -120,10 +120,11 @@ class Engine {
 
   Future<void> close() {
     _isGone = true;
-    _current?.finish();
-    _next?.finish();
-    _background?.finish();
-    _current = _next = _background = null;
+    for (final search in {?_current, ?_next, ..._background}) {
+      search.finish();
+    }
+    _current = _next = null;
+    _background.clear();
     return _connection.close();
   }
 
@@ -138,7 +139,7 @@ class Engine {
   }
 
   void _startNext() {
-    final search = _current = _next ?? _background;
+    final search = _current = _next ?? _background.lastOrNull;
     _next = null;
     if (search == null) return;
     final EngineTask(:command, :lines, :depth, :time, :skill) = search.task;
@@ -165,7 +166,7 @@ class Engine {
 
   void _drop(_Search search) {
     if (identical(search, _next)) _next = null;
-    if (identical(search, _background)) _background = null;
+    _background.remove(search);
     if (identical(search, _current)) _stopCurrent();
   }
 
@@ -187,10 +188,10 @@ class Engine {
   void _endCurrent() {
     final search = _current;
     if (search == null) return;
-    if (identical(search, _background)) {
+    if (_background.contains(search)) {
       // Something else came in between, so it has to start again later.
       if (search.isStopped) return search.reset();
-      _background = null;
+      _background.remove(search);
     }
     search.finish();
   }
@@ -200,10 +201,11 @@ class Engine {
     _isGone = true;
     _expected?.completer.completeError(const EngineException('It ended while starting'));
     _expected = null;
-    _current?.fail();
-    _next?.fail();
-    if (!identical(_background, _current)) _background?.fail();
-    _current = _next = _background = null;
+    for (final search in {?_current, ?_next, ..._background}) {
+      search.fail();
+    }
+    _current = _next = null;
+    _background.clear();
   }
 }
 
