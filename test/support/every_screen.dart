@@ -8,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/router.dart';
+import 'package:rooklab/bots/bot.dart';
+import 'package:rooklab/chess/chess960.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chessboard/play_from.dart';
 import 'package:rooklab/downloads/download.dart';
@@ -20,11 +22,18 @@ import 'package:rooklab/features/books/reader_controller.dart';
 import 'package:rooklab/features/games/group_location.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/play/bot_manners.dart';
+import 'package:rooklab/features/play/bot_match.dart';
+import 'package:rooklab/features/play/bots_setup.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/game_switches.dart';
 import 'package:rooklab/features/play/help.dart';
+import 'package:rooklab/features/play/pairing.dart';
+import 'package:rooklab/features/play/people_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
+import 'package:rooklab/features/play/play_setup.dart';
 import 'package:rooklab/features/play/play_start.dart';
+import 'package:rooklab/features/play/player_names.dart';
+import 'package:rooklab/features/play/turning.dart';
 import 'package:rooklab/features/settings/settings_screen.dart';
 import 'package:rooklab/features/settings/statistics_section.dart';
 import 'package:rooklab/features/settings/update_section.dart';
@@ -146,6 +155,8 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await tester.pumpAndSettle();
 
   await _playAgainstTheComputer(tester, check, clipboard);
+  await _playWithoutTheComputer(tester, check);
+  await _watchTwoBots(tester, check);
   await tester.openBoard();
 
   final hasLabel = find.text('Engine').evaluate().isNotEmpty;
@@ -660,6 +671,8 @@ Future<void> _playAgainstTheComputer(
   await check('paste a start');
   // This game is over.
   clipboard.text = '1. f3 e5 2. g4 Qh4#';
+  await tester.ensureVisible(find.text('Paste'));
+  await tester.pumpAndSettle();
   await tester.tapAndSettle(find.text('Paste'));
   await check('paste a start, with a problem');
   await tester.tapAndSettle(find.text('Cancel'));
@@ -803,6 +816,140 @@ Future<void> _playAgainstTheComputer(
   await tester.tapAndSettle(find.text('Reset all records'));
   await check('reset all records');
   await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Reset all records'));
+}
+
+/// Two people who share the device. One has a long name, and the other has none.
+Future<void> _playWithoutTheComputer(
+  WidgetTester tester,
+  Future<void> Function(String name) check,
+) async {
+  final container = tester.container();
+  Future<void> turn(Turning turning) async {
+    await container.read(turningProvider.notifier).select(turning);
+    await tester.pumpAndSettle();
+  }
+
+  // The page is still where the records are.
+  final people = find.text('Two players');
+  await tester.scrollUntilVisible(people, -300, scrollable: _choicesOf<PlaySetup>());
+  await tester.pumpAndSettle();
+  await tester.tapAndSettle(people);
+  await check('two people get ready');
+  await container
+      .read(playerNameProviders[Side.black]!.notifier)
+      .select('Wolfeschlegelsteinhausenbergerdorff');
+  await container.read(timeControlProvider.notifier).select(const TimeControl(15, 10));
+  await turn(Turning.pieces);
+  await check('two people get ready, with a name');
+  await tester.scrollUntilVisible(
+    find.text('What turns after a move'),
+    200,
+    scrollable: _choicesOf<PeopleSetup>(),
+  );
+  await tester.pumpAndSettle();
+  await check('two people choose what turns');
+  await tester.scrollUntilVisible(
+    find.text('Play from a position'),
+    200,
+    scrollable: _choicesOf<PeopleSetup>(),
+  );
+  await tester.pumpAndSettle();
+  await check('two people can paste a start');
+  await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+  await tester.tapMoves(['e2e4', 'd7d5', 'e4d5']);
+  await check('play, the pieces are turned');
+  await turn(Turning.board);
+  await check('play, the board is turned');
+  await tester.tapAndSettle(find.byTooltip('More'));
+  await check('play, menu for two people');
+  await tester.ensureVisible(find.text('Agree on a draw'));
+  await tester.pumpAndSettle();
+  await tester.tapAndSettle(find.text('Agree on a draw'));
+  await check('play, a draw for both');
+  await tester.tapAndSettle(find.text('Keep playing'));
+  await tester.chooseFromMenu('Resign');
+  await check('play, who resigns');
+  await tester.tapAndSettle(find.text('Keep playing'));
+  await tester.tapMoves([for (var i = 0; i < 2; i++) ...knightsBackAndOut]);
+  await check('play, a draw to claim');
+  container.read(playProvider.notifier).resign(Side.black);
+  await tester.pumpAndSettle();
+  await check('play, one of two people resigned');
+  container.read(playFromProvider)(positionFrom('7k/8/8/8/8/8/P7/K7 b - - 0 1'), Side.white);
+  await container.read(pairingProvider.notifier).select(Pairing.people);
+  await tester.pumpAndSettle();
+  await check('two people play from a position');
+  container.read(playStartProvider.notifier).clear();
+  await turn(Turning.nothing);
+  await container.read(timeControlProvider.notifier).select(null);
+  tester.library.delete(tester.library.state.single.id);
+  container.read(playProvider.notifier).close();
+  await tester.pumpAndSettle();
+}
+
+/// What scrolls on a page before a game. The navigation can scroll too.
+Finder _choicesOf<T>() =>
+    find.descendant(of: find.byType(T), matching: find.byType(Scrollable)).first;
+
+/// Two bots, while the user watches.
+Future<void> _watchTwoBots(WidgetTester tester, Future<void> Function(String name) check) async {
+  final play = tester.container().read(playProvider.notifier);
+  Future<void> watch(int moves) async {
+    for (var i = 0; i < moves; i++) {
+      await tester.pump(MatchSpeed.normal.shortestMove);
+      await tester.pumpAndSettle();
+    }
+  }
+
+  await tester.tapAndSettle(find.text('Two bots'));
+  await check('two bots get ready');
+  final bar = find.text('Evaluation bar');
+  await tester.scrollUntilVisible(bar, 300, scrollable: _choicesOf<BotsSetup>());
+  await tester.pumpAndSettle();
+  await tester.tapAndSettle(bar);
+  await check('two bots get a speed and a bar');
+  final start = tester.container().read(playStartProvider.notifier)
+    ..select(Chess960.start(0), Side.white);
+  await tester.pumpAndSettle();
+  await check('two bots get a start that not both of them know');
+  start.clear();
+  await tester.pumpAndSettle();
+  await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+  await check('play, two bots');
+  await tester.tapAndSettle(find.byTooltip('Pause'));
+  engine
+    ..report(14, ['cp 130 pv e2e4'])
+    ..finish();
+  await tester.pumpAndSettle();
+  await check('play, two bots pause');
+  await tester.tapAndSettle(find.byTooltip('More'));
+  await check('play, menu for two bots');
+  await tester.pressKey(LogicalKeyboardKey.escape);
+  maia.isBroken = true;
+  await tester.tapAndSettle(find.byTooltip('Next move'));
+  await check('play, a bot stopped working');
+  maia.isBroken = false;
+  await tester.container().read(matchBarProvider.notifier).select(false);
+  play.close();
+  await tester.pumpAndSettle();
+  play.start(
+    const GameSetup.between(
+      white: CharacterOpponent(Character.comet, 1100),
+      black: MaiaOpponent(1100),
+      timeControl: null,
+    ),
+    userName: 'You',
+  );
+  maia.moves.addAll(['f2f3', 'e7e5', 'g2g4', 'd8h4']);
+  await tester.pumpAndSettle();
+  await watch(4);
+  await check('play, a bot won');
+  for (final game in tester.library.state) {
+    tester.library.delete(game.id);
+  }
+  play.close();
+  await tester.container().read(pairingProvider.notifier).select(Pairing.computer);
+  await tester.pumpAndSettle();
 }
 
 /// Visits what the app shows about downloads. Needs an app that was started with [downloads].

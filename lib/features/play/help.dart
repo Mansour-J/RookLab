@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/pairing.dart';
 import 'package:rooklab/insights/explanation.dart';
 import 'package:rooklab/library/game_report.dart';
 import 'package:rooklab/storage/preferences.dart';
@@ -26,6 +27,9 @@ final playEvaluationBarProvider = _switch(PreferenceKey.playEvaluationBar);
 /// Whether there is a number as well. Only matters if there is a bar.
 final playEvaluationNumberProvider = _switch(PreferenceKey.playEvaluationNumber);
 
+/// Whether there is a bar while two bots play. That says nothing about the games of the user.
+final matchBarProvider = _switch(PreferenceKey.playMatchBar);
+
 /// Whether the user wants the next game to be one without any help.
 final withoutHelpProvider = _switch(PreferenceKey.playWithoutHelp);
 
@@ -39,6 +43,7 @@ final class Help {
     this.judgesOpponent = false,
     this.hasBar = false,
     this.hasNumber = false,
+    this.hasMatchBar = false,
   });
 
   static const none = Help();
@@ -50,14 +55,20 @@ final class Help {
   final bool judgesOpponent;
   final bool hasBar;
   final bool hasNumber;
+  final bool hasMatchBar;
 
   /// Whether a game should not begin without the engine. For the pause, which nobody has asked for, it would
   /// be too much to ask for a download.
   bool get needsEngine =>
       comments || (pausesAtBlunders && pausesAtMistakes) || explains || judgesOpponent || hasBar;
 
-  /// What is left of it in a game with this [setup]. There is only help against the computer.
-  Help within(GameSetup setup) => setup.hasHelp && setup.side != null ? this : none;
+  /// What is left of it in a game with this [setup]. Two people get none, and two bots need none, but whoever
+  /// watches them may want to see who is better.
+  Help within(GameSetup setup) => switch (setup.pairing) {
+    Pairing.computer when setup.hasHelp => this,
+    Pairing.bots when hasMatchBar => const Help(hasBar: true),
+    _ => none,
+  };
 
   /// Whether the game stops after this move.
   bool pausesAt(ReviewedMove move) =>
@@ -85,5 +96,6 @@ final helpProvider = Provider<Help>(
     judgesOpponent: ref.watch(judgeOpponentProvider),
     hasBar: ref.watch(playEvaluationBarProvider),
     hasNumber: ref.watch(playEvaluationNumberProvider),
+    hasMatchBar: ref.watch(matchBarProvider),
   ),
 );

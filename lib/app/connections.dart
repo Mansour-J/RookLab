@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:rooklab/app/app_destination.dart';
 import 'package:rooklab/app/router.dart';
@@ -7,6 +9,7 @@ import 'package:rooklab/downloads/download_prompt.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/board_location.dart';
 import 'package:rooklab/features/games/group_location.dart';
+import 'package:rooklab/features/play/pairing.dart';
 import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/library/analyse_game.dart';
 import 'package:rooklab/library/game_analyser.dart';
@@ -39,6 +42,8 @@ final connections = <Override>[
   playFromProvider.overrideWith(
     (ref) => (position, side) {
       ref.read(playStartProvider.notifier).select(position, side);
+      // That is what these links promise, whatever the user played the last time.
+      unawaited(ref.read(pairingProvider.notifier).select(Pairing.computer));
       ref.read(routerProvider).go(AppDestination.play.path);
     },
   ),

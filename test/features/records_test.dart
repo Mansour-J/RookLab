@@ -45,9 +45,9 @@ void main() {
     await playGame(tester, opponent: const CharacterOpponent(Character.comet, 1500));
     expect(records(tester), {'Comet 1500': '0 0 1', 'Maia 1500': '1 0 1'});
 
-    await tester.choose(maiaRatingProvider, 1500);
+    await tester.choose(opponentChoices.maiaRating, 1500);
     expect(find.text('Your record: 1 won, 0 drawn, 1 lost'), findsOneWidget);
-    await tester.choose(maiaRatingProvider, 1600);
+    await tester.choose(opponentChoices.maiaRating, 1600);
     expect(find.text('No finished games yet'), findsOneWidget);
   });
 
@@ -97,7 +97,7 @@ void main() {
     await playGame(tester);
     await playGame(tester, opponent: const StockfishOpponent(3), moves: []);
     await playGame(tester, opponent: const CharacterOpponent(Character.echo, 900));
-    await tester.choose(maiaRatingProvider, 1500);
+    await tester.choose(opponentChoices.maiaRating, 1500);
     await tester.tapAndSettle(find.textContaining('Your record: '));
     expect(find.text('Your records'), findsOneWidget);
     expect(find.text('Maia 1500'), findsOneWidget);

@@ -16,6 +16,7 @@ import 'package:rooklab/features/play/clock_picker.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/help.dart';
 import 'package:rooklab/features/play/help_switches.dart';
+import 'package:rooklab/features/play/pairing_bar.dart';
 import 'package:rooklab/features/play/pasted_start.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_options.dart';
@@ -34,14 +35,6 @@ class PlaySetup extends ConsumerWidget {
     final theme = Theme.of(context);
     final opponent = ref.watch(chosenOpponentProvider);
     final from = ref.watch(playStartProvider);
-    final hasGame = ref.watch(
-      playProvider.select(
-        (state) =>
-            state != null &&
-            state.end == null &&
-            state.line.moves.length >= PlayController.minMovesToKeep,
-      ),
-    );
 
     Future<void> start() async {
       final hasHelp = !ref.read(withoutHelpProvider);
@@ -96,38 +89,17 @@ class PlaySetup extends ConsumerWidget {
                     key: ValueKey(from == null),
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     children: [
-                      if (from != null) ...[
-                        _Start(from, endsGame: hasGame),
-                        Chess960Notice(position: from.position, opponent: opponent),
+                      const PairingBar(),
+                      if (from case (:final position, :final side)) ...[
+                        StartPreview(
+                          from,
+                          text: position.turn == side ? l10n.youMoveFirst : l10n.computerMovesFirst,
+                        ),
+                        Chess960Notice(position: position, opponent: opponent),
                       ],
                       _Section(
                         title: l10n.opponent,
-                        children: [
-                          ChoiceBar<OpponentKind>(
-                            choices: [
-                              (value: OpponentKind.maia, label: 'Maia', icon: Icons.face),
-                              (
-                                value: OpponentKind.bots,
-                                label: l10n.bots,
-                                icon: Icons.smart_toy_outlined,
-                              ),
-                              (
-                                value: OpponentKind.stockfish,
-                                label: 'Stockfish',
-                                icon: Icons.memory,
-                              ),
-                            ],
-                            selected: ref.watch(opponentKindProvider),
-                            onSelected: (kind) =>
-                                unawaited(ref.read(opponentKindProvider.notifier).select(kind)),
-                          ),
-                          const SizedBox(height: 12),
-                          if (opponent is CharacterOpponent || opponent is ClassicOpponent) ...[
-                            const BotPicker(),
-                            const SizedBox(height: 12),
-                          ],
-                          _About(opponent),
-                        ],
+                        children: [OpponentPicker(opponentChoices, hasRecord: true)],
                       ),
                       // Maia has only learnt from ordinary games, and the old programs know no others.
                       if (from == null && opponent is StockfishOpponent)
@@ -222,19 +194,28 @@ class PlaySetup extends ConsumerWidget {
 }
 
 /// The position from which the game will begin.
-class _Start extends StatelessWidget {
-  const _Start(this.start, {required this.endsGame});
+class StartPreview extends ConsumerWidget {
+  const StartPreview(this.start, {super.key, required this.text});
 
   final PlayStart start;
 
-  /// Whether there is a game that this one replaces.
-  final bool endsGame;
+  /// Says who begins.
+  final String text;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final (:position, :side) = start;
+    // Whether there is a game that this one replaces.
+    final endsGame = ref.watch(
+      playProvider.select(
+        (state) =>
+            state != null &&
+            state.end == null &&
+            state.line.moves.length >= PlayController.minMovesToKeep,
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
       child: Row(
@@ -245,10 +226,7 @@ class _Start extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  position.turn == side ? l10n.youMoveFirst : l10n.computerMovesFirst,
-                  style: theme.textTheme.bodyLarge,
-                ),
+                Text(text, style: theme.textTheme.bodyLarge),
                 if (endsGame) ...[
                   const SizedBox(height: 8),
                   Text(
@@ -287,11 +265,51 @@ class _Section extends StatelessWidget {
   );
 }
 
+/// A choice of the kind of opponent, of one of the bots, and of how strong it should be.
+class OpponentPicker extends ConsumerWidget {
+  const OpponentPicker(this.choices, {super.key, this.hasRecord = false});
+
+  final OpponentChoices choices;
+
+  /// Whether to tell how the user has done against the opponent.
+  final bool hasRecord;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final opponent = ref.watch(choices.opponent);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ChoiceBar<OpponentKind>(
+          choices: [
+            (value: OpponentKind.maia, label: 'Maia', icon: Icons.face),
+            (value: OpponentKind.bots, label: l10n.bots, icon: Icons.smart_toy_outlined),
+            (value: OpponentKind.stockfish, label: 'Stockfish', icon: Icons.memory),
+          ],
+          selected: ref.watch(choices.kind),
+          onSelected: (kind) => unawaited(ref.read(choices.kind.notifier).select(kind)),
+        ),
+        const SizedBox(height: 12),
+        if (opponent is CharacterOpponent || opponent is ClassicOpponent) ...[
+          BotPicker(choices.bot),
+          const SizedBox(height: 12),
+        ],
+        _About(opponent, choices),
+        if (hasRecord) RecordTile(opponent),
+      ],
+    );
+  }
+}
+
 /// What kind of opponent it is, and how strong it should be.
 class _About extends ConsumerWidget {
-  const _About(this.opponent);
+  const _About(this.opponent, this.choices);
 
   final Opponent opponent;
+
+  /// What led to the [opponent].
+  final OpponentChoices choices;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -301,16 +319,16 @@ class _About extends ConsumerWidget {
     final (text, strength) = switch (opponent) {
       MaiaOpponent() => (
         l10n.aboutMaia,
-        _Strength(provider: maiaRatingProvider, labelOf: l10n.ratingIs),
+        _Strength(provider: choices.maiaRating, labelOf: l10n.ratingIs),
       ),
       CharacterOpponent(:final character) => (
         character.about(l10n),
-        _Strength(provider: characterRatingProvider, labelOf: l10n.ratingIs),
+        _Strength(provider: choices.characterRating, labelOf: l10n.ratingIs),
       ),
       ClassicOpponent(:final classic) => (
         classic.about(l10n),
         _Strength(
-          provider: classicLevelProvider,
+          provider: choices.classicLevel,
           most: classic.levels,
           labelOf: (level) => l10n.levelOf(level, classic.levels),
           detailOf: (level) =>
@@ -320,7 +338,7 @@ class _About extends ConsumerWidget {
       StockfishOpponent() => (
         l10n.aboutStockfish,
         _Strength(
-          provider: stockfishLevelProvider,
+          provider: choices.stockfishLevel,
           labelOf: (level) => l10n.levelOf(level, StockfishOpponent.levels),
         ),
       ),
@@ -333,7 +351,6 @@ class _About extends ConsumerWidget {
         // The key keeps one slider from becoming another: it would ask for the label of its old place, which
         // the other may not have.
         KeyedSubtree(key: ValueKey((strength.provider, strength.most)), child: strength),
-        RecordTile(opponent),
       ],
     );
   }

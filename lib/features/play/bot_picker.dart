@@ -8,12 +8,15 @@ import 'package:rooklab/design/accents.dart';
 import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/selection_feedback.dart';
 import 'package:rooklab/features/play/bot_words.dart';
-import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/storage/setting.dart';
 
 /// Lets the user choose one of the bots.
 class BotPicker extends StatelessWidget {
-  const BotPicker({super.key});
+  const BotPicker(this.setting, {super.key});
+
+  /// Where the choice is kept.
+  final SettingProvider<Bot> setting;
 
   @override
   Widget build(BuildContext context) {
@@ -21,14 +24,14 @@ class BotPicker extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const _Bots(Character.values),
+        _Bots(Character.values, setting),
         const SizedBox(height: 8),
         Text(
           AppLocalizations.of(context).programsOfThePast,
           style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 4),
-        const _Bots(Classic.values),
+        _Bots(Classic.values, setting),
       ],
     );
   }
@@ -36,15 +39,16 @@ class BotPicker extends StatelessWidget {
 
 /// As many in each row as their names leave room for.
 class _Bots extends ConsumerWidget {
-  const _Bots(this.bots);
+  const _Bots(this.bots, this.setting);
 
   final List<Bot> bots;
+  final SettingProvider<Bot> setting;
 
   static const _most = 4;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final selected = ref.watch(botProvider);
+    final selected = ref.watch(setting);
     return LayoutBuilder(
       builder: (context, constraints) {
         final columns = (constraints.maxWidth / _Tile.widthIn(context)).floor().clamp(1, _most);
@@ -57,7 +61,7 @@ class _Bots extends ConsumerWidget {
                   bot,
                   isSelected: bot == selected,
                   onTap: () {
-                    unawaited(ref.read(botProvider.notifier).select(bot));
+                    unawaited(ref.read(setting.notifier).select(bot));
                     SelectionFeedback.give(context);
                   },
                 ),

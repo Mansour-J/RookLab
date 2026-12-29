@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:dartchess/dartchess.dart' show Board, Move, Side;
+import 'package:dartchess/dartchess.dart' show Board, Chess, Move, Side;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -18,10 +18,12 @@ import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/design/window_size.dart';
 import 'package:rooklab/features/play/coach.dart';
 import 'package:rooklab/features/play/coach_message.dart';
+import 'package:rooklab/features/play/game_menu.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/game_switches.dart';
 import 'package:rooklab/features/play/help.dart';
 import 'package:rooklab/features/play/offer_draw_item.dart';
+import 'package:rooklab/features/play/pairing.dart';
 import 'package:rooklab/features/play/play_clock.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_evaluation.dart';
@@ -29,6 +31,8 @@ import 'package:rooklab/features/play/play_on_dialog.dart';
 import 'package:rooklab/features/play/play_options.dart';
 import 'package:rooklab/features/play/play_state.dart';
 import 'package:rooklab/features/play/play_tabs.dart';
+import 'package:rooklab/features/play/player_names.dart';
+import 'package:rooklab/features/play/turning.dart';
 import 'package:rooklab/insights/explanation.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/analyse_game.dart';
@@ -41,7 +45,8 @@ import 'package:rooklab/notation/move_field.dart';
 import 'package:rooklab/notation/move_list.dart';
 import 'package:rooklab/notation/position_words.dart';
 
-/// The game against the computer: the opponent above the board and the user below it, as at a table.
+/// The game: the opponent above the board and the user below it, as at a table. If nobody in particular is
+/// the user, White is below, unless the board turns.
 class PlayGame extends ConsumerStatefulWidget {
   const PlayGame({super.key});
 
@@ -65,6 +70,9 @@ class _PlayGameState extends ConsumerState<PlayGame> {
 
   /// Whether moves can be typed on a device that has no keyboard of its own.
   bool _hasMoveField = false;
+
+  /// The two change places when the board turns, and take what belongs to them along.
+  final _players = {for (final side in Side.values) side: GlobalKey()};
 
   @override
   void initState() {
@@ -136,24 +144,25 @@ class _PlayGameState extends ConsumerState<PlayGame> {
     final canMove = state.isUsersTurn && game.isAtEnd;
     final canPremove = state.canPremove && ref.watch(premovesProvider);
     void playOn(Move move) => unawaited(_playOn(state, move));
-    final hasField = state.end == null && (context.hasMouse || _hasMoveField);
+    final canType = !state.isBetweenBots;
+    final hasField = state.end == null && canType && (context.hasMouse || _hasMoveField);
+    final turning = setup.pairing == Pairing.people ? ref.watch(turningProvider) : Turning.nothing;
+    final below = turning == Turning.board ? state.facing : setup.below;
     final Help(:hasBar, :hasNumber) = ref.watch(helpProvider).within(setup);
     final step = state.pauseStep;
     final explanation = step == null ? null : Explanation(state.review!);
 
     void open(MoveNode node) => _controller.look((game) => game.goTo(node));
     Widget player(Side side) => _Player(
-      name: switch (setup.playerOf(side)) {
-        Person() => l10n.you,
-        Opponent(:final name) => name,
-      },
+      key: _players[side],
+      name: setup.nameOf(side, l10n),
       side: side,
       board: game.position.board,
       hasClock: state.times.isNotEmpty,
       hasNumber: hasBar && hasNumber && side != setup.below,
     );
     final user = [
-      player(setup.below),
+      player(below),
       if (hasField)
         MoveField(
           controller: _typedMove,
@@ -175,7 +184,9 @@ class _PlayGameState extends ConsumerState<PlayGame> {
     final actions = state.end != null
         ? const _AfterGame()
         : _Controls(
-            onTypeMove: context.hasMouse ? null : () => setState(() => _hasMoveField = true),
+            onTypeMove: context.hasMouse || !canType
+                ? null
+                : () => setState(() => _hasMoveField = true),
           );
 
     return Scaffold(
@@ -191,7 +202,11 @@ class _PlayGameState extends ConsumerState<PlayGame> {
             autofocus: true,
             onKeyEvent: _onKeyEvent,
             child: BoardLayout(
-              header: player(setup.below.opposite),
+              // Whoever sits on the other side of the board can read it.
+              header: RotatedBox(
+                quarterTurns: turning == Turning.pieces ? 2 : 0,
+                child: player(below.opposite),
+              ),
               board: BoardView(
                 position: game.position,
                 lastMove: game.moves.lastOrNull?.onBoard,
@@ -216,7 +231,8 @@ class _PlayGameState extends ConsumerState<PlayGame> {
                         planned: state.plannedMove,
                       )
                     : BoardMarks.none,
-                orientation: setup.below,
+                orientation: below,
+                facing: turning == Turning.pieces ? state.facing : null,
                 borderRadius: BorderRadius.circular(isPhone ? 0 : 4),
                 semanticLabel: l10n.boardDescription(
                   game.status.headline(l10n),
@@ -233,7 +249,7 @@ class _PlayGameState extends ConsumerState<PlayGame> {
               controls: Column(children: [...user, actions]),
               controlsBelow: Column(children: user),
               // With the message, which is always there.
-              controlsHeight: context.hasMouse ? 180 : 124,
+              controlsHeight: context.hasMouse && canType ? 180 : 124,
               evaluationBar: hasBar ? PlayEvaluationBar(isAlone: !hasNumber) : null,
               engine: const PlayMessages(),
               moves: MoveList(game: game, onOpen: open),
@@ -263,6 +279,7 @@ class _PlayGameState extends ConsumerState<PlayGame> {
 
 class _Player extends StatelessWidget {
   const _Player({
+    super.key,
     required this.name,
     required this.side,
     required this.board,
@@ -294,7 +311,7 @@ class _Player extends StatelessWidget {
                 children: [
                   Text(
                     name,
-                    semanticsLabel: '$name, ${side == Side.white ? l10n.white : l10n.black}',
+                    semanticsLabel: spokenName(name, side, l10n),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(height: 1.2),
@@ -330,7 +347,7 @@ class _Player extends StatelessWidget {
 class _Controls extends ConsumerWidget {
   const _Controls({required this.onTypeMove});
 
-  /// Null where there is always a field for that.
+  /// Null where there is always a field for that, and where nobody at the device moves.
   final VoidCallback? onTypeMove;
 
   /// Ends the game with [end] if the user is sure. It may be over by the time they answer.
@@ -358,6 +375,14 @@ class _Controls extends ConsumerWidget {
     if (isSure ?? false) end();
   }
 
+  Future<void> _letOneResign(
+    BuildContext context,
+    PlayController controller,
+    GameSetup setup,
+  ) async {
+    if (await askWhoResigns(context, setup) case final side?) controller.resign(side);
+  }
+
   Future<void> _explainNoHelp(BuildContext context) => showDialog<void>(
     context: context,
     builder: (context) {
@@ -375,7 +400,8 @@ class _Controls extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(playProvider)!;
     final controller = ref.read(playProvider.notifier);
-    final PlayState(:game, :line, :setup) = state;
+    final PlayState(:game, :line, :setup, :isBetweenBots) = state;
+    final isBetweenPeople = setup.pairing == Pairing.people;
     final hasFeedback = ref.watch(playFeedbackProvider);
     final canClaim =
         state.isUsersTurn &&
@@ -422,13 +448,20 @@ class _Controls extends ConsumerWidget {
               isOn: !game.isAtEnd,
               run: () => controller.look((game) => game.forward()),
             ),
-            if (setup.hasHelp) ...[
-              button(
-                Icons.lightbulb_outline,
-                l10n.hint,
-                isOn: state.isUsersTurn && state.hintStep != HintStep.move,
-                run: () => unawaited(controller.giveHint()),
-              ),
+            if (isBetweenBots) ...[
+              if (state.pace == Pace.running && !state.hasFailed)
+                button(Icons.pause, l10n.pausePlaying, isOn: true, run: controller.pauseMatch)
+              else
+                button(Icons.play_arrow, l10n.goOnPlaying, isOn: true, run: controller.resumeMatch),
+              button(Icons.skip_next, l10n.nextMove, isOn: true, run: controller.stepMatch),
+            ] else if (setup.hasHelp) ...[
+              if (!isBetweenPeople)
+                button(
+                  Icons.lightbulb_outline,
+                  l10n.hint,
+                  isOn: state.isUsersTurn && state.hintStep != HintStep.move,
+                  run: () => unawaited(controller.giveHint()),
+                ),
               button(Icons.undo, l10n.takeBack, isOn: state.canTakeBack, run: controller.takeBack),
             ] else
               _Action(
@@ -441,25 +474,30 @@ class _Controls extends ConsumerWidget {
           Expanded(
             child: MenuAnchor(
               menuChildren: [
-                if (setup.hasHelp)
-                  AsButton(
-                    isSelected: hasFeedback,
-                    child: MenuItemButton(
-                      leadingIcon: Icon(
-                        hasFeedback ? Icons.check_box : Icons.check_box_outline_blank,
+                if (isBetweenPeople) ...turningItems(context, ref),
+                if (isBetweenBots) ...matchItems(context, ref),
+                // All of that is about games against the computer.
+                if (setup.side != null) ...[
+                  if (setup.hasHelp)
+                    AsButton(
+                      isSelected: hasFeedback,
+                      child: MenuItemButton(
+                        leadingIcon: Icon(
+                          hasFeedback ? Icons.check_box : Icons.check_box_outline_blank,
+                        ),
+                        onPressed: () =>
+                            unawaited(ref.read(playFeedbackProvider.notifier).select(!hasFeedback)),
+                        child: Text(l10n.playFeedback),
                       ),
-                      onPressed: () =>
-                          unawaited(ref.read(playFeedbackProvider.notifier).select(!hasFeedback)),
-                      child: Text(l10n.playFeedback),
+                    ),
+                  AsButton(
+                    child: MenuItemButton(
+                      leadingIcon: const Icon(Icons.tune),
+                      onPressed: () => context.go(PlayOptions.path),
+                      child: Text(l10n.whilePlaying),
                     ),
                   ),
-                AsButton(
-                  child: MenuItemButton(
-                    leadingIcon: const Icon(Icons.tune),
-                    onPressed: () => context.go(PlayOptions.path),
-                    child: Text(l10n.whilePlaying),
-                  ),
-                ),
+                ],
                 if (onTypeMove case final onTypeMove?)
                   AsButton(
                     child: MenuItemButton(
@@ -468,14 +506,15 @@ class _Controls extends ConsumerWidget {
                       child: Text(l10n.typeMove),
                     ),
                   ),
-                AsButton(
-                  child: MenuItemButton(
-                    leadingIcon: const Icon(Icons.balance),
-                    onPressed: canClaim ? controller.claimDraw : null,
-                    child: Text(l10n.claimDraw),
+                if (!isBetweenBots)
+                  AsButton(
+                    child: MenuItemButton(
+                      leadingIcon: const Icon(Icons.balance),
+                      onPressed: canClaim ? controller.claimDraw : null,
+                      child: Text(l10n.claimDraw),
+                    ),
                   ),
-                ),
-                if (state.setup.opponent != null)
+                if (setup.opponent != null)
                   OfferDrawItem(
                     onPressed: () => unawaited(
                       _ask(
@@ -486,20 +525,38 @@ class _Controls extends ConsumerWidget {
                       ),
                     ),
                   ),
-                AsButton(
-                  child: MenuItemButton(
-                    leadingIcon: const Icon(Icons.flag_outlined),
-                    onPressed: () => unawaited(
-                      _ask(
-                        context,
-                        l10n.resignQuestion,
-                        answer: l10n.resign,
-                        end: controller.resign,
+                if (isBetweenPeople)
+                  AsButton(
+                    child: MenuItemButton(
+                      leadingIcon: const Icon(Icons.handshake_outlined),
+                      onPressed: () => unawaited(
+                        _ask(
+                          context,
+                          l10n.agreeOnDrawQuestion,
+                          answer: l10n.agreeOnDraw,
+                          end: controller.agreeOnDraw,
+                        ),
                       ),
+                      child: Text(l10n.agreeOnDraw),
                     ),
-                    child: Text(l10n.resign),
                   ),
-                ),
+                if (!isBetweenBots)
+                  AsButton(
+                    child: MenuItemButton(
+                      leadingIcon: const Icon(Icons.flag_outlined),
+                      onPressed: () => unawaited(
+                        isBetweenPeople
+                            ? _letOneResign(context, controller, setup)
+                            : _ask(
+                                context,
+                                l10n.resignQuestion,
+                                answer: l10n.resign,
+                                end: controller.resign,
+                              ),
+                      ),
+                      child: Text(l10n.resign),
+                    ),
+                  ),
                 AsButton(
                   child: MenuItemButton(
                     leadingIcon: const Icon(Icons.add),
@@ -617,7 +674,12 @@ class _AfterGame extends ConsumerWidget {
               spacing: 8,
               children: [
                 TextButton(
-                  onPressed: () => controller.start(setup.rematch, userName: l10n.you),
+                  onPressed: () => controller.start(
+                    setup.rematch,
+                    userName: l10n.you,
+                    // Two people, or two bots, change sides and play the same again.
+                    from: setup.side == null ? line.start.position : Chess.initial,
+                  ),
                   child: Text(l10n.rematch),
                 ),
                 if (line.moves.length >= PlayController.minMovesToKeep)
