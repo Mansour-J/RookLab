@@ -385,8 +385,12 @@ void main() {
   test('the filter', () {
     final game = _game(1);
     final now = DateTime(2024, 6, 1);
-    bool lets(InsightFilter filter) =>
-        filter.lets(side: game.side, speed: game.speed, date: game.facts.playedAt, now: now);
+    bool lets(InsightFilter filter) => filter.lets(
+      side: game.side,
+      speed: game.speed,
+      date: game.facts.playedAt,
+      firstDate: filter.firstDateAt(now),
+    );
     expect(lets(const InsightFilter()), isTrue);
     expect(lets(const InsightFilter(side: Side.black)), isFalse);
     expect(lets(const InsightFilter(period: InsightPeriod.month)), isFalse);

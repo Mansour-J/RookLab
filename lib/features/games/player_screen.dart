@@ -106,14 +106,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     return [for (final index in order) entries[index]];
   }
 
-  bool _isShown(_Entry entry, InsightFilter filter, DateTime now) {
+  bool _isShown(_Entry entry, InsightFilter filter, String firstDate) {
     final (:online, :row, :side, :date) = entry;
     if (filter.isActive &&
         !filter.lets(
           side: side,
           speed: online?.speed ?? GameSpeed.of(row?.timeControl),
           date: date,
-          now: now,
+          firstDate: firstDate,
         )) {
       return false;
     }
@@ -231,10 +231,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     final library = ref.watch(groupedGamesProvider(_group));
     final waiting = ref.watch(gameAnalyserProvider.select((it) => it.waiting)).toSet();
     final filter = ref.watch(insightFilterProvider(_group));
-    final now = ref.read(clockProvider)();
+    final firstDate = filter.firstDateAt(ref.read(clockProvider)());
 
     final all = _merge(library, onlineGames, byDate: _group is! OtherGames);
-    final shown = all.where((entry) => _isShown(entry, filter, now)).toList();
+    final shown = all.where((entry) => _isShown(entry, filter, firstDate)).toList();
     final toChoose = [
       for (final entry in shown)
         if (entry.row == null) entry.online!.link,

@@ -40,6 +40,7 @@ Future<void> expectEnoughContrast(WidgetTester tester, {required String reason})
         final view = list.renderObject! as RenderBox;
         area = area.intersect(view.localToGlobal(Offset.zero) & view.size);
       }
+      if (area.width < 1 || area.height < 1) continue;
       final behind = picture.mainColor(isIcon ? area.inflate(3) : area);
       for (final (text, style) in switch (element.widget) {
         RichText(:final text) => _parts(text),
