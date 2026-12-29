@@ -158,6 +158,7 @@ const _allowed = <String, Set<String>>{
     'design',
     'downloads',
     'engine',
+    'insights',
     'l10n',
     'library',
     'notation',

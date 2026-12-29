@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/engine/evaluation.dart';
-import 'package:rooklab/features/games/explanation_words.dart';
+import 'package:rooklab/exercises/explanation_words.dart';
 import 'package:rooklab/features/games/games_screen.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/insights/insight_rows.dart';
