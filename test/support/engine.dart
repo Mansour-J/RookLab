@@ -1,9 +1,23 @@
 import 'dart:async';
 
 import 'package:dartchess/dartchess.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:rooklab/bots/bot.dart';
 import 'package:rooklab/engine/engine_connection.dart';
+import 'package:rooklab/engine/engine_device.dart';
 import 'package:rooklab/maia/maia.dart';
+
+/// The device for an engine, which goes by the platform that a test has chosen. It is the same on every
+/// computer that runs the tests.
+EngineDevice get testDevice => EngineDevice(
+  name: 'this computer',
+  processors: 8,
+  isPhone: const {TargetPlatform.android, TargetPlatform.iOS}.contains(defaultTargetPlatform),
+  isUnrestricted: const {
+    TargetPlatform.windows,
+    TargetPlatform.linux,
+  }.contains(defaultTargetPlatform),
+);
 
 /// What Stockfish 19 says about itself, as far as it matters.
 const stockfishOptions = [

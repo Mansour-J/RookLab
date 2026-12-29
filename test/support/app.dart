@@ -12,6 +12,7 @@ import 'package:rooklab/bots/classics.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/download_store.dart';
+import 'package:rooklab/engine/engine_device.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/board_location.dart';
 import 'package:rooklab/features/books/book_shelf.dart';
@@ -160,6 +161,7 @@ extension AppTester on WidgetTester {
         updateInstaller: updateInstaller ?? const NoInstaller(),
         overrides: [
           if (internet == null) looksForUpdatesProvider.overrideWithValue(false),
+          engineDeviceProvider.overrideWithValue(testDevice),
           classicsProvider.overrideWithValue(classics.choose),
           puzzleReaderProvider.overrideWithValue((query) async => choosePuzzles(query)),
           splitBookProvider.overrideWithValue((bytes) async => splitBook(bytes)),

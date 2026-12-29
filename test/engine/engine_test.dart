@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart' hide Evaluation;
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/engine/engine.dart';
@@ -365,6 +367,8 @@ void main() {
         tables: 'D:/tables',
         isTrusted: false,
       );
+      // It is watched, and that would go on after the test.
+      addTearDown(engine.close);
     }
 
     EngineTask task(Game game, {int lines = 1, EngineLimit limit = const EngineLimit(depth: 9)}) =>
@@ -487,7 +491,7 @@ void main() {
       fake.isObedient = false;
       final first = engine.analyse(task(Game())).listen(null);
       fake.report(1, ['cp 30 pv e2e4']);
-      await first.cancel();
+      unawaited(first.cancel());
       Object? error;
       engine
           .analyse(task(Game().playAll(['e2e4'])))
