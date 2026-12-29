@@ -387,7 +387,7 @@
   "markDiscoveredAttack": "Discovered attack",
   "explainDiscoveredAttack": "When this piece leaves, the one behind it attacks something",
   "markBestMove": "Best move of the other side",
-  "explainMarkBestMove": "What Stockfish would play for the other side if it were its turn",
+  "explainMarkBestMove": "What the engine would play for the other side if it were its turn",
   "markPin": "Pin",
   "explainPin": "This piece cannot leave without giving up the king or something more valuable",
   "markKingInReach": "King in reach",
