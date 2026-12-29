@@ -401,7 +401,8 @@ void main() {
         fake.die();
         await pumpEventQueue();
         final AnalyserState(:failed, :kinds) = container.read(gameAnalyserProvider);
-        expect((failed, kinds), (id, {id: ReportKind.deep}));
+        expect(failed, id);
+        expect(kinds, {id: ReportKind.deep});
       });
     });
 

@@ -124,6 +124,7 @@ extension AppTester on WidgetTester {
     Future<Database> Function()? openGames,
     DownloadStore? downloads,
     UpdateInstaller? updateInstaller,
+    EngineDevice? device,
     List<Override> overrides = const [],
     bool onBoard = true,
     FakeWeb? internet,
@@ -161,7 +162,7 @@ extension AppTester on WidgetTester {
         updateInstaller: updateInstaller ?? const NoInstaller(),
         overrides: [
           if (internet == null) looksForUpdatesProvider.overrideWithValue(false),
-          engineDeviceProvider.overrideWithValue(testDevice),
+          engineDeviceProvider.overrideWithValue(device ?? testDevice),
           classicsProvider.overrideWithValue(classics.choose),
           puzzleReaderProvider.overrideWithValue((query) async => choosePuzzles(query)),
           splitBookProvider.overrideWithValue((bytes) async => splitBook(bytes)),

@@ -48,10 +48,7 @@ class OwnEngineSetting extends ConsumerWidget {
         if (isChecking)
           Row(
             children: [
-              const SizedBox.square(
-                dimension: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
+              const Icon(Icons.hourglass_top),
               const SizedBox(width: 12),
               Expanded(child: Text(l10n.checkingEngine)),
               TextButton(onPressed: checker.cancel, child: Text(l10n.cancel)),

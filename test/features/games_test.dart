@@ -487,7 +487,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 500));
         expect(find.textContaining('Looking at your move'), findsOneWidget);
         expect(engine.isSearching, isTrue);
-        expect(engine.go, 'go depth 18');
+        expect(engine.go, 'go depth 18 movetime 5000');
         engine
           ..report(18, [line])
           ..finish();

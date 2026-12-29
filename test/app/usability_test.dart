@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/app.dart';
+import '../support/engine_options.dart';
 import '../support/every_screen.dart';
 import '../support/updates.dart';
 
@@ -29,6 +30,7 @@ void main() {
           );
           await onEveryUpdate(tester, installer, site, check);
           await onUpdatePrompt(tester, screen, check);
+          await onEngineOptions(tester, screen, check);
         },
       );
     }
