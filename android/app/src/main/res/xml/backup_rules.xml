@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- For Android 11 and older. What the app downloads can be downloaded again, and would take the room of
-     the games in the backup. -->
+     the games in the backup. statistics.json has the random number of this device, and what the user has said
+     about being counted on it. Another one has to ask by itself. -->
 <full-backup-content>
     <exclude domain="file" path="downloads"/>
+    <exclude domain="file" path="statistics.json"/>
 </full-backup-content>

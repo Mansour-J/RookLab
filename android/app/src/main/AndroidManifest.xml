@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Only for the games of players on Lichess and Chess.com, for downloads such as Maia, and for new
-         versions of the app, when the user asks for them. -->
+    <!-- For the games of players on Lichess and Chess.com, for downloads such as Maia, for new versions of the
+         app, for feedback, and for the statistics if the user has agreed to them. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- To hand a new version of the app to Android. The user has to allow this in the settings of Android,
          and to confirm every installation. -->
