@@ -56,7 +56,7 @@ extension on WidgetTester {
   bool get arePiecesTurned {
     final Chessboard(:settings, :controller, :orientation) = widget(find.byType(Chessboard));
     return settings.pieceOrientationBehavior == PieceOrientationBehavior.sideToPlay &&
-        controller!.game.sideToMove == orientation.opposite;
+        controller.game.sideToMove == orientation.opposite;
   }
 
   /// Whether the name and the clock above the board can be read from the other side.
