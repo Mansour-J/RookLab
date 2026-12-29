@@ -29,8 +29,8 @@ class Setting<T> extends Notifier<T> {
   }
 
   Future<void> select(T choice) {
-    state = choice;
     ref.read(onSettingChosenProvider)(_key);
+    state = choice;
     final name = choices.keys.firstWhere((name) => choices[name] == choice);
     return ref.read(preferencesProvider).setString(_key.storageKey, name);
   }
