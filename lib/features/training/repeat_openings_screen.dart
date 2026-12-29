@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/exercises/exercise_view.dart';
 import 'package:rooklab/features/training/training_page.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/statistics/event.dart';
+import 'package:rooklab/statistics/statistics.dart';
 import 'package:rooklab/storage/training_table.dart';
 import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/training.dart';
@@ -55,9 +57,12 @@ class _RepeatOpeningsScreenState extends ConsumerState<RepeatOpeningsScreen> {
       title: book?.nameOf(Opening.gameOf(line.moves))?.name ?? l10n.openingsTitle,
       subtitle: l10n.exerciseNumber(_index + 1, _reviews.length),
       question: l10n.openingQuestion,
-      onFinished: ({required isSolved}) => ref
-          .read(trainingProvider.notifier)
-          .finishReview(TrainingKind.opening, _reviews[_index], isSolved: isSolved),
+      onFinished: ({required isSolved}) {
+        ref
+            .read(trainingProvider.notifier)
+            .finishReview(TrainingKind.opening, _reviews[_index], isSolved: isSolved);
+        ref.read(countProvider)(Event.exerciseFinish(TrainingKind.opening, isSolved: isSolved));
+      },
       nextLabel: _isGuided
           ? l10n.nowAlone
           : isLast

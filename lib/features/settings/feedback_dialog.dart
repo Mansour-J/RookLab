@@ -4,6 +4,8 @@ import 'package:rooklab/design/notice.dart';
 import 'package:rooklab/features/settings/feedback_draft.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/online/online_game.dart';
+import 'package:rooklab/statistics/event.dart';
+import 'package:rooklab/statistics/statistics.dart';
 
 /// Lets the user write to the maker of RookLab.
 Future<void> showFeedbackDialog(BuildContext context) =>
@@ -25,6 +27,12 @@ class _FeedbackDialogState extends ConsumerState<_FeedbackDialog> {
 
   /// Enough to notice a slip. Only a message to it can tell whether an address exists.
   static final _possible = RegExp(r'^[^\s@]+@[^\s@]+$');
+
+  @override
+  void initState() {
+    super.initState();
+    ref.read(countProvider)(Event.feedbackOpen());
+  }
 
   @override
   void dispose() {

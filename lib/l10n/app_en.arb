@@ -370,6 +370,7 @@
   "explainMarks": "Signs on the board for what is easy to miss",
   "aboutMarks": "Signs point out what is easy to miss, for both sides. Begin with one or two kinds: among many, none stands out. Puzzles never have any, because they would give the answer away.",
   "whereMarks": "Where you see them",
+  "explainMarksWhilePlaying": "But not in a game without help",
   "whenAnalysing": "On the analysis board",
   "explainWhenAnalysing": "And in the report on a game",
   "whenRetrying": "When you retry a mistake",
@@ -451,11 +452,34 @@
       }
     }
   },
-  "aboutPrivacy": "Without an account, advertising or tracking. Works offline: the games of players on Lichess and Chess.com and what you download come from the internet when you ask for them.",
+  "aboutPrivacy": "Without an account or advertising. Works offline: the games of players on Lichess and Chess.com and what you download come from the internet when you ask for them.",
   "aboutLookingForUpdates": "When it starts, the app also asks GitHub whether there is a new version.",
   "aboutLicence": "Free and open source, under the GNU General Public License, version 3 or later. Two sets of pieces, Staunty and Monarchy, are not for commercial use.",
   "privacyPolicy": "Privacy policy",
   "openSourceLicences": "Open-source licences",
+  "statistics": "Statistics",
+  "everythingCounted": "Everything that is counted",
+  "countUse": "Count what I use",
+  "explainStatistics": "Shows the maker of RookLab which parts are useful, and what does not work. Never sends your name, your games or what you write.",
+  "deleteStatistics": "Have it deleted",
+  "explainDeleteStatistics": "Sends your random number, {id}, as feedback. RookLab forgets it when you switch this off, and then nobody can tell any more what came from you.",
+  "@explainDeleteStatistics": {
+    "placeholders": {
+      "id": {
+        "type": "String",
+        "example": "3f2a91c04d7be85612f0a9d3c4e8b71a"
+      }
+    }
+  },
+  "pleaseDeleteStatistics": "Please delete what was counted under the number {id}.",
+  "@pleaseDeleteStatistics": {
+    "placeholders": {
+      "id": {
+        "type": "String",
+        "example": "3f2a91c04d7be85612f0a9d3c4e8b71a"
+      }
+    }
+  },
   "sendFeedback": "Send feedback",
   "feedbackHint": "What do you like, what is missing, and what does not work?",
   "feedbackEmail": "Email address, if you want an answer",
@@ -1016,6 +1040,26 @@
   "playFeedback": "Comment on my moves",
   "explainPlayFeedback": "Stockfish says after each of your moves how good it was.",
   "whilePlaying": "While you play",
+  "help": "Help",
+  "pauseAtBlunders": "Pause at blunders",
+  "explainPauseAtBlunders": "When you blunder or miss a win, the game stops, and you can think again.",
+  "pauseAtMistakes": "Pause at mistakes too",
+  "explainPauseAtMistakes": "They cost less than blunders, but there are more of them.",
+  "explainMoves": "Explain every move",
+  "aboutExplainMoves": "What your moves and those of the computer do, and what is wrong with a bad one of yours.",
+  "judgeOpponent": "Judge the computer’s moves",
+  "explainJudgeOpponent": "Says when the computer goes wrong, but not how to make use of it.",
+  "evaluationBar": "Evaluation bar",
+  "explainEvaluationBar": "Shows at the edge of the board who is better.",
+  "evaluationNumber": "Evaluation as a number",
+  "explainEvaluationNumber": "In pawns, next to the name of the computer.",
+  "withoutHelp": "Without help",
+  "explainWithoutHelp": "No hints, no comments and no taking back until the game is over.",
+  "playingWithoutHelp": "You chose to play this game without help. When it is over, you can analyse it.",
+  "gamePaused": "The game is paused.",
+  "playOn": "Play on",
+  "showBestMove": "Show the best move",
+  "showYourMove": "Show your move",
   "startGame": "Play",
   "yourTurn": "Your move",
   "opponentThinks": "{name} is thinking",

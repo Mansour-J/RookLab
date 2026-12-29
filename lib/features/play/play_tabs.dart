@@ -1,19 +1,28 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
+import 'package:rooklab/features/play/coach_message.dart';
 import 'package:rooklab/features/play/play_controller.dart';
-import 'package:rooklab/features/play/play_message.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/notation/move_list.dart';
 
 /// What is below the board on a phone: how the game stands with the buttons, and the moves on a tab of their own.
 /// Together they would leave each other no room there.
 class PlayTabs extends StatelessWidget {
-  const PlayTabs({super.key, required this.game, required this.onOpen, required this.actions});
+  const PlayTabs({
+    super.key,
+    required this.game,
+    required this.onOpen,
+    required this.actions,
+    required this.isPaused,
+  });
 
   final Game game;
   final void Function(MoveNode node) onOpen;
   final Widget actions;
+
+  /// Whether the game waits for the user. Why it does is on the first tab, so that comes to the front.
+  final bool isPaused;
 
   /// Lower than usual, to leave the room to what is on them. Swiping works too.
   static const _tabHeight = 36.0;
@@ -22,12 +31,13 @@ class PlayTabs extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return DefaultTabController(
+      key: ValueKey(isPaused),
       length: 2,
       child: LayoutBuilder(
         builder: (context, constraints) => Column(
           children: [
-            // While a keyboard is open, what is on the tab matters more.
-            if (constraints.maxHeight >= 3 * _tabHeight)
+            // While a keyboard is open or the game waits, what is on the tab matters more.
+            if (constraints.maxHeight >= (isPaused ? 7 : 3) * _tabHeight)
               TabBar(
                 tabs: [
                   Tab(text: l10n.gameTab, height: _tabHeight),
@@ -41,7 +51,7 @@ class PlayTabs extends StatelessWidget {
                   LayoutBuilder(
                     builder: (context, constraints) => Column(
                       children: [
-                        const Expanded(child: SingleChildScrollView(child: PlayMessage())),
+                        const Expanded(child: SingleChildScrollView(child: PlayMessages())),
                         ConstrainedBox(
                           constraints: BoxConstraints(maxHeight: constraints.maxHeight),
                           child: SingleChildScrollView(child: actions),

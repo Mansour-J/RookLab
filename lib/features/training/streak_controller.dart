@@ -4,6 +4,8 @@ import 'package:dartchess/dartchess.dart' show Move;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/features/training/puzzle_screen.dart' show puzzleRandomProvider;
 import 'package:rooklab/signals/signals.dart';
+import 'package:rooklab/statistics/event.dart';
+import 'package:rooklab/statistics/statistics.dart';
 import 'package:rooklab/storage/new_id.dart';
 import 'package:rooklab/storage/report_storage_error.dart';
 import 'package:rooklab/storage/run_table.dart';
@@ -99,7 +101,12 @@ class StreakController extends Notifier<StreakState> {
     open: run.end == null ? run.toJson() : null,
   ));
 
-  void _change(StreakRun run) => state = (run: run, isLoading: false);
+  void _change(StreakRun run) {
+    if ((state.run?.end, run.end) case (null, final end?)) {
+      ref.read(countProvider)(Event.runFinish(RunKind.streak, score: run.score, end: end));
+    }
+    state = (run: run, isLoading: false);
+  }
 
   /// The other side plays its move.
   void reply() => _change(state.run!.reply());

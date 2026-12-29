@@ -57,6 +57,7 @@ void main() {
           );
           await onEveryUpdate(tester, installer, site, check);
           await onUpdatePrompt(tester, screen, check);
+          await onStatistics(tester, screen, check);
           semantics.dispose();
         },
       );

@@ -4,6 +4,7 @@ import 'package:dartchess/dartchess.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/bots/bot.dart';
 import 'package:rooklab/chess/game.dart';
+import 'package:rooklab/features/play/coach.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/library/game_report.dart';
 import 'package:rooklab/storage/saved_text.dart';
@@ -61,6 +62,7 @@ final class PlayState {
     this.hintStep,
     this.hint,
     this.hasFailed = false,
+    this.coach = const Coach(),
   });
 
   final GameSetup setup;
@@ -84,6 +86,8 @@ final class PlayState {
   /// Whether the opponent, or the engine that helps, has stopped working.
   final bool hasFailed;
 
+  final Coach coach;
+
   /// The game, opened at its last position.
   late final Game line = game.toEnd();
 
@@ -94,9 +98,26 @@ final class PlayState {
 
   /// Whether the user has made a move that can be taken back.
   bool get canTakeBack =>
-      end == null && line.moves.any((move) => setup.playerOf(move.side) is Person);
+      end == null && setup.hasHelp && line.moves.any((move) => setup.playerOf(move.side) is Person);
 
-  PlayState copyWith({Game? game, List<Times>? times, GameEnd? end, bool? hasFailed}) => PlayState(
+  /// Whether the game waits until the user has decided what to do about their last move.
+  bool get isPaused => coach.pause != null;
+
+  /// What the user sees of a pause. Null if there is none, or if they look at another position.
+  PauseStep? get pauseStep => switch (coach.pause) {
+    null => null,
+    _ when game.isAtEnd => PauseStep.answer,
+    PauseStep.best when game.moves.length == line.moves.length - 1 => PauseStep.best,
+    _ => null,
+  };
+
+  PlayState copyWith({
+    Game? game,
+    List<Times>? times,
+    GameEnd? end,
+    bool? hasFailed,
+    Coach? coach,
+  }) => PlayState(
     setup: setup,
     game: game ?? this.game,
     times: times ?? this.times,
@@ -105,6 +126,7 @@ final class PlayState {
     hintStep: hintStep,
     hint: hint,
     hasFailed: hasFailed ?? this.hasFailed,
+    coach: coach ?? this.coach,
   );
 
   PlayState withReview(ReviewedMove? review) => PlayState(
@@ -116,6 +138,7 @@ final class PlayState {
     hintStep: hintStep,
     hint: hint,
     hasFailed: hasFailed,
+    coach: coach,
   );
 
   PlayState withHint(HintStep? step, [Move? hint]) => PlayState(
@@ -127,6 +150,7 @@ final class PlayState {
     hintStep: step,
     hint: hint,
     hasFailed: hasFailed,
+    coach: coach,
   );
 }
 
@@ -145,6 +169,7 @@ String writePlay(PlayState? state) => jsonEncode({
       StockfishOpponent(:final level) => {'stockfish': level},
     },
     'side': state.setup.side!.name,
+    if (!state.setup.hasHelp) 'withoutHelp': true,
     if (state.setup.timeControl case TimeControl(:final minutes, :final increment))
       'time': [minutes, increment],
     if (state.game.start.position case final start when start != Chess.initial) 'start': start.fen,
@@ -189,6 +214,7 @@ PlayState? readPlay(String text) {
           [final int minutes, final int increment] => TimeControl(minutes, increment),
           _ => null,
         },
+        hasHelp: json['withoutHelp'] != true,
       ),
       game: game,
       times: [

@@ -4,6 +4,7 @@ import 'package:rooklab/app/app_destination.dart';
 import 'package:rooklab/app/app_shell.dart';
 import 'package:rooklab/app/branch_switcher.dart';
 import 'package:rooklab/app/update_prompt.dart';
+import 'package:rooklab/app/usage_watcher.dart';
 import 'package:rooklab/downloads/download_prompt.dart';
 import 'package:rooklab/features/board/board_location.dart';
 import 'package:rooklab/features/board/board_screen.dart';
@@ -16,8 +17,11 @@ final routerProvider = Provider<GoRouter>((ref) {
     onException: (context, state, router) => router.go(AppDestination.values.first.path),
     routes: [
       StatefulShellRoute(
-        builder: (context, state, shell) => UpdatePrompt(
-          child: DownloadPrompt(child: AppShell(shell: shell)),
+        builder: (context, state, shell) => UsageWatcher(
+          location: state.uri.path,
+          child: UpdatePrompt(
+            child: DownloadPrompt(child: AppShell(shell: shell)),
+          ),
         ),
         navigatorContainerBuilder: (context, shell, branches) =>
             BranchSwitcher(currentIndex: shell.currentIndex, branches: branches),

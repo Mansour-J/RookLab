@@ -132,17 +132,29 @@ final class TimeControl {
 
 final class GameSetup {
   /// The user, who has the [side], against the [opponent].
-  const GameSetup({required Opponent opponent, required Side side, required this.timeControl})
-    : white = side == Side.white ? const Person() : opponent,
-      black = side == Side.white ? opponent : const Person();
+  const GameSetup({
+    required Opponent opponent,
+    required Side side,
+    required this.timeControl,
+    this.hasHelp = true,
+  }) : white = side == Side.white ? const Person() : opponent,
+       black = side == Side.white ? opponent : const Person();
 
-  const GameSetup.between({required this.white, required this.black, required this.timeControl});
+  const GameSetup.between({
+    required this.white,
+    required this.black,
+    required this.timeControl,
+    this.hasHelp = true,
+  });
 
   final Player white;
   final Player black;
 
   /// Null for a game without a clock.
   final TimeControl? timeControl;
+
+  /// Whether there are hints and comments, and whether moves can be taken back.
+  final bool hasHelp;
 
   Player playerOf(Side side) => side == Side.white ? white : black;
 
@@ -169,7 +181,8 @@ final class GameSetup {
   };
 
   /// The same with the sides changed.
-  GameSetup get rematch => GameSetup.between(white: black, black: white, timeControl: timeControl);
+  GameSetup get rematch =>
+      GameSetup.between(white: black, black: white, timeControl: timeControl, hasHelp: hasHelp);
 }
 
 enum OpponentKind { maia, bots, stockfish }

@@ -49,7 +49,7 @@ class MarksScreen extends ConsumerWidget {
               text(l10n.aboutMarks),
               _Heading(l10n.whereMarks),
               for (final (place, title, subtitle) in [
-                (MarkPlace.playing, l10n.whilePlaying, null),
+                (MarkPlace.playing, l10n.whilePlaying, l10n.explainMarksWhilePlaying),
                 (MarkPlace.analysing, l10n.whenAnalysing, l10n.explainWhenAnalysing),
                 (MarkPlace.retrying, l10n.whenRetrying, null),
               ])

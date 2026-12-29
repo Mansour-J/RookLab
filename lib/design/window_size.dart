@@ -21,6 +21,12 @@ enum WindowSize {
 
   static WindowSize of(BuildContext context) => forWidth(MediaQuery.widthOf(context));
 
+  /// The same without a context, for what is not a widget.
+  static WindowSize get current {
+    final window = WidgetsBinding.instance.platformDispatcher.implicitView;
+    return window == null ? compact : forWidth(window.physicalSize.width / window.devicePixelRatio);
+  }
+
   static WindowSize forWidth(double width) =>
       values.lastWhere((size) => width >= size.minWidth, orElse: () => compact);
 }

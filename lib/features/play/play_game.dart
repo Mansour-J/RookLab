@@ -3,22 +3,29 @@ import 'dart:async';
 import 'package:dartchess/dartchess.dart' show Board, Side;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_status.dart';
 import 'package:rooklab/chessboard/board_layout.dart';
+import 'package:rooklab/chessboard/board_marks.dart';
 import 'package:rooklab/chessboard/board_view.dart';
 import 'package:rooklab/chessboard/open_on_board.dart';
 import 'package:rooklab/chessboard/side_tile.dart';
 import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/design/window_size.dart';
+import 'package:rooklab/features/play/coach.dart';
+import 'package:rooklab/features/play/coach_message.dart';
 import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/help.dart';
 import 'package:rooklab/features/play/play_clock.dart';
 import 'package:rooklab/features/play/play_controller.dart';
-import 'package:rooklab/features/play/play_message.dart';
+import 'package:rooklab/features/play/play_evaluation.dart';
+import 'package:rooklab/features/play/play_options.dart';
 import 'package:rooklab/features/play/play_state.dart';
 import 'package:rooklab/features/play/play_tabs.dart';
+import 'package:rooklab/insights/explanation.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/analyse_game.dart';
 import 'package:rooklab/marks/mark_settings.dart';
@@ -118,6 +125,9 @@ class _PlayGameState extends ConsumerState<PlayGame> {
     final isPhone = WindowSize.forWidth(width) == WindowSize.compact;
     final canMove = state.isUsersTurn && game.isAtEnd;
     final hasField = state.end == null && (context.hasMouse || _hasMoveField);
+    final Help(:hasBar, :hasNumber) = ref.watch(helpProvider).within(setup);
+    final step = state.pauseStep;
+    final explanation = step == null ? null : Explanation(state.review!);
 
     void open(MoveNode node) => _controller.look((game) => game.goTo(node));
     Widget player(Side side) => _Player(
@@ -128,6 +138,7 @@ class _PlayGameState extends ConsumerState<PlayGame> {
       side: side,
       board: game.position.board,
       hasClock: state.times.isNotEmpty,
+      hasNumber: hasBar && hasNumber && side != setup.below,
     );
     final user = [
       player(setup.below),
@@ -135,7 +146,11 @@ class _PlayGameState extends ConsumerState<PlayGame> {
         MoveField(
           controller: _typedMove,
           position: state.line.position,
-          problem: state.isUsersTurn ? null : l10n.notYourTurn,
+          problem: state.isUsersTurn
+              ? null
+              : state.isPaused
+              ? l10n.gamePaused
+              : l10n.notYourTurn,
           onMove: (move) {
             _controller
               ..look((game) => game.toEnd())
@@ -167,8 +182,16 @@ class _PlayGameState extends ConsumerState<PlayGame> {
               board: BoardView(
                 position: game.position,
                 lastMove: game.moves.lastOrNull?.onBoard,
-                arrow: state.hintStep == HintStep.move && game.isAtEnd ? state.hint : null,
-                marks: marksOn(context, ref, game, MarkPlace.playing, user: setup.side),
+                arrow: step == PauseStep.best
+                    ? explanation!.best?.onBoard
+                    : state.hintStep == HintStep.move && game.isAtEnd
+                    ? state.hint
+                    : null,
+                warning: step == PauseStep.answer ? explanation!.answer?.onBoard : null,
+                // While the coach points at something, nothing else does.
+                marks: step == null && (setup.hasHelp || state.end != null)
+                    ? marksOn(context, ref, game, MarkPlace.playing, user: setup.side)
+                    : BoardMarks.none,
                 orientation: setup.below,
                 borderRadius: BorderRadius.circular(isPhone ? 0 : 4),
                 semanticLabel: l10n.boardDescription(
@@ -181,10 +204,11 @@ class _PlayGameState extends ConsumerState<PlayGame> {
               controlsBelow: Column(children: user),
               // With the message, which is always there.
               controlsHeight: context.hasMouse ? 180 : 124,
-              engine: const PlayMessage(),
+              evaluationBar: hasBar ? PlayEvaluationBar(isAlone: !hasNumber) : null,
+              engine: const PlayMessages(),
               moves: MoveList(game: game, onOpen: open),
               movesBelow: isPhone
-                  ? PlayTabs(game: game, onOpen: open, actions: actions)
+                  ? PlayTabs(game: game, onOpen: open, actions: actions, isPaused: state.isPaused)
                   : Column(
                       children: [
                         Expanded(
@@ -213,6 +237,7 @@ class _Player extends StatelessWidget {
     required this.side,
     required this.board,
     required this.hasClock,
+    required this.hasNumber,
   });
 
   final String name;
@@ -220,32 +245,53 @@ class _Player extends StatelessWidget {
   final Board board;
   final bool hasClock;
 
+  /// Whether the evaluation is shown here as a number.
+  final bool hasNumber;
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-      child: Row(
-        children: [
-          SideTile(side: side),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  semanticsLabel: '$name, ${side == Side.white ? l10n.white : l10n.black}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(height: 1.2),
-                ),
-                MaterialBalance(board: board, side: side),
-              ],
+      child: LayoutBuilder(
+        builder: (context, constraints) => Row(
+          children: [
+            SideTile(side: side),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    semanticsLabel: '$name, ${side == Side.white ? l10n.white : l10n.black}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(height: 1.2),
+                  ),
+                  MaterialBalance(board: board, side: side),
+                ],
+              ),
             ),
-          ),
-          if (hasClock) PlayClock(key: ValueKey(side), side: side),
-        ],
+            // Large text must not take the room of the name.
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.6),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  children: [
+                    if (hasNumber)
+                      const Padding(
+                        padding: EdgeInsetsDirectional.only(start: 8, end: 12),
+                        child: PlayEvaluationNumber(),
+                      ),
+                    if (hasClock) PlayClock(key: ValueKey(side), side: side),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -282,12 +328,24 @@ class _Controls extends ConsumerWidget {
     if (isSure ?? false) end();
   }
 
+  Future<void> _explainNoHelp(BuildContext context) => showDialog<void>(
+    context: context,
+    builder: (context) {
+      final l10n = AppLocalizations.of(context);
+      return AlertDialog(
+        title: Text(l10n.withoutHelp),
+        content: Text(l10n.playingWithoutHelp),
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.close))],
+      );
+    },
+  );
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(playProvider)!;
     final controller = ref.read(playProvider.notifier);
-    final PlayState(:game, :line) = state;
+    final PlayState(:game, :line, :setup) = state;
     final hasFeedback = ref.watch(playFeedbackProvider);
     final canClaim =
         state.isUsersTurn &&
@@ -303,37 +361,73 @@ class _Controls extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
       child: Row(
         children: [
-          button(
-            Icons.chevron_left,
-            l10n.back,
-            isOn: !game.isAtStart,
-            run: () => controller.look((game) => game.back()),
-          ),
-          button(
-            Icons.chevron_right,
-            l10n.forward,
-            isOn: !game.isAtEnd,
-            run: () => controller.look((game) => game.forward()),
-          ),
-          button(
-            Icons.lightbulb_outline,
-            l10n.hint,
-            isOn: state.isUsersTurn && state.hintStep != HintStep.move,
-            run: () => unawaited(controller.giveHint()),
-          ),
-          button(Icons.undo, l10n.takeBack, isOn: state.canTakeBack, run: controller.takeBack),
+          if (state.isPaused) ...[
+            // Whoever taps twice must not hit "Take back" where it is when the game goes on.
+            _Action(Icons.undo, l10n.takeBack, onPressed: controller.takeBack),
+            _Action(Icons.play_arrow, l10n.playOn, onPressed: controller.playOn),
+            if (state.pauseStep == PauseStep.best)
+              _Action(
+                Icons.chevron_right,
+                l10n.showYourMove,
+                onPressed: () => controller.show(PauseStep.answer),
+                width: 2,
+              )
+            else
+              _Action(
+                Icons.lightbulb_outline,
+                l10n.showBestMove,
+                onPressed: () => controller.show(PauseStep.best),
+                width: 2,
+              ),
+          ] else ...[
+            button(
+              Icons.chevron_left,
+              l10n.back,
+              isOn: !game.isAtStart,
+              run: () => controller.look((game) => game.back()),
+            ),
+            button(
+              Icons.chevron_right,
+              l10n.forward,
+              isOn: !game.isAtEnd,
+              run: () => controller.look((game) => game.forward()),
+            ),
+            if (setup.hasHelp) ...[
+              button(
+                Icons.lightbulb_outline,
+                l10n.hint,
+                isOn: state.isUsersTurn && state.hintStep != HintStep.move,
+                run: () => unawaited(controller.giveHint()),
+              ),
+              button(Icons.undo, l10n.takeBack, isOn: state.canTakeBack, run: controller.takeBack),
+            ] else
+              _Action(
+                Icons.not_interested,
+                l10n.withoutHelp,
+                onPressed: () => unawaited(_explainNoHelp(context)),
+                width: 2,
+              ),
+          ],
           Expanded(
             child: MenuAnchor(
               menuChildren: [
-                AsButton(
-                  isSelected: hasFeedback,
-                  child: MenuItemButton(
-                    leadingIcon: Icon(
-                      hasFeedback ? Icons.check_box : Icons.check_box_outline_blank,
+                if (setup.hasHelp)
+                  AsButton(
+                    isSelected: hasFeedback,
+                    child: MenuItemButton(
+                      leadingIcon: Icon(
+                        hasFeedback ? Icons.check_box : Icons.check_box_outline_blank,
+                      ),
+                      onPressed: () =>
+                          unawaited(ref.read(playFeedbackProvider.notifier).select(!hasFeedback)),
+                      child: Text(l10n.playFeedback),
                     ),
-                    onPressed: () =>
-                        unawaited(ref.read(playFeedbackProvider.notifier).select(!hasFeedback)),
-                    child: Text(l10n.playFeedback),
+                  ),
+                AsButton(
+                  child: MenuItemButton(
+                    leadingIcon: const Icon(Icons.tune),
+                    onPressed: () => context.go(PlayOptions.path),
+                    child: Text(l10n.whilePlaying),
                   ),
                 ),
                 if (onTypeMove case final onTypeMove?)
@@ -400,7 +494,13 @@ class _Controls extends ConsumerWidget {
 
 /// A button with its name below it, as wide as the others beside it.
 class _Action extends StatelessWidget {
-  const _Action(this.icon, this.label, {required this.onPressed, this.isExpanded = true});
+  const _Action(
+    this.icon,
+    this.label, {
+    required this.onPressed,
+    this.isExpanded = true,
+    this.width = 1,
+  });
 
   final IconData icon;
   final String label;
@@ -408,6 +508,9 @@ class _Action extends StatelessWidget {
 
   /// Whether it is directly in the row, and takes its part of that.
   final bool isExpanded;
+
+  /// How many parts of the row it takes.
+  final int width;
 
   @override
   Widget build(BuildContext context) {
@@ -438,7 +541,7 @@ class _Action extends StatelessWidget {
         ),
       ),
     );
-    return isExpanded ? Expanded(child: button) : button;
+    return isExpanded ? Expanded(flex: width, child: button) : button;
   }
 }
 

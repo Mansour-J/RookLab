@@ -12,6 +12,7 @@ import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/features/games/group_location.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/help.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/settings/mark_examples.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -29,6 +30,9 @@ import '../support/games.dart';
 
 /// A knight that is pinned to its queen.
 const _pin = '3qk3/8/5n2/6B1/8/8/P7/4K3 w - - 0 1';
+
+/// The queen can take the pawn on f7, but then it is lost.
+const _beforeBlunder = 'r1bqkbnr/pppp1ppp/2n5/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR w KQkq - 2 3';
 
 /// Both sides threaten mate on the last row.
 const _twoRooks = '6k1/1R3ppp/8/3p4/8/8/P2r1PPP/6K1 w - - 0 1';
@@ -49,6 +53,9 @@ extension on WidgetTester {
   List<String> get arrows => [
     for (final (:from, :to, color: _) in marks.moves) '${from.name}${to.name}',
   ];
+
+  /// What the coach points at.
+  Move? get warning => widget<BoardView>(find.byType(BoardView)).warning;
 
   /// What a screen reader says about the board.
   String get boardInWords => getSemantics(find.byType(BoardView)).label;
@@ -81,13 +88,22 @@ extension on WidgetTester {
     String fen = kInitialFEN,
     Opponent opponent = const MaiaOpponent(1500),
     Side side = Side.white,
+    bool hasHelp = true,
     bool hasComments = false,
+    bool pausesAtBlunders = false,
+    bool judgesOpponent = false,
     TimeControl? timeControl,
   }) async {
-    await container().read(playFeedbackProvider.notifier).select(hasComments);
+    for (final (setting, isOn) in [
+      (playFeedbackProvider, hasComments),
+      (pauseAtBlundersProvider, pausesAtBlunders),
+      (judgeOpponentProvider, judgesOpponent),
+    ]) {
+      await container().read(setting.notifier).select(isOn);
+    }
     await openScreen('Play');
     play.start(
-      GameSetup(opponent: opponent, side: side, timeControl: timeControl),
+      GameSetup(opponent: opponent, side: side, timeControl: timeControl, hasHelp: hasHelp),
       userName: 'You',
       from: positionFrom(fen),
     );
@@ -107,9 +123,9 @@ extension on WidgetTester {
   }
 
   /// Lets the engine find [move], whatever it is looking for.
-  Future<void> finishSearch(String move) async {
+  Future<void> finishSearch(String move, {String score = 'cp 20'}) async {
     engine
-      ..report(14, ['cp 20 pv $move'])
+      ..report(14, ['$score pv $move'])
       ..finish(move);
     await pumpAndSettle();
   }
@@ -358,6 +374,108 @@ void main() {
       await tester.letOpponentMove();
       expect(find.textContaining('e4'), findsWidgets);
       await tester.endGame();
+    });
+
+    testWidgets('it waits until the coach knows both positions', (tester) async {
+      _store([MarkKind.bestMove], [MarkPlace.playing]);
+      maia.moves.add('e2e4');
+      await tester.startApp();
+      await tester.startGame(side: Side.black, judgesOpponent: true);
+      await tester.letOpponentMove();
+      expect(engine.position, endsWith('moves e2e4'));
+      await tester.finishSearch('e7e5');
+      expect(engine.position, endsWith(' w KQkq - 0 1'), reason: 'to compare the move with');
+      expect(tester.arrows, isEmpty);
+      await tester.finishSearch('d2d4');
+      expect(find.textContaining('e4'), findsWidgets);
+
+      expect(engine.position, contains(' w KQkq'));
+      expect(engine.position, isNot(endsWith(' w KQkq - 0 1')));
+      await tester.finishSearch('d2d4');
+      expect(tester.arrows, ['d2d4']);
+      await tester.endGame();
+    });
+
+    testWidgets('they make way while the coach points at something', (tester) async {
+      _store([MarkKind.undefended, MarkKind.unsupported, MarkKind.bestMove], [MarkPlace.playing]);
+      await tester.startApp();
+      await tester.startGame(fen: _beforeBlunder, pausesAtBlunders: true);
+      await tester.finishSearch('g1f3');
+      expect(tester.marked, isNotEmpty);
+
+      // The coach is not held up by a search that has only begun.
+      expect(engine.position, contains(' b '));
+      await tester.tapMoves(['h5f7']);
+      expect(engine.position, endsWith('moves h5f7'));
+      expect(tester.marked, contains('f7'));
+      await tester.finishSearch('e8f7', score: 'cp 900');
+      await tester.letOpponentMove();
+      expect(tester.warning, const NormalMove(from: Square.e8, to: Square.f7));
+      expect(tester.marks, BoardMarks.none);
+      expect(engine.isSearching, isFalse);
+      await tester.tapAndSettle(find.text('Show the best move'));
+      expect(tester.marks, BoardMarks.none);
+      expect(engine.isSearching, isFalse);
+
+      maia.moves.add('e8f7');
+      await tester.tapAndSettle(find.byTooltip('Play on'));
+      await tester.letOpponentMove();
+      expect(tester.movesPlayed, 2);
+      expect(tester.marked, isNotEmpty);
+      // First the coach, then the best move of the other side.
+      expect(engine.position, endsWith('moves h5f7 e8f7'));
+      await tester.finishSearch('g1f3');
+      expect(engine.position, contains(' b '));
+      await tester.finishSearch('d7d5');
+      expect(tester.arrows, ['d7d5']);
+      await tester.endGame();
+    });
+
+    testWidgets('during a pause they are there again on other positions', (tester) async {
+      _store([MarkKind.undefended], [MarkPlace.playing]);
+      maia.moves.add('a7a6');
+      await tester.startApp();
+      await tester.startGame(fen: _beforeBlunder, pausesAtBlunders: true);
+      await tester.finishSearch('g1f3');
+      await tester.tapMoves(['g1f3']);
+      await tester.letOpponentMove();
+      await tester.finishSearch('d2d4');
+      await tester.tapMoves(['h5f7']);
+      await tester.finishSearch('e8f7', score: 'cp 900');
+      await tester.letOpponentMove();
+      expect(tester.warning, isNotNull);
+      expect(tester.marks, BoardMarks.none);
+      await tester.pressKey(LogicalKeyboardKey.home);
+      expect(tester.warning, isNull);
+      expect(tester.marked, isNotEmpty);
+      await tester.pressKey(LogicalKeyboardKey.end);
+      expect(tester.marks, BoardMarks.none);
+      await tester.endGame();
+    });
+
+    testWidgets('there are none in a game without help until it is over', (tester) async {
+      _store([MarkKind.mateThreat, MarkKind.bestMove], [MarkPlace.playing]);
+      await tester.startApp();
+      await tester.startGame(fen: _twoRooks, hasHelp: false);
+      expect(tester.marks, BoardMarks.none);
+      expect(tester.boardInWords, isNot(contains('Mate threat')));
+      maia.moves.add('h7h6');
+      await tester.tapMoves(['h2h3']);
+      await tester.letOpponentMove();
+      expect(tester.movesPlayed, 2);
+      expect(tester.marks, BoardMarks.none);
+
+      // Nor after a restart.
+      await tester.startApp();
+      await tester.openScreen('Play');
+      expect(tester.movesPlayed, 2);
+      expect(tester.marks, BoardMarks.none);
+
+      tester.play.resign();
+      await tester.pumpAndSettle();
+      await tester.pressKey(LogicalKeyboardKey.home);
+      expect(tester.arrows, ['d2d1']);
+      expect(tester.marked, contains('g1'));
     });
 
     testWidgets('the time can run out while the best move is looked for', (tester) async {

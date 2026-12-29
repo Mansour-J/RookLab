@@ -15,7 +15,7 @@ lib/
                    explorer, traps, progress
     books/         PGN files to read: the shelf, the contents of a book, the reader
     settings/      the Settings screen
-  exercises/       pages on which the user has to find a move, shared by games and training
+  exercises/       pages on which the user has to find a move, and what to say about moves. Shared by features
   own_puzzles/     puzzles from analysed games: finding them, and what the user has decided about them
   training/        what can be trained, when it comes back, and how it went
   library/         the games that are kept, analysing them, and what follows from an analysis
@@ -25,9 +25,10 @@ lib/
   chessboard/      the board, how it looks, and the layout of a board with a panel
   downloads/       what is not part of the app: getting it, asking for it, deleting it
   updates/         a new version of the app itself: finding it, checking it, putting it in place
+  statistics/      what is counted, and sending it
   engine/          Stockfish: the connection to it, its answers, the settings
   online/          players on Lichess and Chess.com, and their games. Only this uses the internet, for
-                   `downloads`, `updates` and feedback too
+                   `downloads`, `updates`, `statistics` and feedback too
   maia/            Maia, which plays like people do: the network, and choosing a move with it
   bots/            opponents with a character of their own, which choose from what Maia expects of people, and
                    three chess programs of the past
@@ -72,6 +73,7 @@ Stockfish.
 | `library` | dartchess, Riverpod, `chess`, `downloads`, `engine`, `online`, `storage` |
 | `training` | dartchess, Flutter, Riverpod, `chess`, `downloads`, `library`, `storage` |
 | `insights` | dartchess, Riverpod, `chess`, `engine`, `library`, `storage`, `training` |
+| `statistics` | clock, Flutter, Riverpod, `bots`, `design`, `downloads`, `online`, `storage`, `training`, `updates` |
 | `own_puzzles` | dartchess, Riverpod, `chess`, `downloads`, `engine`, `insights`, `library`, `online`, `storage`, `training` |
 | `notation` | dartchess, Flutter, Material, `chess`, `design`, `engine`, `l10n` |
 | `marks` | dartchess, Flutter, Material, Riverpod, `chess`, `chessboard`, `downloads`, `engine`, `insights`, `l10n`, `notation`, `storage` |
@@ -324,7 +326,8 @@ The rules only look at the move that the engine would answer with, and at who at
 cannot tell why a move was bad, they say that the position got worse, and do not guess. A habit is only
 named when there are enough cases of it. The limits are in `insights.dart`.
 
-The report uses the same rules to answer "why?". `ExplanationWords` puts the answers into sentences.
+The report uses the same rules to answer "why?". `ExplanationWords` puts the answers into sentences. The game
+against the computer uses it as well, so it is in `exercises`.
 
 ## Playing against the computer
 
@@ -349,6 +352,15 @@ There is one engine, and it also comments and gives hints, always with its full 
 after the other: while the user thinks, the engine looks at the position. When the user has moved, it judges the
 move, and only then may the opponent think. If the engine fails, a game with Maia goes on without comments.
 
+What the engine has found about each position stays in the state, in `Coach`. So the moves of both sides can be
+judged without a second search, with the same words as in a report. After a blunder or a missed win the `Coach`
+says that the game is paused. Then the clock stands still, and the opponent only thinks after `playOn`. What
+the user wants to know is in `Help`, one switch each. The pause is on by default, so it alone never asks anybody
+to download Stockfish: without it, the game goes on without a pause.
+
+A game "without help" is one whose `GameSetup` says so, and that is saved with the game. `Help.within` leaves
+nothing of the help then, whatever the switches say, also after a restart.
+
 Anything that is being thought about when the game changes, by taking back a move or by leaving the
 screen, belongs to an old `_turn`, and its answer is ignored.
 
@@ -365,7 +377,8 @@ Web                     one request at a time, waiting when told to        onlin
 ```
 
 - **Nothing is loaded unless the user asks.** `Web` is the only code that connects to anything, and a test goes
-  through the app and checks that it was not used.
+  through the app and checks that it was not used. Only two things happen by themselves: the app
+  [looks for a new version](#updates), and sends [statistics](#statistics).
 - **A page** is fifty games on Lichess and a month on Chess.com. The list of a player is kept until the app
   closes. Only games that the user chooses go into the library. The page of a player puts them together with
   the games of this player in the library, by date, and shows each only once.
@@ -396,6 +409,35 @@ found there. So the app and the page must have the same ones, which `test/site_t
 - **The draft** is in a provider, so it survives the dialog, but it is never saved. It is gone once it is sent.
 - Only the message, the address if there is one, the version of the app and the name of the system are sent. One
   more field is always empty: programs that fill in every form write something there, and Netlify drops those.
+
+## Statistics
+
+```
+UsageWatcher        counts visits and pages                                       app
+UsageObserver       counts for parts of the app that know nothing of this         app
+Statistics          whether something is counted, and the number of the device    statistics
+Outbox              what waits to be sent, and when to try again                  statistics
+PostHog             writes an event in the way that PostHog wants it              statistics
+Web.sendJson        one attempt to deliver it                                     online
+```
+
+[STATISTICS.md](STATISTICS.md) has everything that is counted, what it is for, and which rules hold. This is how the
+code keeps them:
+
+- **An `Event` cannot say anything else.** There is a constructor for each thing that can be counted. It takes numbers,
+  which become ranges, and names from the code, but never a text. A test compares all of them with STATISTICS.md and
+  the privacy policy.
+- **Whoever counts need not ask.** The function in `countProvider` can be called at any time, and never fails. It does
+  nothing if the user has switched the statistics off, or if the build has no key. Then `statisticsProvider` is null.
+- **`UsageObserver` listens to Riverpod.** It sees how downloads, updates and the analysis of games end, and which
+  providers fail. So those parts need not know that anybody counts.
+- **The number of the device and what waits** are together in `statistics.json`, so that all of it goes when the user
+  switches it off. Whatever is still on its way then has no effect any more. That it is off is a setting like the
+  others, so it goes along to another device, and the number does not.
+- **Without a connection, events are dropped** after one attempt. Only what PostHog could not take is sent again. It may
+  have taken it all the same, but it notices that by the number that each event has.
+- **No event is needed to understand another,** because any of them can be missing. So `app:visit_start` says every time
+  for about how long the user has had the app, and there is no event for the first start.
 
 ## Training
 
@@ -491,7 +533,8 @@ whether the user wants them there. They are worked out once for each position. A
 a third of a millisecond on a desktop PC.
 
 Only the boards on which marks give nothing away ask: the analysis board, a report, a game against the
-computer, and repeating mistakes. A test visits every page and looks for others.
+computer, and repeating mistakes. A test visits every page and looks for others. A game without help has none
+until it is over, and while the coach points at something, nothing else does.
 
 `gainOn` in `marks/exchange.dart` plays the captures on a square one by one, because a mark has to be right:
 a piece that is pinned can still take what pins it, and taking can end a pin.
@@ -512,8 +555,8 @@ editing work on the text, and otherwise on the board.
 
 ## Storage
 
-Everything stays on the device. Only the backups that Android and iOS make, if the user has them on,
-include it too.
+Everything stays on the device, except for the [statistics](#statistics). Only the backups that Android and iOS make,
+if the user has them on, include it too.
 
 - **Books** are in the database too, game by game, with the place at which each was left.
 - **Settings** are in the platform's preferences, under the names in `PreferenceKey`. An unknown or
@@ -525,6 +568,8 @@ include it too.
   is never half written. What could be undone is not kept.
 - **The game against the computer** is in `play.json` in the same way, with its clock. Once it is over, or the user
   leaves it for another, it is also in the library.
+- **The number for the statistics** is in `statistics.json`. It is only about this device, so it is not part of a backup
+  of RookLab or Android.
 - **Games, reviews, training results and runs of Streak and Storm** are in `rooklab.db`, an SQLite database. A game is
   its PGN, what the list shows of it, and the analysis.
   `database.dart` has the steps that bring an older file up to date. A damaged file is set aside. If it
@@ -682,7 +727,7 @@ found with `tool/bot_match.dart` too.
 
 ### dart:io for the web
 
-There are two addresses to ask, one after the other. `HttpClient` does that without another package.
+There are a few addresses to ask, one after the other. `HttpClient` does that without another package.
 *Reconsider* if the app is to run in a browser.
 
 ### A form of the website for feedback
@@ -691,6 +736,15 @@ An email from the app itself would need a password in it, which anybody could re
 need looking after. GitHub wants an account, and everybody can read what is written there. Netlify hosts the
 website anyway, and takes forms without a script. The price is that it keeps the messages, which the privacy policy
 says. *Reconsider* if the website moves away from Netlify, or if there is more spam than feedback.
+
+### PostHog for the statistics, without its package
+
+PostHog draws the charts that answer the questions in STATISTICS.md, and takes a million events a month for free. Its
+package would add the name and the model of the device, the time zone and the network by itself. It brings a library of
+its own for each kind of phone, and is experimental on Windows and Linux. What we need is one request, which is the same
+everywhere, and of which we can say every word. The price is that `Outbox` has to do what the package would: keep what
+waits, and try again. *Reconsider* if we want more than counting, or if PostHog changes
+[that request](https://posthog.com/docs/api/capture-v1).
 
 ### flutter_soloud for sounds
 
@@ -775,6 +829,7 @@ not let apps choose it.
 | Features | through the real app with taps, drags and keys, with only the platform replaced |
 | Layout and accessibility | every screen, at six sizes, in both themes and with three text sizes |
 | Architecture, licences, versions | tests that read the source |
+| The statistics | each event by doing in the app what it is about, and that STATISTICS.md and the privacy policy tell of it |
 | The platform | `integration_test`, in CI on Android, iOS, Linux, macOS and Windows |
 | The website | that everything it links to exists, and that the captions of the film are what stands below it |
 

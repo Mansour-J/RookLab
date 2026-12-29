@@ -163,5 +163,5 @@ chessground and Stockfish, or legal advice.
 
 ## Not planned
 
-Accounts, advertising, paid features, telemetry, or anything that needs a server of ours. Synchronising
-between devices may come one day, but always as an option.
+Accounts, advertising, paid features, or anything that needs a server of ours. Synchronising between devices may come
+one day, but always as an option.

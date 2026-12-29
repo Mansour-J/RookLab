@@ -4,6 +4,8 @@ import 'package:dartchess/dartchess.dart' show Move, Side;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/features/training/puzzle_screen.dart' show puzzleRandomProvider;
 import 'package:rooklab/signals/signals.dart';
+import 'package:rooklab/statistics/event.dart';
+import 'package:rooklab/statistics/statistics.dart';
 import 'package:rooklab/storage/new_id.dart';
 import 'package:rooklab/storage/run_table.dart';
 import 'package:rooklab/training/puzzle_ladder.dart';
@@ -75,6 +77,7 @@ class StormController extends Notifier<StormState> {
     if (hasEnded) {
       final isBest = run.score > (bestBefore ?? 0);
       ref.read(signalsProvider).give(isBest ? Signal.gameWon : Signal.gameDrawn);
+      ref.read(countProvider)(Event.runFinish(RunKind.storm, score: run.score, end: run.end!));
     }
   }
 

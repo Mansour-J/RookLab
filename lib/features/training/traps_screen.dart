@@ -7,6 +7,8 @@ import 'package:rooklab/exercises/exercise_view.dart';
 import 'package:rooklab/features/training/training_page.dart';
 import 'package:rooklab/features/training/training_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/statistics/event.dart';
+import 'package:rooklab/statistics/statistics.dart';
 import 'package:rooklab/storage/training_table.dart';
 import 'package:rooklab/training/training.dart';
 import 'package:rooklab/training/traps.dart';
@@ -101,8 +103,10 @@ class _TrapScreenState extends ConsumerState<TrapScreen> {
         ],
         if (exercise.isDone) ...[const SizedBox(height: 12), Text(trap.idea(l10n))],
       ],
-      onFinished: ({required isSolved}) =>
-          ref.read(trainingProvider.notifier).finishTrap(trap, isSolved: isSolved),
+      onFinished: ({required isSolved}) {
+        ref.read(trainingProvider.notifier).finishTrap(trap, isSolved: isSolved);
+        ref.read(countProvider)(Event.exerciseFinish(TrainingKind.trap, isSolved: isSolved));
+      },
       nextLabel: _isGuided
           ? l10n.nowAlone
           : next == null
