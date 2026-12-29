@@ -26,8 +26,8 @@ class Engine {
   /// Starts an engine that uses this many [threads], and [memory] in megabytes to remember positions. It
   /// finds tablebases in the folders of [tables], which are written as the engine wants them.
   ///
-  /// It only gets what it says it knows. One that is not [isTrusted] may also fall silent, or answer with
-  /// moves that are not legal. That is then the same as if it had broken down.
+  /// One that is not [isTrusted] only gets what it says it knows. It may also fall silent, or answer with moves
+  /// that are not legal. That is then the same as if it had broken down.
   static Future<Engine> start(
     Future<EngineConnection> Function() connect, {
     required int threads,
@@ -40,7 +40,7 @@ class Engine {
       engine._connection.send('uci');
       await engine._answered('uciok', _patience);
       // Some choose a number for themselves, and say so with a zero.
-      if (engine._options['threads']?.fallback != '0') engine._set('Threads', threads);
+      if (engine._option('Threads')?.fallback != '0') engine._set('Threads', threads);
       engine
         .._set('Hash', memory)
         // Castling is then written as dartchess writes it: the king takes the rook.
@@ -73,15 +73,21 @@ class Engine {
   /// What it calls itself.
   String? name;
 
-  /// What can be set, by the name in small letters.
+  /// What it says can be set, by the name in small letters.
   final _options = <String, UciOption>{};
 
+  /// How something can be set, or null if the engine does not know it.
+  ///
+  /// Stockfish knows everything that the app sets, and is not asked. On phones it is a part of the app, and lists
+  /// its options only the first time that it is started there.
+  UciOption? _option(String name) => isTrusted ? UciOption(name) : _options[name.toLowerCase()];
+
   /// How many moves it can compare.
-  int get mostLines => _options['multipv'] == null ? 1 : _options['multipv']!.fit(_manyLines);
+  int get mostLines => _option('MultiPV')?.fit(_manyLines) ?? 1;
 
   static const _manyLines = 500;
 
-  bool get knowsChess960 => _options.containsKey('uci_chess960');
+  bool get knowsChess960 => _option('UCI_Chess960') != null;
 
   /// The folders in which it finds tablebases, if there are any.
   String? get tables => _tables;
@@ -182,7 +188,7 @@ class Engine {
   }
 
   void _set(String name, Object value) {
-    final option = _options[name.toLowerCase()];
+    final option = _option(name);
     if (option == null) return;
     _connection.send(
       'setoption name ${option.name} value ${value is int ? option.fit(value) : value}',
@@ -235,7 +241,10 @@ class Engine {
   }
 
   void _onLine(String line) {
-    if (_expected case (:final text, :final completer)) {
+    if (isTrusted && line.startsWith('No such option')) {
+      // Rather no engine than one that does something else than the user has chosen.
+      _giveUp();
+    } else if (_expected case (:final text, :final completer)) {
       if (line.trim() == text) {
         _expected = null;
         completer.complete();

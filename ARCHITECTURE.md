@@ -165,10 +165,14 @@ ask with `EngineTask.analysis`, which has an `EngineLimit` (a depth, a time, a n
 them) and uses tablebases. Everything else, such as bots and hints, asks with a limit of its own and without
 tablebases, so that it is the same for everybody. `thriftProvider` shortens limits while the app saves power.
 
-An engine is only told what it says that it knows, within the limits that it names. That matters for
-**an engine of the user's own**, on Windows and Linux. Only `boardEngineProvider` uses it, so all reports stay
-comparable. It is not trusted: it has to pass a test before it is accepted, it may only name legal moves, and it
-has a limited time for every answer. If it breaks a rule, Stockfish takes over until the user tries again.
+Stockfish is told everything that is set, and nobody asks whether it knows it: on phones it is a part of the app,
+and lists its options only the first time that it is started there. If it ever says that it does not know one, it
+has failed, because it must not go on with something else than the user has chosen.
+
+**An engine of the user's own**, on Windows and Linux, is only told what it says that it knows, within the limits
+that it names. Only `boardEngineProvider` uses it, so all reports stay comparable. It is not trusted: it has to
+pass a test before it is accepted, it may only name legal moves, and it has a limited time for every answer. If it
+breaks a rule, Stockfish takes over until the user tries again.
 `engineTroublesProvider` knows what the engine has to do without, and `EngineNotice` tells the user.
 
 ## Downloads

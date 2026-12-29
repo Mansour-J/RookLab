@@ -12,13 +12,15 @@ import 'package:rooklab/library/move_judge.dart';
 import '../support/chess.dart';
 import '../support/engine.dart';
 
-EngineTask _task(Game game, {int lines = 1, int? depth = 10}) => EngineTask(
-  start: game.start.position,
-  moves: game.moves.map((node) => node.move),
-  position: game.position,
-  lines: lines,
-  depth: depth,
-);
+EngineTask _task(Game game, {int lines = 1, int? depth = 10, int skill = EngineTask.fullSkill}) =>
+    EngineTask(
+      start: game.start.position,
+      moves: game.moves.map((node) => node.move),
+      position: game.position,
+      lines: lines,
+      depth: depth,
+      skill: skill,
+    );
 
 class _SilentEngine extends FakeEngine {
   @override
@@ -340,6 +342,46 @@ void main() {
       'go depth 20 movetime 5000 nodes 500000',
       'go infinite',
     ]);
+  });
+
+  group('on a phone, where it does not always say what can be set', () {
+    test('it gets all its settings', () async {
+      fake = FakeEngine(listsOptions: false);
+      engine = await Engine.start(() async => fake, threads: 2, memory: 64);
+      expect(fake.commands, [
+        'uci',
+        'setoption name Threads value 2',
+        'setoption name Hash value 64',
+        'setoption name UCI_Chess960 value true',
+        'isready',
+      ]);
+
+      // It compares moves, and is told that the king takes the rook to castle.
+      final game = Game().playAll(['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5', 'e1h1']);
+      final results = engine.analyse(_task(game, lines: 3)).toList();
+      expect(fake.commands, contains('setoption name MultiPV value 3'));
+      expect(fake.position, endsWith('f8c5 e1h1'));
+      fake
+        ..report(8, ['cp 20 pv g8f6', 'cp 10 pv d7d6', 'cp 5 pv a7a6'])
+        ..finish('g8f6');
+      expect((await results).single.lines, hasLength(3));
+
+      engine.choose(_task(game, skill: 3)).ignore();
+      expect(fake.commands, contains('setoption name Skill Level value 3'));
+    });
+  });
+
+  test('does not go on without something that it was told', () async {
+    fake = FakeEngine(options: [...stockfishOptions]..removeWhere((it) => it.startsWith('Hash')));
+    await expectLater(
+      Engine.start(() async => fake, threads: 2, memory: 64),
+      _throwsEngineException,
+    );
+    expect(fake.isClosed, isTrue);
+
+    fake = FakeEngine(options: [...stockfishOptions]..removeWhere((it) => it.startsWith('Skill')));
+    engine = await Engine.start(() async => fake, threads: 2, memory: 64);
+    await expectLater(engine.choose(_task(Game(), skill: 3)), _throwsEngineException);
   });
 
   group('with tablebases', () {

@@ -35,11 +35,19 @@ const stockfishOptions = [
 /// An engine that says what a test tells it to say. It does answer the questions that every engine has
 /// to answer at once.
 class FakeEngine implements EngineConnection {
-  FakeEngine({this.name = 'Stockfish 19', this.options = stockfishOptions});
+  FakeEngine({
+    this.name = 'Stockfish 19',
+    this.options = stockfishOptions,
+    this.listsOptions = true,
+  });
 
   /// What it says about itself.
   final String? name;
+
+  /// What can be set, and whether it says so when it is asked. The Stockfish on phones only does the first time
+  /// that the app starts it.
   final List<String> options;
+  final bool listsOptions;
 
   final commands = <String>[];
   final _lines = StreamController<String>();
@@ -64,15 +72,22 @@ class FakeEngine implements EngineConnection {
     commands.add(command);
     if (command == 'uci') {
       if (name != null) say('id name $name');
-      for (final option in options) {
-        say('option name $option');
-      }
+      if (listsOptions) options.forEach(_sayOption);
       say('uciok');
+    }
+    if (_setting.firstMatch(command)?[1] case final name? when !_knows(name)) {
+      say('No such option: $name');
     }
     if (command == 'isready') say('readyok');
     if (command.startsWith('go')) isSearching = true;
     if (command == 'stop' && isObedient) finish();
   }
+
+  static final _setting = RegExp('^setoption name (.+?) value ');
+
+  bool _knows(String name) => options.any((option) => option.startsWith('$name type '));
+
+  void _sayOption(String option) => say('option name $option');
 
   void say(String line) {
     if (!_lines.isClosed) _lines.add(line);

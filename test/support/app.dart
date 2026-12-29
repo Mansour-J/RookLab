@@ -156,7 +156,7 @@ extension AppTester on WidgetTester {
         openDownloads: () async => downloads ?? FakeDownloads(),
         // Most tests are about something else.
         builtIn: downloads == null ? Download.of(DownloadGroup.players).toSet() : const {},
-        connectToEngine: () async => engine = FakeEngine(),
+        connectToEngine: () async => engine = FakeEngine(listsOptions: !testDevice.isPhone),
         getMaia: () async => maia.choose,
         getText: web.getText,
         getBytes: web.getBytes,
