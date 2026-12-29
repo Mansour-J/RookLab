@@ -15,6 +15,7 @@ import 'package:rooklab/design/selection_feedback.dart';
 import 'package:rooklab/features/games/add_player_dialog.dart';
 import 'package:rooklab/features/games/game_card.dart';
 import 'package:rooklab/features/games/group_location.dart';
+import 'package:rooklab/features/games/join_dialog.dart';
 import 'package:rooklab/features/games/library_game_card.dart';
 import 'package:rooklab/features/games/player_games.dart';
 import 'package:rooklab/features/games/player_icon.dart';
@@ -66,12 +67,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
 
   GameGroup get _group => widget.group;
 
-  /// Null for the games that belong to nobody.
-  GamesOfPlayer? get _player => switch (_group) {
-    final GamesOfPlayer player => player,
-    _ => null,
-  };
-
   @override
   void dispose() {
     _search.dispose();
@@ -81,25 +76,25 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   /// The games of the library and of the site, each once, the latest first.
   static List<_Entry> _merge(
     List<GroupedGame> library,
-    List<OnlineGame> online,
-    GamesOfPlayer? player,
-  ) {
+    List<({GamesOfPlayer account, OnlineGame game})> online, {
+    required bool byDate,
+  }) {
     final byLink = {for (final game in library) ?game.row.link: game};
-    final onlineLinks = {for (final game in online) game.link};
+    final onlineLinks = {for (final (:game, account: _) in online) game.link};
     final date = DateFormat('yyyy.MM.dd');
     final entries = <_Entry>[
-      for (final game in online)
+      for (final (:game, :account) in online)
         (
           online: game,
           row: byLink[game.link]?.row,
-          side: game.sideOf(player!.name),
+          side: game.sideOf(account.name),
           date: date.format(game.playedAt),
         ),
       for (final (:row, :side) in library)
         if (!onlineLinks.contains(row.link))
           (online: null, row: row, side: side, date: row.date ?? ''),
     ];
-    if (player == null) return entries;
+    if (!byDate) return entries;
     // Those of one day stay in the order that they have.
     final order = [for (var i = 0; i < entries.length; i++) i]
       ..sort(
@@ -140,8 +135,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   Future<List<String>> _add(List<OnlineGame> games) async {
     final library = ref.read(gameLibraryProvider.notifier);
     final analyser = ref.read(gameAnalyserProvider.notifier);
-    final player = _player!;
-    final isUser = ref.read(playersProvider).find(player.site, player.name)?.isUser ?? false;
+    // Somebody else with several accounts is never the user.
+    final userName = switch (_group) {
+      GamesOfPlayer(:final site, :final name)
+          when ref.read(playersProvider).find(site, name)?.isUser ?? false =>
+        name,
+      _ => null,
+    };
     final ids = <String>[];
     const portion = 10;
     for (var start = 0; start < games.length; start += portion) {
@@ -154,7 +154,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
           // Nothing to analyse then, and the others are still worth it.
         }
       }
-      final added = library.add(readable, matchLinks: true, userName: isUser ? player.name : null);
+      final added = library.add(readable, matchLinks: true, userName: userName);
       ids.addAll(added.map((it) => it.id));
     }
     analyser.analyse([
@@ -219,17 +219,21 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final player = _player;
-    final row = player == null ? null : ref.watch(playersProvider).find(player.site, player.name);
-    final online = player == null
-        ? const PlayerGames(hasLoaded: true)
-        : ref.watch(playerGamesProvider(player));
+    final accounts = ref.watch(accountsProvider(_group));
+    final online = [
+      for (final account in accounts)
+        (account: account, state: ref.watch(playerGamesProvider(account))),
+    ];
+    final onlineGames = [
+      for (final (:account, :state) in online)
+        for (final game in state.games) (account: account, game: game),
+    ];
     final library = ref.watch(groupedGamesProvider(_group));
     final waiting = ref.watch(gameAnalyserProvider.select((it) => it.waiting)).toSet();
     final filter = ref.watch(insightFilterProvider(_group));
     final now = ref.read(clockProvider)();
 
-    final all = _merge(library, online.games, player);
+    final all = _merge(library, onlineGames, byDate: _group is! OtherGames);
     final shown = all.where((entry) => _isShown(entry, filter, now)).toList();
     final toChoose = [
       for (final entry in shown)
@@ -253,11 +257,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
           icon: const Icon(Icons.arrow_back),
         ),
         actions: [
-          if (player != null)
+          if (accounts.isNotEmpty)
             IconButton(
-              onPressed: online.isLoading
+              onPressed: online.any((it) => it.state.isLoading)
                   ? null
-                  : ref.read(playerGamesProvider(player).notifier).refresh,
+                  : () {
+                      for (final account in accounts) {
+                        unawaited(ref.read(playerGamesProvider(account).notifier).refresh());
+                      }
+                    },
               tooltip: l10n.refresh,
               icon: const Icon(Icons.refresh),
             ),
@@ -269,7 +277,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
           : _ChosenBar(
               count: _chosen.length,
               onClear: () => setState(_chosen.clear),
-              onAnalyse: () => _addChosen(online.games),
+              onAnalyse: () => _addChosen([for (final it in onlineGames) it.game]),
             ),
       body: Align(
         alignment: Alignment.topCenter,
@@ -279,12 +287,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
             slivers: [
               SliverToBoxAdapter(
                 child: _Header(
-                  player,
-                  name: row?.name ?? player?.name ?? l10n.otherGames,
+                  _group,
+                  accounts: accounts,
                   games: library,
-                  online: online.games,
-                  isUser: row?.isUser,
-                  onIsUser: (isUser) => _setIsUser(player!, isUser: isUser),
+                  online: onlineGames,
+                  onIsUser: (isUser) => _setIsUser(accounts.single, isUser: isUser),
                 ),
               ),
               if (all.isNotEmpty)
@@ -330,9 +337,20 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                 },
               ),
               SliverToBoxAdapter(
-                child: player == null
+                child: accounts.isEmpty
                     ? _End(isEmpty: shown.isEmpty, hasGames: all.isNotEmpty)
-                    : _OnlineEnd(player, online, isEmpty: shown.isEmpty),
+                    : Column(
+                        children: [
+                          for (final (:account, :state) in online)
+                            _OnlineEnd(
+                              account,
+                              state,
+                              // Said once, whatever the others have.
+                              isEmpty: shown.isEmpty && account == accounts.first,
+                              namesSite: accounts.length > 1,
+                            ),
+                        ],
+                      ),
               ),
             ],
           ),
@@ -343,34 +361,27 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
 }
 
 /// Who it is, and how strong.
-class _Header extends StatelessWidget {
+class _Header extends ConsumerWidget {
   const _Header(
-    this.player, {
-    required this.name,
+    this.group, {
+    required this.accounts,
     required this.games,
     required this.online,
-    required this.isUser,
     required this.onIsUser,
   });
 
-  final GamesOfPlayer? player;
-  final String name;
+  final GameGroup group;
+  final List<GamesOfPlayer> accounts;
   final List<GroupedGame> games;
-  final List<OnlineGame> online;
-
-  /// Null until the site has said that there is such a player.
-  final bool? isUser;
-
+  final List<({GamesOfPlayer account, OnlineGame game})> online;
   final ValueChanged<bool> onIsUser;
 
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final faint = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+  /// The latest rating of an account at each speed.
+  String _ratingsOf(GamesOfPlayer account, AppLocalizations l10n) {
     final ratings = <GameSpeed, int>{};
-    for (final game in online) {
-      final side = game.sideOf(player!.name);
+    for (final (account: owner, :game) in online) {
+      if (owner != account) continue;
+      final side = game.sideOf(account.name);
       // The latest come first.
       if ((game.speed, side == null ? null : game[side].rating) case (
         final speed?,
@@ -379,12 +390,38 @@ class _Header extends StatelessWidget {
         ratings.putIfAbsent(speed, () => rating);
       }
     }
+    return [
+      if (ratings.isNotEmpty && accounts.length > 1) account.site.title,
+      for (final speed in GameSpeed.values)
+        if (ratings[speed] case final rating?) '${speed.label(l10n)} $rating',
+    ].join(' · ');
+  }
+
+  Future<void> _join(BuildContext context, WidgetRef ref, GamesOfPlayer player) async {
+    final person = await showJoinDialog(context, player);
+    if (person != null && context.mounted) context.go(groupLocation(person));
+  }
+
+  void _separate(BuildContext context, WidgetRef ref) {
+    ref.read(peopleProvider.notifier).separate(accounts);
+    context.go('/games');
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final faint = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final player = group is GamesOfPlayer ? accounts.single : null;
+    final row = player == null ? null : ref.watch(playersProvider).find(player.site, player.name);
+    final whole = player == null ? null : ref.watch(wholePersonProvider(player));
+    final path = groupLocation(group);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
       child: Row(
         children: [
-          if (player case final player?)
-            PlayerIcon(site: player.site, name: player.name, size: 64)
+          if (accounts.firstOrNull case final account?)
+            PlayerIcon(site: account.site, name: account.name, size: 64)
           else
             const AccentIcon(Icons.folder_outlined, accent: Accent.plum, size: 64),
           const SizedBox(width: 16),
@@ -392,24 +429,68 @@ class _Header extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Semantics(header: true, child: Text(name, style: theme.textTheme.headlineSmall)),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    row?.name ?? ref.watch(groupNameProvider(group)) ?? l10n.otherGames,
+                    style: theme.textTheme.headlineSmall,
+                  ),
+                ),
                 Text(
                   [
-                    player?.site.title ?? l10n.aboutOtherGames,
+                    if (accounts.isEmpty) l10n.aboutOtherGames,
+                    ...{for (final account in accounts) account.site.title},
                     if (games.isNotEmpty) l10n.keptCount(games.length),
                   ].join(' · '),
                   style: faint,
                 ),
-                if (ratings.isNotEmpty)
-                  Text(
-                    [
-                      for (final speed in GameSpeed.values)
-                        if (ratings[speed] case final rating?) '${speed.label(l10n)} $rating',
-                    ].join(' · '),
-                    style: theme.textTheme.titleSmall,
-                  ),
-                if (isUser case final isUser?)
-                  FilterChip(label: Text(l10n.thisIsMe), selected: isUser, onSelected: onIsUser),
+                for (final account in accounts)
+                  if (_ratingsOf(account, l10n) case final ratings when ratings.isNotEmpty)
+                    Text(ratings, style: theme.textTheme.titleSmall),
+                Wrap(
+                  spacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (row != null)
+                      FilterChip(
+                        label: Text(l10n.thisIsMe),
+                        selected: row.isUser,
+                        onSelected: onIsUser,
+                      ),
+                    if (accounts.isNotEmpty) ...[
+                      TextButton.icon(
+                        onPressed: () => context.go('$path/plays'),
+                        icon: const Icon(Icons.account_tree_outlined),
+                        label: Text(l10n.openingsPlayed),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => context.go('$path/ratings'),
+                        icon: const Icon(Icons.show_chart),
+                        label: Text(l10n.ratings),
+                      ),
+                    ],
+                    if (group is GamesOfPerson && accounts.isNotEmpty)
+                      TextButton.icon(
+                        onPressed: () => _separate(context, ref),
+                        icon: const Icon(Icons.link_off),
+                        label: Text(l10n.separateAccounts),
+                      )
+                    else if (whole case final GamesOfPerson person)
+                      TextButton.icon(
+                        onPressed: () => context.go(groupLocation(person)),
+                        icon: const Icon(Icons.link),
+                        label: Text(l10n.allAccounts),
+                      )
+                    else if (row != null &&
+                        !row.isUser &&
+                        ref.watch(possibleAccountsProvider(player!)).isNotEmpty)
+                      TextButton.icon(
+                        onPressed: () => unawaited(_join(context, ref, player)),
+                        icon: const Icon(Icons.link),
+                        label: Text(l10n.joinAccounts),
+                      ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -550,11 +631,14 @@ class _End extends StatelessWidget {
 
 /// Below the games: older ones, and what went wrong.
 class _OnlineEnd extends ConsumerWidget {
-  const _OnlineEnd(this.player, this.state, {required this.isEmpty});
+  const _OnlineEnd(this.player, this.state, {required this.isEmpty, required this.namesSite});
 
   final GamesOfPlayer player;
   final PlayerGames state;
   final bool isEmpty;
+
+  /// Whether there is another list of games, of another account.
+  final bool namesSite;
 
   Future<void> _correct(BuildContext context) async {
     final other = await showAddPlayerDialog(context, wrong: player);
@@ -596,7 +680,12 @@ class _OnlineEnd extends ConsumerWidget {
                 child: Text(state.games.isEmpty ? l10n.noOnlineGames : l10n.nothingFound),
               ),
             if (state.next != null)
-              OutlinedButton(onPressed: controller.loadOlder, child: Text(l10n.loadOlder)),
+              OutlinedButton(
+                onPressed: controller.loadOlder,
+                child: Text(
+                  namesSite ? l10n.loadOlderOf(player.name, player.site.title) : l10n.loadOlder,
+                ),
+              ),
           ],
         ],
       ),

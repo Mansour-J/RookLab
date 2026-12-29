@@ -29,8 +29,9 @@ final class OpeningLoading {
 }
 
 /// Loads more games of a player than anybody wants in the library, to see what they play.
-final openingLoaderProvider =
-    NotifierProvider.family<OpeningLoader, OpeningLoading, GamesOfPlayer>(OpeningLoader.new);
+final openingLoaderProvider = NotifierProvider.family<OpeningLoader, OpeningLoading, GamesOfPlayer>(
+  OpeningLoader.new,
+);
 
 class OpeningLoader extends Notifier<OpeningLoading> {
   OpeningLoader(this._player);

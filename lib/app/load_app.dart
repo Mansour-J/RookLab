@@ -15,6 +15,7 @@ import 'package:rooklab/features/board/saved_board.dart';
 import 'package:rooklab/features/play/play_state.dart';
 import 'package:rooklab/features/settings/app_version.dart';
 import 'package:rooklab/insights/insights_provider.dart';
+import 'package:rooklab/library/position_index.dart';
 import 'package:rooklab/maia/maia_player.dart';
 import 'package:rooklab/online/web.dart';
 import 'package:rooklab/own_puzzles/puzzle_finder.dart';
@@ -89,7 +90,9 @@ Future<Widget> loadApp({
   );
   await container.read(pieceDesignProvider).load();
   // Goes on in the background, whatever is on the screen.
-  container.listen(puzzleFinderProvider, (_, _) {});
+  container
+    ..listen(puzzleFinderProvider, (_, _) {})
+    ..listen(positionIndexProvider, (_, _) {});
   await _tryUpdateStep(installer.confirm);
   return UncontrolledProviderScope(
     container: container,

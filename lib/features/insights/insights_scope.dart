@@ -6,7 +6,6 @@ import 'package:rooklab/insights/topic.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_group.dart';
-import 'package:rooklab/online/players.dart';
 
 /// Tells the widgets below it whose games they are about, and where the pages are that they lead to.
 class InsightsScope extends InheritedWidget {
@@ -35,15 +34,7 @@ String? analysisProblemIn(AppLocalizations l10n, WidgetRef ref) {
 
 extension GroupInWords on GameGroup {
   /// The name of the player if that is not the user. The texts say "you" to whoever played.
-  String? strangerIn(WidgetRef ref) => switch (this) {
-    GamesOfPlayer(:final site, :final name) => switch (ref
-        .watch(playersProvider)
-        .find(site, name)) {
-      final row? when row.isUser => null,
-      final row => row?.name ?? name,
-    },
-    _ => null,
-  };
+  String? strangerIn(WidgetRef ref) => ref.watch(groupNameProvider(this));
 
   String titleIn(AppLocalizations l10n, WidgetRef ref) => switch (strangerIn(ref)) {
     null => l10n.insightsTitle,

@@ -17,6 +17,7 @@ import 'package:rooklab/design/window_size.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/exercises/practice_view.dart';
 import 'package:rooklab/features/games/explain_panel.dart';
+import 'package:rooklab/features/games/position_games.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/games/report_summary.dart';
 import 'package:rooklab/features/games/review_panel.dart';
@@ -286,6 +287,11 @@ class _Header extends ConsumerWidget {
                         state.side ?? state.game.position.turn,
                       ),
                     ),
+                  (
+                    Icons.manage_search,
+                    l10n.findInGames,
+                    () => unawaited(showPositionGames(context, state.game.position)),
+                  ),
                   if (state.report != null)
                     (
                       Icons.query_stats,

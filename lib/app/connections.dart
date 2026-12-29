@@ -9,9 +9,11 @@ import 'package:rooklab/downloads/download_prompt.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/board_location.dart';
 import 'package:rooklab/features/games/group_location.dart';
+import 'package:rooklab/features/games/position_games.dart';
 import 'package:rooklab/features/play/pairing.dart';
 import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/library/analyse_game.dart';
+import 'package:rooklab/library/find_games.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/library/open_report.dart';
@@ -51,6 +53,13 @@ final connections = <Override>[
     (ref) =>
         (id, {required ply}) =>
             ref.read(routerProvider).go('${ref.read(gameLocationProvider)(id)}?ply=$ply'),
+  ),
+  findGamesProvider.overrideWith(
+    (ref) => (position, {group, where}) {
+      final context = ref.read(routerProvider).routerDelegate.navigatorKey.currentContext;
+      if (context == null) return;
+      unawaited(showPositionGames(context, position, group: group, where: where));
+    },
   ),
   onDownloadRefusedProvider.overrideWith(
     (ref) =>

@@ -7,12 +7,11 @@ import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_status.dart';
 import 'package:rooklab/chessboard/board_layout.dart';
 import 'package:rooklab/chessboard/board_view.dart';
-import 'package:rooklab/chessboard/open_on_board.dart';
-import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/messages.dart';
 import 'package:rooklab/design/window_size.dart';
-import 'package:rooklab/features/training/book_moves.dart';
-import 'package:rooklab/features/training/opening_search.dart';
+import 'package:rooklab/features/openings/book_moves.dart';
+import 'package:rooklab/features/openings/opening_board.dart';
+import 'package:rooklab/features/openings/opening_search.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/notation/game_status_text.dart';
 import 'package:rooklab/notation/position_words.dart';
@@ -23,23 +22,7 @@ import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/training.dart';
 
 /// What the explorer shows. It is still there when the user comes back from another screen.
-final explorerProvider = NotifierProvider<ExplorerController, ({Game game, Side orientation})>(
-  ExplorerController.new,
-);
-
-class ExplorerController extends Notifier<({Game game, Side orientation})> {
-  @override
-  ({Game game, Side orientation}) build() => (game: Game(), orientation: Side.white);
-
-  void open(Game game, {Side? orientation}) =>
-      state = (game: game, orientation: orientation ?? state.orientation);
-
-  void play(Move move) => open(state.game.play(move));
-  void back() => open(state.game.back());
-  void forward() => open(state.game.forward());
-  void toStart() => open(state.game.toStart());
-  void flip() => open(state.game, orientation: state.orientation.opposite);
-}
+final explorerProvider = NotifierProvider<OpeningBoard, OpeningBoardState>(OpeningBoard.new);
 
 /// Shows which moves people play in the opening, and how those games end.
 class OpeningsScreen extends ConsumerWidget {
@@ -48,7 +31,8 @@ class OpeningsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final (:game, :orientation) = ref.watch(explorerProvider);
+    final state = ref.watch(explorerProvider);
+    final (:game, :orientation) = state;
     final controller = ref.read(explorerProvider.notifier);
     final book = ref.watch(openingBookProvider).value;
     final Size(:width, :shortestSide) = MediaQuery.sizeOf(context);
@@ -83,13 +67,13 @@ class OpeningsScreen extends ConsumerWidget {
                   ),
                   onMove: game.status is GameOngoing ? controller.play : null,
                 ),
-                controls: _Controls(game),
+                controls: OpeningControls(state, controller),
                 moves: book == null
                     ? const SizedBox()
                     : ListView(
                         padding: const EdgeInsets.only(bottom: 16),
                         children: [
-                          _LearnAs(game),
+                          LearnAs(game),
                           BookMoves(
                             position: game.position,
                             moves: book[game.position]?.moves ?? const [],
@@ -159,106 +143,6 @@ class _Header extends ConsumerWidget {
             onPressed: book == null ? null : () => _search(context, ref),
             tooltip: l10n.searchOpenings,
             icon: const Icon(Icons.search),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-void _learn(BuildContext context, WidgetRef ref, OpeningLine line, LearnWay way) {
-  ref.read(trainingProvider.notifier).addOpening(line);
-  ref.read(countProvider)(Event.openingLearn(way));
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).openingAdded)));
-}
-
-/// Adds the line on the board to those that the user is learning.
-class _LearnAs extends ConsumerWidget {
-  const _LearnAs(this.game);
-
-  final Game game;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final sides = [
-      (OpeningLine.of(game, Side.white), l10n.white, l10n.trainAsWhite),
-      (OpeningLine.of(game, Side.black), l10n.black, l10n.trainAsBlack),
-    ];
-    if (sides.every((it) => it.$1 == null)) return const SizedBox();
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-      child: Row(
-        spacing: 8,
-        children: [
-          Expanded(child: Text(l10n.learnLineAs)),
-          for (final (line, label, words) in sides)
-            FilledButton.tonal(
-              onPressed: line == null ? null : () => _learn(context, ref, line, LearnWay.button),
-              child: Text(label, semanticsLabel: words),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Controls extends ConsumerWidget {
-  const _Controls(this.game);
-
-  final Game game;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final controller = ref.read(explorerProvider.notifier);
-    final Game(:isAtStart, :isAtEnd) = game;
-    return Padding(
-      padding: const EdgeInsets.all(4),
-      child: Row(
-        children: [
-          for (final (icon, label, action) in [
-            (Icons.first_page, l10n.firstPosition, isAtStart ? null : controller.toStart),
-            (Icons.chevron_left, l10n.previousMove, isAtStart ? null : controller.back),
-            (Icons.chevron_right, l10n.nextMove, isAtEnd ? null : controller.forward),
-            (Icons.swap_vert, l10n.flipBoard, controller.flip),
-          ])
-            Expanded(
-              child: IconButton(onPressed: action, tooltip: label, icon: Icon(icon)),
-            ),
-          Expanded(
-            child: MenuAnchor(
-              menuChildren: [
-                for (final (line, label) in [
-                  (OpeningLine.of(game, Side.white), l10n.trainAsWhite),
-                  (OpeningLine.of(game, Side.black), l10n.trainAsBlack),
-                ])
-                  AsButton(
-                    child: MenuItemButton(
-                      onPressed: line == null
-                          ? null
-                          : () => _learn(context, ref, line, LearnWay.menu),
-                      leadingIcon: const Icon(Icons.school_outlined),
-                      child: Text(label),
-                    ),
-                  ),
-                AsButton(
-                  child: MenuItemButton(
-                    onPressed: () =>
-                        ref.read(openOnBoardProvider)(game, ref.read(explorerProvider).orientation),
-                    leadingIcon: const Icon(Icons.grid_on),
-                    child: Text(l10n.openOnBoard),
-                  ),
-                ),
-              ],
-              builder: (context, menu, _) => IconButton(
-                onPressed: () => menu.isOpen ? menu.close() : menu.open(),
-                tooltip: l10n.moreActions,
-                icon: const Icon(Icons.more_vert),
-              ),
-            ),
           ),
         ],
       ),

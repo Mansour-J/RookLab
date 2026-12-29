@@ -48,7 +48,11 @@ class PositionStore {
       _database = PositionTable.open(_path);
       return;
     } on SqliteException catch (error, stackTrace) {
-      reportStorageError(error, stackTrace, 'while opening the index of positions, which is made again');
+      reportStorageError(
+        error,
+        stackTrace,
+        'while opening the index of positions, which is made again',
+      );
     }
     _delete();
     try {
@@ -239,7 +243,12 @@ class PositionTable {
         if (_database.updatedRows == 0) continue;
         final key = _database.lastInsertRowId;
         for (var ply = 0; ply < positions.length; ply++) {
-          addPosition.execute([positions[ply], key, ply, if (ply < moves.length) moves[ply] else null]);
+          addPosition.execute([
+            positions[ply],
+            key,
+            ply,
+            if (ply < moves.length) moves[ply] else null,
+          ]);
         }
       }
     } finally {

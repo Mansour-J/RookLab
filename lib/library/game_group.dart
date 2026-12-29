@@ -101,9 +101,11 @@ class People extends Notifier<List<PersonRow>> {
   void separate(List<GamesOfPlayer> accounts) => _set(accounts, null);
 
   void _set(List<GamesOfPlayer> accounts, String? person) {
-    _table.set([
-      for (final account in accounts) (site: account.site.name, name: account.name),
-    ], person, at: clock.now());
+    _table.set(
+      [for (final account in accounts) (site: account.site.name, name: account.name)],
+      person,
+      at: clock.now(),
+    );
     state = _table.readAll();
   }
 }
@@ -145,6 +147,23 @@ final accountsProvider = Provider.autoDispose.family<List<GamesOfPlayer>, GameGr
       ];
     case OtherGames():
       return const [];
+  }
+});
+
+/// What the person whom a group is about is called. Null for the user, and for the games of nobody in particular.
+final groupNameProvider = Provider.autoDispose.family<String?, GameGroup>((ref, group) {
+  switch (group) {
+    case GamesOfPlayer(:final site, :final name):
+      final row = ref.watch(playersProvider).find(site, name);
+      return row == null ? name : (row.isUser ? null : row.name);
+    case GamesOfPerson():
+      final names = <String, String>{
+        for (final GamesOfPlayer(:name) in ref.watch(accountsProvider(group)).reversed)
+          name.toLowerCase(): name,
+      };
+      return names.isEmpty ? null : names.values.toList().reversed.join(' / ');
+    case UserGames() || OtherGames():
+      return null;
   }
 });
 

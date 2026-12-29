@@ -7,6 +7,7 @@ import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/library/position_index.dart';
 import 'package:rooklab/online/online_game.dart';
+import 'package:rooklab/online/rating_history.dart';
 import 'package:rooklab/storage/position_table.dart';
 
 /// A game in the index, from the side of the person whom it is about.
@@ -66,7 +67,8 @@ final foundGamesProvider = Provider.autoDispose
     .family<List<FoundGame>, ({GameGroup? group, int position})>((ref, wanted) {
       final games = ref.watch(playedGamesProvider(wanted.group));
       final found = <FoundGame>[
-        for (final (:game, :ply, :move) in ref.watch(positionStoreProvider).table.find(wanted.position))
+        for (final (:game, :ply, :move)
+            in ref.watch(positionStoreProvider).table.find(wanted.position))
           if (games[game] case final played?)
             (played: played, ply: ply, move: move == null ? null : readMove(move)),
       ];
@@ -116,3 +118,46 @@ extension FoundGames on Iterable<FoundGame> {
     });
   }
 }
+
+/// How many games of a player are only in the index.
+final loadedCountProvider = Provider.autoDispose.family<int, GamesOfPlayer>((ref, player) {
+  ref.watch(positionIndexProvider.select((it) => it.revision));
+  return ref.watch(positionStoreProvider).table.readLoaded(player.site.address, player.name).length;
+});
+
+/// A line of ratings: those of one account at one speed.
+typedef RatingLine = ({GamesOfPlayer account, GameSpeed speed, List<RatingPoint> points});
+
+/// The ratings that are in the games of a group, one for each day, the oldest first.
+final ratingsInGamesProvider = Provider.autoDispose.family<List<RatingLine>, GameGroup>((
+  ref,
+  group,
+) {
+  final games = ref.watch(playedGamesProvider(group)).values;
+  final lines = <RatingLine>[];
+  for (final account in ref.watch(accountsProvider(group))) {
+    final name = account.name.toLowerCase();
+    final days = <GameSpeed, Map<String, (String, int)>>{};
+    for (final played in games) {
+      final PlayedGame(:game, :side, :speed, :rating, :site) = played;
+      final own = side == Side.white ? game.white : game.black;
+      if (site != account.site || own?.toLowerCase() != name) continue;
+      if ((speed, rating) case (final speed?, final rating?)) {
+        final day = game.playedAt.split(' ').first;
+        final ofSpeed = days.putIfAbsent(speed, () => {});
+        // The last one of the day.
+        if (ofSpeed[day] case (final time, _) when time.compareTo(game.playedAt) > 0) continue;
+        ofSpeed[day] = (game.playedAt, rating);
+      }
+    }
+    for (final speed in GameSpeed.values) {
+      final points = [
+        for (final MapEntry(key: day, value: (_, rating)) in (days[speed] ?? const {}).entries)
+          if (DateTime.tryParse('${day.replaceAll('.', '-')}T00:00Z') case final day?)
+            (day: day, rating: rating),
+      ]..sort((a, b) => a.day.compareTo(b.day));
+      if (points.isNotEmpty) lines.add((account: account, speed: speed, points: points));
+    }
+  }
+  return lines;
+});

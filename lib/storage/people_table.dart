@@ -14,11 +14,7 @@ class PeopleTable {
     for (final row in _database.select(
       'SELECT site, name, person FROM people WHERE person IS NOT NULL ORDER BY rowid',
     ))
-      (
-        site: row['site'] as String,
-        name: row['name'] as String,
-        person: row['person'] as String,
-      ),
+      (site: row['site'] as String, name: row['name'] as String, person: row['person'] as String),
   ];
 
   /// Without a [person] the accounts belong to nobody in particular.

@@ -3,19 +3,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game_speed.dart';
 import 'package:rooklab/design/filter_menu.dart';
-import 'package:rooklab/features/insights/insights_scope.dart';
 import 'package:rooklab/insights/insights_provider.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/notation/game_speed_words.dart';
 
 /// Chooses which games count.
 class InsightFilters extends ConsumerWidget {
-  const InsightFilters({super.key});
+  const InsightFilters(this.group, {super.key, this.hasSide = true});
+
+  final GameGroup group;
+
+  /// Whether the side can be chosen here.
+  final bool hasSide;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final group = InsightsScope.of(context).group;
     final InsightFilter(:side, :speed, :period) = ref.watch(insightFilterProvider(group));
     void select(InsightFilter filter) =>
         ref.read(insightFilterProvider(group).notifier).select(filter);
@@ -25,12 +29,13 @@ class InsightFilters extends ConsumerWidget {
         spacing: 8,
         runSpacing: 8,
         children: [
-          FilterMenu<Side>(
-            label: l10n.anySide,
-            values: {Side.white: l10n.white, Side.black: l10n.black},
-            selected: side,
-            onSelected: (side) => select(InsightFilter(side: side, speed: speed, period: period)),
-          ),
+          if (hasSide)
+            FilterMenu<Side>(
+              label: l10n.anySide,
+              values: {Side.white: l10n.white, Side.black: l10n.black},
+              selected: side,
+              onSelected: (side) => select(InsightFilter(side: side, speed: speed, period: period)),
+            ),
           FilterMenu<GameSpeed>(
             label: l10n.anySpeed,
             values: {for (final speed in GameSpeed.values) speed: speed.label(l10n)},
