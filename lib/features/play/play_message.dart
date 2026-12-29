@@ -8,6 +8,7 @@ import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/exercises/exercise_layout.dart';
 import 'package:rooklab/exercises/review_words.dart';
+import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_state.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -33,10 +34,13 @@ class PlayMessage extends ConsumerWidget {
     // Whoever the opponent is, Stockfish gives the hints.
     final isMissing = {
       Download.stockfish,
-      ?setup.opponent.download,
+      ...setup.downloads,
     }.any((download) => !ref.watch(isReadyProvider(download)));
 
-    final turn = state.isUsersTurn ? l10n.yourTurn : l10n.opponentThinks(setup.opponent.name);
+    final turn = switch (state.mover) {
+      Person() => l10n.yourTurn,
+      Opponent(:final name) => l10n.opponentThinks(name),
+    };
     final headline = review?.headline(l10n);
     final (icon, color, text, detail) = switch (null) {
       _ when end != null => (
@@ -157,10 +161,10 @@ class PlayMessage extends ConsumerWidget {
     return l10n.hintPiece(piece, from.name);
   }
 
-  static String _result(AppLocalizations l10n, GameEnd end, Side side) =>
+  static String _result(AppLocalizations l10n, GameEnd end, Side? side) =>
       end.winner == null ? l10n.draw : (end.winner == side ? l10n.youWon : l10n.youLost);
 
-  static String? _reason(AppLocalizations l10n, GameEnd end, GameStatus status, Side side) =>
+  static String? _reason(AppLocalizations l10n, GameEnd end, GameStatus status, Side? side) =>
       switch (end.reason) {
         EndReason.board => status.details(l10n).firstOrNull?.text,
         EndReason.resignation => l10n.youResigned,

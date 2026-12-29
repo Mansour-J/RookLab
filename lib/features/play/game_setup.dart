@@ -9,8 +9,18 @@ import 'package:rooklab/maia/maia.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/storage/setting.dart';
 
-/// Who the user plays against.
-sealed class Opponent {
+/// Who moves the pieces of one side.
+sealed class Player {
+  const Player();
+}
+
+/// Somebody who uses this device.
+final class Person extends Player {
+  const Person();
+}
+
+/// The computer, in one of the ways that it can play.
+sealed class Opponent extends Player {
   const Opponent();
 
   /// As it is called in the game. Names are the same in every language.
@@ -121,15 +131,45 @@ final class TimeControl {
 }
 
 final class GameSetup {
-  const GameSetup({required this.opponent, required this.side, required this.timeControl});
+  /// The user, who has the [side], against the [opponent].
+  const GameSetup({required Opponent opponent, required Side side, required this.timeControl})
+    : white = side == Side.white ? const Person() : opponent,
+      black = side == Side.white ? opponent : const Person();
 
-  final Opponent opponent;
+  const GameSetup.between({required this.white, required this.black, required this.timeControl});
 
-  /// The side of the user.
-  final Side side;
+  final Player white;
+  final Player black;
 
   /// Null for a game without a clock.
   final TimeControl? timeControl;
+
+  Player playerOf(Side side) => side == Side.white ? white : black;
+
+  /// The side of the user. Null unless they play against the computer.
+  Side? get side => switch ((white, black)) {
+    (Person(), Opponent()) => Side.white,
+    (Opponent(), Person()) => Side.black,
+    _ => null,
+  };
+
+  /// The side below the board: that of the user, if there is one.
+  Side get below => side ?? Side.white;
+
+  /// Who the user plays against, if that is the computer.
+  Opponent? get opponent => switch ((white, black)) {
+    (Person(), final Opponent opponent) || (final Opponent opponent, Person()) => opponent,
+    _ => null,
+  };
+
+  /// What the players need that is not part of the app.
+  Set<Download> get downloads => {
+    for (final player in [white, black])
+      if (player case Opponent(:final download?)) download,
+  };
+
+  /// The same with the sides changed.
+  GameSetup get rematch => GameSetup.between(white: black, black: white, timeControl: timeControl);
 }
 
 enum OpponentKind { maia, bots, stockfish }

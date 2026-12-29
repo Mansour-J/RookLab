@@ -118,13 +118,17 @@ class _PlayGameState extends ConsumerState<PlayGame> {
     final hasField = state.end == null && (context.hasMouse || _hasMoveField);
 
     void open(MoveNode node) => _controller.look((game) => game.goTo(node));
+    Widget player(Side side) => _Player(
+      name: switch (setup.playerOf(side)) {
+        Person() => l10n.you,
+        Opponent(:final name) => name,
+      },
+      side: side,
+      board: game.position.board,
+      hasClock: state.times.isNotEmpty,
+    );
     final user = [
-      _Player(
-        name: l10n.you,
-        side: setup.side,
-        board: game.position.board,
-        hasClock: state.times.isNotEmpty,
-      ),
+      player(setup.below),
       if (hasField)
         MoveField(
           controller: _typedMove,
@@ -157,17 +161,12 @@ class _PlayGameState extends ConsumerState<PlayGame> {
             autofocus: true,
             onKeyEvent: _onKeyEvent,
             child: BoardLayout(
-              header: _Player(
-                name: setup.opponent.name,
-                side: setup.side.opposite,
-                board: game.position.board,
-                hasClock: state.times.isNotEmpty,
-              ),
+              header: player(setup.below.opposite),
               board: BoardView(
                 position: game.position,
                 lastMove: game.moves.lastOrNull?.onBoard,
                 arrow: state.hintStep == HintStep.move && game.isAtEnd ? state.hint : null,
-                orientation: setup.side,
+                orientation: setup.below,
                 borderRadius: BorderRadius.circular(isPhone ? 0 : 4),
                 semanticLabel: l10n.boardDescription(
                   game.status.headline(l10n),
@@ -460,7 +459,7 @@ class _AfterGame extends ConsumerWidget {
           ),
           if (line.moves.isNotEmpty)
             IconButton(
-              onPressed: () => ref.read(openOnBoardProvider)(line, setup.side),
+              onPressed: () => ref.read(openOnBoardProvider)(line, setup.below),
               tooltip: l10n.openOnBoard,
               icon: const Icon(Icons.grid_on_outlined),
             ),
@@ -471,14 +470,7 @@ class _AfterGame extends ConsumerWidget {
               spacing: 8,
               children: [
                 TextButton(
-                  onPressed: () => controller.start(
-                    GameSetup(
-                      opponent: setup.opponent,
-                      side: setup.side.opposite,
-                      timeControl: setup.timeControl,
-                    ),
-                    userName: l10n.you,
-                  ),
+                  onPressed: () => controller.start(setup.rematch, userName: l10n.you),
                   child: Text(l10n.rematch),
                 ),
                 if (line.moves.length >= PlayController.minMovesToKeep)

@@ -24,7 +24,7 @@ dart tool/coverage.dart
 The last one checks that the tests run 98% of the lines in every folder of `lib`, and lists those that they do not.
 
 CI runs the same, builds the app for every platform, and runs the integration test there. The builds
-can be downloaded from the page of the run. To run that test yourself:
+can be downloaded from the page of the run for a week. To run that test yourself:
 `flutter test integration_test -d <device>`. Run `flutter clean` before you give a release build to
 somebody else after that, or files of the test end up in it.
 

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:dartchess/dartchess.dart' show Chess, Side;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/chess960.dart';
 import 'package:rooklab/chessboard/mini_board.dart';
@@ -13,7 +14,9 @@ import 'package:rooklab/downloads/download_prompt.dart';
 import 'package:rooklab/features/play/bot_picker.dart';
 import 'package:rooklab/features/play/bot_words.dart';
 import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/help_switches.dart';
 import 'package:rooklab/features/play/play_controller.dart';
+import 'package:rooklab/features/play/play_options.dart';
 import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/storage/setting.dart';
@@ -178,12 +181,11 @@ class PlaySetup extends ConsumerWidget {
                           const _Clocks(),
                         ],
                       ),
-                      SwitchTile(
-                        title: Text(l10n.playFeedback),
-                        subtitle: Text(l10n.explainPlayFeedback),
-                        value: ref.watch(playFeedbackProvider),
-                        onChanged: (isOn) =>
-                            unawaited(ref.read(playFeedbackProvider.notifier).select(isOn)),
+                      const HelpSwitches(),
+                      ListTile(
+                        title: Text(l10n.whilePlaying),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => context.go(PlayOptions.path),
                       ),
                     ],
                   ),

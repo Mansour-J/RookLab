@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/app_colors.dart';
 import 'package:rooklab/design/brand_mark.dart';
@@ -112,6 +113,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                 _Section(title: l10n.appearance, child: const _ThemeSetting()),
                 _Section(title: l10n.destinationBoard, child: const BoardSettings()),
+                _Section(
+                  title: l10n.destinationPlay,
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l10n.whilePlaying),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.go('/settings/play'),
+                  ),
+                ),
                 _Section(
                   title: Signals.canVibrate ? l10n.soundsAndVibration : l10n.sounds,
                   child: const SignalSettings(),

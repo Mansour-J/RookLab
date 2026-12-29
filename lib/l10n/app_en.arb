@@ -981,6 +981,7 @@
   },
   "playFeedback": "Comment on my moves",
   "explainPlayFeedback": "Stockfish says after each of your moves how good it was.",
+  "whilePlaying": "While you play",
   "startGame": "Play",
   "yourTurn": "Your move",
   "opponentThinks": "{name} is thinking",
