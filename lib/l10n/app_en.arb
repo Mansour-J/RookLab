@@ -987,6 +987,23 @@
     }
   },
   "chess960Start": "This is Chess960, which only Stockfish knows. The others keep to the rules, but may play worse than usual.",
+  "premoves": "Pre-moves",
+  "explainPremoves": "Choose your next move while your opponent is thinking. It is played at once, if it is still legal by then.",
+  "premoveWaits": "Planned: {piece} from {from} to {to}",
+  "@premoveWaits": {
+    "placeholders": {
+      "piece": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "premoveIsIllegal": "Your move. The planned one is not legal now",
   "yourTurn": "Your move",
   "opponentThinks": "{name} is thinking",
   "@opponentThinks": {

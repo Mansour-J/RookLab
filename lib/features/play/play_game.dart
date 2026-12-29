@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_status.dart';
+import 'package:rooklab/chess/premove.dart';
 import 'package:rooklab/chessboard/board_layout.dart';
 import 'package:rooklab/chessboard/board_view.dart';
 import 'package:rooklab/chessboard/open_on_board.dart';
@@ -14,6 +15,7 @@ import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/design/window_size.dart';
 import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/game_switches.dart';
 import 'package:rooklab/features/play/play_clock.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_message.dart';
@@ -115,6 +117,7 @@ class _PlayGameState extends ConsumerState<PlayGame> {
     final Size(:width, :shortestSide) = MediaQuery.sizeOf(context);
     final isPhone = WindowSize.forWidth(width) == WindowSize.compact;
     final canMove = state.isUsersTurn && game.isAtEnd;
+    final canPremove = state.canPremove && ref.watch(premovesProvider);
     final hasField = state.end == null && (context.hasMouse || _hasMoveField);
 
     void open(MoveNode node) => _controller.look((game) => game.goTo(node));
@@ -133,11 +136,11 @@ class _PlayGameState extends ConsumerState<PlayGame> {
         MoveField(
           controller: _typedMove,
           position: state.line.position,
-          problem: state.isUsersTurn ? null : l10n.notYourTurn,
+          positionFor: canPremove ? state.line.position.toReadPremove : null,
+          problem: state.isUsersTurn || canPremove ? null : l10n.notYourTurn,
           onMove: (move) {
-            _controller
-              ..look((game) => game.toEnd())
-              ..play(move);
+            _controller.look((game) => game.toEnd());
+            canPremove ? _controller.premove(move) : _controller.play(move);
           },
           onClose: () => setState(() => _hasMoveField = false),
         ),
@@ -173,6 +176,8 @@ class _PlayGameState extends ConsumerState<PlayGame> {
                   game.position.board.inWords(l10n),
                 ),
                 onMove: canMove ? _controller.play : null,
+                premove: state.premove,
+                onPremove: canPremove && game.isAtEnd ? _controller.premove : null,
               ),
               controls: Column(children: [...user, actions]),
               controlsBelow: Column(children: user),

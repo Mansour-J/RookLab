@@ -85,8 +85,8 @@ final class PlayState {
   /// Whether the opponent, or the engine that helps, has stopped working.
   final bool hasFailed;
 
-  /// What the user wants to play as soon as the opponent has moved. If it is still there after that, it has
-  /// turned out not to be legal.
+  /// What the user wants to play as soon as the opponent has moved. One that is not legal then stays here
+  /// until the user has found another.
   final Move? premove;
 
   /// The game, opened at its last position.
@@ -99,6 +99,9 @@ final class PlayState {
 
   /// Whether the opponent is thinking, and the user can do that too.
   bool get canPremove => end == null && !hasFailed && mover is Opponent && setup.opponent != null;
+
+  /// Whether the opponent has moved, and left no way to play the [premove].
+  bool get isPremoveIllegal => isUsersTurn && premove != null && !line.position.isLegal(premove!);
 
   /// Whether the user has made a move that can be taken back.
   bool get canTakeBack =>

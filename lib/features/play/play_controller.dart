@@ -158,9 +158,15 @@ class PlayController extends Notifier<PlayState?> {
     if (state == null) return;
     if (state.canPremove && state.game.isAtEnd) {
       this.state = state.withPremove(move);
-    } else if (move != null && state.line.position.isLegal(move)) {
-      // The opponent has moved while the user let go of the piece.
-      play(move);
+      return;
+    }
+    // The opponent may have moved just before the user let go of the piece, or changed their mind.
+    if (!state.isUsersTurn) return;
+    if (move != null) {
+      if (state.line.position.isLegal(move)) play(move);
+    } else if (state.premove != null) {
+      _stop();
+      _goOn();
     }
   }
 
@@ -272,7 +278,7 @@ class PlayController extends Notifier<PlayState?> {
     _keepReady();
     final state = this.state;
     if (!_isWatched || state == null || state.end != null || state.hasFailed) return;
-    if (state.premove case final premove? when state.line.position.isLegal(premove)) {
+    if (state.premove case final premove? when state.isUsersTurn && !state.isPremoveIllegal) {
       // It takes no time, so the clock does not run.
       unawaited(_playPremove(premove));
     } else {

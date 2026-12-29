@@ -38,6 +38,7 @@ class PlayMessage extends ConsumerWidget {
     }.any((download) => !ref.watch(isReadyProvider(download)));
 
     final turn = switch (state.mover) {
+      Person() when state.isPremoveIllegal => l10n.premoveIsIllegal,
       Person() => l10n.yourTurn,
       Opponent(:final name) => l10n.opponentThinks(name),
     };
@@ -60,6 +61,12 @@ class PlayMessage extends ConsumerWidget {
         null,
       ),
       _ when !state.game.isAtEnd => (Icons.history, colors.primary, l10n.lookingBack, null),
+      _ when state.premove != null && !state.isPremoveIllegal => (
+        Icons.update,
+        colors.primary,
+        _premove(l10n, line.position, state.premove!),
+        turn,
+      ),
       _ when state.hintStep == HintStep.waiting => (
         Icons.lightbulb,
         colors.primary,
@@ -136,7 +143,9 @@ class PlayMessage extends ConsumerWidget {
               TextButton(
                 onPressed: () => controller.look((game) => game.toEnd()),
                 child: Text(l10n.backToGame),
-              ),
+              )
+            else if (state.premove != null && !state.isPremoveIllegal)
+              TextButton(onPressed: () => controller.premove(null), child: Text(l10n.cancel)),
           ],
         ),
       ),
@@ -159,6 +168,12 @@ class PlayMessage extends ConsumerWidget {
       Role.pawn => l10n.pawn,
     };
     return l10n.hintPiece(piece, from.name);
+  }
+
+  /// It has no name yet, because that depends on what the opponent plays.
+  static String _premove(AppLocalizations l10n, Position position, Move move) {
+    final NormalMove(:from, :to) = move as NormalMove;
+    return l10n.premoveWaits(position.board.roleAt(from)!.name(l10n), from.name, to.name);
   }
 
   static String _result(AppLocalizations l10n, GameEnd end, Side? side) =>
