@@ -19,7 +19,7 @@ class EngineException implements Exception {
 
 /// A chess engine that thinks about one position at a time.
 class Engine {
-  Engine._(this._connection, {required this._isTrusted}) {
+  Engine._(this._connection, {required this.isTrusted}) {
     _connection.lines.listen(_onLine, onError: (_) => _onGone(), onDone: _onGone);
   }
 
@@ -66,7 +66,9 @@ class Engine {
   static const _patienceToStop = Duration(seconds: 5);
 
   final EngineConnection _connection;
-  final bool _isTrusted;
+
+  /// Whether it is known to behave, which Stockfish is.
+  final bool isTrusted;
 
   /// What it calls itself.
   String? name;
@@ -217,7 +219,7 @@ class Engine {
 
   void _expectWithin(Duration time, void Function() otherwise) {
     _deadline?.cancel();
-    if (!_isTrusted) _deadline = Timer(time, otherwise);
+    if (!isTrusted) _deadline = Timer(time, otherwise);
   }
 
   void _giveUp() {
@@ -250,7 +252,7 @@ class Engine {
       _startNext();
     } else if (_current case final current? when !current.isStopped) {
       final wasSilent = !current.hasSpoken;
-      current.read(line, isTrusted: _isTrusted);
+      current.read(line, isTrusted: isTrusted);
       if (!wasSilent || !current.hasSpoken) return;
       // From now on it may take its time, unless it was told how long.
       _deadline?.cancel();
@@ -268,7 +270,7 @@ class Engine {
       if (search.isStopped) return search.reset();
       _background = null;
     }
-    final isNonsense = !_isTrusted && !search.isStopped && !search.hasSpoken;
+    final isNonsense = !isTrusted && !search.isStopped && !search.hasSpoken;
     isNonsense ? search.fail() : search.finish();
   }
 

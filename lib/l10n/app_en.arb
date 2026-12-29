@@ -377,6 +377,140 @@
   "powerHalf": "Half",
   "powerFull": "Full",
   "bestMoveArrow": "Arrow for the best move",
+  "reportKind": "Reports on games",
+  "explainReportKind": "A deep report finds more, and takes longer",
+  "quick": "Quick",
+  "deep": "Deep",
+  "quickReport": "Quick report",
+  "deepReport": "Deep report",
+  "makeDeepReport": "Make a deep report",
+  "secondsPerPosition": "{seconds, plural, =1{1 second} other{{seconds} seconds}} for each position",
+  "@secondsPerPosition": {
+    "placeholders": {
+      "seconds": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "atMostPerPosition": "at most {seconds, plural, =1{1 second} other{{seconds} seconds}} for each position",
+  "@atMostPerPosition": {
+    "placeholders": {
+      "seconds": {
+        "type": "num",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "nodeCount": "{count} nodes",
+  "@nodeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "savePower": "Save power",
+  "explainSavePower": "The engine uses one thread, and at most 5 seconds for each position",
+  "advanced": "Advanced",
+  "explainAdvanced": "Limits, threads and memory",
+  "explainAdvancedOnDesktop": "Limits, threads, memory, tablebases and an engine of your own",
+  "explainReportLimits": "When the engine goes on to the next position of a game. Time and nodes find more in simple positions, and a depth takes longer in difficult ones",
+  "limitByTime": "Time",
+  "limitByNodes": "Nodes",
+  "positionOnBoard": "Position on the board",
+  "nodeLimit": "Limit of nodes",
+  "explainNodeLimit": "A node is a position that the engine looks at. It stops there, or at the depth that you have chosen before",
+  "noLimit": "None",
+  "thinkWhileHidden": "Go on while the window is hidden",
+  "explainThinkWhileHidden": "Otherwise the engine rests when you minimise the app",
+  "processorAndMemory": "Processor and memory",
+  "threads": "Threads",
+  "explainThreads": "How many parts of the processor work for the engine. This device has {count}",
+  "@explainThreads": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "threadsWhileSaving": "Just one while the app saves power",
+  "automaticValue": "Automatic: {value}",
+  "@automaticValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "engineMemory": "Memory",
+  "explainEngineMemory": "Where the engine keeps what it has found out. More only helps when it thinks for long",
+  "megabytes": "{count} MB",
+  "@megabytes": {
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "memoryFailed": "There was not enough memory for that. The engine now uses {size}.",
+  "@memoryFailed": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "tablebases": "Tablebases",
+  "explainTablebases": "Files that know how every position with only a few pieces ends. If you have Syzygy tablebases, tell the engine where they are",
+  "chooseFolder": "Choose a folder",
+  "chooseOtherFolder": "Another folder",
+  "tablebasesFound": "{count, plural, one{1 ending} other{{count} endings}}, with up to {pieces} pieces",
+  "@tablebasesFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "pieces": {
+        "type": "int"
+      }
+    }
+  },
+  "tablebasesGone": "This folder is gone, or cannot be read. The engine does without it.",
+  "tablebasesEmpty": "There are no Syzygy tablebases in this folder. The names of the files end with .rtbw and .rtbz.",
+  "tablebasesDamaged": "The file {name} is not complete, so the engine does without this folder. Download the file again.",
+  "@tablebasesDamaged": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tablebasesBadName": "The engine does not understand the name of this folder. Give it a simpler one.",
+  "checkAgain": "Check again",
+  "ownEngine": "An engine of your own",
+  "explainOwnEngine": "For the position on the board you can use any engine that speaks UCI. Reports, hints and bots stay with Stockfish, so that you can compare them",
+  "chooseEngine": "Choose an engine",
+  "chooseOtherEngine": "Another engine",
+  "checkingEngine": "Talking to the engine…",
+  "programDoesNotStart": "This program cannot be started.",
+  "programIsNoEngine": "This program does not answer like a chess engine. It has to speak UCI.",
+  "programIsUseless": "This engine has no answer that makes sense, so the app cannot use it.",
+  "engineFromElsewhere": "You chose it on another computer. Choose it again to use it here.",
+  "ownEngineFailed": "{name} did not work, and Stockfish has taken over.",
+  "@ownEngineFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tablebasesFailed": "Your tablebases cannot be used. The engine does without them.",
+  "tableWinForWhite": "White can force a win",
+  "tableWinForBlack": "Black can force a win",
+  "remove": "Remove",
   "about": "About",
   "versionNumber": "Version {version}",
   "@versionNumber": {
@@ -469,8 +603,6 @@
   "backToGames": "Back to the games",
   "back": "Back",
   "forward": "Forward",
-  "gameDepth": "Depth for whole games",
-  "explainGameDepth": "More finds more, and takes longer",
   "importCount": "{count, plural, =0{Import} one{Import 1 game} other{Import {count} games}}",
   "@importCount": {
     "placeholders": {

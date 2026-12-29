@@ -22,6 +22,8 @@ class EngineTroubles extends Notifier<Set<EngineTrouble>> {
     return const {};
   }
 
+  bool has(EngineTrouble trouble) => state.contains(trouble);
+
   void add(EngineTrouble trouble) {
     if (!state.contains(trouble)) state = {...state, trouble};
   }

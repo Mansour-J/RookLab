@@ -8,6 +8,7 @@ import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/downloads.dart';
+import 'package:rooklab/engine/engine_limit.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/library/game_analyser.dart';
@@ -371,7 +372,7 @@ void _analyse(GameLibrary library, String id) {
     id,
     game,
     GameAnalysis(
-      depth: 9,
+      limit: const EngineLimit(depth: 9),
       positions: [
         for (var i = 0; i <= game.toEnd().moves.length; i++) const AnalysedPosition(PawnScore(0)),
       ],

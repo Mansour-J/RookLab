@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/engine/engine_device.dart';
+import 'package:rooklab/engine/engine_troubles.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/storage/setting.dart';
 
@@ -22,6 +23,26 @@ final tablebasesProvider = FutureProvider.autoDispose<Tablebases?>((ref) async {
   if (folder == null || !ref.watch(engineDeviceProvider).isUnrestricted) return null;
   return Tablebases.find(folder);
 }, retry: (_, _) => null);
+
+/// For a provider that starts an engine: where that finds tablebases. This is null if the user has none, and
+/// then there is nothing to wait for. If they cannot be used, the user is told, and the engine does without.
+Future<String?>? tablebasePathFor(Ref ref) {
+  if (ref.watch(tablebaseFolderProvider) == null) return null;
+  final tablebases = ref.watch(tablebasesProvider.future);
+  final troubles = ref.read(engineTroublesProvider.notifier);
+  return () async {
+    switch (await tablebases) {
+      case UsableTablebases(:final path):
+        troubles.remove(EngineTrouble.tablebases);
+        return path;
+      case UnusableTablebases():
+        troubles.add(EngineTrouble.tablebases);
+        return null;
+      case null:
+        return null;
+    }
+  }();
+}
 
 /// What is in a folder that should have tablebases.
 sealed class Tablebases {

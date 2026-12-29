@@ -23,6 +23,7 @@ import 'package:rooklab/features/games/review_panel.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_library.dart';
+import 'package:rooklab/library/report_kind.dart';
 import 'package:rooklab/notation/copy_text.dart';
 import 'package:rooklab/notation/evaluation_bar.dart';
 import 'package:rooklab/notation/game_status_text.dart';
@@ -88,7 +89,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
         child: PracticeView(
           moments: [
             for (final move in state.keyMoments)
-              (move: move, depth: state.report!.depth, title: state.game.tags.players ?? l10n.game),
+              (move: move, limit: state.report!.limit, title: state.game.tags.players ?? l10n.game),
           ],
           onClose: controller.stopPractice,
         ),
@@ -276,7 +277,10 @@ class _Header extends ConsumerWidget {
                     (
                       Icons.query_stats,
                       l10n.analyseAgain,
-                      () => ref.read(gameAnalyserProvider.notifier).analyse([id]),
+                      () =>
+                          ref.read(gameAnalyserProvider.notifier)
+                          // Never less than there is.
+                          .analyse([id], kind: state.report!.isDeep ? ReportKind.deep : null),
                     ),
                   (Icons.copy, l10n.copyGame, () => copyText(context, _pgn(ref), l10n.gameCopied)),
                   (Icons.save_alt, l10n.saveGame, () => unawaited(_save(context, ref))),

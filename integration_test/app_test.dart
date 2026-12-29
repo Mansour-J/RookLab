@@ -29,12 +29,14 @@ import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/download_store.dart';
 import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/engine/engine_connection.dart';
+import 'package:rooklab/engine/engine_limit.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/features/board/saved_board.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/library/game_report.dart';
+import 'package:rooklab/library/report_kind.dart';
 import 'package:rooklab/maia/maia_player.dart';
 import 'package:rooklab/main.dart' as rooklab;
 import 'package:rooklab/signals/signals.dart';
@@ -222,7 +224,7 @@ void main() {
         downloadStoreProvider.overrideWithValue(downloads),
         builtInProvider.overrideWithValue(builtIn),
         databaseProvider.overrideWithValue(openDatabaseFile(file.path)),
-        gameDepthProvider.overrideWithBuild((_, _) => 12),
+        ReportKind.quick.limitProvider.overrideWithBuild((_, _) => const EngineLimit(depth: 12)),
       ],
     );
     Future<void> close(ProviderContainer container) async {

@@ -97,7 +97,7 @@ void main() {
     final verdict = judgeMove(
       Game().playAll(['d2d4']),
       before: AnalysedPosition(const PawnScore(30), [move('e2e4')]),
-      depth: 12,
+      limit: const EngineLimit(depth: 12),
       engine: engine,
     );
     fake.report(1, ['cp 400 pv e7e5']);
@@ -293,22 +293,23 @@ void main() {
     expect(fake.isClosed, isTrue);
   });
 
-  test('looks at positions for as long as it is told', () {
+  test('looks at positions for as long as it is told', () async {
     fake.commands.clear();
-    void analyse(EngineLimit limit) => engine
-        .analyse(
-          EngineTask.analysis(
-            limit,
-            start: Game().start.position,
-            moves: const [],
-            position: Game().position,
-            lines: 1,
-          ),
-        )
-        .listen(null);
-    analyse(const EngineLimit(nodes: 500000));
-    analyse(const EngineLimit(depth: 20, time: Duration(seconds: 5), nodes: 500000));
-    analyse(EngineLimit.none);
+    for (final limit in const [
+      EngineLimit(nodes: 500000),
+      EngineLimit(depth: 20, time: Duration(seconds: 5), nodes: 500000),
+      EngineLimit.none,
+    ]) {
+      final task = EngineTask.analysis(
+        limit,
+        start: Game().start.position,
+        moves: const [],
+        position: Game().position,
+        lines: 1,
+      );
+      engine.analyse(task).listen(null);
+      await pumpEventQueue();
+    }
     expect(fake.commands.where((command) => command.startsWith('go')), [
       'go nodes 500000',
       'go depth 20 movetime 5000 nodes 500000',
@@ -338,15 +339,18 @@ void main() {
       expect(fake.commands.where((command) => command.contains('Syzygy')), isEmpty);
       // A bot is as strong as it was before.
       engine.choose(_task(game)).ignore();
+      await pumpEventQueue();
       expect(fake.commands, contains('setoption name SyzygyProbeLimit value 0'));
       fake.commands.clear();
       engine.analyse(analysis()).listen(null);
+      await pumpEventQueue();
       expect(fake.commands, contains('setoption name SyzygyProbeLimit value 7'));
     });
 
-    test('says nothing about them when there are none', () {
+    test('says nothing about them when there are none', () async {
       engine.analyse(analysis()).listen(null);
       engine.analyse(_task(game)).listen(null);
+      await pumpEventQueue();
       expect(fake.commands.where((command) => command.contains('Syzygy')), isEmpty);
     });
   });
@@ -428,9 +432,9 @@ void main() {
 
     test('castling on the other side is told in the usual way too', () async {
       await start(const []);
-      final game = gameFrom('r3k3/8/8/8/8/8/8/R3K3 w Qq - 0 1').playAll(['e1c1', 'e8c8', 'c1b1']);
+      final game = gameFrom('4k2r/8/8/8/8/8/8/R3K3 w Qk - 0 1').playAll(['e1c1', 'e8g8', 'c1b1']);
       engine.analyse(task(game)).listen(null);
-      expect(fake.position, endsWith('moves e1c1 e8c8 c1b1'));
+      expect(fake.position, endsWith('moves e1c1 e8g8 c1b1'));
     });
 
     test('is not believed when it wants to play what is not possible', () async {
@@ -481,8 +485,9 @@ void main() {
     testWidgets('is given up on if it does not stop', (tester) async {
       await start(const []);
       fake.isObedient = false;
-      engine.analyse(task(Game())).listen(null);
+      final first = engine.analyse(task(Game())).listen(null);
       fake.report(1, ['cp 30 pv e2e4']);
+      await first.cancel();
       Object? error;
       engine
           .analyse(task(Game().playAll(['e2e4'])))

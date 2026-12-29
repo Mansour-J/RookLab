@@ -80,7 +80,7 @@ DateTime _dayOf(DateTime time) => DateTime(time.year, time.month, time.day);
 DateTime _after(DateTime day, int days) => DateTime(day.year, day.month, day.day + days);
 
 /// A mistake from one of the games of the user.
-typedef Mistake = ({ReviewRow review, LibraryGame source, ReviewedMove move, int depth});
+typedef Mistake = ({ReviewRow review, LibraryGame source, ReviewedMove move, GameReport report});
 
 final trainingProvider = NotifierProvider<Training, TrainingState>(Training.new);
 
@@ -137,7 +137,7 @@ class Training extends Notifier<TrainingState> {
     final index = int.parse(review.item);
     if (analysis == null || index + 1 >= analysis.positions.length) return null;
     final report = GameReport(source!.game, analysis);
-    return (review: review, source: source, move: report.moves[index], depth: report.depth);
+    return (review: review, source: source, move: report.moves[index], report: report);
   }
 
   /// Remembers how it went, and decides when it comes back.

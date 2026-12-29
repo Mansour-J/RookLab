@@ -50,7 +50,7 @@ final class UciOption {
   const UciOption(this.name, {this.fallback, this.min, this.max});
 
   static final _written = RegExp(
-    r'^option name (.+?) type \w+(?: default (.*?))?(?: min (-?\d+))?(?: max (-?\d+))?(?: var .*)?$',
+    r'^option name (.+?) type \w+(?: default ?(.*?))?(?: min (-?\d+))?(?: max (-?\d+))?(?: var .*)?$',
   );
 
   /// Null for anything that is not an option.

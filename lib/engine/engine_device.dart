@@ -32,5 +32,7 @@ final class EngineDevice {
   final bool isUnrestricted;
 
   /// How much memory the user can give to the engine, in megabytes. Engines want powers of two.
-  List<int> get memorySizes => [for (var size = 16; size <= (isPhone ? 128 : 4096); size *= 2) size];
+  List<int> get memorySizes => [
+    for (var size = 16; size <= (isPhone ? 128 : 4096); size *= 2) size,
+  ];
 }

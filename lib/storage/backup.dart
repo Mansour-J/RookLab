@@ -38,6 +38,8 @@ class Backup {
 
   final Ref _ref;
 
+  static final _keys = PreferenceKey.values.where((key) => !key.isOnlyHere);
+
   Uint8List make() => _inFolder((path) {
     _ref.read(databaseProvider).execute('VACUUM INTO ?', [path]);
     final copy = sqlite3.open(path);
@@ -46,7 +48,7 @@ class Backup {
       copy.execute(
         'CREATE TABLE settings (name TEXT NOT NULL PRIMARY KEY, value TEXT NOT NULL) STRICT',
       );
-      for (final key in PreferenceKey.values) {
+      for (final key in _keys) {
         if (preferences.get(key.storageKey) case final String value) {
           copy.execute('INSERT INTO settings VALUES (?, ?)', [key.storageKey, value]);
         }
@@ -73,6 +75,14 @@ class Backup {
       return _merge(path);
     });
     final preferences = _ref.read(preferencesProvider);
+    // What was chosen in an older version counts for as long as nothing newer hides it.
+    const newer = [PreferenceKey.reportKind, PreferenceKey.quickLimit, PreferenceKey.deepLimit];
+    if (settings.containsKey(PreferenceKey.gameDepth.storageKey) &&
+        !newer.any((key) => settings.containsKey(key.storageKey))) {
+      for (final key in newer) {
+        await preferences.remove(key.storageKey);
+      }
+    }
     for (final MapEntry(:key, :value) in settings.entries) {
       await preferences.setString(key, value);
     }
@@ -97,7 +107,7 @@ class Backup {
         throw const NotABackup();
       }
       if (file.userVersion > databaseVersion) throw const NewerBackup();
-      final known = {for (final key in PreferenceKey.values) key.storageKey};
+      final known = {for (final key in _keys) key.storageKey};
       for (final row in file.select('SELECT name, value FROM settings')) {
         if (known.contains(row['name'])) settings[row['name'] as String] = row['value'] as String;
       }

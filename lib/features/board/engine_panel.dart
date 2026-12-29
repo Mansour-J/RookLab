@@ -46,9 +46,11 @@ class EnginePanel extends ConsumerWidget {
           for (var i = 0; i < task.expectedLines; i++)
             SizedBox(
               height: height,
-              child: evaluation == null
-                  ? null
-                  : _Line(evaluation.lines[i], position: task.position),
+              // An engine may compare fewer moves than it is asked for.
+              child: switch (evaluation?.lines.elementAtOrNull(i)) {
+                final line? => _Line(line, position: task.position),
+                null => null,
+              },
             ),
           const _Summary(),
         ],
@@ -157,7 +159,7 @@ class _Summary extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final style = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
-    final Analysis(:evaluation, :isThinking) = ref.watch(analysisProvider);
+    final Analysis(:evaluation, :isThinking, :engineName) = ref.watch(analysisProvider);
     final controller = ref.read(analysisProvider.notifier);
     return Padding(
       padding: const EdgeInsets.only(left: 16, right: 4),
@@ -169,6 +171,13 @@ class _Summary extends ConsumerWidget {
               style: style,
             ),
           ),
+          if (engineName != null)
+            Flexible(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Text(engineName, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
+              ),
+            ),
           if (evaluation != null) Text(l10n.depthNumber(evaluation.depth), style: style),
           IconButton(
             onPressed: evaluation == null
