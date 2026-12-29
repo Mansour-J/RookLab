@@ -279,8 +279,12 @@ void main() {
     await tester.tapAndSettle(find.text('Add another account'));
     await tester.tapAndSettle(find.widgetWithText(ListTile, 'adele'));
     expect(location(tester), startsWith('/games/people/'));
-    expect(find.text('Zoe'), findsOneWidget);
+    // Games of both accounts. That of Zoe has no date, so it is the last one.
     expect(find.text('Cleo'), findsOneWidget);
+    final list = find.byType(Scrollable).last;
+    await tester.scrollUntilVisible(find.text('Zoe'), 100, scrollable: list);
+    await tester.drag(list, const Offset(0, 5000));
+    await tester.pumpAndSettle();
     await tester.tapAndSettle(find.text('Openings'));
     expect(find.text('Show the 4 games'), findsOneWidget);
 
@@ -288,7 +292,11 @@ void main() {
     expect(find.textContaining('5 games'), findsOneWidget);
     expect(find.byTooltip('Forget Ada'), findsNothing);
     await tester.tapAndSettle(find.textContaining(' / '));
-    await tester.ensureVisible(find.text('Zoe'));
+    await tester.scrollUntilVisible(
+      find.text('Zoe'),
+      100,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.pumpAndSettle();
     await tester.tapAndSettle(find.text('Zoe'));
     expect(find.byType(ReportScreen), findsOneWidget);

@@ -547,6 +547,8 @@ Future<void> _openingsAndRatings(
   await go();
   await check('players, with two accounts');
   await go('/people/${person.id}');
+  await tester.ensureVisible(find.text('Separate the accounts'));
+  await tester.pumpAndSettle();
   await tester.tapAndSettle(find.text('Separate the accounts'));
 }
 

@@ -740,6 +740,11 @@ moves that lead to a square the text names, which made it three times faster.
 Finding the mistakes to train blocks the app, at about 1 ms for each game that was analysed since the last
 time. An analysis takes much longer than that, so there are rarely more than a few.
 
+The index of positions was measured with 3,000 tournament games on the same PC, in a test, so without the
+optimisations of a release build. Filling it took 10 s in another isolate, and the app never stopped for more
+than 0.1 s. It takes about 2 KB for each game. Finding all games with the first position takes 5 ms, and the
+filters and counting their moves another 5 ms. It was not measured on a phone.
+
 The window appears about 1.7 s after the start on that PC. An empty Flutter app takes as long: our own part
 is less than 0.1 s.
 
