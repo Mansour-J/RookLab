@@ -114,6 +114,21 @@ final class StockfishOpponent extends Opponent {
 final class TimeControl {
   const TimeControl(this.minutes, this.increment);
 
+  /// Understands a [name]. Throws a [FormatException] for anything else, and for more than can be chosen.
+  factory TimeControl.parse(String name) {
+    if (RegExp(r'^(\d{1,3})\+(\d{1,2})$').firstMatch(name) case final match?) {
+      final (minutes, increment) = (int.parse(match[1]!), int.parse(match[2]!));
+      if (minutes >= leastMinutes && minutes <= mostMinutes && increment <= mostIncrement) {
+        return TimeControl(minutes, increment);
+      }
+    }
+    throw FormatException('Not a clock', name);
+  }
+
+  static const leastMinutes = 1;
+  static const mostMinutes = 180;
+  static const mostIncrement = 60;
+
   final int minutes;
 
   /// What a side gets for each move, in seconds.
@@ -281,20 +296,10 @@ final sideChoiceProvider = SettingProvider<SideChoice>(
 );
 
 final timeControlProvider = SettingProvider<TimeControl?>(
-  () => Setting(
+  () => Setting.free(
     PreferenceKey.playTime,
-    choices: {
-      'none': null,
-      for (final control in const [
-        TimeControl(1, 0),
-        TimeControl(3, 2),
-        TimeControl(5, 0),
-        TimeControl(10, 0),
-        TimeControl(15, 10),
-        TimeControl(30, 0),
-      ])
-        control.name: control,
-    },
+    read: (name) => name == 'none' ? null : TimeControl.parse(name),
+    write: (control) => control?.name ?? 'none',
     fallback: null,
   ),
 );

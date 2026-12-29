@@ -111,12 +111,7 @@ void main() {
     final play = container.read(playProvider.notifier);
     // The engine of the tests does not answer by itself.
     await container.read(playFeedbackProvider.notifier).select(false);
-    final control = container
-        .read(timeControlProvider.notifier)
-        .choices
-        .values
-        .nonNulls
-        .reduce((a, b) => a.minutes <= b.minutes ? a : b);
+    const control = TimeControl(1, 0);
     play.start(
       GameSetup(opponent: const MaiaOpponent(1500), side: Side.white, timeControl: control),
       userName: 'You',

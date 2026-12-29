@@ -8,11 +8,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/chess960.dart';
 import 'package:rooklab/chessboard/mini_board.dart';
 import 'package:rooklab/design/choice_bar.dart';
-import 'package:rooklab/design/selection_feedback.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/download_prompt.dart';
 import 'package:rooklab/features/play/bot_picker.dart';
 import 'package:rooklab/features/play/bot_words.dart';
+import 'package:rooklab/features/play/clock_picker.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/help_switches.dart';
 import 'package:rooklab/features/play/play_controller.dart';
@@ -178,7 +178,7 @@ class PlaySetup extends ConsumerWidget {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          const _Clocks(),
+                          const ClockPicker(),
                         ],
                       ),
                       const HelpSwitches(),
@@ -366,37 +366,6 @@ class _Strength extends ConsumerWidget {
           semanticFormatterCallback: (index) => labelOf(choices[index.round()]),
           onChanged: (index) => unawaited(setting.select(choices[index.round()])),
         ),
-      ],
-    );
-  }
-}
-
-class _Clocks extends ConsumerWidget {
-  const _Clocks();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final setting = ref.read(timeControlProvider.notifier);
-    final selected = ref.watch(timeControlProvider);
-    return Wrap(
-      spacing: 8,
-      children: [
-        for (final control in setting.choices.values)
-          ChoiceChip(
-            showCheckmark: false,
-            label: Text(
-              control?.name ?? l10n.noClock,
-              semanticsLabel: control == null
-                  ? null
-                  : l10n.spokenTimeControl(control.minutes, control.increment),
-            ),
-            selected: control == selected,
-            onSelected: (_) {
-              unawaited(setting.select(control));
-              SelectionFeedback.give(context);
-            },
-          ),
       ],
     );
   }

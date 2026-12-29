@@ -953,6 +953,28 @@
   "explainPlayFeedback": "Stockfish says after each of your moves how good it was.",
   "whilePlaying": "While you play",
   "startGame": "Play",
+  "otherClock": "Other clock",
+  "clockMinutes": "{count, plural, one{1 minute} other{{count} minutes}} for each side",
+  "@clockMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "clockIncrement": "{count, plural, =0{No seconds added} one{1 second more for each move} other{{count} seconds more for each move}}",
+  "@clockIncrement": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "minuteLess": "One minute less",
+  "minuteMore": "One minute more",
+  "secondLess": "One second less",
+  "secondMore": "One second more",
+  "useClock": "Use this clock",
   "yourTurn": "Your move",
   "opponentThinks": "{name} is thinking",
   "@opponentThinks": {
