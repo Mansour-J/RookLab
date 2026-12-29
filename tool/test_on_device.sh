@@ -22,9 +22,11 @@ run_test() {
 }
 run_test "$1" "$2" 2>&1 | tee "$log"
 status=${PIPESTATUS[0]}
+# A test that has passed is a `+1` here, and a `✅` on GitHub.
 if [ "$status" -eq 142 ] || { [ "$status" -ne 0 ] &&
-  grep -q -e 'Failed to start Dart Development Service' -e 'VmServiceDisappearedException' "$log" &&
-  ! grep -q -E '(^|[^0-9])\+[1-9]' "$log"; }; then
+  grep -q -e 'Failed to start Dart Development Service' -e 'VmServiceDisappearedException' \
+    -e 'Connecting to the VM Service timed out' "$log" &&
+  ! grep -q -E '(^|[^0-9])\+[1-9]|✅' "$log"; }; then
   if [[ $1 == emulator-* ]]; then
     echo 'What the device says about crashes:'
     timeout 60 adb -s "$1" logcat -d -b crash -t 200
