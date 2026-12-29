@@ -5,6 +5,7 @@ import 'package:rooklab/chess/chess960.dart';
 import 'package:rooklab/chessboard/mini_board.dart';
 import 'package:rooklab/design/notice.dart';
 import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/help.dart';
 import 'package:rooklab/features/play/pasted_start.dart';
 
 import '../support/app.dart';
@@ -17,7 +18,9 @@ void main() {
   Future<void> paste(WidgetTester tester, String? text, {Size screen = Screens.phone}) async {
     FakeClipboard(tester.binding.defaultBinaryMessenger).text = text;
     await tester.startApp(screen: screen);
+    // The engine of the tests does not answer by itself.
     await tester.choose(playFeedbackProvider, false);
+    await tester.choose(pauseAtBlundersProvider, false);
     await tester.openScreen('Play');
     await tester.scrollUntilVisible(
       find.byType(PastedStart),
