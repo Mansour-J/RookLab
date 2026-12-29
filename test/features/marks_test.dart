@@ -27,6 +27,7 @@ import '../support/chess.dart';
 import '../support/downloads.dart';
 import '../support/every_screen.dart';
 import '../support/games.dart';
+import '../support/marks.dart';
 
 /// A knight that is pinned to its queen.
 const _pin = '3qk3/8/5n2/6B1/8/8/P7/4K3 w - - 0 1';
@@ -37,28 +38,9 @@ const _beforeBlunder = 'r1bqkbnr/pppp1ppp/2n5/4p2Q/4P3/8/PPPP1PPP/RNB1KBNR w KQk
 /// Both sides threaten mate on the last row.
 const _twoRooks = '6k1/1R3ppp/8/3p4/8/8/P2r1PPP/6K1 w - - 0 1';
 
-/// As if the user had turned these on.
-void _store(Iterable<MarkKind> kinds, Iterable<MarkPlace> places) => storePreferences({
-  'marks.kinds': kinds.where((it) => it != MarkKind.bestMove).map((it) => it.name).join(','),
-  'marks.places': places.map((it) => it.name).join(','),
-  if (kinds.contains(MarkKind.bestMove)) 'engine.threat': 'shown',
-});
-
 extension on WidgetTester {
-  BoardMarks get marks => widget<BoardView>(find.byType(BoardView)).marks;
-
-  /// The squares with a sign.
-  Set<String> get marked => {for (final square in marks.signs.keys) square.name};
-
-  List<String> get arrows => [
-    for (final (:from, :to, color: _) in marks.moves) '${from.name}${to.name}',
-  ];
-
   /// What the coach points at.
   Move? get warning => widget<BoardView>(find.byType(BoardView)).warning;
-
-  /// What a screen reader says about the board.
-  String get boardInWords => getSemantics(find.byType(BoardView)).label;
 
   String get location => container().read(routerProvider).state.uri.path;
 
@@ -149,7 +131,7 @@ void main() {
     });
 
     testWidgets('they follow the moves', (tester) async {
-      _store([MarkKind.pin], [MarkPlace.analysing]);
+      storeMarks([MarkKind.pin], [MarkPlace.analysing]);
       await tester.startApp();
       await tester.show(gameFrom(_pin));
       await tester.tapMoves(['g5h4', 'e8d7']);
@@ -164,7 +146,7 @@ void main() {
     });
 
     testWidgets('they are worked out once, and not while a piece is dragged', (tester) async {
-      _store(MarkKind.values, [MarkPlace.analysing]);
+      storeMarks(MarkKind.values, [MarkPlace.analysing]);
       await tester.startApp();
       await tester.show(gameFrom(_pin));
       await tester.finishSearch('f6e4');
@@ -187,7 +169,7 @@ void main() {
     });
 
     testWidgets('what the engine finds in passing is not taken for the best move', (tester) async {
-      _store([MarkKind.bestMove], [MarkPlace.analysing]);
+      storeMarks([MarkKind.bestMove], [MarkPlace.analysing]);
       await tester.startApp();
       await tester.show(gameFrom(kInitialFEN, ['e2e4', 'e7e5']).toStart());
       await tester.finishSearch('b8c6');
@@ -211,7 +193,7 @@ void main() {
     });
 
     testWidgets('the best move is still looked for after a visit to another page', (tester) async {
-      _store([MarkKind.bestMove], [MarkPlace.analysing]);
+      storeMarks([MarkKind.bestMove], [MarkPlace.analysing]);
       await tester.startApp();
       await tester.openAt('/settings');
       await tester.openBoard();
@@ -226,7 +208,7 @@ void main() {
     });
 
     testWidgets('there are none when the game is over', (tester) async {
-      _store(MarkKind.values, [MarkPlace.analysing]);
+      storeMarks(MarkKind.values, [MarkPlace.analysing]);
       await tester.startApp();
       await tester.show(gameFrom('4k3/8/8/3n4/8/2N5/PP6/4K3 w - - 0 1'));
       expect(tester.marked, isNotEmpty);
@@ -237,7 +219,7 @@ void main() {
     });
 
     testWidgets('Chess960 and promotions are no problem', (tester) async {
-      _store(MarkKind.values, [MarkPlace.analysing]);
+      storeMarks(MarkKind.values, [MarkPlace.analysing]);
       await tester.startApp();
       await tester.chooseFromMenu('New Chess960 game');
       expect(tester.marked, isNotEmpty);
@@ -247,7 +229,7 @@ void main() {
     });
 
     testWidgets('showing the threat turns on the best move there', (tester) async {
-      _store([MarkKind.bestMove], [MarkPlace.playing]);
+      storeMarks([MarkKind.bestMove], [MarkPlace.playing]);
       await tester.startApp();
       await tester.show(gameFrom(kInitialFEN, ['e2e4']));
       expect(tester.arrows, isEmpty);
@@ -267,7 +249,7 @@ void main() {
 
   group('in a game', () {
     testWidgets('they are only shown if the user wants them there', (tester) async {
-      _store([MarkKind.pin], [MarkPlace.analysing, MarkPlace.retrying]);
+      storeMarks([MarkKind.pin], [MarkPlace.analysing, MarkPlace.retrying]);
       await tester.startApp();
       await tester.startGame(fen: _pin);
       expect(tester.marks, BoardMarks.none);
@@ -287,7 +269,7 @@ void main() {
     });
 
     testWidgets('what the user threatens is no news', (tester) async {
-      _store([MarkKind.mateThreat, MarkKind.unsupported], MarkPlace.values);
+      storeMarks([MarkKind.mateThreat, MarkKind.unsupported], MarkPlace.values);
       await tester.startApp();
       await tester.startGame(fen: _twoRooks);
       expect(tester.arrows, ['d2d1']);
@@ -310,7 +292,7 @@ void main() {
     });
 
     testWidgets('the best move of the opponent waits for everything else', (tester) async {
-      _store([MarkKind.bestMove], [MarkPlace.playing]);
+      storeMarks([MarkKind.bestMove], [MarkPlace.playing]);
       await tester.startApp();
       await tester.startGame();
       final started = engine;
@@ -356,7 +338,7 @@ void main() {
     });
 
     testWidgets('comments on the moves of the user come first', (tester) async {
-      _store([MarkKind.bestMove], [MarkPlace.playing]);
+      storeMarks([MarkKind.bestMove], [MarkPlace.playing]);
       await tester.startApp();
       await tester.startGame(hasComments: true);
       // How good the position is, to compare the move with.
@@ -377,7 +359,7 @@ void main() {
     });
 
     testWidgets('it waits until the coach knows both positions', (tester) async {
-      _store([MarkKind.bestMove], [MarkPlace.playing]);
+      storeMarks([MarkKind.bestMove], [MarkPlace.playing]);
       await tester.startApp();
       maia.moves.add('e2e4');
       await tester.startGame(side: Side.black, judgesOpponent: true);
@@ -398,7 +380,10 @@ void main() {
     });
 
     testWidgets('they make way while the coach points at something', (tester) async {
-      _store([MarkKind.undefended, MarkKind.unsupported, MarkKind.bestMove], [MarkPlace.playing]);
+      storeMarks(
+        [MarkKind.undefended, MarkKind.unsupported, MarkKind.bestMove],
+        [MarkPlace.playing],
+      );
       await tester.startApp();
       await tester.startGame(fen: _beforeBlunder, pausesAtBlunders: true);
       await tester.finishSearch('g1f3');
@@ -433,7 +418,7 @@ void main() {
     });
 
     testWidgets('during a pause they are there again on other positions', (tester) async {
-      _store([MarkKind.unsupported], [MarkPlace.playing]);
+      storeMarks([MarkKind.unsupported], [MarkPlace.playing]);
       await tester.startApp();
       maia.moves.add('a7a6');
       await tester.startGame(fen: _beforeBlunder, pausesAtBlunders: true);
@@ -455,7 +440,7 @@ void main() {
     });
 
     testWidgets('there are none in a game without help until it is over', (tester) async {
-      _store([MarkKind.mateThreat, MarkKind.bestMove], [MarkPlace.playing]);
+      storeMarks([MarkKind.mateThreat, MarkKind.bestMove], [MarkPlace.playing]);
       await tester.startApp();
       await tester.startGame(fen: _twoRooks, hasHelp: false);
       expect(tester.marks, BoardMarks.none);
@@ -480,7 +465,7 @@ void main() {
     });
 
     testWidgets('the time can run out while the best move is looked for', (tester) async {
-      _store([MarkKind.bestMove, MarkKind.pin], [MarkPlace.playing]);
+      storeMarks([MarkKind.bestMove, MarkKind.pin], [MarkPlace.playing]);
       await tester.startApp();
       maia.moves.add('e8d7');
       await tester.startGame(fen: _pin, timeControl: const TimeControl(1, 0));
@@ -498,7 +483,7 @@ void main() {
     });
 
     testWidgets('the analysis of another game goes on after the search', (tester) async {
-      _store([MarkKind.bestMove], [MarkPlace.playing]);
+      storeMarks([MarkKind.bestMove], [MarkPlace.playing]);
       await tester.startApp();
       final [(:id, isNew: _)] = tester.library.add([readGame('1. e4 e5 1/2-1/2').game]);
       tester.container().read(gameAnalyserProvider.notifier).analyse([id]);
@@ -526,7 +511,7 @@ void main() {
     });
 
     testWidgets('looking for it does not hold up an opponent with the same engine', (tester) async {
-      _store([MarkKind.bestMove], [MarkPlace.playing]);
+      storeMarks([MarkKind.bestMove], [MarkPlace.playing]);
       await tester.startApp();
       await tester.startGame(opponent: const StockfishOpponent(3));
       expect(engine.isSearching, isTrue);
@@ -547,7 +532,7 @@ void main() {
     testWidgets('there is no question about the engine, and the other marks are there', (
       tester,
     ) async {
-      _store([MarkKind.bestMove, MarkKind.pin], [MarkPlace.playing]);
+      storeMarks([MarkKind.bestMove, MarkKind.pin], [MarkPlace.playing]);
       await tester.startApp(downloads: FakeDownloads({Download.maia}));
       await tester.startGame(fen: _pin);
       expect(find.byType(AlertDialog), findsNothing);
@@ -556,7 +541,7 @@ void main() {
     });
 
     testWidgets('an engine that breaks down does no harm', (tester) async {
-      _store([MarkKind.bestMove, MarkKind.pin], [MarkPlace.playing]);
+      storeMarks([MarkKind.bestMove, MarkKind.pin], [MarkPlace.playing]);
       await tester.startApp();
       await tester.startGame(fen: _pin);
       engine.die();
@@ -568,7 +553,7 @@ void main() {
   });
 
   testWidgets('a report shows them, and so does practising', (tester) async {
-    _store([MarkKind.undefended, MarkKind.bestMove], [MarkPlace.analysing]);
+    storeMarks([MarkKind.undefended, MarkKind.bestMove], [MarkPlace.analysing]);
     await tester.startApp();
     final id = tester.addOperaGame();
     await tester.openAt('${groupLocation(const OtherGames())}/game/$id');
@@ -595,7 +580,7 @@ void main() {
 
   testWidgets('are on no other board', (tester) async {
     // Without the engine, for which the visit has other plans.
-    _store(MarkKind.values.where((it) => it != MarkKind.bestMove), MarkPlace.values);
+    storeMarks(MarkKind.values.where((it) => it != MarkKind.bestMove), MarkPlace.values);
     await tester.startApp();
     final visited = <String>{};
     final marked = <String>{};
