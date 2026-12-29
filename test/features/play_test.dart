@@ -331,8 +331,8 @@ void main() {
       await tester.playAndWait(['e2e4']);
       await tester.pressKey(LogicalKeyboardKey.arrowLeft);
       await tester.pressKey(LogicalKeyboardKey.arrowLeft);
-      expect(find.text('This is an earlier position'), findsOneWidget);
-      // Another move here would begin with a question.
+      expect(find.text('Move to play on from here'), findsOneWidget);
+      // That begins with a question.
       await tester.tapMoves(['d2d4']);
       await tester.tapAndSettle(find.text('Cancel'));
       expect(tester.game.line.line, 'e4 e5');

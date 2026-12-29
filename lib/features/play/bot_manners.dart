@@ -19,11 +19,11 @@ enum DrawTalk {
 
 /// What an opponent makes of the game, apart from its moves: when it resigns, offers a draw, and takes one.
 ///
-/// It goes by what Stockfish thinks, because no other opponent knows how it stands. `tool/bot_manners.dart`
-/// shows what the numbers here do in games between bots.
+/// It goes by what Stockfish thinks, because no other opponent knows how it stands. The numbers come from 120
+/// games between bots, which `tool/bot_manners.dart` has counted.
 class BotManners {
-  /// The game is lost when the user was this likely to win for [_lostTurns].
-  static const _lost = 0.97;
+  /// The game is lost when the user was this likely to win for [_lostTurns]. That is about twelve pawns.
+  static const _lost = 0.99;
   static const _lostTurns = 3;
 
   /// How far from even the chances can be in a game that nobody will win. It is a third of a pawn.

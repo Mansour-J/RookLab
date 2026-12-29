@@ -301,7 +301,7 @@ void main() {
     testWidgets('does it when the user was winning for three turns', (tester) async {
       await start(tester);
       for (final move in _moves.take(2)) {
-        await judge(tester, 'cp 1200');
+        await judge(tester, 'cp 1400');
         await tester.playAndWait([move]);
       }
       await judge(tester, 'mate 9');
@@ -319,10 +319,10 @@ void main() {
     testWidgets('plays on after a move that throws the win away', (tester) async {
       await start(tester);
       for (final move in _moves.take(2)) {
-        await judge(tester, 'cp 1200');
+        await judge(tester, 'cp 1400');
         await tester.playAndWait([move]);
       }
-      await judge(tester, 'cp 1200');
+      await judge(tester, 'cp 1400');
       await tester.tapMoves([_moves[2]]);
       await judge(tester, 'cp 0');
       await tester.letOpponentMove();
@@ -333,12 +333,12 @@ void main() {
     testWidgets('forgets what the user has taken back', (tester) async {
       await start(tester);
       for (final move in _moves.take(2)) {
-        await judge(tester, 'cp 1200');
+        await judge(tester, 'cp 1400');
         await tester.playAndWait([move]);
       }
-      await judge(tester, 'cp 1200');
+      await judge(tester, 'cp 1400');
       await tester.tapAndSettle(find.byTooltip('Take back'));
-      await judge(tester, 'cp 1200');
+      await judge(tester, 'cp 1400');
       maia.moves.insert(0, _answers[1]);
       await tester.playAndWait([_moves[1]]);
       expect(tester.game.end, isNull);

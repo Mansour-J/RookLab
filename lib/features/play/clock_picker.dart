@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/design/selection_feedback.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -45,6 +46,8 @@ class ClockPicker extends ConsumerWidget {
     );
     return Wrap(
       spacing: 8,
+      // For fingers, the chips have room around them already.
+      runSpacing: context.hasMouse ? 8 : 0,
       children: [
         for (final control in _usual)
           ChoiceChip(

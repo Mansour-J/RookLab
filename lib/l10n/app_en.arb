@@ -1012,7 +1012,7 @@
     }
   },
   "premoveIsIllegal": "Your move. The planned one is not legal now",
-  "playOnByMoving": "Make a move to play on from here",
+  "playOnByMoving": "Move to play on from here",
   "playOnQuestion": "Do you want to play on from here?",
   "playOnLoses": "The game loses everything from {move} on.",
   "@playOnLoses": {

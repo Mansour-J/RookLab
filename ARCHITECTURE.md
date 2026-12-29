@@ -677,6 +677,14 @@ few milliseconds. Ours give the same values as Morlock, after the correction of 
 `tool/classics_reference` describes, and `test/bots` compares them. How strong they are, in ratings of Maia, was
 found with `tool/bot_match.dart` too.
 
+### When opponents resign and offer draws
+
+Stockfish judged 120 games that bots with ratings from 800 to 2200 had played to the end against each other. Of those
+that would have resigned after three turns with nine pawns less, 12 of 80 still got a draw or won. With twelve pawns
+less it was 7 of 70, three of them because of a stalemate on the last move. So it takes twelve pawns, and spares the
+user about eight moves. A draw is offered from move 41 on, after eight turns within a third of a pawn. That would have
+happened nine times, and eight of those games were drawn anyway. `tool/bot_manners.dart` counts all this.
+
 ### dart:io for the web
 
 There are two addresses to ask, one after the other. `HttpClient` does that without another package.

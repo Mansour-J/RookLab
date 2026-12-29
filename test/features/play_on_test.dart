@@ -27,8 +27,13 @@ void main() {
     await tester.playAndWait(['e2e4', 'g1f3', 'f1c4']);
     final times = tester.game.times;
     await goBack(tester, 4);
-    expect(find.text('This is an earlier position'), findsOneWidget);
-    expect(find.text('Make a move to play on from here'), findsOneWidget);
+    expect(find.text('Move to play on from here'), findsOneWidget);
+    expect(find.text('Back to the game'), findsOneWidget);
+    // Nobody has to look at the button to know where they are.
+    expect(
+      find.bySemanticsLabel('This is an earlier position. Move to play on from here'),
+      findsOneWidget,
+    );
     await tester.tapMoves(['f2f4']);
     expect(question, findsOneWidget);
     expect(
@@ -73,7 +78,7 @@ void main() {
     await tester.playAndWait(['e2e4']);
     await goBack(tester, 1);
     expect(find.text('This is an earlier position'), findsOneWidget);
-    expect(find.text('Make a move to play on from here'), findsNothing);
+    expect(find.text('Move to play on from here'), findsNothing);
     await tester.tapMoves(['d7d5']);
     expect(question, findsNothing);
     expect(tester.moves, 'e4 e5');

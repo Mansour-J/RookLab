@@ -16,16 +16,16 @@ void main() {
   }
 
   test('a game is lost after three turns without hope', () {
-    expect(after([0.97, 0.99, 1]).looksLost, isTrue);
-    expect(after([0.2, 0.98, 0.98, 0.98]).looksLost, isTrue);
+    expect(after([0.99, 0.995, 1]).looksLost, isTrue);
+    expect(after([0.2, 0.99, 0.99, 0.99]).looksLost, isTrue);
     expect(after([0.99, 0.99]).looksLost, isFalse);
-    expect(after([0.99, 0.99, 0.96]).looksLost, isFalse);
+    expect(after([0.99, 0.99, 0.98]).looksLost, isFalse);
     expect(after([0.99, 0.99, 0.5, 0.99, 0.99]).looksLost, isFalse);
     expect(after([0.01, 0.01, 0.01]).looksLost, isFalse);
   });
 
   test('what came later is forgotten when the game goes back', () {
-    final manners = after([0.98, 0.98, 0.98])..goBackTo(2);
+    final manners = after([0.99, 0.99, 0.99])..goBackTo(2);
     expect(manners.looksLost, isFalse);
     manners.judge(4, 0.99);
     expect(manners.looksLost, isTrue);

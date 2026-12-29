@@ -652,6 +652,8 @@ Future<void> _playAgainstTheComputer(
   }
   await tester.tapAndSettle(find.byTooltip('Back'));
   await check('play, an earlier position');
+  await tester.tapAndSettle(find.byTooltip('Back'));
+  await check('play, an earlier position of the user');
   await tester.tapMoves(['f2f4']);
   await check('play, go on from there');
   await tester.tapAndSettle(find.text('Cancel'));

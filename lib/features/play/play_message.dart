@@ -66,8 +66,9 @@ class PlayMessage extends ConsumerWidget {
       _ when !state.game.isAtEnd => (
         Icons.history,
         colors.primary,
-        l10n.lookingBack,
-        state.canPlayOn ? l10n.playOnByMoving : null,
+        // There is no room for both beside the button, which says that the game is somewhere else.
+        state.canPlayOn ? l10n.playOnByMoving : l10n.lookingBack,
+        null,
       ),
       _ when plan != null => (Icons.update, colors.primary, plan, turn),
       _ when state.hintStep == HintStep.waiting => (
@@ -141,7 +142,10 @@ class PlayMessage extends ConsumerWidget {
                 detail: detail,
                 semanticLabel: [
                   // A game can be followed without looking.
-                  if (state.game.isAtEnd) ?line.moves.lastOrNull?.inWords(l10n),
+                  if (state.game.isAtEnd)
+                    ?line.moves.lastOrNull?.inWords(l10n)
+                  else if (state.canPlayOn)
+                    l10n.lookingBack,
                   if (end == null && review != null && identical(text, headline))
                     review.spokenHeadline(l10n)
                   else if (planned != null && identical(text, plan))
