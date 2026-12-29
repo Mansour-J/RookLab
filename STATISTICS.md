@@ -176,6 +176,9 @@ CI gives the key to the builds of a release, from the variable `POSTHOG_KEY` of 
 events, and is in every app that we publish, so it is no secret. All the same, it must not be in the code: what others
 build from it is not ours to count.
 
+Before the first release for iOS, the backups of iPhones have to leave out `statistics.json`, as those of Android do,
+and a privacy manifest has to tell Apple what is sent.
+
 ## If somebody wants theirs to be deleted
 
 "Have it deleted" in the settings writes feedback with the random number of the device. When it arrives:
