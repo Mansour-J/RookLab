@@ -141,10 +141,9 @@ extension on WidgetTester {
 
   /// Starts a game without going through the choices, and without the engine if that is not the opponent.
   Future<void> startGame(Opponent opponent, {TimeControl? time}) async {
-    await container().read(playFeedbackProvider.notifier).select(false);
     await openAt('/play');
     play.start(
-      GameSetup(opponent: opponent, side: Side.white, timeControl: time),
+      GameSetup(opponent: opponent, side: Side.white, timeControl: time, hasHelp: false),
       userName: 'Ada',
     );
     await pumpAndSettle();
