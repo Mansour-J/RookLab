@@ -4,6 +4,18 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.9.0] - 2026-12-30
+
+### Added
+
+- A coach in games against the computer: when you blunder or miss a win, the game pauses. An arrow shows the answer
+  that makes the move bad, and a sentence says why. Take the move back, look at the best one, or play on. The clock
+  stands still meanwhile, and you can turn the pause off right there
+- "While you play", in the settings and before each game, has more of this: a pause at mistakes too, what every move
+  does, how good the moves of the computer are, and an evaluation bar, with a number if you want one
+- Games without help: no hints, no comments and no taking back until the game is over. You choose that before you
+  begin
+
 ## [1.8.0] - 2026-12-29
 
 ### Added
