@@ -15,6 +15,7 @@ import 'package:rooklab/features/play/bot_words.dart';
 import 'package:rooklab/features/play/clock_picker.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/help_switches.dart';
+import 'package:rooklab/features/play/pasted_start.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_options.dart';
 import 'package:rooklab/features/play/play_start.dart';
@@ -87,9 +88,14 @@ class PlaySetup extends ConsumerWidget {
               children: [
                 Expanded(
                   child: ListView(
+                    // The position is at the top, and what leads to it may be further down.
+                    key: ValueKey(from == null),
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     children: [
-                      if (from != null) _Start(from, endsGame: hasGame),
+                      if (from != null) ...[
+                        _Start(from, endsGame: hasGame),
+                        Chess960Notice(position: from.position, opponent: opponent),
+                      ],
                       _Section(
                         title: l10n.opponent,
                         children: [
@@ -181,6 +187,7 @@ class PlaySetup extends ConsumerWidget {
                           const ClockPicker(),
                         ],
                       ),
+                      if (from == null) const PastedStart(),
                       const HelpSwitches(),
                       ListTile(
                         title: Text(l10n.whilePlaying),

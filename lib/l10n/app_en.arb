@@ -975,6 +975,18 @@
   "secondLess": "One second less",
   "secondMore": "One second more",
   "useClock": "Use this clock",
+  "explainPastedStart": "Paste a position (FEN) or a game (PGN)",
+  "startsAtLastMove": "A game goes on from its last move.",
+  "useStart": "Use this position",
+  "startIsOver": "{ending, select, checkmate{This is checkmate, so the game is over already.} stalemate{This is stalemate, so the game is over already.} insufficientMaterial{Neither side has the pieces to give mate, so the game is over already.} other{There were 75 moves without a capture or a pawn move, so the game is over already.}}",
+  "@startIsOver": {
+    "placeholders": {
+      "ending": {
+        "type": "String"
+      }
+    }
+  },
+  "chess960Start": "This is Chess960, which only Stockfish knows. The others keep to the rules, but may play worse than usual.",
   "yourTurn": "Your move",
   "opponentThinks": "{name} is thinking",
   "@opponentThinks": {
