@@ -143,18 +143,23 @@ class HelpSwitch extends ConsumerWidget {
   final bool isPossible;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => SwitchTile(
-    contentPadding: EdgeInsetsDirectional.only(
-      start: isBelowMessage
-          ? 50
-          : isDetail
-          ? 40
-          : 16,
-      end: 24,
+  Widget build(BuildContext context, WidgetRef ref) => ListTileTheme.merge(
+    // There is little room below a message on a small phone.
+    minTileHeight: isBelowMessage ? 48 : null,
+    minVerticalPadding: isBelowMessage ? 0 : null,
+    child: SwitchTile(
+      contentPadding: EdgeInsetsDirectional.only(
+        start: isBelowMessage
+            ? 50
+            : isDetail
+            ? 40
+            : 16,
+        end: 24,
+      ),
+      title: Text(title),
+      subtitle: subtitle == null ? null : Text(subtitle!),
+      value: isPossible && ref.watch(setting),
+      onChanged: isPossible ? (isOn) => unawaited(ref.read(setting.notifier).select(isOn)) : null,
     ),
-    title: Text(title),
-    subtitle: subtitle == null ? null : Text(subtitle!),
-    value: isPossible && ref.watch(setting),
-    onChanged: isPossible ? (isOn) => unawaited(ref.read(setting.notifier).select(isOn)) : null,
   );
 }

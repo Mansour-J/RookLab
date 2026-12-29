@@ -66,7 +66,11 @@ class _PlayClockState extends ConsumerState<PlayClock> {
     final colors = theme.colorScheme;
     final isTurn = ref.watch(
       playProvider.select(
-        (state) => state != null && state.end == null && state.line.position.turn == widget.side,
+        (state) =>
+            state != null &&
+            state.end == null &&
+            !state.isPaused &&
+            state.line.position.turn == widget.side,
       ),
     );
     ref.listen(playProvider, (_, state) {

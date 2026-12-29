@@ -347,7 +347,7 @@ class _Controls extends ConsumerWidget {
             _Action(Icons.play_arrow, l10n.playOn, onPressed: controller.playOn),
             if (state.pauseStep == PauseStep.best)
               _Action(
-                Icons.undo,
+                Icons.chevron_right,
                 l10n.showYourMove,
                 onPressed: () => controller.show(PauseStep.answer),
                 width: 2,
