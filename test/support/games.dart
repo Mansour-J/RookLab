@@ -96,6 +96,18 @@ extension LibraryTester on WidgetTester {
     }
   }
 
+  /// Answers for every position that the analysis asks about.
+  Future<void> analyseEverything() async {
+    for (var i = 0; i < 200 && engine.isSearching; i++) {
+      engine
+        ..report(16, ['cp 20 pv e2e4'])
+        ..finish();
+      await pump();
+      await pump();
+    }
+    await pumpAndSettle();
+  }
+
   /// Puts Morphy's opera game into the library, with its analysis. Returns its identifier.
   String addOperaGame() {
     final game = readGame(operaGame).game;

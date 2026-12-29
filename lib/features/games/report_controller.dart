@@ -5,6 +5,8 @@ import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_analysis.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/library/game_report.dart';
+import 'package:rooklab/statistics/event.dart';
+import 'package:rooklab/statistics/statistics.dart';
 
 /// A game, and what is known about it.
 final class ReportState {
@@ -90,6 +92,11 @@ class ReportController extends Notifier<ReportState?> {
 
   @override
   ReportState? build() {
+    listenSelf((before, now) {
+      if (before?.report == null && now?.report != null) {
+        ref.read(countProvider)(Event.reportOpen(isOwn: now!.side != null));
+      }
+    });
     // Not everything about the game: which side the user played changes here first.
     ref.watch(
       gameLibraryProvider.select((games) {
@@ -163,7 +170,11 @@ class ReportController extends Notifier<ReportState?> {
   }
 
   /// Lets the user look for better moves than those they made, if there were mistakes.
-  void startPractice() => state = state!.copyWith(isPractising: state!.keyMoments.isNotEmpty);
+  void startPractice() {
+    if (state!.keyMoments.isEmpty) return;
+    state = state!.copyWith(isPractising: true);
+    ref.read(countProvider)(Event.practiceStart());
+  }
 
   void stopPractice() {
     state = state!.copyWith(isPractising: false);

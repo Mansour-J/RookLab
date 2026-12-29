@@ -5,6 +5,10 @@ import 'package:rooklab/downloads/download_progress.dart';
 import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 
+/// Called with a download that the user was asked about and does not want now. Overridden in
+/// `app/connections.dart`.
+final onDownloadRefusedProvider = Provider<void Function(Download download)>((ref) => (_) {});
+
 /// Asks the user whenever something in the app needs a download, wherever that is.
 class DownloadPrompt extends ConsumerStatefulWidget {
   const DownloadPrompt({super.key, required this.child});
@@ -83,6 +87,16 @@ class _DownloadDialogState extends ConsumerState<_DownloadDialog> {
     Navigator.pop(context, isReady);
   }
 
+  /// However the dialog was closed. What failed was wanted, and so was what is still on its way.
+  void _onClosed() {
+    final downloads = ref.read(downloadsProvider);
+    for (final download in _shown) {
+      if (downloads[download] case NotDownloaded(problem: null)) {
+        ref.read(onDownloadRefusedProvider)(download);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -98,45 +112,50 @@ class _DownloadDialogState extends ConsumerState<_DownloadDialog> {
     final missing = shown.where((it) => downloads[it] is NotDownloaded).toList();
     final hasFailed = missing.any((it) => (downloads[it]! as NotDownloaded).problem != null);
 
-    return AlertDialog(
-      scrollable: true,
-      title: Text(shown.length == 1 ? l10n.downloadTitle(shown.single.name) : l10n.downloadsTitle),
-      content: SizedBox(
-        width: 360,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(l10n.aboutDownloads),
-            for (final download in shown) ...[
-              const SizedBox(height: 16),
-              if (shown.length > 1) Text(download.name, style: theme.textTheme.titleSmall),
-              DownloadProgress(download),
-            ],
-          ],
+    return PopScope(
+      onPopInvokedWithResult: (_, _) => _onClosed(),
+      child: AlertDialog(
+        scrollable: true,
+        title: Text(
+          shown.length == 1 ? l10n.downloadTitle(shown.single.name) : l10n.downloadsTitle,
         ),
-      ),
-      actions: missing.isEmpty
-          ? [
-              TextButton(
-                onPressed: () {
-                  _close(isReady: false);
-                  shown.forEach(controller.cancel);
-                },
-                child: Text(l10n.cancel),
-              ),
-              FilledButton(
-                onPressed: () => _close(isReady: false),
-                child: Text(l10n.downloadInBackground),
-              ),
-            ]
-          : [
-              TextButton(onPressed: () => _close(isReady: false), child: Text(l10n.notNow)),
-              FilledButton.icon(
-                onPressed: () => missing.forEach(controller.start),
-                icon: const Icon(Icons.download),
-                label: Text(hasFailed ? l10n.tryAgain : l10n.download),
-              ),
+        content: SizedBox(
+          width: 360,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(l10n.aboutDownloads),
+              for (final download in shown) ...[
+                const SizedBox(height: 16),
+                if (shown.length > 1) Text(download.name, style: theme.textTheme.titleSmall),
+                DownloadProgress(download),
+              ],
             ],
+          ),
+        ),
+        actions: missing.isEmpty
+            ? [
+                TextButton(
+                  onPressed: () {
+                    _close(isReady: false);
+                    shown.forEach(controller.cancel);
+                  },
+                  child: Text(l10n.cancel),
+                ),
+                FilledButton(
+                  onPressed: () => _close(isReady: false),
+                  child: Text(l10n.downloadInBackground),
+                ),
+              ]
+            : [
+                TextButton(onPressed: () => _close(isReady: false), child: Text(l10n.notNow)),
+                FilledButton.icon(
+                  onPressed: () => missing.forEach(controller.start),
+                  icon: const Icon(Icons.download),
+                  label: Text(hasFailed ? l10n.tryAgain : l10n.download),
+                ),
+              ],
+      ),
     );
   }
 }

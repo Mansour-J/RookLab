@@ -10,6 +10,8 @@ import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/notation/game_title.dart';
 import 'package:rooklab/online/online_game.dart';
+import 'package:rooklab/statistics/event.dart';
+import 'package:rooklab/statistics/statistics.dart';
 import 'package:rooklab/storage/game_table.dart';
 
 /// The last position of a game in the library, which is only read when it comes into sight.
@@ -46,11 +48,16 @@ class LibraryGameCard extends ConsumerWidget {
     ref.read(gameAnalyserProvider.notifier).cancel(game.id);
     final deleted = library.delete(game.id);
     if (deleted == null) return;
+    final count = ref.read(countProvider);
+    count(Event.itemRemove(Item.game));
     showWithUndo(
       context,
       l10n.gameDeleted,
       label: l10n.undo,
-      onUndo: () => library.restore(deleted),
+      onUndo: () {
+        library.restore(deleted);
+        count(Event.changeUndo(Item.game));
+      },
     );
   }
 

@@ -54,18 +54,6 @@ void main() {
     await tester.tapAndSettle(find.text('Paste'));
   }
 
-  /// Answers for every position that the analysis asks about.
-  Future<void> analyseEverything(WidgetTester tester) async {
-    for (var i = 0; i < 200 && engine.isSearching; i++) {
-      engine
-        ..report(16, ['cp 20 pv e2e4'])
-        ..finish();
-      await tester.pump();
-      await tester.pump();
-    }
-    await tester.pumpAndSettle();
-  }
-
   Future<void> openOtherGames(WidgetTester tester) async {
     await tester.openScreen('Games');
     await tester.tapAndSettle(find.byTooltip('Other games'));
@@ -92,7 +80,7 @@ void main() {
       expect(find.text('Waiting for the engine'), findsOneWidget);
       await tester.pump();
       expect(engine.isSearching, isTrue);
-      await analyseEverything(tester);
+      await tester.analyseEverything();
       expect(find.byType(EvaluationChart), findsOneWidget);
     });
 
@@ -116,7 +104,7 @@ void main() {
       await tester.tap(find.text('Analyse 3 games'));
       await tester.pump();
       await tester.pump();
-      await analyseEverything(tester);
+      await tester.analyseEverything();
       expect(find.text('Not analysed yet'), findsNothing);
       expect(find.text('Analyse 3 games'), findsNothing);
     });
@@ -208,7 +196,7 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(engine.isSearching, isTrue);
-      await analyseEverything(tester);
+      await tester.analyseEverything();
       expect(find.text('Not analysed yet'), findsNothing);
     });
 
@@ -277,7 +265,7 @@ void main() {
       expect(find.textContaining('Analysing'), findsOneWidget);
       expect(find.byType(EvaluationChart), findsOneWidget);
       await tester.pump();
-      await analyseEverything(tester);
+      await tester.analyseEverything();
       expect(find.textContaining('Analysing'), findsNothing);
     });
 
@@ -439,7 +427,7 @@ void main() {
       await tester.tap(find.text('Try again'));
       await tester.pump();
       await tester.pump();
-      await analyseEverything(tester);
+      await tester.analyseEverything();
       expect(find.byType(EvaluationChart), findsOneWidget);
     });
   });
@@ -468,7 +456,7 @@ void main() {
       expect(find.text('Depth 16'), findsOneWidget);
       await analyse(tester, 'Analyse');
       expect(engine.go, 'go depth 16');
-      await analyseEverything(tester);
+      await tester.analyseEverything();
       expect(analysis(tester)!.kind, ReportKind.quick);
 
       await analyse(tester, 'Make a deep report');
@@ -477,7 +465,7 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('Cancel').hitTestable(), findsOneWidget);
       expect(find.byType(EvaluationChart), findsOneWidget);
-      await analyseEverything(tester);
+      await tester.analyseEverything();
       expect(analysis(tester)!.kind, ReportKind.deep);
       await tester.scrollTo(find.text('Deep report · Depth 20'), find.byType(Scrollable).last);
       expect(find.text('Make a deep report'), findsNothing);
@@ -504,7 +492,7 @@ void main() {
       expect(find.text('Depth 16, at most 5 seconds for each position'), findsOneWidget);
       await analyse(tester, 'Analyse');
       expect(engine.go, 'go depth 16 movetime 5000');
-      await analyseEverything(tester);
+      await tester.analyseEverything();
       await tester.scrollTo(
         find.text('Quick report · Depth 16, at most 5 seconds for each position'),
         find.byType(Scrollable).last,
@@ -521,7 +509,7 @@ void main() {
       expect(find.text('6… ♛f6: That is the best move!'), findsOneWidget);
 
       // The new report finds no mistakes at all.
-      await analyseEverything(tester);
+      await tester.analyseEverything();
       expect(analysis(tester)!.kind, ReportKind.deep);
       expect(find.text('Mistake 1 of 2'), findsOneWidget);
       expect(find.text('6… ♛f6: That is the best move!'), findsOneWidget);
@@ -534,10 +522,10 @@ void main() {
     testWidgets('new even if it has the same numbers as before', (tester) async {
       await openNew(tester);
       await analyse(tester, 'Analyse');
-      await analyseEverything(tester);
+      await tester.analyseEverything();
       await analyse(tester, 'Make a deep report');
       // The answers are the same, and so is the accuracy.
-      await analyseEverything(tester);
+      await tester.analyseEverything();
       await tester.scrollTo(find.text('Deep report · Depth 20'), find.byType(Scrollable).last);
     });
   });
@@ -627,7 +615,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(ReportScreen), findsOneWidget);
-    await analyseEverything(tester);
+    await tester.analyseEverything();
     await tester.chooseFromMenu('Open on the board');
     expect(find.byType(BoardScreen), findsOneWidget);
     expect(tester.container().read(boardControllerProvider).game.toEnd().moves, hasLength(2));

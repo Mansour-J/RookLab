@@ -47,12 +47,20 @@ enum PreferenceKey {
   playSide('play.side'),
   playTime('play.time'),
   playFeedback('play.feedback'),
+  playPauseAtBlunders('play.pauseAtBlunders'),
+  playPauseAtMistakes('play.pauseAtMistakes'),
+  playExplainMoves('play.explainMoves'),
+  playJudgeOpponent('play.judgeOpponent'),
+  playEvaluationBar('play.evaluationBar'),
+  playEvaluationNumber('play.evaluationNumber'),
+  playWithoutHelp('play.withoutHelp'),
   puzzleCollection('training.puzzleCollection'),
   findsPuzzles('training.findsPuzzles'),
   bookTextSize('books.textSize'),
   bookPace('books.pace'),
   bookPlaysVariations('books.playsVariations'),
-  bookGuesses('books.guesses');
+  bookGuesses('books.guesses'),
+  countsUse('statistics.countsUse');
 
   const PreferenceKey(this.storageKey, {this.isOnlyHere = false});
 
