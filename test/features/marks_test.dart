@@ -58,15 +58,22 @@ extension on WidgetTester {
 
   Future<void> turn(String label) => _tapInList(find.widgetWithText(SwitchListTile, label));
 
-  Future<void> follow(String link) => _tapInList(find.widgetWithText(ListTile, link).first);
+  Future<void> follow(String link) => _tapInList(find.widgetWithText(ListTile, link));
 
-  Future<void> _tapInList(Finder tile) async {
-    await scrollUntilVisible(tile, 200, scrollable: find.byType(Scrollable).last);
+  /// Taps the first of [tiles], which can be further down in the list.
+  Future<void> _tapInList(Finder tiles) async {
+    for (var i = 0; i < 20 && tiles.evaluate().isEmpty; i++) {
+      await drag(find.byType(Scrollable).last, const Offset(0, -200));
+      await pumpAndSettle();
+    }
+    await ensureVisible(tiles.first);
     await pumpAndSettle();
-    await tapAndSettle(tile);
+    await tapAndSettle(tiles.first);
   }
 
   PlayController get play => container().read(playProvider.notifier);
+
+  int get movesPlayed => container().read(playProvider)!.game.moves.length;
 
   Future<void> startGame({
     String fen = kInitialFEN,
@@ -304,12 +311,23 @@ void main() {
       // While the opponent thinks, it would be a hint for the user.
       final commands = engine.commands.length;
       await tester.tapMoves(['d2d4']);
-      await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.movesPlayed, 1);
       expect(tester.arrows, isEmpty);
       expect(engine.commands.skip(commands).where((it) => it.startsWith('go')), isEmpty);
       await tester.letOpponentMove();
+      expect(tester.movesPlayed, 2);
       expect(engine.isSearching, isTrue);
+      expect(engine.position, contains(' b '));
       expect(tester.arrows, isEmpty);
+
+      // Whoever moves before it is found does not get it later.
+      await tester.tapMoves(['c2c4']);
+      expect(tester.movesPlayed, 3);
+      expect(engine.isSearching, isFalse);
+      expect(tester.arrows, isEmpty);
+      await tester.letOpponentMove();
+      await tester.finishSearch('g8f6');
+      expect(tester.arrows, ['g8f6']);
 
       // It is the same engine all the time, until the game is over.
       expect(engine, same(started));
