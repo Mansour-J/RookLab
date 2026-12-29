@@ -204,7 +204,14 @@ class _PlayGameState extends ConsumerState<PlayGame> {
                 warning: step == PauseStep.answer ? explanation!.answer?.onBoard : null,
                 // While the coach points at something, nothing else does.
                 marks: step == null && (setup.hasHelp || state.end != null)
-                    ? marksOn(context, ref, game, MarkPlace.playing, user: setup.side)
+                    ? marksOn(
+                        context,
+                        ref,
+                        game,
+                        MarkPlace.playing,
+                        user: setup.side,
+                        planned: state.plannedMove,
+                      )
                     : BoardMarks.none,
                 orientation: setup.below,
                 borderRadius: BorderRadius.circular(isPhone ? 0 : 4),

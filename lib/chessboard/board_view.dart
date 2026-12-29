@@ -297,6 +297,7 @@ class _BoardViewState extends ConsumerState<BoardView> {
                       onMove: (move, {viaDragAndDrop}) => widget.onMove?.call(move),
                       settings: settings,
                       shapes: {
+                        ...widget.marks.linesOn(widget.orientation),
                         for (final drawing in widget.drawings) drawing.onBoard,
                         for (final (move, color) in [
                           (widget.warning, _warningColor),
@@ -305,7 +306,7 @@ class _BoardViewState extends ConsumerState<BoardView> {
                           // A king that castles can end up where it was, in Chess960.
                           if (move case NormalMove(:final from, :final to) when from != to)
                             Arrow(color: color, orig: from, dest: to),
-                        ...widget.marks.shapesOn(widget.orientation),
+                        ...widget.marks.movesAndSignsOn(widget.orientation),
                       },
                     ),
                   ),

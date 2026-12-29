@@ -20,25 +20,30 @@ import 'package:rooklab/notation/move_words.dart';
 /// If the user plays for one side, that is [user]. What the other side would do is left out while it is to
 /// move anyway. What the user would do then would be a hint. With [isInFront], the engine looks for the best
 /// move before it does anything else.
+///
+/// A [planned] move of the user is drawn on the same board, so it gets its squares for itself. It is played as
+/// soon as it can be, which is too soon to say anything about threats.
 BoardMarks marksOn(
   BuildContext context,
   WidgetRef ref,
   Game game,
   MarkPlace place, {
   Side? user,
+  Move? planned,
   bool isInFront = false,
 }) {
   if (game.status is GameOver) return BoardMarks.none;
   final position = game.position;
-  return ref.watch(
+  final marks = ref.watch(
     _boardMarksProvider((
       position: position,
       place: place,
-      hasThreats: user == null || user == position.turn,
+      hasThreats: planned == null && (user == null || user == position.turn),
       isInFront: isInFront,
       l10n: AppLocalizations.of(context),
     )),
   );
+  return planned == null ? marks : marks.clearOf({...planned.squares});
 }
 
 typedef _Board = ({

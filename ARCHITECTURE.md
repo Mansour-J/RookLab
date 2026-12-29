@@ -551,7 +551,8 @@ a third of a millisecond on a desktop PC.
 
 Only the boards on which marks give nothing away ask: the analysis board, a report, a game against the
 computer, and repeating mistakes. A test visits every page and looks for others. A game without help has none
-until it is over, and while the coach points at something, nothing else does.
+until it is over, and while the coach points at something, nothing else does. A planned move gets its squares
+for itself.
 
 `gainOn` in `marks/exchange.dart` plays the captures on a square one by one, because a mark has to be right:
 a piece that is pinned can still take what pins it, and taking can end a pin.
