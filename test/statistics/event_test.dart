@@ -25,11 +25,7 @@ void main() {
   /// Every event with everything that the app can say about it. An event refuses to be made with anything
   /// that is not allowed for it.
   final events = [
-    for (final after in [...Area.values, null])
-      for (final progress in Progress.values)
-        for (final days in [0, 1, 6, 7, 29, 30, 5000])
-          Event.statisticsAllow(after: after, progress: progress, days: days),
-    Event.visitStart(),
+    for (final days in [0, 1, 6, 7, 29, 30, 5000]) Event.visitStart(days: days),
     for (final minutes in Event.visitMarks) Event.visitContinue(minutes),
     for (final area in Area.values) Event.areaUse(area),
     for (final download in Download.values)
@@ -106,11 +102,7 @@ void main() {
   });
 
   test('makes ranges of numbers', () {
-    Object? daysOf(int days) => Event.statisticsAllow(
-      after: null,
-      progress: Progress.nothing,
-      days: days,
-    ).toJson()['days_of_use'];
+    Object? daysOf(int days) => Event.visitStart(days: days).toJson()['days_of_use'];
     expect([0, 1, 6, 7, 29, 30, 900].map(daysOf), [
       '0',
       '1-6',

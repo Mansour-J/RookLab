@@ -23,7 +23,7 @@ lib/
   chessboard/      the board, how it looks, and the layout of a board with a panel
   downloads/       what is not part of the app: getting it, asking for it, deleting it
   updates/         a new version of the app itself: finding it, checking it, putting it in place
-  statistics/      what is counted, whether the user has agreed to it, and sending it
+  statistics/      what is counted, and sending it
   engine/          Stockfish: the connection to it, its answers, the settings
   online/          players on Lichess and Chess.com, and their games. Only this uses the internet, for
                    `downloads`, `updates`, `statistics` and feedback too
@@ -375,7 +375,7 @@ Web                     one request at a time, waiting when told to        onlin
 
 - **Nothing is loaded unless the user asks.** `Web` is the only code that connects to anything, and a test goes
   through the app and checks that it was not used. Only two things happen by themselves: the app
-  [looks for a new version](#updates), and sends [statistics](#statistics) if the user has agreed to them.
+  [looks for a new version](#updates), and sends [statistics](#statistics).
 - **A page** is fifty games on Lichess and a month on Chess.com. The list of a player is kept until the app
   closes. Only games that the user chooses go into the library. The page of a player puts them together with
   the games of this player in the library, by date, and shows each only once.
@@ -410,10 +410,9 @@ found there. So the app and the page must have the same ones, which `test/site_t
 ## Statistics
 
 ```
-StatisticsPrompt    asks the user, once                                           app
 UsageWatcher        counts visits and pages                                       app
 UsageObserver       counts for parts of the app that know nothing of this         app
-Statistics          what the user has said, and whether something is counted      statistics
+Statistics          whether something is counted, and the number of the device    statistics
 Outbox              what waits to be sent, and when to try again                  statistics
 PostHog             writes an event in the way that PostHog wants it              statistics
 Web.sendJson        one attempt to deliver it                                     online
@@ -425,16 +424,17 @@ code keeps them:
 - **An `Event` cannot say anything else.** There is a constructor for each thing that can be counted. It takes numbers,
   which become ranges, and names from the code, but never a text. A test compares all of them with STATISTICS.md and
   the privacy policy.
-- **Whoever counts need not ask.** The function in `countProvider` can be called at any time, and never fails. Unless the
-  user has agreed, it only remembers whether the app was of use since it was started, because that is when
-  `StatisticsPrompt` may ask. That is never saved.
+- **Whoever counts need not ask.** The function in `countProvider` can be called at any time, and never fails. It does
+  nothing if the user has switched the statistics off, or if the build has no key. Then `statisticsProvider` is null.
 - **`UsageObserver` listens to Riverpod.** It sees how downloads, updates and the analysis of games end, and which
   providers fail. So those parts need not know that anybody counts.
-- **The answer, the identifier and what waits** are together in `statistics.json`, so that all of it goes when the user
-  changes their mind. Whatever is still on its way then has no effect any more. Without a key from the build, nothing of
-  this exists: `statisticsProvider` says `NoStatistics`.
-- **An event can arrive twice,** if the connection is lost before the answer. It has a number of its own, by which
-  PostHog notices.
+- **The number of the device and what waits** are together in `statistics.json`, so that all of it goes when the user
+  switches it off. Whatever is still on its way then has no effect any more. That it is off is a setting like the
+  others, so it goes along to another device, and the number does not.
+- **Without a connection, events are dropped** after one attempt. Only what PostHog could not take is sent again. It may
+  have taken it all the same, but it notices that by the number that each event has.
+- **No event is needed to understand another,** because any of them can be missing. So `app:visit_start` says every time
+  for about how long the user has had the app, and there is no event for the first start.
 
 ## Training
 
@@ -538,8 +538,8 @@ editing work on the text, and otherwise on the board.
 
 ## Storage
 
-Everything stays on the device, except for the [statistics](#statistics) if the user agrees to them. Only the
-backups that Android and iOS make, if the user has them on, include it too.
+Everything stays on the device, except for the [statistics](#statistics). Only the backups that Android and iOS make,
+if the user has them on, include it too.
 
 - **Books** are in the database too, game by game, with the place at which each was left.
 - **Settings** are in the platform's preferences, under the names in `PreferenceKey`. An unknown or
@@ -551,8 +551,8 @@ backups that Android and iOS make, if the user has them on, include it too.
   is never half written. What could be undone is not kept.
 - **The game against the computer** is in `play.json` in the same way, with its clock. Once it is over, or the user
   leaves it for another, it is also in the library.
-- **What the user has said about the statistics** is in `statistics.json`. It is only about this device, so it is not
-  part of a backup of RookLab or Android.
+- **The number for the statistics** is in `statistics.json`. It is only about this device, so it is not part of a backup
+  of RookLab or Android.
 - **Games, reviews, training results and runs of Streak and Storm** are in `rooklab.db`, an SQLite database. A game is
   its PGN, what the list shows of it, and the analysis.
   `database.dart` has the steps that bring an older file up to date. A damaged file is set aside. If it

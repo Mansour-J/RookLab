@@ -7,43 +7,18 @@ import 'package:rooklab/statistics/event.dart';
 import 'package:rooklab/statistics/outbox.dart';
 import 'package:rooklab/statistics/post_hog.dart';
 import 'package:rooklab/storage/database.dart';
+import 'package:rooklab/storage/first_use.dart';
 import 'package:rooklab/storage/new_id.dart';
+import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/storage/saved_text.dart';
-import 'package:rooklab/storage/usage.dart';
+import 'package:rooklab/storage/setting.dart';
 
-/// Whether RookLab may count what the user does with it.
-sealed class Consent {
-  const Consent();
-}
+/// Whether RookLab counts what the user does. Nobody is asked, but they can switch it off in the settings.
+final countsUseProvider = SettingProvider<bool>(
+  () => Setting(PreferenceKey.countsUse, choices: const {'on': true, 'off': false}, fallback: true),
+);
 
-/// This build has nowhere to send anything, so there is nothing to ask for either.
-final class NoStatistics extends Consent {
-  const NoStatistics();
-}
-
-final class NotAsked extends Consent {
-  const NotAsked();
-}
-
-final class Refused extends Consent {
-  const Refused();
-}
-
-final class Allowed extends Consent {
-  const Allowed(this.id);
-
-  /// A random number that was made when the user agreed. It is only there to tell apart what different people
-  /// do. Nobody can find out from it who they are.
-  final String id;
-}
-
-/// What holds until the user says yes or no. This is the only place that decides it.
-///
-/// Nothing is counted then, and they are asked once. With [Refused] they would never be asked, but could
-/// still agree in the settings.
-const Consent consentWithoutAnswer = NotAsked();
-
-/// Where the answer, the identifier and what waits to be sent are kept.
+/// Where the number of this device and what waits to be sent are kept.
 ///
 /// Overridden in `loadApp`, because it has to be read before the first frame.
 final savedStatisticsProvider = Provider<SavedText>(
@@ -55,62 +30,80 @@ final countedVersionProvider = Provider<String>(
   (ref) => throw StateError('countedVersionProvider has no value until loadApp() overrides it.'),
 );
 
-final statisticsProvider = NotifierProvider<Statistics, Consent>(Statistics.new);
+/// A random number for this device. It is only there to tell apart what different people do. Nobody can find
+/// out from it who they are.
+///
+/// Null if nothing is counted: the user has switched it off, or this build has nowhere to send it.
+final statisticsProvider = NotifierProvider<Statistics, String?>(Statistics.new);
 
-/// Counts an [Event] if the user has agreed to that. It cannot fail, and nobody has to wait for it.
+/// Counts an [Event], unless the user has switched that off. It cannot fail, and nobody has to wait for it.
 final countProvider = Provider<void Function(Event event)>(
   (ref) => ref.watch(statisticsProvider.notifier).count,
 );
 
-/// What the user has said to being counted, and the counting itself.
-class Statistics extends Notifier<Consent> {
-  /// Only there if the user has agreed.
+class Statistics extends Notifier<String?> {
+  /// Only there if something is counted.
   Outbox? _outbox;
+
+  /// Since when the user has had the app.
+  DateTime? _since;
 
   /// What need not be said again in this visit.
   final _told = <String>{};
 
-  // These are never kept nor sent, except that somebody who agrees tells how far they had come by then.
-  Area? _lastArea;
-  bool _hasOpenedReport = false;
-  bool _hasPractised = false;
-  bool _wasOfUse = false;
-
-  /// Whether the user has got something out of the app since it was started. That is the time to ask.
-  bool get wasOfUse => _wasOfUse;
-
   @override
-  Consent build() {
-    if (ref.watch(statisticsTargetProvider) == null) return const NoStatistics();
-    ref.onDispose(stop);
-    switch (_read(ref.watch(savedStatisticsProvider).initial)) {
-      case {'answer': 'yes', 'id': final String id, 'waiting': final List<Object?> waiting}:
-        _outbox = _outboxFor(id, waiting.whereType<Message>());
-        return Allowed(id);
-      case {'answer': 'no'}:
-        return const Refused();
-      default:
-        return consentWithoutAnswer;
-    }
+  String? build() {
+    if (ref.watch(statisticsTargetProvider) == null) return null;
+    ref
+      ..onDispose(stop)
+      ..listen(countsUseProvider, (_, isOn) => state = isOn ? _begin() : _forget());
+    final saved = _read(ref.watch(savedStatisticsProvider).initial);
+    if (!ref.read(countsUseProvider)) return saved == null ? null : _forget();
+    return switch (saved) {
+      {'id': final String id, 'since': final int since, 'waiting': final List<Object?> waiting} =>
+        _open(id, DateTime.fromMillisecondsSinceEpoch(since), waiting.whereType<Message>()),
+      _ => _begin(),
+    };
   }
 
   static Object? _read(String? text) {
     try {
       return text == null ? null : jsonDecode(text);
     } on FormatException {
-      // Without an answer that can be read, there is none.
       return null;
     }
   }
 
-  Outbox _outboxFor(String id, [Iterable<Message> messages = const []]) {
+  /// Nothing connects the new number with one that was here before.
+  String _begin() => _open(newId(), readFirstUse(ref.read(databaseProvider)) ?? clock.now());
+
+  String _open(String id, DateTime since, [Iterable<Message> messages = const []]) {
     late final Outbox outbox;
-    return outbox = Outbox(
+    _outbox = outbox = Outbox(
       _postHog,
       messages: messages,
-      onChanged: () => _save({'answer': 'yes', 'id': id, 'waiting': outbox.messages}),
+      onChanged: () => _save(
+        () => jsonEncode({
+          'version': 1,
+          'id': id,
+          'since': since.millisecondsSinceEpoch,
+          'waiting': outbox.messages,
+        }),
+      ),
     );
+    _since = since;
+    return id;
   }
+
+  /// Leaves neither the number nor what still waits to be sent.
+  String? _forget() {
+    stop();
+    _outbox = _since = null;
+    _save(() => '');
+    return null;
+  }
+
+  void _save(String Function() text) => ref.read(savedStatisticsProvider).save(text);
 
   PostHog get _postHog => PostHog(
     ref.read(statisticsTargetProvider)!,
@@ -118,57 +111,19 @@ class Statistics extends Notifier<Consent> {
     send: ref.read(sendJsonProvider),
   );
 
-  void _save(Map<String, Object> answer) =>
-      ref.read(savedStatisticsProvider).save(() => jsonEncode({'version': 1, ...answer}));
-
   void count(Event event) {
-    _lastArea = event.area ?? _lastArea;
-    _hasOpenedReport |= event.kind == EventKind.reportOpen;
-    _hasPractised |= event.kind == EventKind.practiceStart;
-    _wasOfUse |= event.isOfUse;
-    if ((state, _outbox) case (Allowed(:final id), final outbox?)) {
+    if ((state, _outbox) case (final id?, final outbox?)) {
       if (event.kind.isOncePerVisit && !_told.add('$event')) return;
       outbox.add(_postHog.write(event, id: id));
     }
   }
 
-  /// The user agrees, in the settings or because they were asked.
-  void allow({required bool isInSettings}) {
-    if (state is NoStatistics || state is Allowed) return;
-    final id = newId();
-    _outbox = _outboxFor(id);
-    state = Allowed(id);
-    final usage = readUsage(ref.read(databaseProvider));
-    count(
-      Event.statisticsAllow(
-        after: isInSettings ? null : _lastArea,
-        progress: _progressOf(usage),
-        days: clock.now().difference(usage.since ?? clock.now()).inDays,
-      ),
-    );
-    startVisit();
-  }
-
-  Progress _progressOf(Usage usage) {
-    if (usage.hasPractised || _hasPractised) return Progress.practice;
-    if (_hasOpenedReport) return Progress.report;
-    if (usage.hasAnalysis) return Progress.analysis;
-    return usage.hasGames ? Progress.games : Progress.nothing;
-  }
-
-  /// The user does not agree, or no longer. Forgets the identifier and what still waits to be sent.
-  void refuse() {
-    if (state is NoStatistics) return;
-    stop();
-    _outbox = null;
-    state = const Refused();
-    _save({'answer': 'no'});
-  }
-
-  /// The user has opened the app, or comes back to it after a long time.
+  /// The user has opened the app, comes back to it after a long time, or has just switched this on.
   void startVisit() {
     _told.clear();
-    count(Event.visitStart());
+    if (_since case final since?) {
+      count(Event.visitStart(days: clock.now().difference(since).inDays));
+    }
   }
 
   /// The user turns to something else.

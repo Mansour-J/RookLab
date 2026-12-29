@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:rooklab/app/app_destination.dart';
 import 'package:rooklab/app/app_shell.dart';
 import 'package:rooklab/app/branch_switcher.dart';
-import 'package:rooklab/app/statistics_prompt.dart';
 import 'package:rooklab/app/update_prompt.dart';
 import 'package:rooklab/app/usage_watcher.dart';
 import 'package:rooklab/downloads/download_prompt.dart';
@@ -21,12 +20,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state, shell) => UsageWatcher(
           location: state.uri.path,
           child: UpdatePrompt(
-            child: DownloadPrompt(
-              child: StatisticsPrompt(
-                location: state.uri.path,
-                child: AppShell(shell: shell),
-              ),
-            ),
+            child: DownloadPrompt(child: AppShell(shell: shell)),
           ),
         ),
         navigatorContainerBuilder: (context, shell, branches) =>

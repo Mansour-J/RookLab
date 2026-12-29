@@ -34,8 +34,6 @@ import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/online/players.dart';
 import 'package:rooklab/own_puzzles/own_puzzles.dart';
 import 'package:rooklab/own_puzzles/puzzle_finder.dart';
-import 'package:rooklab/statistics/event.dart';
-import 'package:rooklab/statistics/statistics.dart';
 import 'package:rooklab/storage/own_puzzle_table.dart';
 import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/storm.dart';
@@ -874,7 +872,7 @@ Future<void> onUpdatePrompt(
   await check('update, pointed at');
 }
 
-/// Starts the app when it may be allowed to count, and visits what it shows about that.
+/// Starts the app when it can count what is used, and visits the settings for that.
 Future<void> onStatistics(
   WidgetTester tester,
   Size screen,
@@ -883,18 +881,10 @@ Future<void> onStatistics(
   await tester.startApp(screen: screen, onBoard: false, postHog: FakePostHog());
   await tester.openScreen('Settings');
   await tester.scrollToSection(StatisticsSection);
-  await check('statistics, settings');
-  await tester.openAt('/training/traps');
-  tester.container().read(countProvider)(Event.reportOpen(isOwn: true));
-  await tester.openAt('/training');
-  expect(find.text('May RookLab count what you use?'), findsOneWidget);
-  await check('statistics, asking');
-  final yes = find.text('Yes, count it');
-  await tester.ensureVisible(yes);
-  await tester.tapAndSettle(yes);
-  await tester.openScreen('Settings');
+  await check('statistics, on');
+  await tester.tapAndSettle(find.text('Count what I use'));
   await tester.scrollToSection(StatisticsSection);
-  await check('statistics, settings after a yes');
+  await check('statistics, off');
 }
 
 extension SettingsTester on WidgetTester {

@@ -98,7 +98,7 @@ CI signs the Android app with the key in the secrets of the repository, `ROOKLAB
 app can ever update it.
 
 It also builds the app with the key for the [statistics](STATISTICS.md), from the variable `POSTHOG_KEY` of the
-repository. Without that variable the release asks nobody and counts nothing.
+repository. Without that variable the release counts nothing.
 
 ## Licence
 

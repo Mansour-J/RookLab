@@ -15,14 +15,13 @@ final statisticsPage = Uri.https(
   '/privacy.html',
 ).replace(fragment: 'statistics');
 
-/// Lets the user decide whether RookLab may count what they do.
+/// Lets the user decide whether RookLab counts what they do.
 class StatisticsSection extends ConsumerWidget {
   const StatisticsSection({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final consent = ref.watch(statisticsProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -30,13 +29,10 @@ class StatisticsSection extends ConsumerWidget {
           contentPadding: EdgeInsets.zero,
           title: Text(l10n.countUse),
           subtitle: Text(l10n.explainStatistics),
-          value: consent is Allowed,
-          onChanged: (isOn) {
-            final statistics = ref.read(statisticsProvider.notifier);
-            isOn ? statistics.allow(isInSettings: true) : statistics.refuse();
-          },
+          value: ref.watch(countsUseProvider),
+          onChanged: (isOn) => unawaited(ref.read(countsUseProvider.notifier).select(isOn)),
         ),
-        if (consent case Allowed(:final id))
+        if (ref.watch(statisticsProvider) case final id?)
           ListTile(
             contentPadding: EdgeInsets.zero,
             title: Text(l10n.deleteStatistics),

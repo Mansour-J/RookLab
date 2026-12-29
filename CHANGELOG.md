@@ -4,15 +4,6 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
-
-### Added
-
-- RookLab asks once whether it may count what you use, when you are done with a game or an exercise. That shows its
-  maker which parts are useful, and what does not work. Nothing is counted unless you say yes, and your name, your
-  games and what you write are never sent. You can change your mind in the settings, and have deleted what was sent.
-  [STATISTICS.md](STATISTICS.md) lists everything that is counted
-
 ## [1.8.0] - 2026-12-29
 
 ### Added

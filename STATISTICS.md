@@ -1,28 +1,26 @@
 # Statistics
 
-RookLab counts what somebody does with it, if they agree. That shows which parts are useful, whether people come
-back, and what does not work. This page lists everything that can be sent, and the question that it answers. The
+RookLab counts what somebody does with it. That shows which parts are useful, whether people come back, and what does
+not work. This page lists everything that can be sent, and the question that it answers. The
 [privacy policy](https://rooklab.mansour.co.nz/privacy.html#statistics) says the same to those who use the app.
 
 `test/statistics/documents_test.dart` compares both with the code, so they can only change together.
 
 ## What holds for all of it
 
-- **Only after a yes.** RookLab asks once, when somebody has got something out of it and is done with that: not at the
-  start, and never in front of a game. Until they answer, nothing is counted and there is no identifier. Both answers
-  are equally easy, and can be changed in the settings. Whoever switches it off also deletes the identifier, and what
-  still waits to be sent. `consentWithoutAnswer` in `lib/statistics/statistics.dart` is the only place that says what
-  holds before the answer.
+- **On from the first start,** without a question. The privacy policy says so, and "Count what I use" in the settings
+  switches it off. That also deletes the identifier, and what still waits to be sent. `countsUseProvider` in
+  `lib/statistics/statistics.dart` is the only place that says what holds until somebody chooses.
+- **Only with a connection.** What cannot be sent because there is none is dropped, and not made up for later.
 - **Never any content:** no names, accounts, games, positions, moves, notes, searches, names of files, links,
   addresses, messages, names of devices, or identifiers for advertising. `Event` has a constructor for everything that
   can be counted, and none of them takes a text. Amounts are ranges, so that they fit many people.
-- **Nobody is known.** The identifier is a random number that is made after the yes. It belongs to one device, and
+- **Nobody is known.** The identifier is a random number that is made at the first start. It belongs to one device, and
   is in no backup of RookLab or Android. PostHog is told to make no profile of a person and not to look up the place.
   *Discard client IP data* in the settings of the project has to stay on, so that it does not keep the address either.
-- **It disturbs nobody.** Events are sent in the background, a few at a time. If that does not work, RookLab tries
-  again later and says nothing. No more than 200 wait, and none for longer than 14 days.
-- **Only our releases do it.** All other builds have no key, so they neither ask nor send:
-  see [below](#a-build-that-sends).
+- **It disturbs nobody.** Events are sent in the background, a few at a time. If PostHog cannot take them, RookLab tries
+  again later. No more than 200 wait, and none for longer than 14 days.
+- **Only our releases do it.** All other builds have no key, so they count nothing: see [below](#a-build-that-sends).
 - **Not for ever.** In the free plan of PostHog, events expire after one year. It deletes them
   [some time after that](https://posthog.com/docs/data/events-retention#how-retention-works), and the privacy policy
   says so. In a paid plan they expire after two years, so then the policy has to change first.
@@ -50,19 +48,19 @@ In PostHog, there is a dashboard with the name of each.
 
 ### Getting started
 
-How many get from the yes to games of their own, to an analysed game, to an opened report, and to trying a mistake
-again? Where do they stop, and how long does it take?
+How many of those who are new get to games of their own, to an analysed game, to an opened report, and to trying a
+mistake again? Where do they stop, and how long does it take?
 
 | Event | When | What it says |
 | --- | --- | --- |
-| `app:statistics_allow` | Somebody has agreed. This is the first event of everybody, and says how far they had come before | `asked_after`, `progress`, `days_of_use` |
 | `games:source_add` | The first games of a player have come from a site, or new ones from a file | `source` |
 | `games:player_claim` | "This is me" on the page of a player | `source` |
 | `games:analysis_finish` | The first, tenth or hundredth game since the app was started has been analysed | `games` |
 | `games:report_open` | The report on an analysed game is open | `is_own` |
 | `games:practice_start` | Somebody begins to practise the mistakes of a game in its report | |
 
-The last step is `training:exercise_finish` with the `place` `report`.
+It begins with an `app:visit_start` whose `days_of_use` is `0`. The last step is `training:exercise_finish` with the
+`place` `report`.
 
 ### Adoption
 
@@ -81,7 +79,7 @@ play against, and with what result?
 
 | Event | When | What it says |
 | --- | --- | --- |
-| `app:visit_start` | Somebody opens the app, or comes back to it after more than 30 minutes elsewhere. Right after the yes, too | |
+| `app:visit_start` | Somebody opens the app, or comes back to it after more than 30 minutes elsewhere. Switching the statistics on begins a visit too | `days_of_use` |
 | `app:visit_continue` | They have been in the app for so many minutes of this visit. On a computer, that is while its window is the active one | `minutes` |
 | `play:game_start` | A game against the computer begins | `opponent`, `opponent_level`, `start`, `has_clock` |
 | `play:game_finish` | It is over, or left for another | `opponent`, `opponent_level`, `result`, `moves` |
@@ -90,9 +88,10 @@ play against, and with what result?
 
 ### Retention
 
-Who comes back after 1, 7 and 30 days, by what they had used when they were asked, and by system?
+Who comes back after 1, 7 and 30 days, by what they used on the first day, and by system?
 
-This needs no event of its own. It begins with `app:statistics_allow`, and `app:visit_start` is coming back.
+This needs no event of its own. It begins with the first `app:visit_start` whose `days_of_use` is `0`, and every later
+one is coming back.
 
 ### Reliability, versions and systems
 
@@ -126,8 +125,7 @@ These are all the values that there are.
 | Name | Values | What it is |
 | --- | --- | --- |
 | `area` | `board`, `engine`, `games`, `insights`, `puzzles`, `streak`, `storm`, `mistakes`, `openings`, `traps`, `own_puzzles`, `play`, `books`, `look` | A page that is open. `engine`: it has looked at a position on the board. `play`: there is a game against the computer. `look`: a colour, a board or pieces were chosen |
-| `asked_after` | `board`, `engine`, `games`, `insights`, `puzzles`, `streak`, `storm`, `mistakes`, `openings`, `traps`, `own_puzzles`, `play`, `books`, `look`, `settings` | What they had used last when they were asked, or `settings` if they agreed there |
-| `days_of_use` | `0`, `1-6`, `7-29`, `30+` | How many days ago the app has kept the first game, book or result |
+| `days_of_use` | `0`, `1-6`, `7-29`, `30+` | How many days ago they first opened the app. If it was there before it counted anything: how many days ago it kept the first game, book or result |
 | `decision` | `keep`, `leave_out`, `review` | `review`: they took back an earlier decision |
 | `download` | `stockfish`, `maia`, `puzzles100k`, `puzzles1m`, `puzzles_all` | |
 | `end` | `time_up`, `mistake`, `out_of_puzzles`, `stopped` | Why a run is over |
@@ -146,7 +144,6 @@ These are all the values that there are.
 | `part` | `download`, `engine`, `maia`, `update`, `storage`, `feedback`, `lichess`, `chess_com` | What did not work |
 | `place` | `training`, `report` | Where the exercise was |
 | `problem` | `no_such_player`, `not_connected`, `too_many_requests`, `site_failed`, `wrong_file`, `no_room`, `not_saved`, `odd_answer`, `other_window`, `not_replaced`, `not_started`, `broken`, `refused`, `failed` | The kinds of problems that the code tells apart, never a message. `failed` is all that is known about the others |
-| `progress` | `nothing`, `games`, `analysis`, `report`, `practice` | The furthest step of *Getting started* that they had reached. `report` only if that was since the app was started |
 | `result` | `won`, `lost`, `drawn`, `unfinished` | `unfinished`: they left the game for another |
 | `score` | `0-4`, `5-9`, `10-19`, `20-39`, `40+` | |
 | `source` | `lichess`, `chess_com`, `file` | |
@@ -155,11 +152,11 @@ These are all the values that there are.
 
 ## What the numbers cannot tell
 
-- They are only about those who have agreed, and these may do other things than the rest. Nobody knows how many have
-  said no, or have left before they were asked.
-- What somebody did before the yes is not known, except for what `app:statistics_allow` says.
+- What is done without a connection is missing. Whoever solves puzzles on a train seems to have stayed away, so people
+  come back a little more often than the charts say.
+- Whoever switches the statistics off is missing from then on, and nobody knows how many do.
+- What somebody did with version 1.8.0 or an older one is not known, only for about how long they have had the app.
 - Somebody with two devices counts as two people, and so does whoever switches the statistics off and on again.
-- What was done without a connection arrives later, with the right time, but not if that takes more than 14 days.
 
 ## A build that sends
 
@@ -167,7 +164,7 @@ These are all the values that there are.
 flutter run --release -d linux --dart-define=POSTHOG_KEY=phc_… --dart-define=POSTHOG_TEST=true
 ```
 
-- `POSTHOG_KEY` is the key of a project in PostHog. Without it there is no question, no setting, and nothing is sent.
+- `POSTHOG_KEY` is the key of a project in PostHog. Without it there is no setting, and nothing is counted.
 - `POSTHOG_HOST` is where the events go, if that is not `https://us.i.posthog.com`. With a server of your own, you can
   look at them without PostHog.
 - `POSTHOG_TEST=true` marks the events with `is_test`. Everything that is not a release build does so anyway.
@@ -177,7 +174,9 @@ events, and is in every app that we publish, so it is no secret. All the same, i
 build from it is not ours to count.
 
 Before the first release for iOS, the backups of iPhones have to leave out `statistics.json`, as those of Android do,
-and a privacy manifest has to tell Apple what is sent.
+and a privacy manifest has to tell Apple what is sent. Its App Store also wants people to agree before an app counts
+what they do, even if nobody is known ([5.1.1](https://developer.apple.com/app-store/review/guidelines/#5.1.1)). So that
+release has to ask them, or go without the key.
 
 ## If somebody wants theirs to be deleted
 
@@ -197,9 +196,9 @@ Begin with a question. If an event that is there can answer it, do not add anoth
 
 1. Add it to `EventKind`, `Property` and `Event` in `lib/statistics/event.dart`. A name has a category, an object, and
    a verb in the present tense, such as `app:visit_start`. Numbers become ranges, and a constructor never takes a text.
-2. Count it where it happens, with `ref.read(countProvider)(Event.…)`. That does nothing if the user has not agreed.
-3. Add it here and to the privacy policy, `site/privacy.html`, and change the date there. Whoever has agreed has agreed
-   to what the policy says now. If the new event is of another kind, they have to be asked again.
+2. Count it where it happens, with `ref.read(countProvider)(Event.…)`. That does nothing if it is switched off.
+3. Add it here and to the privacy policy, `site/privacy.html`, and change the date there. The policy is what tells people
+   about it, so it has to be on the website before the version that counts it.
 4. Test it in `test/app/usage_test.dart`, which insists on a test for every event.
 
 Never change a name or a value that was released. The charts look for it, and older versions go on sending it.

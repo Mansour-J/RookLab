@@ -14,12 +14,7 @@ import 'package:rooklab/updates/update_installer.dart';
 /// A name has a category, an object, and a verb in the present tense. The charts look for these names, so
 /// never change one that has been released.
 enum EventKind {
-  statisticsAllow('app:statistics_allow', {
-    Property.askedAfter,
-    Property.progress,
-    Property.daysOfUse,
-  }),
-  visitStart('app:visit_start'),
+  visitStart('app:visit_start', {Property.daysOfUse}),
   visitContinue('app:visit_continue', {Property.minutes}),
   areaUse('app:area_use', {Property.area}),
   downloadFinish('app:download_finish', {Property.download, Property.outcome}),
@@ -70,7 +65,6 @@ enum EventKind {
 /// What can be said about an event. Each means the same wherever it is used.
 enum Property {
   area,
-  askedAfter,
   daysOfUse,
   decision,
   download,
@@ -90,7 +84,6 @@ enum Property {
   part,
   place,
   problem,
-  progress,
   result,
   score,
   source,
@@ -104,7 +97,6 @@ enum Property {
   /// be sent about an event.
   Set<Object> get allowed => switch (this) {
     area => _names(Area.values),
-    askedAfter => {..._names(Area.values), 'settings'},
     daysOfUse => _days.names,
     decision => {for (final status in PuzzleStatus.values) status._decision},
     download => _names(Download.values),
@@ -127,7 +119,6 @@ enum Property {
       ..._names(UpdateProblem.values),
       'failed',
     },
-    progress => _names(Progress.values),
     result => _names(GameResult.values),
     score => _scores.names,
     source => {..._names(GameSite.values), 'file'},
@@ -163,9 +154,6 @@ enum Area {
   /// Something about the look of the app or the board was chosen.
   look,
 }
-
-/// How far somebody has come. Each of these includes those before it.
-enum Progress { nothing, games, analysis, report, practice }
 
 enum DownloadOutcome { done, failed, cancelled, refused }
 
@@ -207,16 +195,9 @@ final class CountedOpponent {
 /// no game, no search and no message ever gets into the statistics. Numbers become ranges, so that they fit
 /// many people.
 final class Event {
-  /// The user has agreed to being counted, in the area [after] which they were asked. Null if they have done
-  /// it in the settings.
-  Event.statisticsAllow({required Area? after, required Progress progress, required int days})
-    : this._(EventKind.statisticsAllow, {
-        Property.askedAfter: after == null ? 'settings' : _nameOf(after),
-        Property.progress: _nameOf(progress),
-        Property.daysOfUse: _days.of(days),
-      });
-
-  Event.visitStart() : this._(EventKind.visitStart);
+  /// The user has had the app for so many [days].
+  Event.visitStart({required int days})
+    : this._(EventKind.visitStart, {Property.daysOfUse: _days.of(days)});
 
   /// The user has been in the app for this many [minutes], one of the [visitMarks].
   Event.visitContinue(int minutes)
@@ -336,18 +317,6 @@ final class Event {
 
   @override
   String toString() => '${kind.key} ${toJson()}';
-
-  /// The part of the app that it is about, if it is about one.
-  Area? get area => kind == EventKind.areaUse
-      ? Area.values.firstWhere((area) => _nameOf(area) == _facts[Property.area])
-      : null;
-
-  /// Whether the user has got something out of the app by then.
-  bool get isOfUse => switch (kind) {
-    EventKind.exerciseFinish || EventKind.runFinish || EventKind.reportOpen => true,
-    EventKind.gameFinish => _facts[Property.result] != GameResult.unfinished.name,
-    _ => area == Area.engine || area == Area.books,
-  };
 }
 
 extension on PuzzleStatus {

@@ -23,8 +23,7 @@ StatisticsTarget? statisticsTarget({
     : (key: key, address: Uri.parse(host).resolve('/i/v1/analytics/events'), isTest: isTest);
 
 /// Null in every build but those that we release, which get the key from `.github/workflows/ci.yml`. Such a
-/// build sends nothing and does not ask for it either. So neither tests nor the copies of others can
-/// disturb our numbers.
+/// build counts nothing. So neither tests nor the copies of others can disturb our numbers.
 final statisticsTargetProvider = Provider<StatisticsTarget?>(
   (ref) => statisticsTarget(
     key: const String.fromEnvironment('POSTHOG_KEY'),
@@ -69,8 +68,9 @@ class PostHog {
     };
   }
 
-  /// Sends [messages]. Returns those that have to be sent again, and how long PostHog wants to be left alone
-  /// until then, if it says so. It wants the same [request] for them, and the number of the [attempt].
+  /// Sends [messages], if there is a connection. Returns those that PostHog could not take now, and how long
+  /// it wants to be left alone until they are sent again, if it says so. It wants the same [request] for
+  /// them, and the number of the [attempt].
   Future<({List<Message> again, Duration? pause})> send(
     List<Message> messages, {
     required String request,
@@ -102,7 +102,8 @@ class PostHog {
         pause: retryAfter,
       );
     } on OnlineException {
-      return (again: messages, pause: null);
+      // Without a connection, nothing is counted.
+      return (again: const <Message>[], pause: null);
     }
   }
 

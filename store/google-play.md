@@ -9,9 +9,9 @@ Play forbids them. Upload `RookLab-google-play.aab` from the run of CI for the r
 - Website: https://rooklab.mansour.co.nz
 - Privacy policy: https://rooklab.mansour.co.nz/privacy.html
 - Free, no advertisements, no purchases
-- Data safety: this has to be declared as collected. All of it is optional, because the app collects nothing unless
-  somebody agrees to the statistics or sends feedback. It is encrypted on its way, and deleted when somebody asks. It is
-  not shared: PostHog and Netlify only keep it for us
+- Data safety: this has to be declared as collected. All of it is optional, which for Google includes that it can be
+  switched off: everybody can do that with the statistics in the settings, and nobody has to send feedback. It is
+  encrypted on its way, and deleted when somebody asks. It is not shared: PostHog and Netlify only keep it for us
   - Statistics, for "Analytics": "Device or other IDs" for the random number, "App interactions" for what is used, "Other
     actions" for games and exercises, and "Diagnostics" for what does not work, the version and the system
   - Feedback, for "App functionality": "Other user-generated content" for the message, "Email address" if there is one,
@@ -71,7 +71,7 @@ BOARD AND ENGINE
 • More than 180 boards and 140 sets of pieces, light and dark
 • Made for phones and tablets
 
-Most of the app works without the internet. It needs a connection to get games from Lichess and Chess.com, and to download Maia, more puzzles or free books, which it only does when you say so. It asks once whether it may count what you use. If you say no, it counts nothing, and it never sends your name or your games.
+Most of the app works without the internet. It needs a connection to get games from Lichess and Chess.com, and to download Maia, more puzzles or free books, which it only does when you say so.
 
 RookLab is free software under the GNU General Public License, version 3: https://github.com/Mansour-J/RookLab
 

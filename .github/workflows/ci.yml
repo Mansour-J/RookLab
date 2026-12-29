@@ -153,8 +153,8 @@ jobs:
       # Before the tests: a debug build leaves files behind that would end up in the release.
       - name: Build
         env:
-          # Only a release counts what people do with it, if they agree. STATISTICS.md says more. The key is in every
-          # app that we publish, so it is no secret. Without the variable, the release has no statistics.
+          # Only a release counts what people do with it. STATISTICS.md says more. The key is in every app that we
+          # publish, so it is no secret. Without the variable, the release has no statistics.
           STATISTICS: >-
             ${{ github.ref_type == 'tag' && vars.POSTHOG_KEY &&
             format('--dart-define=POSTHOG_KEY={0}', vars.POSTHOG_KEY) || '' }}

@@ -1,8 +1,9 @@
-// Goes through the app as somebody who has agreed to being counted, and checks what is sent on the way.
+// Goes through the app, and checks what is counted on the way.
 // STATISTICS.md says what each event is for.
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:clock/clock.dart';
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -23,12 +24,10 @@ import 'package:rooklab/features/settings/theme_mode.dart';
 import 'package:rooklab/features/training/openings_screen.dart';
 import 'package:rooklab/features/training/storm_controller.dart';
 import 'package:rooklab/features/training/streak_controller.dart';
-import 'package:rooklab/library/game_analysis.dart';
 import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/own_puzzles/own_puzzles.dart';
 import 'package:rooklab/signals/signals.dart';
 import 'package:rooklab/statistics/event.dart';
-import 'package:rooklab/statistics/statistics.dart';
 import 'package:rooklab/storage/own_puzzle_table.dart';
 import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/puzzle_source.dart';
@@ -66,7 +65,8 @@ const _ways = [
   ),
 ];
 
-const _agreed = '{"version": 1, "answer": "yes", "id": "somebody", "waiting": []}';
+/// What the app keeps about somebody who has had it for long.
+const _somebody = '{"version": 1, "id": "somebody", "since": 0, "waiting": []}';
 
 late FakePostHog _postHog;
 
@@ -92,14 +92,14 @@ void _testEvent(
 }
 
 extension on WidgetTester {
-  /// Starts the app for somebody who has agreed before. After an hour, nothing is counted by itself any more in
-  /// this visit.
+  /// Starts the app for somebody who has had it for long. After an hour, nothing is counted by itself any more
+  /// in this visit.
   Future<void> startCounted({
     Size screen = Screens.phone,
     DownloadStore? downloads,
     List<Override> overrides = const [],
   }) async {
-    savedTexts['statistics.json'] = _agreed;
+    savedTexts['statistics.json'] = _somebody;
     await startApp(
       screen: screen,
       onBoard: false,
@@ -135,8 +135,6 @@ extension on WidgetTester {
     await pumpAndSettle();
   }
 
-  Statistics get statistics => container().read(statisticsProvider.notifier);
-
   PlayController get play => container().read(playProvider.notifier);
 
   /// Starts a game without going through the choices, and without the engine if that is not the opponent.
@@ -163,47 +161,23 @@ extension on WidgetTester {
 }
 
 void main() {
-  _testEvent(EventKind.statisticsAllow, 'says how far somebody had come by then', (tester) async {
-    Future<void> restart() async {
-      savedTexts.clear();
+  _testEvent(EventKind.visitStart, 'says about how long somebody has had the app', (tester) async {
+    Future<List<String>> restart() async {
       await tester.startApp(onBoard: false, postHog: _postHog);
+      return tester.takeTold();
     }
 
-    Future<String> allow() async {
-      tester.statistics.allow(isInSettings: true);
-      final told = await tester.takeTold();
-      expect(told, contains('app:visit_start'));
-      return told.first;
-    }
-
-    await restart();
-    expect(
-      await allow(),
-      'app:statistics_allow {asked_after: settings, progress: nothing, days_of_use: 0}',
-    );
-
-    await restart();
-    final [(:id, isNew: _)] = tester.library.add([readGame(operaGame).game]);
-    expect(await allow(), contains('progress: games'));
-
-    await restart();
-    tester.library.setAnalysis(id, readGame(operaGame).game, GameAnalysis.read(operaAnalysis));
-    expect(await allow(), contains('progress: analysis'));
-
-    await restart();
-    await tester.openAt(gameLocation(id));
-    expect(await allow(), contains('progress: report'));
-
-    // What they did before is not told, only that they had come so far.
-    await restart();
-    await tester.openAt(gameLocation(id));
-    await tester.tapAndSettle(find.text('Practise 2 mistakes'));
+    expect(await restart(), ['app:visit_start {days_of_use: 0}']);
     await tester.pump(const Duration(days: 8));
-    tester.statistics.allow(isInSettings: true);
-    expect(await tester.takeTold(), [
-      'app:statistics_allow {asked_after: settings, progress: practice, days_of_use: 7-29}',
-      'app:visit_start',
-    ]);
+    await tester.takeTold();
+    expect(await restart(), ['app:visit_start {days_of_use: 7-29}']);
+
+    // Whoever had it before it counted anything is not new either.
+    tester.library.add([readGame(operaGame).game]);
+    final aWhileAgo = clock.now().subtract(const Duration(days: 40));
+    database.execute('UPDATE games SET added_at = ?', [aWhileAgo.millisecondsSinceEpoch]);
+    savedTexts.clear();
+    expect(await restart(), ['app:visit_start {days_of_use: 30+}']);
   });
 
   for (final (:where, :leaving, :returning) in _ways) {
@@ -220,14 +194,17 @@ void main() {
       await tester.changeLifecycle(leaving);
       await tester.pump(const Duration(minutes: 31));
       await tester.changeLifecycle(returning);
-      expect(await tester.takeTold(), ['app:visit_start', 'app:area_use {area: puzzles}']);
+      expect(await tester.takeTold(), [
+        'app:visit_start {days_of_use: 30+}',
+        'app:area_use {area: puzzles}',
+      ]);
     });
 
     _testEvent(EventKind.visitContinue, 'does not count the minutes $where', (tester) async {
       await tester.startCounted();
       await tester.startApp(onBoard: false, postHog: _postHog);
       await tester.pump(const Duration(seconds: 40));
-      expect(await tester.takeTold(), ['app:visit_start']);
+      expect(await tester.takeTold(), ['app:visit_start {days_of_use: 30+}']);
       await tester.pump(const Duration(seconds: 5));
       await tester.changeLifecycle(leaving);
       await tester.pump(const Duration(minutes: 20));
@@ -424,7 +401,7 @@ void main() {
     EventKind.actionFail,
     'also counts what went wrong before anything was on the screen',
     (tester) async {
-      savedTexts['statistics.json'] = _agreed;
+      savedTexts['statistics.json'] = _somebody;
       await tester.startApp(
         onBoard: false,
         postHog: _postHog,
@@ -432,7 +409,7 @@ void main() {
       );
       expect(tester.takeException(), isStateError);
       expect(await tester.takeTold(), [
-        'app:visit_start',
+        'app:visit_start {days_of_use: 30+}',
         'app:action_fail {part: storage, problem: failed}',
       ]);
     },

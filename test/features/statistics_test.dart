@@ -23,7 +23,8 @@ void main() {
     await tester.scrollToSection(StatisticsSection);
   }
 
-  Consent consentIn(WidgetTester tester) => tester.container().read(statisticsProvider);
+  /// The number of the device.
+  String? idIn(WidgetTester tester) => tester.container().read(statisticsProvider);
 
   Future<void> tap(WidgetTester tester, String text) async {
     await tester.ensureVisible(find.text(text));
@@ -31,37 +32,34 @@ void main() {
     await tester.tapAndSettle(find.text(text));
   }
 
-  /// The number of somebody who agrees now.
-  Future<String> agree(WidgetTester tester) async {
-    await tap(tester, title);
-    return (consentIn(tester) as Allowed).id;
-  }
-
   String messageIn(WidgetTester tester) =>
       tester.widget<TextField>(find.byType(TextField).first).controller!.text;
 
-  testWidgets('can be allowed and stopped at any time', (tester) async {
+  testWidgets('can be switched off and on at any time', (tester) async {
     await open(tester);
     bool isOn() =>
         tester.widget<Switch>(find.descendant(of: section, matching: find.byType(Switch))).value;
-    expect(isOn(), isFalse);
-    expect(find.text('Have it deleted'), findsNothing);
-
-    final id = await agree(tester);
     expect(isOn(), isTrue);
+    final id = idIn(tester)!;
+    expect(find.textContaining(id), findsOneWidget);
     await tester.pump(const Duration(seconds: 10));
-    expect(postHog.told, [
-      'app:statistics_allow {asked_after: settings, progress: nothing, days_of_use: 0}',
-      'app:visit_start',
-    ]);
+    expect(postHog.told, ['app:visit_start {days_of_use: 0}']);
+    postHog.clear();
 
     await tap(tester, title);
     expect(isOn(), isFalse);
-    expect(consentIn(tester), isA<Refused>());
-    expect(find.textContaining(id), findsNothing);
-    expect(savedTexts['statistics.json'], isNot(contains(id)));
+    expect(idIn(tester), isNull);
+    expect(find.text('Have it deleted'), findsNothing);
     await tester.pump(const Duration(days: 1));
-    expect(postHog.requests, hasLength(1));
+    expect(postHog.requests, isEmpty);
+
+    await tap(tester, title);
+    expect(isOn(), isTrue);
+    expect(find.textContaining(idIn(tester)!), findsOneWidget);
+    expect(find.textContaining(id), findsNothing);
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pump(const Duration(seconds: 10));
+    expect(postHog.told, ['app:visit_start {days_of_use: 0}', 'app:visit_continue {minutes: 1}']);
   });
 
   testWidgets('leads to everything that is counted', (tester) async {
@@ -72,20 +70,20 @@ void main() {
 
   testWidgets('has a message ready for whoever wants it deleted', (tester) async {
     await open(tester);
-    final id = await agree(tester);
+    final id = idIn(tester);
     final request = 'Please delete what was counted under the number $id.';
     await tap(tester, 'Have it deleted');
     expect(messageIn(tester), request);
     expect(web.sent, isEmpty, reason: 'the user sends it');
     await tester.tapAndSettle(find.text('Send'));
     expect(web.sent.single['message'], request);
-    // They can go on, or stop it now.
-    expect(consentIn(tester), isA<Allowed>());
+    // They can go on, or switch it off now.
+    expect(idIn(tester), id);
   });
 
   testWidgets('keeps what the user has written and not sent yet', (tester) async {
     await open(tester);
-    final id = await agree(tester);
+    final id = idIn(tester);
     await tester.openFeedback();
     await tester.enterText(find.byType(TextField).first, 'The board is nice.');
     await tester.tapAndSettle(find.text('Cancel'));

@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/statistics/event.dart';
 import 'package:rooklab/statistics/post_hog.dart';
 
-/// People agree to what they can read about the statistics. So STATISTICS.md and the privacy policy have to say
+/// The app itself does not tell anybody what it counts. So STATISTICS.md and the privacy policy have to say
 /// everything that the code can send, and nobody would notice if they did not.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -38,11 +38,14 @@ void main() {
 
   /// What is sent with every event, whatever it is.
   Set<String> withEveryEvent() {
+    // It says nothing of its own.
+    final event = Event.feedbackOpen();
+    expect(event.kind.properties, isEmpty);
     final message = PostHog(
       statisticsTarget(key: 'phc_test', host: 'https://statistics.test', isTest: true)!,
       version: '1.0.0',
       send: (_, _, {headers = const {}}) => throw StateError('Nothing is sent here.'),
-    ).write(Event.visitStart(), id: '1');
+    ).write(event, id: '1');
     final options = message.remove('options')! as Map<String, Object?>;
     final properties = message.remove('properties')! as Map<String, Object?>;
     return {...message.keys, ...options.keys, ...properties.keys}..remove('event');

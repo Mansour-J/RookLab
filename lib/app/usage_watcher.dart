@@ -4,6 +4,7 @@ import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/statistics/event.dart';
+import 'package:rooklab/statistics/post_hog.dart';
 import 'package:rooklab/statistics/statistics.dart';
 import 'package:rooklab/storage/report_storage_error.dart';
 
@@ -63,12 +64,12 @@ class _UsageWatcherState extends ConsumerState<UsageWatcher> {
   @override
   void initState() {
     super.initState();
-    if (ref.read(statisticsProvider) is NoStatistics) return;
+    if (ref.read(statisticsTargetProvider) == null) return;
     _statistics = ref.read(statisticsProvider.notifier);
     _listener = AppLifecycleListener(onInactive: _onLeave, onResume: _onReturn);
-    // Somebody who agrees begins a visit then.
-    ref.listenManual(statisticsProvider, (_, consent) {
-      if (consent is Allowed) _measure();
+    // Whoever switches the statistics on begins a visit then.
+    ref.listenManual(statisticsProvider, (_, id) {
+      if (id != null) _beginVisit();
     });
     storageErrors.addListener(_onStorageError);
     _beginVisit();

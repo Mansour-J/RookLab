@@ -534,7 +534,7 @@ void main() {
     });
   }
 
-  // What the user is asked about statistics, and the settings for them.
+  // The settings for the statistics.
   for (final (name, screen) in [
     ('phone', Screens.phone),
     ('small', Screens.smallPhone),

@@ -25,7 +25,7 @@ import 'package:rooklab/features/settings/theme_mode.dart';
 import 'package:rooklab/features/settings/update_section.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/signals/signals.dart';
-import 'package:rooklab/statistics/statistics.dart';
+import 'package:rooklab/statistics/post_hog.dart';
 import 'package:rooklab/updates/update_installer.dart';
 import 'package:rooklab/updates/updates.dart';
 
@@ -135,7 +135,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     title: l10n.updates,
                     child: UpdateSection(nextStepKey: _updateButton),
                   ),
-                if (ref.watch(statisticsProvider) is! NoStatistics)
+                if (ref.watch(statisticsTargetProvider) != null)
                   _Section(title: l10n.statistics, child: const StatisticsSection()),
                 _Section(title: l10n.about, child: const _About()),
               ],
