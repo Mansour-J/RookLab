@@ -233,15 +233,19 @@ final class InsightFilter {
     required GameSpeed? speed,
     required String? date,
     required DateTime now,
-  }) {
-    if (this.side != null && side != this.side) return false;
-    if (this.speed != null && speed != this.speed) return false;
+  }) =>
+      (this.side == null || side == this.side) &&
+      (this.speed == null || speed == this.speed) &&
+      (date ?? '').compareTo(firstDate(now)) >= 0;
+
+  /// The first day that counts, as in PGN. Every date comes after an empty one. For many games it is worth working this
+  /// out only once.
+  String firstDate(DateTime now) {
     final days = period.days;
-    if (days == null) return true;
+    if (days == null) return '';
     final first = DateTime(now.year, now.month, now.day - days);
     String two(int number) => '$number'.padLeft(2, '0');
-    final firstDate = '${first.year}.${two(first.month)}.${two(first.day)}';
-    return (date ?? '').compareTo(firstDate) >= 0;
+    return '${first.year}.${two(first.month)}.${two(first.day)}';
   }
 }
 

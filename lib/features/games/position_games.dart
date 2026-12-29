@@ -81,6 +81,8 @@ class _PositionGames extends ConsumerWidget {
         if (where?.call(found.played) ?? true) found,
     ].eachOnce;
     return Dialog(
+      // The cards are made for the background of a page.
+      backgroundColor: theme.colorScheme.surface,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 640, maxHeight: 760),
         child: Column(

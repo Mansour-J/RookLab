@@ -34,7 +34,12 @@ Future<void> expectEnoughContrast(WidgetTester tester, {required String reason})
       final box = element.renderObject! as RenderBox;
       // A filled icon can cover most of its own area, so a little around it counts too.
       final isIcon = find.ancestor(of: self, matching: find.byType(Icon)).evaluate().isNotEmpty;
-      final area = box.localToGlobal(Offset.zero) & box.size;
+      var area = box.localToGlobal(Offset.zero) & box.size;
+      // What is scrolled half out of sight has something else in front of the other half.
+      for (final list in find.ancestor(of: self, matching: find.byType(Viewport)).evaluate()) {
+        final view = list.renderObject! as RenderBox;
+        area = area.intersect(view.localToGlobal(Offset.zero) & view.size);
+      }
       final behind = picture.mainColor(isIcon ? area.inflate(3) : area);
       for (final (text, style) in switch (element.widget) {
         RichText(:final text) => _parts(text),

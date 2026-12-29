@@ -525,7 +525,13 @@ Future<void> _openingsAndRatings(
   await go('/players/lichess/somebody');
   await tester.tapAndSettle(find.text('Add another account'));
   await check('add another account');
-  await tester.tapAndSettle(find.text('another_quite_long_name_there').last);
+  await tester.scrollUntilVisible(
+    find.widgetWithText(ListTile, 'another_quite_long_name_there'),
+    50,
+    scrollable: find.descendant(of: find.byType(AlertDialog), matching: find.byType(Scrollable)),
+  );
+  await tester.pumpAndSettle();
+  await tester.tapAndSettle(find.widgetWithText(ListTile, 'another_quite_long_name_there'));
   await check('a player with two accounts');
   final person = container.read(accountsOfPeopleProvider).keys.single;
   await go('/people/${person.id}/ratings');

@@ -12,7 +12,7 @@ import 'package:rooklab/storage/position_table.dart';
 
 /// A game in the index, from the side of the person whom it is about.
 final class PlayedGame {
-  const PlayedGame(this.game, {required this.side});
+  PlayedGame(this.game, {required this.side});
 
   final IndexedGame game;
 
@@ -22,7 +22,8 @@ final class PlayedGame {
   /// Where the ratings are from. Those of two sites have nothing to do with each other.
   GameSite? get site => GameSite.ofLink(game.link);
 
-  GameSpeed? get speed => GameSpeed.of(game.timeControl);
+  /// Reading it takes a while, and filters ask for it again and again.
+  late final GameSpeed? speed = GameSpeed.of(game.timeControl);
 
   int? get rating => switch (side) {
     Side.white => game.whiteRating,

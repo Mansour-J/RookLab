@@ -236,9 +236,11 @@ class _Played extends ConsumerWidget {
     final now = ref.read(clockProvider)();
     final IndexState(:done, :total, :isComplete) = ref.watch(positionIndexProvider);
 
-    final wanted = InsightFilter(side: side, speed: filter.speed, period: filter.period);
+    final firstDate = filter.firstDate(now);
     bool isWanted(PlayedGame game) =>
-        wanted.lets(side: game.side, speed: game.speed, date: game.game.playedAt, now: now);
+        game.side == side &&
+        (filter.speed == null || game.speed == filter.speed) &&
+        game.game.playedAt.compareTo(firstDate) >= 0;
 
     final found = [
       for (final game in ref.watch(
