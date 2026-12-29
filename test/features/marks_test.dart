@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/router.dart';
+import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chessboard/board_marks.dart';
 import 'package:rooklab/chessboard/board_view.dart';
 import 'package:rooklab/chessboard/mini_board.dart';
@@ -14,6 +15,7 @@ import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/settings/mark_examples.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/marks/mark.dart';
 import 'package:rooklab/marks/mark_look.dart';
@@ -80,11 +82,12 @@ extension on WidgetTester {
     Opponent opponent = const MaiaOpponent(1500),
     Side side = Side.white,
     bool hasComments = false,
+    TimeControl? timeControl,
   }) async {
     await container().read(playFeedbackProvider.notifier).select(hasComments);
     await openScreen('Play');
     play.start(
-      GameSetup(opponent: opponent, side: side, timeControl: null),
+      GameSetup(opponent: opponent, side: side, timeControl: timeControl),
       userName: 'You',
       from: positionFrom(fen),
     );
@@ -354,6 +357,52 @@ void main() {
         ..finish('e7e5');
       await tester.letOpponentMove();
       expect(find.textContaining('e4'), findsWidgets);
+      await tester.endGame();
+    });
+
+    testWidgets('the time can run out while the best move is looked for', (tester) async {
+      _store([MarkKind.bestMove, MarkKind.pin], [MarkPlace.playing]);
+      await tester.startApp();
+      maia.moves.add('e8d7');
+      await tester.startGame(fen: _pin, timeControl: const TimeControl(1, 0));
+      await tester.tapMoves(['a2a3']);
+      await tester.letOpponentMove();
+      expect(engine.isSearching, isTrue);
+      await tester.pump(const Duration(seconds: 61));
+      await tester.pumpAndSettle();
+      expect(find.text('Your time is up'), findsOneWidget);
+      // The position is still there to look at, with everything that belongs to it.
+      expect(engine.isSearching, isTrue);
+      await tester.finishSearch('d7e6');
+      expect(tester.arrows, ['d7e6']);
+      expect(tester.marked, {'f6'});
+    });
+
+    testWidgets('the analysis of another game goes on after the search', (tester) async {
+      _store([MarkKind.bestMove], [MarkPlace.playing]);
+      await tester.startApp();
+      final [(:id, isNew: _)] = tester.library.add([readGame('1. e4 e5 1/2-1/2').game]);
+      tester.container().read(gameAnalyserProvider.notifier).analyse([id]);
+      await tester.pumpAndSettle();
+      expect(engine.position, endsWith('moves e2e4 e7e5'));
+
+      await tester.startGame();
+      expect(engine.position, contains(' b '));
+      await tester.finishSearch('e7e5');
+      expect(tester.arrows, ['e7e5']);
+
+      for (final (moves, best) in [
+        ('moves e2e4 e7e5', 'g1f3'),
+        ('moves e2e4', 'e7e5'),
+        (' w KQkq - 0 1', 'e2e4'),
+      ]) {
+        expect(engine.position, endsWith(moves));
+        await tester.finishSearch(best);
+      }
+      final AnalyserState(:waiting, :failed) = tester.container().read(gameAnalyserProvider);
+      expect(waiting, isEmpty);
+      expect(failed, isNull);
+      expect(tester.library.row(id)!.isAnalysed, isTrue);
       await tester.endGame();
     });
 
