@@ -16,6 +16,10 @@ What has changed in each release, for the people who use RookLab. The format fol
 - Games without help: no hints, no comments and no taking back until the game is over. You choose that before you
   begin
 
+### Fixed
+
+- A download that you cancelled and started again more than once could fail at its end
+
 ## [1.8.0] - 2026-12-29
 
 ### Added
