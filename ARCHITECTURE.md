@@ -15,7 +15,7 @@ lib/
                    explorer, traps, progress
     books/         PGN files to read: the shelf, the contents of a book, the reader
     settings/      the Settings screen
-  exercises/       pages on which the user has to find a move, shared by games and training
+  exercises/       pages on which the user has to find a move, and what to say about moves. Shared by features
   own_puzzles/     puzzles from analysed games: finding them, and what the user has decided about them
   training/        what can be trained, when it comes back, and how it went
   library/         the games that are kept, analysing them, and what follows from an analysis
@@ -321,7 +321,8 @@ The rules only look at the move that the engine would answer with, and at who at
 cannot tell why a move was bad, they say that the position got worse, and do not guess. A habit is only
 named when there are enough cases of it. The limits are in `insights.dart`.
 
-The report uses the same rules to answer "why?". `ExplanationWords` puts the answers into sentences.
+The report uses the same rules to answer "why?". `ExplanationWords` puts the answers into sentences. The game
+against the computer uses it as well, so it is in `exercises`.
 
 ## Playing against the computer
 
