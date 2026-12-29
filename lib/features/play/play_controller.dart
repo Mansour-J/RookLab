@@ -16,7 +16,6 @@ import 'package:rooklab/features/play/help.dart';
 import 'package:rooklab/features/play/play_state.dart';
 import 'package:rooklab/library/game_analysis.dart';
 import 'package:rooklab/library/game_library.dart';
-import 'package:rooklab/library/game_report.dart';
 import 'package:rooklab/maia/maia.dart';
 import 'package:rooklab/maia/maia_player.dart';
 import 'package:rooklab/signals/signals.dart';
@@ -487,11 +486,6 @@ class PlayController extends Notifier<PlayState?> {
       state = state!.copyWith(coach: coach);
     } else if (await _helpWith(line) == null || !isNeeded()) {
       return;
-    }
-    // A mistake may be a missed chance as well. That depends on what the other side did before it.
-    if (state!.coach.review(line)!.judgement == Judgement.mistake) {
-      await _helpWith(line.back().back());
-      if (!isNeeded()) return;
     }
     final review = state!.coach.review(line)!;
     state = state!.withReview(review);

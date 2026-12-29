@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -239,7 +237,7 @@ void main() {
       await tester.say('cp 30', 'e2e4 e7e5');
       await tester.tapMoves(['e2e4']);
       await tester.letOpponentMove();
-      await tester.say('cp 300', 'd2d4');
+      await tester.say('cp 320', 'd2d4');
       await tester.tapMoves(['a2a3']);
       await tester.say('cp -150', 'd7d5');
       await tester.letOpponentMove();
@@ -255,18 +253,19 @@ void main() {
       expect(tester.line, 'e4 f6 a3');
     });
 
-    testWidgets('does not come as long as the user is still winning', (tester) async {
-      await tester.startGame();
-      maia.moves.addAll(['f7f6', 'g7g5']);
-      await tester.say('cp 30', 'e2e4 e7e5');
-      await tester.tapMoves(['e2e4']);
-      await tester.letOpponentMove();
-      await tester.say('cp 800', 'd2d4');
-      await tester.tapMoves(['a2a3']);
-      await tester.say('cp -400', 'd7d5');
-      await tester.letOpponentMove();
-      expect(find.text('2. a3 is a mistake'), findsOneWidget);
-      expect(tester.line, 'e4 f6 a3 g5');
+    testWidgets('does not come if there was no win, or if there still is', (tester) async {
+      for (final (before, after) in [('cp 180', 'cp -40'), ('cp 800', 'cp -400')]) {
+        await tester.startGame(answers: ['f7f6', 'g7g5']);
+        await tester.say('cp 30', 'e2e4 e7e5');
+        await tester.tapMoves(['e2e4']);
+        await tester.letOpponentMove();
+        await tester.say(before, 'd2d4');
+        await tester.tapMoves(['a2a3']);
+        await tester.say(after, 'd7d5');
+        await tester.letOpponentMove();
+        expect(find.text('2. a3 is a mistake'), findsOneWidget);
+        expect(tester.line, 'e4 f6 a3 g5');
+      }
     });
 
     testWidgets('comes when a mate was missed', (tester) async {
@@ -416,27 +415,6 @@ void main() {
       await tester.blunderIsFoundAgain();
       expect(find.text('3. ♛xf7+ is a blunder'), findsOneWidget);
       expect(maia.ratings, isEmpty);
-    });
-
-    testWidgets('comes back also if a win was missed', (tester) async {
-      savedTexts['play.json'] = jsonEncode({
-        'version': 1,
-        'opponent': {'maia': 1500},
-        'side': 'white',
-        'moves': ['e2e4', 'f7f6', 'a2a3'],
-        'tags': <String, String>{},
-        'left': <Object>[],
-      });
-      await tester.startApp();
-      await tester.openScreen('Play');
-      await tester.say('cp 300', 'd2d4');
-      await tester.say('cp -150', 'd7d5');
-      // Whether it was a chance depends on the move before.
-      expect(engine.position, endsWith('moves e2e4'));
-      await tester.say('cp -30', 'e7e5');
-      await tester.letOpponentMove();
-      expect(tester.game.isPaused, isTrue);
-      expect(find.textContaining('The other side had just gone wrong.'), findsOneWidget);
     });
 
     testWidgets('ends with the game', (tester) async {

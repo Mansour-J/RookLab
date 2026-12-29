@@ -72,8 +72,6 @@ class _PauseMessage extends ConsumerWidget {
       ),
       PauseStep.best => (Icons.lightbulb, colors.primary, l10n.whatWasBetter, l10n.whatWasBetter),
     };
-    // Only a mistake that is no missed chance depends on the other switch.
-    final isBlunder = review.judgement == Judgement.blunder || review.isMissedChance;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -89,8 +87,8 @@ class _PauseMessage extends ConsumerWidget {
           ),
         ),
         HelpSwitch(
-          isBlunder ? pauseAtBlundersProvider : pauseAtMistakesProvider,
-          title: isBlunder ? l10n.pauseAtBlunders : l10n.pauseAtMistakes,
+          review.costsMuch ? pauseAtBlundersProvider : pauseAtMistakesProvider,
+          title: review.costsMuch ? l10n.pauseAtBlunders : l10n.pauseAtMistakes,
           isBelowMessage: true,
         ),
       ],

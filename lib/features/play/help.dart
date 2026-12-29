@@ -9,7 +9,7 @@ SettingProvider<bool> _switch(PreferenceKey key, {bool fallback = false}) => Set
   () => Setting(key, choices: const {'on': true, 'off': false}, fallback: fallback),
 );
 
-/// Whether the game stops when the user blunders or misses a chance, so that they can think again.
+/// Whether the game stops when the user blunders or misses a win, so that they can think again.
 final pauseAtBlundersProvider = _switch(PreferenceKey.playPauseAtBlunders, fallback: true);
 
 /// Whether it stops at mistakes too. Only matters if it stops at blunders.
@@ -60,15 +60,19 @@ final class Help {
   Help within(GameSetup setup) => setup.hasHelp && setup.side != null ? this : none;
 
   /// Whether the game stops after this move.
-  bool pausesAt(ReviewedMove move) {
-    if (!pausesAtBlunders) return false;
-    return switch (move.judgement) {
-      Judgement.blunder => true,
-      Judgement.mistake when pausesAtMistakes => true,
-      // Whoever is winning anyway does not have to find the shortest way.
-      _ => move.isMissedChance && Standing.of(move.after.score, move.node.side) != Standing.winning,
-    };
-  }
+  bool pausesAt(ReviewedMove move) =>
+      pausesAtBlunders &&
+      (move.costsMuch || pausesAtMistakes && move.judgement == Judgement.mistake);
+}
+
+extension CostsMuch on ReviewedMove {
+  /// Whether it is a blunder, or a mistake that lets a win go. Whoever is still winning after it does not have
+  /// to find the shortest way.
+  bool get costsMuch =>
+      judgement == Judgement.blunder ||
+      judgement == Judgement.mistake &&
+          Standing.of(before.score, node.side) == Standing.winning &&
+          Standing.of(after.score, node.side) != Standing.winning;
 }
 
 /// What the user has chosen. See [Help.within] for what that means in a game.

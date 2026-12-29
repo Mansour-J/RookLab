@@ -954,7 +954,7 @@
   "whilePlaying": "While you play",
   "help": "Help",
   "pauseAtBlunders": "Pause at blunders",
-  "explainPauseAtBlunders": "When you blunder or miss a chance, the game stops, and you can think again.",
+  "explainPauseAtBlunders": "When you blunder or miss a win, the game stops, and you can think again.",
   "pauseAtMistakes": "Pause at mistakes too",
   "explainPauseAtMistakes": "They cost less than blunders, but there are more of them.",
   "explainMoves": "Explain every move",
