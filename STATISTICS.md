@@ -48,8 +48,8 @@ In PostHog, there is a dashboard with the name of each.
 
 ### Getting started
 
-How many of those who are new get to games of their own, to an analysed game, to an opened report, and to trying a
-mistake again? Where do they stop, and how long does it take?
+How many people are new, and what do they use on the first day? How many of them get to games of their own, to an
+analysed game, to an opened report, and to trying a mistake again? Where do they stop, and how long does it take?
 
 | Event | When | What it says |
 | --- | --- | --- |
@@ -60,7 +60,7 @@ mistake again? Where do they stop, and how long does it take?
 | `games:practice_start` | Somebody begins to practise the mistakes of a game in its report | |
 
 It begins with an `app:visit_start` whose `days_of_use` is `0`. The last step is `training:exercise_finish` with the
-`place` `report`.
+`kind` `mistake`, in a report or in the training.
 
 ### Adoption
 
