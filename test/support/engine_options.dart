@@ -115,7 +115,12 @@ Future<void> onEngineOptions(
 extension ScrollTo on WidgetTester {
   /// Brings [place] into the middle of the [list], or as near to it as it can get.
   Future<void> scrollTo(Finder place, Finder list) async {
-    if (place.evaluate().isEmpty) await scrollUntilVisible(place, 200, scrollable: list);
+    if (place.evaluate().isEmpty) {
+      // It may be above what is in sight.
+      state<ScrollableState>(list).position.jumpTo(0);
+      await pump();
+      await scrollUntilVisible(place, 200, scrollable: list);
+    }
     await Scrollable.ensureVisible(element(place.first), alignment: 0.5);
     await pumpAndSettle();
   }
