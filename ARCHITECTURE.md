@@ -9,11 +9,13 @@ lib/
   app/             loading what the first frame needs, the shell around the screens, the routes
   features/
     board/         the Board screen, which other pages open: the game on it, the move list, the commands
-    games/         the list of games, importing, players online, the report on a game, practising mistakes
+    games/         the list of games, importing, players online and their ratings, the report on a game,
+                   practising mistakes, the games in which a position occurred
+    openings/      the opening explorer, and what somebody plays
     play/          games against the computer, between two people, and between two bots: the choices, the clock,
                    the opponents, hints
-    training/      puzzles, puzzles from the user's games, Streak and Storm, repeating mistakes, the opening
-                   explorer, traps, progress
+    training/      puzzles, puzzles from the user's games, Streak and Storm, repeating mistakes and openings,
+                   traps, progress
     books/         PGN files to read: the shelf, the contents of a book, the reader
     settings/      the Settings screen
   exercises/       pages on which the user has to find a move, and what to say about moves. Shared by features
@@ -73,7 +75,7 @@ Stockfish.
 | `maia` | dartchess, Riverpod, `downloads` |
 | `bots` | dartchess, Riverpod, `maia` |
 | `online` | dartchess, clock, Riverpod, `chess`, `storage` |
-| `library` | dartchess, Riverpod, `chess`, `downloads`, `engine`, `online`, `storage` |
+| `library` | clock, dartchess, Riverpod, sqlite3, `chess`, `downloads`, `engine`, `online`, `storage` |
 | `training` | dartchess, Flutter, Riverpod, `chess`, `downloads`, `library`, `storage` |
 | `insights` | dartchess, Riverpod, `chess`, `engine`, `library`, `storage`, `training` |
 | `statistics` | clock, Flutter, Riverpod, `bots`, `design`, `downloads`, `online`, `storage`, `training`, `updates` |
@@ -332,7 +334,8 @@ position, so what looks worse than the best move is compared again, with the bes
 Punishment, MoveIdeas   what the best answer to a move does, from the rules of chess   insights
 GameFacts               what counts about one game. This is kept                       insights
 Insights                what many games have in common, worked out when it is needed   insights
-GameGroup               whose games: the user's, those of a player, or the others     library
+GameGroup               whose games: the user's, those of a player or of a person
+                        with several accounts, or the others                          library
 ```
 
 Reading a game takes a few milliseconds, which is too long for a thousand of them each time. So `GameFacts`
@@ -354,6 +357,35 @@ named when there are enough cases of it. The limits are in `insights.dart`.
 
 The report uses the same rules to answer "why?". `ExplanationWords` puts the answers into sentences. The game
 against the computer uses it as well, so it is in `exercises`.
+
+## What somebody plays
+
+```
+positionKey     a number for a position: the same however it was reached        chess
+PositionStore   the file `positions.db`, which can be made again                storage
+PositionIndex   keeps it in step with the library, in the background            library
+OpeningLoader   more games of a player than anybody wants in the library        library
+PlayedGame      a game in the index, from the side of whom it is about          library
+FindGames       shows the games in which a position occurred                    library
+```
+
+The index has a row for each position of each game: its number, the game, after how many half-moves, and the move that
+was played. The number is made from the first four fields of the FEN, which is also how the opening book compares
+positions.
+
+- **It follows from the games,** so it is in no backup, and a missing, damaged or outdated file is simply made again.
+  `PositionIndex` compares the identifiers in it with those in the library, at the start and whenever the library
+  changes, and reads what is missing 200 games at a time in another isolate. It stops wherever the app is closed, and
+  goes on there.
+- **Games that are only loaded for the openings** are in the index with their PGN, but not in the library, and of their
+  positions only the first 40 half-moves are. Opening one puts it into the library. If the index has to be made again
+  they are gone, and can be loaded again. `pages` says where to go on loading.
+- **Who a game is about** is worked out when it is asked, because the user can say so at any time. The filters are
+  applied in Dart as well: the start is in every game, and even there that takes less time than a frame or two.
+- **Ratings** come from the same games. Lichess also tells the whole history, and Chess.com only the latest and the
+  highest, so there the chart begins with the oldest game that is loaded.
+- **A person with several accounts** is a row in `people` for each of them. Joining and separating change no game. The
+  accounts of the user are not in it, because `UserGames` has the games of them all.
 
 ## Playing
 
@@ -630,6 +662,7 @@ if the user has them on, include it too.
 - **The game that is being played** is in `play.json` in the same way, with its players and its clock. Once it is
   over, or the user leaves it for another, it is also in the library. Until version 1.9.0 every game was against the
   computer, and `readPlay` still understands how that was written.
+- **Which position was in which game** is in `positions.db`. See [What somebody plays](#what-somebody-plays).
 - **The number for the statistics** is in `statistics.json`. It is only about this device, so it is not part of a backup
   of RookLab or Android.
 - **Games, reviews, training results, runs of Streak and Storm, and the results against bots** are in `rooklab.db`,
@@ -706,6 +739,11 @@ moves that lead to a square the text names, which made it three times faster.
 
 Finding the mistakes to train blocks the app, at about 1 ms for each game that was analysed since the last
 time. An analysis takes much longer than that, so there are rarely more than a few.
+
+The index of positions was measured with 3,000 tournament games on the same PC, in a test, so without the
+optimisations of a release build. Filling it took 10 s in another isolate, and the app never stopped for more
+than 0.1 s. It takes about 2 KB for each game. Finding all games with the first position takes 5 ms, and the
+filters and counting their moves another 5 ms. It was not measured on a phone.
 
 The window appears about 1.7 s after the start on that PC. An empty Flutter app takes as long: our own part
 is less than 0.1 s.

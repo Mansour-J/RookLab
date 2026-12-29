@@ -48,6 +48,20 @@ class InsightsScreen extends ConsumerWidget {
               icon: const Icon(Icons.arrow_back),
             ),
             title: Text(group.titleIn(l10n, ref)),
+            actions: [
+              // A player has a page of their own that leads there.
+              if (group is UserGames)
+                for (final (page, label, icon) in [
+                  ('plays', l10n.openingsPlayed, Icons.account_tree_outlined),
+                  ('ratings', l10n.ratings, Icons.show_chart),
+                ])
+                  IconButton(
+                    onPressed: () => context.go('$path/$page'),
+                    tooltip: label,
+                    icon: Icon(icon),
+                  ),
+              const SizedBox(width: 4),
+            ],
             bottom: isComplete && hasEnough
                 ? TabBar(
                     tabs: [
@@ -98,7 +112,7 @@ class _Page extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const InsightFilters(),
+              InsightFilters(group),
               if (hasEnough)
                 child
               else

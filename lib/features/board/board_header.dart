@@ -215,6 +215,7 @@ class _Menu extends ConsumerWidget {
       item(BoardCommand.analyse),
       item(BoardCommand.threat, isOn: ref.watch(showsThreatProvider)),
       item(BoardCommand.marks),
+      item(BoardCommand.findGames),
       const Divider(),
       item(BoardCommand.copyGame),
       item(BoardCommand.copyPosition),

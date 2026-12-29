@@ -3043,5 +3043,152 @@
       }
     }
   },
-  "turnPages": "Tap the right half of the board for the next move and the left half for the previous one. Swipe for another game."
+  "turnPages": "Tap the right half of the board for the next move and the left half for the previous one. Swipe for another game.",
+  "findInGames": "Find in my games",
+  "gamesWithPosition": "Games with this position",
+  "noGameWithPosition": "This position is in none of these games.",
+  "gamesEndHere": "No more is known about these games from here on.",
+  "afterMoves": "{count, plural, one{after 1 move} other{after {count} moves}}",
+  "@afterMoves": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "openingsPlayed": "Openings",
+  "ratings": "Ratings",
+  "whatYouPlay": "What you play",
+  "whatSomebodyPlays": "What {name} plays",
+  "@whatSomebodyPlays": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "asWhite": "As White",
+  "asBlack": "As Black",
+  "whatYouPlayed": "What you played here",
+  "whatWasPlayedAgainstYou": "What was played against you here",
+  "whatSomebodyPlayed": "What {name} played here",
+  "@whatSomebodyPlayed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "whatWasPlayedAgainst": "What was played against {name} here",
+  "@whatWasPlayedAgainst": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "whatOthersPlay": "What others play here",
+  "fewGamesSayLittle": "So few games say little",
+  "showGames": "{count, plural, one{Show the game} other{Show the {count} games}}",
+  "@showGames": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "moreGamesOf": "More games of {name} on {site}",
+  "@moreGamesOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "explainMoreGames": "They count on this page, but do not fill up your list of games.",
+  "loadedForOpenings": "{count, plural, one{1 is loaded.} other{{count} are loaded.}}",
+  "@loadedForOpenings": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noOlderGames": "There are no older ones.",
+  "loadMoreGames": "Load up to 500 more",
+  "loadedSoFar": "{count, plural, one{1 new game so far} other{{count} new games so far}}",
+  "@loadedSoFar": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stopLoading": "Stop",
+  "ratingsOf": "The ratings of {name}",
+  "@ratingsOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ratingsNeedAccount": "Add yourself as a player, and choose “This is me” on that page. Your ratings then show here.",
+  "ratingsNotLoaded": "{site} did not answer.",
+  "@ratingsNotLoaded": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "noRatings": "None of the games that are loaded has a rating.",
+  "ratingsFromGames": "From the games that are loaded. There may have been others before.",
+  "bestRating": "Highest: {rating}",
+  "@bestRating": {
+    "placeholders": {
+      "rating": {
+        "type": "int"
+      }
+    }
+  },
+  "ratingsChart": "Chart of the ratings in {speed}, from {first} to {last}",
+  "@ratingsChart": {
+    "placeholders": {
+      "speed": {
+        "type": "String"
+      },
+      "first": {
+        "type": "int"
+      },
+      "last": {
+        "type": "int"
+      }
+    }
+  },
+  "joinAccounts": "Add another account",
+  "explainJoinAccounts": "Which of these players is {name} too? Their games are then shown together. You can separate them again at any time.",
+  "@explainJoinAccounts": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "separateAccounts": "Separate the accounts",
+  "allAccounts": "Show all accounts together",
+  "loadOlderOf": "Load older games of {name} on {site}",
+  "@loadOlderOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "site": {
+        "type": "String"
+      }
+    }
+  }
 }

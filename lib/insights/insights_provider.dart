@@ -227,21 +227,25 @@ final class InsightFilter {
 
   bool get isActive => side != null || speed != null || period != InsightPeriod.all;
 
-  /// Whether a game counts that somebody played as [side] with this [speed]. The [date] is as in PGN.
+  /// Whether a game counts that somebody played as [side] with this [speed]. The [date] is as in PGN, and [firstDate]
+  /// is that of [firstDateAt].
   bool lets({
     required Side? side,
     required GameSpeed? speed,
     required String? date,
-    required DateTime now,
-  }) {
-    if (this.side != null && side != this.side) return false;
-    if (this.speed != null && speed != this.speed) return false;
+    required String firstDate,
+  }) =>
+      (this.side == null || side == this.side) &&
+      (this.speed == null || speed == this.speed) &&
+      (date ?? '').compareTo(firstDate) >= 0;
+
+  /// The first day that counts, as in PGN. Every date comes after an empty one.
+  String firstDateAt(DateTime now) {
     final days = period.days;
-    if (days == null) return true;
+    if (days == null) return '';
     final first = DateTime(now.year, now.month, now.day - days);
     String two(int number) => '$number'.padLeft(2, '0');
-    final firstDate = '${first.year}.${two(first.month)}.${two(first.day)}';
-    return (date ?? '').compareTo(firstDate) >= 0;
+    return '${first.year}.${two(first.month)}.${two(first.day)}';
   }
 }
 
@@ -261,14 +265,18 @@ class InsightFilterChoice extends Notifier<InsightFilter> {
 /// What the games say that the filter lets through.
 final insightsProvider = Provider.autoDispose.family<Insights, GameGroup>((ref, group) {
   final filter = ref.watch(insightFilterProvider(group));
-  final now = ref.read(clockProvider)();
+  final firstDate = filter.firstDateAt(ref.read(clockProvider)());
   return Insights(
     ref
         .watch(insightGamesProvider(group))
         .games
         .where(
-          (game) =>
-              filter.lets(side: game.side, speed: game.speed, date: game.facts.playedAt, now: now),
+          (game) => filter.lets(
+            side: game.side,
+            speed: game.speed,
+            date: game.facts.playedAt,
+            firstDate: firstDate,
+          ),
         ),
   );
 });

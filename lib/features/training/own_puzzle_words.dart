@@ -28,7 +28,8 @@ extension PuzzleLocation on GameGroup {
   String get puzzleLocation => switch (this) {
     GamesOfPlayer(:final site, :final name) =>
       '$ownPuzzlesLocation/players/${site.name}/${Uri.encodeComponent(name)}',
-    OtherGames() || UserGames() => '$ownPuzzlesLocation/other',
+    // The puzzles belong to the accounts.
+    OtherGames() || UserGames() || GamesOfPerson() => '$ownPuzzlesLocation/other',
   };
 
   String laneLocation(PuzzleLane lane) => '$puzzleLocation?show=${lane.name}';
@@ -38,7 +39,7 @@ extension PuzzleLocation on GameGroup {
 
   String title(AppLocalizations l10n) => switch (this) {
     GamesOfPlayer(:final name) => name,
-    OtherGames() || UserGames() => l10n.yourOtherGames,
+    OtherGames() || UserGames() || GamesOfPerson() => l10n.yourOtherGames,
   };
 }
 

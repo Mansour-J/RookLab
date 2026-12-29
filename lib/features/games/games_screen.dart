@@ -63,7 +63,7 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
         ),
       );
     // To where they are now. Most files are about one player.
-    final group = groupOf(library.row(added.first.id)!, ref.read(knownPlayersProvider));
+    final group = ref.read(ownerProvider)(library.row(added.first.id)!);
     context.go(groupLocation(group));
   }
 
@@ -75,6 +75,7 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
       for (final row in ref.watch(playersProvider))
         if (sites[row.site] case final site?) (row: row, group: GamesOfPlayer(site, row.name)),
     ];
+    final people = ref.watch(accountsOfPeopleProvider);
     final others = ref.watch(groupedGamesProvider(const OtherGames()));
     final isTemporary = ref.watch(isDatabaseTemporaryProvider);
     void openOthers() => context.go(groupLocation(const OtherGames()));
@@ -122,7 +123,13 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         child: Notice.error(l10n.gamesNotOpened),
                       ),
-                    for (final (:row, :group) in players) _PlayerRow(row, group),
+                    for (final (:row, :group) in players)
+                      if (ref.watch(wholePersonProvider(group))
+                          case final GamesOfPerson person) ...[
+                        // With the first of their accounts.
+                        if (people[person]!.first == group) _PersonRow(person, people[person]!),
+                      ] else
+                        _PlayerRow(row, group),
                     if (others.isNotEmpty)
                       _Entry(
                         leading: const AccentIcon(Icons.folder_outlined, accent: Accent.plum),
@@ -182,6 +189,30 @@ class _PlayerRow extends ConsumerWidget {
         tooltip: l10n.forgetPlayer(row.name),
         icon: const Icon(Icons.close),
       ),
+    );
+  }
+}
+
+/// Somebody with several accounts.
+class _PersonRow extends ConsumerWidget {
+  const _PersonRow(this.person, this.accounts);
+
+  final GamesOfPerson person;
+  final List<GamesOfPlayer> accounts;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final games = ref.watch(groupedGamesProvider(person));
+    final GamesOfPlayer(:site, :name) = accounts.first;
+    return _Entry(
+      leading: PlayerIcon(site: site, name: name),
+      title: ref.watch(groupNameProvider(person)) ?? name,
+      text: [
+        {for (final account in accounts) account.site.title}.join(' · '),
+        if (games.isNotEmpty) _countOf(l10n, games),
+      ].join('\n'),
+      onTap: () => context.go(groupLocation(person)),
     );
   }
 }

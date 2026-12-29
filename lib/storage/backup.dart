@@ -263,6 +263,12 @@ const _merges = [
     ON CONFLICT (site, name) DO UPDATE SET is_user = max(is_user, excluded.is_user),
       seen_at = max(seen_at, excluded.seen_at), picture = ifnull(picture, excluded.picture)
   ''',
+  '''
+  INSERT INTO main.people (site, name, person, changed_at)
+    SELECT site, name, person, changed_at FROM backup.people WHERE true
+    ON CONFLICT (site, name) DO UPDATE SET person = excluded.person, changed_at = excluded.changed_at
+      WHERE excluded.changed_at > changed_at
+  ''',
   // The games of a book do not change, only how far the user is.
   '''
   INSERT OR IGNORE INTO main.book_games (book_id, number, white, black, event, date, result, path,

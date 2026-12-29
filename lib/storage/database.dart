@@ -192,6 +192,17 @@ const _steps = [
       AND substr(pgn, fen + 35, 8) = upper(substr(pgn, fen, 8))
       AND substr(pgn, fen + 43, 14) = ' w KQkq - 0 1"'));
   ''',
+  // The accounts of a player that belong to the same person. Those that were separated again stay here without a
+  // person, so that a backup from before does not join them once more.
+  '''
+  CREATE TABLE people (
+    site TEXT NOT NULL,
+    name TEXT NOT NULL COLLATE NOCASE,
+    person TEXT,
+    changed_at INTEGER NOT NULL,
+    PRIMARY KEY (site, name)
+  ) STRICT;
+  ''',
 ];
 
 /// The version that this app makes.
