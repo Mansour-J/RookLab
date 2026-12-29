@@ -1,5 +1,5 @@
 # Checks every change, builds the app for every platform, and runs it there. The builds can be
-# downloaded from the page of the run. A tag such as v0.2.1 publishes them as a release.
+# downloaded from the page of the run for a week. A tag such as v0.2.1 publishes them as a release.
 name: CI
 
 on:
@@ -22,7 +22,8 @@ jobs:
   check:
     name: Check
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Some machines take more than twice as long as others.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,13 +39,29 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - run: dart format --output=none --set-exit-if-changed lib test tool integration_test
       - run: flutter analyze --no-pub
-      - run: flutter test --no-pub --coverage
+      # The one that is left out has a machine of its own, see below. It takes longer than any other.
+      - run: flutter test --no-pub --coverage $(find test -name '*_test.dart' ! -name accessibility_test.dart)
       - run: dart tool/coverage.dart
       - name: Check that chessground is what the tool makes of it
         run: |
           dart tool/vendor_chessground.dart
           git add --intent-to-add third_party
           git diff --exit-code third_party
+
+  accessibility:
+    name: Accessibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter test --no-pub test/app/accessibility_test.dart
 
   build:
     name: ${{ matrix.platform }}
@@ -140,10 +157,13 @@ jobs:
       - name: Pack
         run: ${{ matrix.package }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        # There is a limit to what GitHub stores. Only a release cannot do without these files.
+        continue-on-error: ${{ github.ref_type != 'tag' }}
         with:
           name: RookLab for ${{ matrix.platform }}
           path: packages/*
           if-no-files-found: error
+          retention-days: 7
 
       - if: matrix.test
         name: Run the app
@@ -172,7 +192,7 @@ jobs:
   release:
     name: Release
     if: github.ref_type == 'tag'
-    needs: [check, build]
+    needs: [check, accessibility, build]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
