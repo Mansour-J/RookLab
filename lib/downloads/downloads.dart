@@ -195,9 +195,11 @@ class Downloads extends Notifier<Map<Download, DownloadStatus>> {
   }
 
   void _cleanUp(Download download, Future<void> work) {
-    // If it fails, there is nothing more to wait for either.
+    // What was stopped before may take longer to end than this.
+    final before = _cleaning[download];
     late final Future<void> cleaning;
-    cleaning = work.catchError((_) {}).whenComplete(() {
+    // If it fails, there is nothing more to wait for either.
+    cleaning = Future.wait([?before, work.catchError((_) {})]).whenComplete(() {
       if (_cleaning[download] == cleaning) _cleaning.remove(download)?.ignore();
     });
     _cleaning[download] = cleaning;
