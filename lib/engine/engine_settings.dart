@@ -210,6 +210,7 @@ final engineProvider = FutureProvider.autoDispose<Engine>(
       ref.watch(engineSizeProvider),
       tables: tablebasePathFor(ref),
       troubles: ref.read(engineTroublesProvider.notifier),
+      isNeeded: () => ref.mounted,
     );
     // It may no longer be needed by the time it has started.
     ref.onDispose(() => starting.then((engine) => engine.close()).ignore());
@@ -225,6 +226,7 @@ Future<Engine> _start(
   EngineSize size, {
   required Future<String?>? tables,
   required EngineTroubles troubles,
+  required bool Function() isNeeded,
 }) async {
   final path = tables == null ? null : await tables;
   Future<Engine> start(int memory) =>
@@ -237,7 +239,8 @@ Future<Engine> _start(
   } on EngineException {
     // Stockfish ends if it does not get the memory that it asks for.
     final engine = await start(size.ordinaryMemory);
-    troubles.add(EngineTrouble.memory);
+    // By now the user may have chosen less.
+    if (isNeeded()) troubles.add(EngineTrouble.memory);
     return engine;
   }
 }

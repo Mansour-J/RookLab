@@ -343,6 +343,16 @@ void main() {
     troubles.add(EngineTrouble.memory);
     await tester.pumpAndSettle();
     expect(find.byType(SnackBar), findsNothing);
+
+    // Somebody who goes there in another way does not need the message any more either.
+    await tester.openBoard();
+    troubles
+      ..remove(EngineTrouble.memory)
+      ..add(EngineTrouble.memory);
+    await tester.pumpAndSettle();
+    expect(find.byType(SnackBar), findsOneWidget);
+    await tester.openAt(EngineOptions.path);
+    expect(find.byType(SnackBar), findsNothing);
   });
 
   test('folders and programs are chosen with the dialogs of the system', () async {

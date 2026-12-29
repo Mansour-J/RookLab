@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,7 +10,7 @@ import 'package:rooklab/features/settings/engine_options.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 
 /// Tells the user when the engine has to do without something that they have chosen for it.
-class EngineNotice extends ConsumerWidget {
+class EngineNotice extends ConsumerStatefulWidget {
   const EngineNotice({super.key, required this.location, required this.child});
 
   /// The page that is open.
@@ -16,39 +18,63 @@ class EngineNotice extends ConsumerWidget {
 
   final Widget child;
 
-  void _tell(BuildContext context, WidgetRef ref, EngineTrouble trouble) {
+  @override
+  ConsumerState<EngineNotice> createState() => _EngineNoticeState();
+}
+
+class _EngineNoticeState extends ConsumerState<EngineNotice> {
+  /// The latest message, as long as it is in sight.
+  Object? _message;
+
+  /// That page says it by itself.
+  bool get _isSaid => widget.location == EngineOptions.path;
+
+  @override
+  void didUpdateWidget(EngineNotice oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_isSaid || widget.location == oldWidget.location || _message == null) return;
+    // It would cover the buttons that help.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ScaffoldMessenger.of(context).hideCurrentSnackBar();
+    });
+  }
+
+  void _tell(EngineTrouble trouble) {
     final l10n = AppLocalizations.of(context);
     final text = switch (trouble) {
       EngineTrouble.memory => l10n.memoryFailed(
         l10n.megabytes(ref.read(engineSizeProvider).ordinaryMemory),
       ),
       EngineTrouble.tablebases => l10n.tablebasesFailed,
-      EngineTrouble.ownEngine => l10n.ownEngineFailed(ref.read(ownEngineProvider)!.name),
+      EngineTrouble.ownEngine => l10n.ownEngineFailed(
+        ref.read(ownEngineProvider)?.name ?? l10n.ownEngine,
+      ),
     };
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(text),
-          duration: const Duration(seconds: 8),
-          action: SnackBarAction(
-            label: l10n.destinationSettings,
-            onPressed: () => context.go(EngineOptions.path),
-          ),
-          persist: false,
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    final message = _message = messenger.showSnackBar(
+      SnackBar(
+        content: Text(text),
+        duration: const Duration(seconds: 8),
+        action: SnackBarAction(
+          label: l10n.destinationSettings,
+          onPressed: () => context.go(EngineOptions.path),
         ),
-      );
+        persist: false,
+      ),
+    );
+    unawaited(
+      message.closed.whenComplete(() {
+        if (identical(_message, message)) _message = null;
+      }),
+    );
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     ref.listen(engineTroublesProvider, (before, now) {
-      // That page says it by itself.
-      if (location == EngineOptions.path) return;
-      for (final trouble in now.difference(before ?? const {})) {
-        _tell(context, ref, trouble);
-      }
+      if (_isSaid) return;
+      now.difference(before ?? const {}).forEach(_tell);
     });
-    return child;
+    return widget.child;
   }
 }

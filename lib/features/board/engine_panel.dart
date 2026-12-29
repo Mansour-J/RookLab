@@ -24,7 +24,7 @@ class EnginePanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final Analysis(:task, :evaluation, :hasFailed) = ref.watch(analysisProvider);
+    final Analysis(:task, :evaluation, :hasFailed, :engineName) = ref.watch(analysisProvider);
     if (task == null) return _Message(l10n.gameIsOver);
     if (hasFailed) {
       final isMissing = !ref.watch(isReadyProvider(Download.stockfish));
@@ -37,6 +37,7 @@ class EnginePanel extends ConsumerWidget {
       );
     }
 
+    final theme = Theme.of(context);
     final height = MediaQuery.textScalerOf(context).scale(context.hasMouse ? 32 : 40);
     return Padding(
       padding: const EdgeInsets.only(top: 4),
@@ -53,6 +54,18 @@ class EnginePanel extends ConsumerWidget {
               },
             ),
           const _Summary(),
+          if (engineName != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                engineName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -159,7 +172,7 @@ class _Summary extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final style = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
-    final Analysis(:evaluation, :isThinking, :engineName) = ref.watch(analysisProvider);
+    final Analysis(:evaluation, :isThinking) = ref.watch(analysisProvider);
     final controller = ref.read(analysisProvider.notifier);
     return Padding(
       padding: const EdgeInsets.only(left: 16, right: 4),
@@ -171,13 +184,6 @@ class _Summary extends ConsumerWidget {
               style: style,
             ),
           ),
-          if (engineName != null)
-            Flexible(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Text(engineName, maxLines: 1, overflow: TextOverflow.ellipsis, style: style),
-              ),
-            ),
           if (evaluation != null) Text(l10n.depthNumber(evaluation.depth), style: style),
           IconButton(
             onPressed: evaluation == null

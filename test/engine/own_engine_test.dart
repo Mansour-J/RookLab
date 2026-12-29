@@ -19,6 +19,12 @@ import '../support/engine.dart';
 
 const _own = OwnEngine(path: 'D:/engines/some.exe', name: 'Some engine', computer: 'here');
 
+/// Never says anything.
+class _SilentEngine extends FakeEngine {
+  @override
+  void send(String command) => commands.add(command);
+}
+
 void main() {
   /// The program that was started last, and all paths that were.
   FakeEngine? program;
@@ -104,6 +110,23 @@ void main() {
       await pumpEventQueue();
       expect(container.read(engineTroublesProvider), isEmpty);
       expect(started, hasLength(2));
+    });
+
+    test('one that the user gives up while it starts is no trouble any more', () async {
+      await open(own: _own);
+      makeProgram = _SilentEngine.new;
+      container.listen(boardEngineProvider(false), (_, _) {});
+      await pumpEventQueue();
+      final silent = program!;
+      makeProgram = FakeEngine.new;
+      const other = OwnEngine(path: 'D:/other.exe', name: 'Another', computer: 'here');
+      await container.read(ownEngineProvider.notifier).select(other);
+      await pumpEventQueue();
+      silent.die();
+      await pumpEventQueue();
+      expect(started, [_own.path, other.path]);
+      expect(container.read(engineTroublesProvider), isEmpty);
+      expect(container.read(ownEngineInUseProvider)!.name, 'Another');
     });
 
     test('Stockfish plays Chess960 for a program that does not know it', () async {

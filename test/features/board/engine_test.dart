@@ -2,6 +2,7 @@ import 'dart:io' show ProcessException;
 
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -291,7 +292,8 @@ void main() {
       expect(program.go, 'go depth 20');
       program.report(9, _threeLines);
       await tester.pumpAndSettle();
-      expect(find.text('Some engine 2.0'), findsOneWidget);
+      final name = tester.renderObject<RenderParagraph>(find.text('Some engine 2.0'));
+      expect(name.didExceedMaxLines, isFalse);
       expect(find.text('Depth 9'), findsOneWidget);
       expect(find.text('1. g4'), findsOneWidget);
     });

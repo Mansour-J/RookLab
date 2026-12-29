@@ -97,7 +97,8 @@ final _startedProvider = FutureProvider.autoDispose.family<Engine, String>((ref,
   try {
     return await starting;
   } on Exception {
-    troubles.add(EngineTrouble.ownEngine);
+    // By now the user may have chosen another, which is not to blame.
+    if (ref.mounted) troubles.add(EngineTrouble.ownEngine);
     rethrow;
   }
 }, retry: (_, _) => null);

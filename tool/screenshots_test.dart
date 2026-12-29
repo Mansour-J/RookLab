@@ -467,6 +467,7 @@ void main() {
       storePreferences({PreferenceKey.themeMode.storageKey: theme});
       final computer = FakeComputer();
       await tester.startApp(screen: screen, overrides: computer.overrides);
+      final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
       final list = find.byType(Scrollable).last;
 
       final game = tester.library.add([readGame(_operaGame).game]).single.id;
@@ -507,6 +508,7 @@ void main() {
           TablebaseProblem.damaged,
           file: 'KRPPvKRP.rtbw',
         );
+        container.invalidate(tablebasesProvider);
         await tester.openAt(EngineOptions.path);
         await tester.drag(list, const Offset(0, -4000));
         await tester.pumpAndSettle();
