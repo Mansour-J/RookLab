@@ -278,8 +278,10 @@ void main() {
     expect(find.textContaining('Ke7'), findsWidgets);
     await tester.waitFor('e4 d5 exd5 Qxd5');
     await tester.type('Nc3');
-    // Also from an earlier position.
-    await tester.pressKey(LogicalKeyboardKey.arrowLeft);
+    // Also from an earlier position in which the opponent had to move.
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pump();
     expect(find.text('This is an earlier position'), findsOneWidget);
     await tester.type('Nf3');
     expect(find.text('Planned: ♞g1–f3'), findsOneWidget);

@@ -14,6 +14,9 @@ SettingProvider<bool> _switch(PreferenceKey key, {required bool isOnAtFirst}) =>
 /// Whether the user can choose their next move while the opponent thinks.
 final premovesProvider = _switch(PreferenceKey.playPremoves, isOnAtFirst: false);
 
+/// Whether there is a question before a game goes on from an earlier position, because it loses moves.
+final asksToPlayOnProvider = _switch(PreferenceKey.playAsksToPlayOn, isOnAtFirst: true);
+
 /// What can happen in a game against the computer.
 class GameSwitches extends ConsumerWidget {
   const GameSwitches({super.key});
@@ -25,6 +28,7 @@ class GameSwitches extends ConsumerWidget {
       children: [
         for (final (setting, title, explanation) in [
           (premovesProvider, l10n.premoves, l10n.explainPremoves),
+          (asksToPlayOnProvider, l10n.asksToPlayOn, l10n.explainAsksToPlayOn),
         ])
           SwitchTile(
             title: Text(title),

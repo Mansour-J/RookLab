@@ -184,16 +184,33 @@ class PlayController extends Notifier<PlayState?> {
     final state = this.state;
     if (state == null || !state.canTakeBack) return;
     _stop();
-    var game = state.line;
-    while (state.setup.playerOf(game.moves.last.side) is! Person) {
-      game = game.delete();
-    }
-    game = game.delete();
-    final times = state.times.isEmpty
-        ? const <Times>[]
-        : state.times.sublist(0, game.moves.length + 1);
-    this.state = PlayState(setup: state.setup, game: game, times: times);
+    this.state = _after(
+      state.line.moves.lastIndexWhere((move) => state.setup.playerOf(move.side) is Person),
+    );
     _goOn();
+  }
+
+  /// Plays a move of the user in an earlier [position] of the game. The game loses what came after that, and
+  /// the clocks go back too.
+  void playOn(Position position, Move move) {
+    final state = this.state;
+    // It may have ended while the user was asked, or gone on. The positions stay the same objects then.
+    if (state == null || state.end != null) return;
+    final count = state.line.moves.indexWhere((node) => identical(node.position, position)) + 1;
+    if (count == 0 && !identical(state.line.start.position, position)) return;
+    _stop();
+    this.state = _after(count);
+    _play(move);
+  }
+
+  /// The game as it was after its first [count] moves, of which there are more.
+  PlayState _after(int count) {
+    final PlayState(:setup, :line, :times) = state!;
+    return PlayState(
+      setup: setup,
+      game: line.goTo(line.moves[count]).delete(),
+      times: times.isEmpty ? times : times.sublist(0, count + 1),
+    );
   }
 
   void resign() {

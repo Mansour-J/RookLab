@@ -67,7 +67,7 @@ class PlayTabs extends StatelessWidget {
   }
 }
 
-/// Nobody can move in an earlier position, and the message that says so is on the other tab.
+/// The game does not go on in an earlier position, and the message that says so is on the other tab.
 class _BackToGame extends ConsumerWidget {
   const _BackToGame();
 

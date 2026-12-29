@@ -106,6 +106,13 @@ final class PlayState {
   /// The [premove], if it still can be the next move of the user.
   Move? get plannedMove => isPremoveIllegal ? null : premove;
 
+  /// Whether the user looks at an earlier position in which they had to move, and can do that again.
+  bool get canPlayOn =>
+      end == null &&
+      !game.isAtEnd &&
+      setup.opponent != null &&
+      setup.playerOf(game.position.turn) is Person;
+
   /// Whether the user has made a move that can be taken back.
   bool get canTakeBack =>
       end == null && line.moves.any((move) => setup.playerOf(move.side) is Person);

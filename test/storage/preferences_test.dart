@@ -73,7 +73,7 @@ void main() {
         'playPremoves': 'play.premoves',
         'playResigns': 'play.resigns',
         'playDrawOffers': 'play.drawOffers',
-        'playAsksToGoOn': 'play.asksToGoOn',
+        'playAsksToPlayOn': 'play.asksToPlayOn',
         'playFeedback': 'play.feedback',
         'puzzleCollection': 'training.puzzleCollection',
         'findsPuzzles': 'training.findsPuzzles',

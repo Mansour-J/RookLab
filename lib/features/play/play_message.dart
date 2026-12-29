@@ -62,7 +62,12 @@ class PlayMessage extends ConsumerWidget {
         isMissing ? l10n.needsDownload : l10n.engineFailed,
         null,
       ),
-      _ when !state.game.isAtEnd => (Icons.history, colors.primary, l10n.lookingBack, null),
+      _ when !state.game.isAtEnd => (
+        Icons.history,
+        colors.primary,
+        l10n.lookingBack,
+        state.canPlayOn ? l10n.playOnByMoving : null,
+      ),
       _ when plan != null => (Icons.update, colors.primary, plan, turn),
       _ when state.hintStep == HintStep.waiting => (
         Icons.lightbulb,

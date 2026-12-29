@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:dartchess/dartchess.dart' show Board, Side;
+import 'package:dartchess/dartchess.dart' show Board, Move, Side;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,6 +19,7 @@ import 'package:rooklab/features/play/game_switches.dart';
 import 'package:rooklab/features/play/play_clock.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_message.dart';
+import 'package:rooklab/features/play/play_on_dialog.dart';
 import 'package:rooklab/features/play/play_state.dart';
 import 'package:rooklab/features/play/play_tabs.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -107,6 +108,12 @@ class _PlayGameState extends ConsumerState<PlayGame> {
     return KeyEventResult.handled;
   }
 
+  /// Plays [move] in the earlier position that the user looks at, if they are sure.
+  Future<void> _playOn(PlayState state, Move move) async {
+    if (ref.read(asksToPlayOnProvider) && !await askToPlayOn(context, state)) return;
+    _controller.playOn(state.game.position, move);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -118,6 +125,7 @@ class _PlayGameState extends ConsumerState<PlayGame> {
     final isPhone = WindowSize.forWidth(width) == WindowSize.compact;
     final canMove = state.isUsersTurn && game.isAtEnd;
     final canPremove = state.canPremove && ref.watch(premovesProvider);
+    void playOn(Move move) => unawaited(_playOn(state, move));
     final hasField = state.end == null && (context.hasMouse || _hasMoveField);
 
     void open(MoveNode node) => _controller.look((game) => game.goTo(node));
@@ -135,10 +143,11 @@ class _PlayGameState extends ConsumerState<PlayGame> {
       if (hasField)
         MoveField(
           controller: _typedMove,
-          position: state.line.position,
-          positionFor: canPremove ? state.line.position.toReadPremove : null,
-          problem: state.isUsersTurn || canPremove ? null : l10n.notYourTurn,
+          position: state.canPlayOn ? game.position : state.line.position,
+          positionFor: canPremove && !state.canPlayOn ? state.line.position.toReadPremove : null,
+          problem: state.isUsersTurn || state.canPlayOn || canPremove ? null : l10n.notYourTurn,
           onMove: (move) {
+            if (state.canPlayOn) return playOn(move);
             _controller.look((game) => game.toEnd());
             canPremove ? _controller.premove(move) : _controller.play(move);
           },
@@ -179,7 +188,11 @@ class _PlayGameState extends ConsumerState<PlayGame> {
                   game.status.headline(l10n),
                   game.position.board.inWords(l10n),
                 ),
-                onMove: canMove ? _controller.play : null,
+                onMove: canMove
+                    ? _controller.play
+                    : state.canPlayOn
+                    ? playOn
+                    : null,
                 premove: state.premove,
                 onPremove: canPremove && game.isAtEnd ? _controller.premove : null,
               ),
