@@ -30,6 +30,7 @@ import 'package:rooklab/features/play/help.dart';
 import 'package:rooklab/features/play/pairing.dart';
 import 'package:rooklab/features/play/people_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
+import 'package:rooklab/features/play/play_setup.dart';
 import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/features/play/player_names.dart';
 import 'package:rooklab/features/play/turning.dart';
@@ -632,6 +633,8 @@ Future<void> _playAgainstTheComputer(
   await check('paste a start');
   // This game is over.
   clipboard.text = '1. f3 e5 2. g4 Qh4#';
+  await tester.ensureVisible(find.text('Paste'));
+  await tester.pumpAndSettle();
   await tester.tapAndSettle(find.text('Paste'));
   await check('paste a start, with a problem');
   await tester.tapAndSettle(find.text('Cancel'));
@@ -788,7 +791,11 @@ Future<void> _playWithoutTheComputer(
     await tester.pumpAndSettle();
   }
 
-  await tester.tapAndSettle(find.text('Two players'));
+  // The page is still where the records are.
+  final people = find.text('Two players');
+  await tester.scrollUntilVisible(people, -300, scrollable: _choicesOf<PlaySetup>());
+  await tester.pumpAndSettle();
+  await tester.tapAndSettle(people);
   await check('two people get ready');
   await container
       .read(playerNameProviders[Side.black]!.notifier)
