@@ -278,9 +278,9 @@ class PlayController extends Notifier<PlayState?> {
     _keepReady();
     final state = this.state;
     if (!_isWatched || state == null || state.end != null || state.hasFailed) return;
-    if (state.premove case final premove? when state.isUsersTurn && !state.isPremoveIllegal) {
+    if (state.plannedMove case final move? when state.isUsersTurn) {
       // It takes no time, so the clock does not run.
-      unawaited(_playPremove(premove));
+      unawaited(_playPremove(move));
     } else {
       _startClock();
     }

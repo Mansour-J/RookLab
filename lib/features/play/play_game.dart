@@ -168,7 +168,11 @@ class _PlayGameState extends ConsumerState<PlayGame> {
               board: BoardView(
                 position: game.position,
                 lastMove: game.moves.lastOrNull?.onBoard,
-                arrow: state.hintStep == HintStep.move && game.isAtEnd ? state.hint : null,
+                arrow: switch (state.hintStep) {
+                  _ when !game.isAtEnd => null,
+                  HintStep.move => state.hint,
+                  _ => state.plannedMove,
+                },
                 orientation: setup.below,
                 borderRadius: BorderRadius.circular(isPhone ? 0 : 4),
                 semanticLabel: l10n.boardDescription(

@@ -103,6 +103,9 @@ final class PlayState {
   /// Whether the opponent has moved, and left no way to play the [premove].
   bool get isPremoveIllegal => isUsersTurn && premove != null && !line.position.isLegal(premove!);
 
+  /// The [premove], if it still can be the next move of the user.
+  Move? get plannedMove => isPremoveIllegal ? null : premove;
+
   /// Whether the user has made a move that can be taken back.
   bool get canTakeBack =>
       end == null && line.moves.any((move) => setup.playerOf(move.side) is Person);

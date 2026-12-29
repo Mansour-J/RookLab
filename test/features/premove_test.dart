@@ -1,3 +1,4 @@
+import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart' hide Move;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -54,8 +55,13 @@ void main() {
     await tester.startPlanning(answers: ['e7e5', 'b8c6']);
     await tester.tapMoves(['e2e4']);
     await tester.tapMoves(['g1f3']);
-    expect(find.text('Planned: knight from g1 to f3'), findsOneWidget);
+    expect(find.text('Planned: ♞g1–f3'), findsOneWidget);
     expect(find.text('Maia 1500 is thinking'), findsOneWidget);
+    // Nobody has to look at the board for that.
+    expect(
+      find.bySemanticsLabel(RegExp('^e4. Planned: knight from g1 to f3. Maia 1500 is thinking')),
+      findsOneWidget,
+    );
     expect(tester.moves, 'e4');
     await tester.waitFor('e4 e5');
     expect(find.textContaining('not legal'), findsNothing);
@@ -83,7 +89,7 @@ void main() {
   testWidgets('a planned move that has become illegal is not played', (tester) async {
     await tester.startPlanning(answers: ['e7e5', 'b8c6']);
     await tester.tapMoves(['e2e4', 'e4e5']);
-    expect(find.text('Planned: pawn from e4 to e5'), findsOneWidget);
+    expect(find.text('Planned: e4–e5'), findsOneWidget);
     await tester.letTimePass();
     expect(tester.moves, 'e4 e5');
     expect(find.text('Your move. The planned one is not legal now'), findsOneWidget);
@@ -100,7 +106,7 @@ void main() {
       answers: ['d6e5'],
     );
     await tester.tapMoves(['e5g6']);
-    expect(find.text('Planned: knight from e5 to g6'), findsOneWidget);
+    expect(find.text('Planned: ♞e5–g6'), findsOneWidget);
     await tester.letTimePass();
     expect(tester.moves, 'dxe5');
     expect(find.textContaining('not legal'), findsOneWidget);
@@ -124,7 +130,7 @@ void main() {
     await tester.plan('e2e4');
     await tester.plan('g1f3');
     await tester.plan('d2d4');
-    expect(find.text('Planned: pawn from d2 to d4'), findsOneWidget);
+    expect(find.text('Planned: d2–d4'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pump();
     expect(tester.game.premove, isNull);
@@ -211,10 +217,7 @@ void main() {
   });
 
   testWidgets('it takes no time on the clock', (tester) async {
-    await tester.startPlanning(
-      timeControl: const TimeControl(1, 2),
-      answers: ['e7e5', 'b8c6'],
-    );
+    await tester.startPlanning(timeControl: const TimeControl(1, 2), answers: ['e7e5', 'b8c6']);
     await tester.tapMoves(['e2e4', 'g1f3']);
     final before = tester.game.times.last.white;
     await tester.waitFor('e4 e5 Nf3');
@@ -268,7 +271,7 @@ void main() {
     await tester.type('e4');
     // There is nothing to take there yet.
     await tester.type('exd5');
-    expect(find.text('Planned: pawn from e4 to d5'), findsOneWidget);
+    expect(find.text('Planned: e4–d5'), findsOneWidget);
     await tester.waitFor('e4 d5 exd5');
     await tester.type('Ke7');
     expect(tester.game.premove, isNull);
@@ -279,7 +282,7 @@ void main() {
     await tester.pressKey(LogicalKeyboardKey.arrowLeft);
     expect(find.text('This is an earlier position'), findsOneWidget);
     await tester.type('Nf3');
-    expect(find.text('Planned: knight from g1 to f3'), findsOneWidget);
+    expect(find.text('Planned: ♞g1–f3'), findsOneWidget);
     await tester.waitFor('e4 d5 exd5 Qxd5 Nc3 Qd8 Nf3');
     await tester.letTimePass();
   }, variant: windows);
@@ -287,7 +290,7 @@ void main() {
   testWidgets('it can be planned before the first move of the opponent', (tester) async {
     await tester.startPlanning(side: Side.black, answers: ['e2e4', 'g1f3']);
     await tester.dragMove('e7e5');
-    expect(find.text('Planned: pawn from e7 to e5'), findsOneWidget);
+    expect(find.text('Planned: e7–e5'), findsOneWidget);
     await tester.waitFor('e4 e5');
     await tester.letTimePass();
   });
@@ -303,6 +306,20 @@ void main() {
     tester.play.premove(move('g1f3'));
     expect(tester.moves, 'e4 e5 Nf3');
     await tester.letTimePass();
+  });
+
+  testWidgets('no other board knows about it', (tester) async {
+    await tester.startApp();
+    await tester.choose(premovesProvider, true);
+    for (final location in ['/board', '/training/puzzles']) {
+      await tester.openAt(location);
+      final board = tester.widget<Chessboard>(find.byType(Chessboard));
+      expect(board.settings.enablePremoves, isFalse, reason: location);
+    }
+    await tester.openBoard();
+    // Black is to move after the first.
+    await tester.tapMoves(['e2e4', 'g1f3', 'e7e5']);
+    expect(tester.piecesOnBoard, 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR');
   });
 
   test('a move that waits is not stored', () {

@@ -43,6 +43,8 @@ class PlayMessage extends ConsumerWidget {
       Opponent(:final name) => l10n.opponentThinks(name),
     };
     final headline = review?.headline(l10n);
+    final planned = state.plannedMove as NormalMove?;
+    final plan = planned == null ? null : l10n.premoveWaits(planned.figurineIn(line.position));
     final (icon, color, text, detail) = switch (null) {
       _ when end != null => (
         end.winner == null
@@ -61,12 +63,7 @@ class PlayMessage extends ConsumerWidget {
         null,
       ),
       _ when !state.game.isAtEnd => (Icons.history, colors.primary, l10n.lookingBack, null),
-      _ when state.premove != null && !state.isPremoveIllegal => (
-        Icons.update,
-        colors.primary,
-        _premove(l10n, line.position, state.premove!),
-        turn,
-      ),
+      _ when plan != null => (Icons.update, colors.primary, plan, turn),
       _ when state.hintStep == HintStep.waiting => (
         Icons.lightbulb,
         colors.primary,
@@ -126,6 +123,12 @@ class PlayMessage extends ConsumerWidget {
                   if (state.game.isAtEnd) ?line.moves.lastOrNull?.inWords(l10n),
                   if (end == null && review != null && identical(text, headline))
                     review.spokenHeadline(l10n)
+                  else if (planned != null && identical(text, plan))
+                    l10n.spokenPremove(
+                      line.position.board.roleAt(planned.from)!.name(l10n),
+                      planned.from.name,
+                      planned.to.name,
+                    )
                   else
                     text,
                   ?detail,
@@ -144,7 +147,7 @@ class PlayMessage extends ConsumerWidget {
                 onPressed: () => controller.look((game) => game.toEnd()),
                 child: Text(l10n.backToGame),
               )
-            else if (state.premove != null && !state.isPremoveIllegal)
+            else if (planned != null)
               TextButton(onPressed: () => controller.premove(null), child: Text(l10n.cancel)),
           ],
         ),
@@ -168,12 +171,6 @@ class PlayMessage extends ConsumerWidget {
       Role.pawn => l10n.pawn,
     };
     return l10n.hintPiece(piece, from.name);
-  }
-
-  /// It has no name yet, because that depends on what the opponent plays.
-  static String _premove(AppLocalizations l10n, Position position, Move move) {
-    final NormalMove(:from, :to) = move as NormalMove;
-    return l10n.premoveWaits(position.board.roleAt(from)!.name(l10n), from.name, to.name);
   }
 
   static String _result(AppLocalizations l10n, GameEnd end, Side? side) =>
