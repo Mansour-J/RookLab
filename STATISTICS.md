@@ -40,6 +40,9 @@ back, and what does not work. This page lists everything that can be sent, and t
 | `process_person_profile` | `false` | PostHog makes no profile of a person |
 | `$geoip_disable` | `true` | PostHog does not look up the place |
 
+Every request also says that it comes from RookLab, from which version, when it was sent, and whether that is another
+attempt. PostHog keeps the first three with the events, as `$lib`, `$lib_version` and `$sent_at`.
+
 ## The questions, and the events that answer them
 
 In PostHog, there is a dashboard with the name of each.
