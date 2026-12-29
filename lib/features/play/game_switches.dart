@@ -14,6 +14,12 @@ SettingProvider<bool> _switch(PreferenceKey key, {required bool isOnAtFirst}) =>
 /// Whether the user can choose their next move while the opponent thinks.
 final premovesProvider = _switch(PreferenceKey.playPremoves, isOnAtFirst: false);
 
+/// Whether opponents resign when all is lost.
+final botsResignProvider = _switch(PreferenceKey.playResigns, isOnAtFirst: false);
+
+/// Whether opponents offer a draw when nobody seems to get anywhere.
+final botsOfferDrawsProvider = _switch(PreferenceKey.playDrawOffers, isOnAtFirst: true);
+
 /// Whether there is a question before a game goes on from an earlier position, because it loses moves.
 final asksToPlayOnProvider = _switch(PreferenceKey.playAsksToPlayOn, isOnAtFirst: true);
 
@@ -28,6 +34,8 @@ class GameSwitches extends ConsumerWidget {
       children: [
         for (final (setting, title, explanation) in [
           (premovesProvider, l10n.premoves, l10n.explainPremoves),
+          (botsResignProvider, l10n.botsResign, l10n.explainBotsResign),
+          (botsOfferDrawsProvider, l10n.botsOfferDraws, l10n.explainBotsOfferDraws),
           (asksToPlayOnProvider, l10n.asksToPlayOn, l10n.explainAsksToPlayOn),
         ])
           SwitchTile(

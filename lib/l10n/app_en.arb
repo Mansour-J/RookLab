@@ -1025,6 +1025,57 @@
   "clocksGoBack": "The clocks go back too.",
   "asksToPlayOn": "Ask before playing on from an earlier move",
   "explainAsksToPlayOn": "When you go back and make another move, the game loses what came after it.",
+  "botsResign": "Opponents resign",
+  "explainBotsResign": "When Stockfish sees no hope left for them. Without Stockfish, they play on.",
+  "botsOfferDraws": "Opponents offer a draw",
+  "explainBotsOfferDraws": "In long games that Stockfish calls level. Without Stockfish, they do not ask.",
+  "opponentResigned": "Your opponent resigned",
+  "offersDraw": "{name} offers a draw",
+  "@offersDraw": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "moveDeclinesDraw": "Your next move declines it",
+  "acceptDraw": "Accept",
+  "offerDraw": "Offer a draw",
+  "offerDrawQuestion": "Do you want to offer a draw?",
+  "offerDrawAgain": "Again from move {number} on",
+  "@offerDrawAgain": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "drawNeedsStockfish": "Stockfish has to judge it",
+  "youOfferDraw": "You offer a draw",
+  "declinesDraw": "{name} declines the draw",
+  "@declinesDraw": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tooEarlyForDraw": "The game is still open",
+  "opponentStandsBetter": "It likes its position better",
+  "endedByAgreement": "By agreement",
+  "yourRecord": "Your record: {record}",
+  "@yourRecord": {
+    "placeholders": {
+      "record": {
+        "type": "String"
+      }
+    }
+  },
+  "noRecord": "No finished games yet",
+  "yourRecords": "Your records",
+  "resetRecords": "Reset all records",
+  "resetRecordsQuestion": "Do you want to reset all records?",
+  "explainResetRecords": "They begin again with your next game. Your games stay in the library.",
   "yourTurn": "Your move",
   "opponentThinks": "{name} is thinking",
   "@opponentThinks": {

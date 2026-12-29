@@ -4,19 +4,26 @@ import 'package:clock/clock.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/bots/classics.dart';
+import 'package:rooklab/chess/chess960.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_status.dart';
 import 'package:rooklab/downloads/download.dart';
+import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/engine/evaluation.dart';
+import 'package:rooklab/features/play/bot_manners.dart';
 import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/game_switches.dart';
 import 'package:rooklab/features/play/play_state.dart';
+import 'package:rooklab/library/bot_records.dart';
 import 'package:rooklab/library/game_analysis.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/library/game_report.dart';
 import 'package:rooklab/maia/maia.dart';
 import 'package:rooklab/maia/maia_player.dart';
 import 'package:rooklab/signals/signals.dart';
+import 'package:rooklab/storage/bot_game_table.dart';
+import 'package:rooklab/storage/new_id.dart';
 import 'package:rooklab/storage/report_storage_error.dart';
 
 /// The game against the computer, or null if there is none.
@@ -54,6 +61,9 @@ class PlayController extends Notifier<PlayState?> {
   /// Whether a hint was asked for in this game, which needs the engine.
   bool _needsEngine = false;
 
+  /// When the opponent resigns, and what it thinks of a draw.
+  var _manners = BotManners();
+
   // As long as these are there, the engine and Maia are kept ready.
   ProviderSubscription<Object?>? _engine;
   ProviderSubscription<Object?>? _maia;
@@ -61,6 +71,7 @@ class PlayController extends Notifier<PlayState?> {
   @override
   PlayState? build() {
     final saved = ref.watch(savedPlayProvider);
+    _manners = BotManners();
     ref.onDispose(() {
       _turn++;
       _flag?.cancel();
@@ -100,6 +111,7 @@ class PlayController extends Notifier<PlayState?> {
     _stop();
     _keepUnfinished();
     _needsEngine = false;
+    _manners = BotManners();
     final control = setup.timeControl;
     final time = control == null ? null : Duration(minutes: control.minutes);
     final now = clock.now();
@@ -205,6 +217,7 @@ class PlayController extends Notifier<PlayState?> {
 
   /// The game as it was after its first [count] moves, of which there are more.
   PlayState _after(int count) {
+    _manners.goBackTo(count);
     final PlayState(:setup, :line, :times) = state!;
     return PlayState(
       setup: setup,
@@ -226,6 +239,38 @@ class PlayController extends Notifier<PlayState?> {
       if (state.line.status case GameOngoing(:final drawClaims) when drawClaims.isNotEmpty) {
         _finish((reason: EndReason.claim, winner: null));
       }
+    }
+  }
+
+  /// From which move on the user can offer a draw again. Null if they can do that now.
+  int? get nextDrawOffer => _manners.nextQuestion(state!.line.position);
+
+  /// Offers the opponent a draw. It takes that, or says why not.
+  Future<void> offerDraw() async {
+    final state = this.state;
+    if (state == null || !state.isUsersTurn || state.setup.opponent == null) return;
+    if (state.draw == DrawTalk.offered) return acceptDraw();
+    if (state.draw == DrawTalk.asked || nextDrawOffer != null) return;
+    this.state = state.copyWith(game: state.line).withHint(null).withDraw(DrawTalk.asked);
+    _keepReady();
+    final turn = _turn;
+    final shortest = Future<void>.delayed(_shortestAnswer);
+    final judged = await _helpWith(state.line);
+    await shortest;
+    if (!ref.mounted || turn != _turn) return;
+    if (judged == null) {
+      this.state = this.state!.withDraw(null).copyWith(hasFailed: true);
+      return;
+    }
+    final reason = _manners.decline(state.line.position, _chancesOfUser(judged));
+    if (reason == null) return _finish((reason: EndReason.agreement, winner: null));
+    this.state = this.state!.withDraw(reason);
+  }
+
+  /// Takes the draw that the opponent offers.
+  void acceptDraw() {
+    if (state case PlayState(draw: DrawTalk.offered, isUsersTurn: true)) {
+      _finish((reason: EndReason.agreement, winner: null));
     }
   }
 
@@ -303,6 +348,8 @@ class PlayController extends Notifier<PlayState?> {
     }
     if (state.mover case final Opponent opponent) {
       unawaited(_letOpponentPlay(opponent));
+    } else if (_needsJudgement) {
+      unawaited(_judge(state.line));
     } else if (ref.read(playFeedbackProvider)) {
       // By the time the user has moved, there is something to compare the move with.
       unawaited(_helpWith(state.line));
@@ -323,6 +370,9 @@ class PlayController extends Notifier<PlayState?> {
     }
     if (state case final state? when state.hintStep == HintStep.waiting) {
       this.state = state.withHint(null);
+    }
+    if (state case final state? when state.draw == DrawTalk.asked) {
+      this.state = state.withDraw(null);
     }
     // What was used of the time does not come back.
     if (state case final state? when _used != null && state.times.isNotEmpty) {
@@ -387,8 +437,30 @@ class PlayController extends Notifier<PlayState?> {
   void _keep(Game game, Side? side) {
     if (game.moves.length < minMovesToKeep) return;
     final library = ref.read(gameLibraryProvider.notifier);
-    final [(:id, isNew: _)] = library.add([game.toStart()]);
+    final [(:id, :isNew)] = library.add([game.toStart()]);
     if (side != null) library.setSide(id, side);
+    // Somebody can play the same game twice in a day, and both of them count.
+    _count(isNew ? id : newId());
+  }
+
+  /// Adds the game to the record against the opponent, if it has a result and nobody had set up the position.
+  void _count(String id) {
+    final PlayState(:setup, :end, :game) = state!;
+    final opponent = setup.opponent;
+    final start = game.start.position;
+    final isOrdinary = start == Chess.initial || Chess960.numberOf(start) != null;
+    if (opponent == null || end == null || !isOrdinary) return;
+    ref
+        .read(botRecordsProvider.notifier)
+        .add(
+          id,
+          bot: opponent.name,
+          outcome: switch (end.winner) {
+            null => BotGameOutcome.drawn,
+            final winner when winner == setup.side => BotGameOutcome.won,
+            _ => BotGameOutcome.lost,
+          },
+        );
   }
 
   Future<void> _letOpponentPlay(Opponent opponent) async {
@@ -399,6 +471,11 @@ class PlayController extends Notifier<PlayState?> {
     try {
       await _reviewLastMove(isNeeded);
       if (!isNeeded()) return;
+      if (await _isGivingUp(state)) {
+        await shortest;
+        if (isNeeded()) _finish((reason: EndReason.resignation, winner: state.setup.side));
+        return;
+      }
       final move = switch (opponent) {
         MaiaOpponent(:final rating) => await _askMaia(state.line, rating, chooseLikePeople),
         CharacterOpponent(:final character, :final rating) => await _askMaia(
@@ -438,6 +515,8 @@ class PlayController extends Notifier<PlayState?> {
     StockfishOpponent stockfish,
     bool Function() isNeeded,
   ) async {
+    // It thinks about one position at a time.
+    _help = null;
     while (isNeeded()) {
       final engine = await ref.read(engineProvider.future);
       if (!isNeeded()) return null;
@@ -494,6 +573,48 @@ class PlayController extends Notifier<PlayState?> {
     );
   }
 
+  /// Whether it matters to the opponent what Stockfish thinks. The user is not asked to download it for that.
+  bool get _needsJudgement =>
+      state?.setup.opponent != null &&
+      ref.read(isReadyProvider(Download.stockfish)) &&
+      _manners.needsJudgement(
+        state!.line.position,
+        resigns: ref.read(botsResignProvider),
+        offersDraws: ref.read(botsOfferDrawsProvider),
+      );
+
+  double _chancesOfUser(AnalysedPosition judged) {
+    final chances = judged.score.winningChances;
+    return state!.setup.side == Side.white ? chances : 1 - chances;
+  }
+
+  /// Finds out how the [line] stands, in which the user has to move, and lets the opponent offer a draw.
+  Future<void> _judge(Game line) async {
+    final turn = _turn;
+    final judged = await _helpWith(line);
+    // It is still worth knowing when the user has moved meanwhile, but not if the engine was interrupted.
+    if (!ref.mounted || judged == null || !identical(_help?.position, line.position)) return;
+    _manners.judge(line.moves.length, _chancesOfUser(judged));
+    final state = this.state!;
+    final isFree =
+        turn == _turn &&
+        state.plannedMove == null &&
+        state.hintStep == null &&
+        state.draw == null &&
+        ref.read(botsOfferDrawsProvider);
+    if (isFree && _manners.offersDraw(line.position)) {
+      this.state = state.withDraw(DrawTalk.offered);
+    }
+  }
+
+  /// Whether the opponent, who has to move, resigns instead.
+  Future<bool> _isGivingUp(PlayState state) async {
+    if (!ref.read(botsResignProvider) || !_needsJudgement || !_manners.looksLost) return false;
+    // The last move of the user may have changed everything.
+    final judged = await _helpWith(state.line);
+    return judged != null && BotManners.isLost(_chancesOfUser(judged));
+  }
+
   /// What the engine thinks of the last position of [game]. Asked only once. Null if the engine does not
   /// work, because the game can go on without.
   Future<AnalysedPosition?> _helpWith(Game game) {
@@ -538,9 +659,13 @@ class PlayController extends Notifier<PlayState?> {
     final state = this.state;
     final isOn = _isWatched && state != null && state.end == null;
     final downloads = state?.setup.downloads ?? const {};
-    final needsEngine =
-        downloads.contains(Download.stockfish) || _needsEngine || ref.read(playFeedbackProvider);
-    if (isOn && needsEngine) {
+    bool needsEngine() =>
+        downloads.contains(Download.stockfish) ||
+        _needsEngine ||
+        ref.read(playFeedbackProvider) ||
+        state!.draw == DrawTalk.asked ||
+        _needsJudgement;
+    if (isOn && needsEngine()) {
       _engine ??= ref.listen(engineProvider, (_, _) {});
     } else {
       _engine?.close();

@@ -3,7 +3,8 @@
 //     dart --packages=.dart_tool/package_config.json tool/bot_match.dart spark:1500 maia:1500 100
 //
 // Players are `maia`, the characters and the programs of the past, each with its rating or level. The last
-// number says how many games they play. The games go to build/bot_match.pgn, which RookLab can open.
+// number says how many games they play. The games go to build/bot_match.pgn, which RookLab can open. They
+// stop when one side has far more than the other, unless `to-the-end` follows.
 //
 // With `dart run` instead, it would first build Stockfish, which this has no use for.
 import 'dart:io';
@@ -18,7 +19,7 @@ import 'package:rooklab/maia/maia.dart';
 import 'package:rooklab/maia/network.dart';
 
 /// How many games are played at the same time.
-final _workers = max(1, Platform.numberOfProcessors ~/ 4);
+final _workers = min(4, max(1, Platform.numberOfProcessors ~/ 4));
 
 typedef _Player = Move Function(List<Position> positions, List<Move> moves);
 
@@ -26,13 +27,14 @@ typedef _Player = Move Function(List<Position> positions, List<Move> moves);
 typedef _Result = ({double score, String pgn});
 
 Future<void> main(List<String> arguments) async {
-  final [first, second, games] = arguments;
+  final [first, second, games, ...options] = arguments;
+  final isToTheEnd = options.contains('to-the-end');
   final results = <_Result>[];
   var next = 0;
   Future<void> work() async {
     while (next < int.parse(games)) {
       final number = next++;
-      results.add(await Isolate.run(() => _play(first, second, number)));
+      results.add(await Isolate.run(() => _play(first, second, number, isToTheEnd: isToTheEnd)));
       stdout.write('\r${results.length} of $games games');
     }
   }
@@ -69,7 +71,7 @@ _Player _playerFrom(String text, Random random) {
 }
 
 /// The first player is White in every other game.
-_Result _play(String first, String second, int number) {
+_Result _play(String first, String second, int number, {required bool isToTheEnd}) {
   final random = Random();
   final isWhite = number.isEven;
   final (white, black) = isWhite ? (first, second) : (second, first);
@@ -93,8 +95,8 @@ _Result _play(String first, String second, int number) {
     decided = lead.abs() >= 9 ? decided + 1 : 0;
     outcome = switch (stage) {
       _ when stage.position.isGameOver => stage.position.outcome,
-      _ when stage.isDraw || moves.length >= 300 => Outcome.draw,
-      _ when decided >= 8 => lead > 0 ? Outcome.whiteWins : Outcome.blackWins,
+      _ when stage.isDraw || moves.length >= (isToTheEnd ? 600 : 300) => Outcome.draw,
+      _ when decided >= 8 && !isToTheEnd => lead > 0 ? Outcome.whiteWins : Outcome.blackWins,
       _ => null,
     };
   }

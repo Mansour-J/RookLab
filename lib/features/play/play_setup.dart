@@ -19,6 +19,7 @@ import 'package:rooklab/features/play/pasted_start.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_options.dart';
 import 'package:rooklab/features/play/play_start.dart';
+import 'package:rooklab/features/play/record_tile.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/storage/setting.dart';
 
@@ -329,6 +330,7 @@ class _About extends ConsumerWidget {
         // The key keeps one slider from becoming another: it would ask for the label of its old place, which
         // the other may not have.
         KeyedSubtree(key: ValueKey((strength.provider, strength.most)), child: strength),
+        RecordTile(opponent),
       ],
     );
   }

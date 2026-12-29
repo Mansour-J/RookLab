@@ -2,6 +2,7 @@ import 'package:dartchess/dartchess.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rooklab/downloads/download_store.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_state.dart';
@@ -33,8 +34,9 @@ extension PlayTester on WidgetTester {
     Position from = Chess.initial,
     List<String> answers = const [],
     Map<SettingProvider<bool>, bool> switches = const {},
+    DownloadStore? downloads,
   }) async {
-    await startApp(screen: screen);
+    await startApp(screen: screen, downloads: downloads);
     maia.moves.addAll(answers);
     await choose(playFeedbackProvider, hasFeedback);
     for (final MapEntry(key: setting, value: isOn) in switches.entries) {

@@ -12,6 +12,7 @@ Future<bool> askToPlayOn(BuildContext context, PlayState state) async {
       final l10n = AppLocalizations.of(context);
       return AlertDialog(
         title: Text(l10n.playOnQuestion),
+        scrollable: true,
         content: Text(
           [
             l10n.playOnLoses(next.numberedFigurine),

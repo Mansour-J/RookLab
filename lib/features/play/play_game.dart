@@ -16,6 +16,7 @@ import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/design/window_size.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/game_switches.dart';
+import 'package:rooklab/features/play/offer_draw_item.dart';
 import 'package:rooklab/features/play/play_clock.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_message.dart';
@@ -370,6 +371,17 @@ class _Controls extends ConsumerWidget {
                     child: Text(l10n.claimDraw),
                   ),
                 ),
+                if (state.setup.opponent != null)
+                  OfferDrawItem(
+                    onPressed: () => unawaited(
+                      _ask(
+                        context,
+                        l10n.offerDrawQuestion,
+                        answer: l10n.offerDraw,
+                        end: () => unawaited(controller.offerDraw()),
+                      ),
+                    ),
+                  ),
                 AsButton(
                   child: MenuItemButton(
                     leadingIcon: const Icon(Icons.flag_outlined),

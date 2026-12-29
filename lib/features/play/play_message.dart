@@ -8,6 +8,7 @@ import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/exercises/exercise_layout.dart';
 import 'package:rooklab/exercises/review_words.dart';
+import 'package:rooklab/features/play/bot_manners.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_state.dart';
@@ -87,6 +88,21 @@ class PlayMessage extends ConsumerWidget {
         l10n.hintMove(line.play(hint).moves.last.figurine),
         null,
       ),
+      _ when state.draw != null => (
+        Icons.handshake_outlined,
+        colors.primary,
+        switch (state.draw!) {
+          DrawTalk.offered => l10n.offersDraw(setup.opponent!.name),
+          DrawTalk.asked => l10n.youOfferDraw,
+          DrawTalk.tooEarly || DrawTalk.standsBetter => l10n.declinesDraw(setup.opponent!.name),
+        },
+        switch (state.draw!) {
+          DrawTalk.offered => l10n.moveDeclinesDraw,
+          DrawTalk.asked => null,
+          DrawTalk.tooEarly => l10n.tooEarlyForDraw,
+          DrawTalk.standsBetter => l10n.opponentStandsBetter,
+        },
+      ),
       _ when review != null => (
         review.icon,
         review.color(colors),
@@ -153,7 +169,9 @@ class PlayMessage extends ConsumerWidget {
                 child: Text(l10n.backToGame),
               )
             else if (planned != null)
-              TextButton(onPressed: () => controller.premove(null), child: Text(l10n.cancel)),
+              TextButton(onPressed: () => controller.premove(null), child: Text(l10n.cancel))
+            else if (state.draw == DrawTalk.offered && state.hintStep == null)
+              TextButton(onPressed: controller.acceptDraw, child: Text(l10n.acceptDraw)),
           ],
         ),
       ),
@@ -184,7 +202,9 @@ class PlayMessage extends ConsumerWidget {
   static String? _reason(AppLocalizations l10n, GameEnd end, GameStatus status, Side? side) =>
       switch (end.reason) {
         EndReason.board => status.details(l10n).firstOrNull?.text,
+        EndReason.resignation when side != null && end.winner == side => l10n.opponentResigned,
         EndReason.resignation => l10n.youResigned,
+        EndReason.agreement => l10n.endedByAgreement,
         EndReason.claim => status.details(l10n).lastOrNull?.text,
         EndReason.time when end.winner == null => l10n.timeUpDraw,
         EndReason.time => end.winner == side ? l10n.opponentTimeUp : l10n.yourTimeUp,

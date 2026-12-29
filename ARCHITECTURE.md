@@ -19,7 +19,8 @@ lib/
   own_puzzles/     puzzles from analysed games: finding them, and what the user has decided about them
   training/        what can be trained, when it comes back, and how it went
   library/         the games that are kept, analysing them, and what follows from an analysis
-  notation/        chess in words and signs: the move list, scores, titles, the evaluation bar
+  notation/        chess in words and signs: the move list, scores, titles, the evaluation bar, and the dialog
+                   that reads a game or a position
   chessboard/      the board, how it looks, and the layout of a board with a panel
   downloads/       what is not part of the app: getting it, asking for it, deleting it
   updates/         a new version of the app itself: finding it, checking it, putting it in place
@@ -95,6 +96,9 @@ The board never changes position by itself, so what is on the screen is always w
 
 A typed move takes the same way. `readMove` finds the legal move that the text stands for, and hands it
 to the controller.
+
+A board takes a move for later, a pre-move, only if somebody gives it `onPremove`. Only the game against the
+computer does. The waiting move is part of that game's state, not of the board.
 
 ## Sounds and vibration
 
@@ -347,10 +351,19 @@ after the other: while the user thinks, the engine looks at the position. When t
 move, and only then may the opponent think. If the engine fails, a game with Maia goes on without comments.
 
 Anything that is being thought about when the game changes, by taking back a move or by leaving the
-screen, belongs to an old `_turn`, and its answer is ignored.
+screen, belongs to an old `_turn`, and its answer is ignored. A pre-move is dropped then, too. If it is still
+there and still legal when the opponent has moved, it is played after a short pause, in which no clock runs.
+
+`BotManners` decides when an opponent resigns, offers a draw, or takes one. It goes by what Stockfish thinks of the
+positions in which the user has to move. Stockfish is asked only when that matters, while the user thinks, and
+nobody has to download it for that: without it, opponents do none of this.
+
+The records against the opponents are not numbers that go up, but a row for each finished game, with the
+identifier that it has in the library. So the same game cannot count twice when a backup is restored, and deleting it
+from the library does not change the record.
 
 The clock keeps what was left after every move, and measures the current one with a stopwatch. So taking back a
-move is only cutting off the end of two lists. It runs while the user can see the game, and not before White's
+move, or playing on from an earlier position, is only cutting off the end of two lists. It runs while the user can see the game, and not before White's
 first move. When it runs out and the other side could not give mate with what it has, it is a draw.
 
 ## Games from Lichess and Chess.com
@@ -509,8 +522,8 @@ include it too.
   is never half written. What could be undone is not kept.
 - **The game against the computer** is in `play.json` in the same way, with its clock. Once it is over, or the user
   leaves it for another, it is also in the library.
-- **Games, reviews, training results and runs of Streak and Storm** are in `rooklab.db`, an SQLite database. A game is
-  its PGN, what the list shows of it, and the analysis.
+- **Games, reviews, training results, runs of Streak and Storm, and the results against bots** are in `rooklab.db`,
+  an SQLite database. A game is its PGN, what the list shows of it, and the analysis.
   `database.dart` has the steps that bring an older file up to date. A damaged file is set aside. If it
   cannot be opened for another reason, the app starts without it and says so.
 

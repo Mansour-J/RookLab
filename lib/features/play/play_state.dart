@@ -4,6 +4,7 @@ import 'package:dartchess/dartchess.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/bots/bot.dart';
 import 'package:rooklab/chess/game.dart';
+import 'package:rooklab/features/play/bot_manners.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/library/game_report.dart';
 import 'package:rooklab/storage/saved_text.dart';
@@ -34,6 +35,9 @@ enum EndReason {
 
   /// The user claimed a draw that the rules allow.
   claim,
+
+  /// One side offered a draw, and the other took it.
+  agreement,
 }
 
 /// The [winner] is null for a draw.
@@ -62,6 +66,7 @@ final class PlayState {
     this.hint,
     this.hasFailed = false,
     this.premove,
+    this.draw,
   });
 
   final GameSetup setup;
@@ -88,6 +93,9 @@ final class PlayState {
   /// What the user wants to play as soon as the opponent has moved. One that is not legal then stays here
   /// until the user has found another.
   final Move? premove;
+
+  /// What was said about a draw since the last move.
+  final DrawTalk? draw;
 
   /// The game, opened at its last position.
   late final Game line = game.toEnd();
@@ -127,6 +135,7 @@ final class PlayState {
     hint: hint,
     hasFailed: hasFailed ?? this.hasFailed,
     premove: premove,
+    draw: draw,
   );
 
   PlayState withReview(ReviewedMove? review) => PlayState(
@@ -139,6 +148,7 @@ final class PlayState {
     hint: hint,
     hasFailed: hasFailed,
     premove: premove,
+    draw: draw,
   );
 
   PlayState withHint(HintStep? step, [Move? hint]) => PlayState(
@@ -151,6 +161,7 @@ final class PlayState {
     hint: hint,
     hasFailed: hasFailed,
     premove: premove,
+    draw: draw,
   );
 
   PlayState withPremove(Move? premove) => PlayState(
@@ -163,6 +174,20 @@ final class PlayState {
     hint: hint,
     hasFailed: hasFailed,
     premove: premove,
+    draw: draw,
+  );
+
+  PlayState withDraw(DrawTalk? draw) => PlayState(
+    setup: setup,
+    game: game,
+    times: times,
+    end: end,
+    review: review,
+    hintStep: hintStep,
+    hint: hint,
+    hasFailed: hasFailed,
+    premove: premove,
+    draw: draw,
   );
 }
 

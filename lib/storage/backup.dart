@@ -171,6 +171,10 @@ const _merges = [
     SET game_id = (SELECT ours FROM same_games WHERE theirs = game_id)
     WHERE game_id IN (SELECT theirs FROM same_games)
   ''',
+  '''
+  UPDATE OR IGNORE backup.bot_games SET id = (SELECT ours FROM same_games WHERE theirs = id)
+    WHERE id IN (SELECT theirs FROM same_games)
+  ''',
   'DROP TABLE same_games',
   // Which games have been searched goes with their analysis, and that of the later one is kept.
   '''
@@ -223,6 +227,10 @@ const _merges = [
       moves = excluded.moves, errors = excluded.errors, best_combo = excluded.best_combo,
       time = excluded.time, changed_at = excluded.changed_at, open = NULL
       WHERE excluded.changed_at > changed_at
+  ''',
+  '''
+  INSERT OR IGNORE INTO main.bot_games (id, bot, outcome, played_at)
+    SELECT id, bot, outcome, played_at FROM backup.bot_games ORDER BY rowid
   ''',
   // The name of a puzzle says what it is, so both devices call it the same.
   '''
