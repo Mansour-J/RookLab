@@ -421,7 +421,7 @@
   "limitByNodes": "Nodes",
   "positionOnBoard": "Position on the board",
   "nodeLimit": "Limit of nodes",
-  "explainNodeLimit": "A node is a position that the engine looks at. It stops there, or at the depth that you have chosen before",
+  "explainNodeLimit": "A node is a position that the engine looks at. The engine stops at this number or at the depth in the settings, whichever comes first",
   "noLimit": "None",
   "thinkWhileHidden": "Go on while the window is hidden",
   "explainThinkWhileHidden": "Otherwise the engine rests when you minimise the app. Reports go on in any case",
