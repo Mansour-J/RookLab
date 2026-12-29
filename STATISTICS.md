@@ -32,7 +32,7 @@ not work. This page lists everything that can be sent, and the question that it 
 | `distinct_id` | a random number | tells apart what different people do |
 | `timestamp` | the time at which it happened | the order of the events, and who comes back |
 | `uuid` | a number for this event | so that nothing is counted twice |
-| `app_version` | such as `1.10.0` | how fast new versions spread, and which one has a problem |
+| `app_version` | such as `1.9.0` | how fast new versions spread, and which one has a problem |
 | `system` | `android`, `ios`, `linux`, `macos` or `windows` | which systems matter, and which one has a problem |
 | `layout` | `compact`, `medium` or `large` | how wide the window is: see `WindowSize` |
 | `is_test` | `true`, or it is missing | marks what does not come from a release. The charts leave it out |
@@ -155,7 +155,7 @@ These are all the values that there are.
 - What is done without a connection is missing. Whoever solves puzzles on a train seems to have stayed away, so people
   come back a little more often than the charts say.
 - Whoever switches the statistics off is missing from then on, and nobody knows how many do.
-- What somebody did with version 1.9.0 or an older one is not known, only for about how long they have had the app.
+- What somebody did with version 1.8.0 or an older one is not known, only for about how long they have had the app.
 - Somebody with two devices counts as two people, and so does whoever switches the statistics off and on again.
 
 ## A build that sends
