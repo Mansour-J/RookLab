@@ -326,9 +326,12 @@ void main() {
 
   test('the next update does not undo one that has worked', () async {
     makeApp();
-    await prepare(installerOf());
+    final installer = installerOf();
+    await prepare(installer);
     // The new version runs, and could not delete the old files yet.
     await FileSwap(app).replace(_new.keys.toList());
+    // The old one has ended. On Windows it would count as another window otherwise.
+    await installer.close();
     await installerOf().placeFor(_package);
     expect(filesOf(app), _after);
   });

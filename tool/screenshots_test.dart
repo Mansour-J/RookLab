@@ -160,6 +160,9 @@ void main() {
 
         await tester.openScreen('Play');
         await _save(tester, '$prefix-play-setup');
+        await tester.openAt('/play/options');
+        await _save(tester, '$prefix-play-options');
+        await tester.openScreen('Play');
         final play =
             ProviderScope.containerOf(tester.element(find.byType(Scaffold).first))
                 .read(playProvider.notifier)

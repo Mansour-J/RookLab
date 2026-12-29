@@ -5,13 +5,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/bots/bot.dart';
 import 'package:rooklab/chess/game.dart';
+import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/features/board/board_screen.dart';
 import 'package:rooklab/features/games/report_screen.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
+import 'package:rooklab/features/play/play_options.dart';
 import 'package:rooklab/features/play/play_setup.dart';
 import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/features/play/play_state.dart';
+import 'package:rooklab/features/settings/settings_screen.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/notation/move_field.dart';
 import 'package:rooklab/notation/move_list.dart';
@@ -65,7 +68,64 @@ extension on WidgetTester {
 }
 
 void main() {
+  group('the players', () {
+    const stockfish = StockfishOpponent(3);
+
+    test('are the user and the computer', () {
+      for (final side in Side.values) {
+        final setup = GameSetup(opponent: _maia, side: side, timeControl: null);
+        expect(setup.playerOf(side), isA<Person>());
+        expect(setup.playerOf(side.opposite), _maia);
+        expect((setup.side, setup.below, setup.opponent), (side, side, _maia));
+        expect(setup.downloads, {Download.maia});
+        final PlayState(:mover, :isUsersTurn) = PlayState(setup: setup, game: Game(), times: []);
+        expect((mover is Person, isUsersTurn), (side == Side.white, side == Side.white));
+
+        final GameSetup(side: next, :opponent) = setup.rematch;
+        expect((next, opponent), (side.opposite, _maia));
+      }
+    });
+
+    test('are nobody in particular if both are people, or both are not', () {
+      for (final (white, black, downloads) in const [
+        (Person(), Person(), <Download>{}),
+        (_maia, stockfish, {Download.maia, Download.stockfish}),
+      ]) {
+        final setup = GameSetup.between(white: white, black: black, timeControl: null);
+        expect((setup.playerOf(Side.white), setup.playerOf(Side.black)), (white, black));
+        expect((setup.side, setup.below, setup.opponent), (null, Side.white, null));
+        expect(setup.downloads, downloads);
+      }
+    });
+  });
+
   group('the choices', () {
+    testWidgets('lead to a page with more of them, and so do the settings', (tester) async {
+      await tester.startApp();
+      bool isOn() => tester.container().read(playFeedbackProvider);
+      for (final (name, screen) in [('Play', PlaySetup), ('Settings', SettingsScreen)]) {
+        await tester.openScreen(name);
+        final link = find.text('While you play');
+        await tester.scrollUntilVisible(
+          link,
+          100,
+          scrollable: find
+              .descendant(of: find.byType(screen), matching: find.byType(Scrollable))
+              .first,
+        );
+        await tester.pumpAndSettle();
+        await tester.tapAndSettle(link);
+        final wasOn = isOn();
+        await tester.tapAndSettle(
+          find.descendant(of: find.byType(PlayOptions), matching: find.byType(Switch)),
+        );
+        expect(isOn(), !wasOn);
+        await tester.tapAndSettle(find.byType(BackButton));
+        expect(find.byType(PlayOptions), findsNothing);
+        expect(find.byType(screen), findsOneWidget);
+      }
+    });
+
     testWidgets('start the game that was chosen, and are kept', (tester) async {
       await tester.startApp(screen: Screens.tablet);
       await tester.openScreen('Play');
@@ -433,7 +493,7 @@ void main() {
           game: Game(),
           times: const [],
         );
-        final found = readPlay(writePlay(state))!.setup.opponent;
+        final found = readPlay(writePlay(state))!.setup.opponent!;
         expect((found.runtimeType, found.name), (opponent.runtimeType, opponent.name));
       }
     });

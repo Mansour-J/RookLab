@@ -33,7 +33,12 @@ screens.
 | 15. Free books | 1.6.0 | done |
 | 16. Bots | 1.7.0 | done |
 | 17. Feedback, and a clearer next step | 1.8.0 | done |
-| 18. Electronic boards | 1.9.0 | next |
+| 18. Coach | 1.9.0 | next |
+| 19. Playing against bots | 1.10.0 | planned |
+| 20. Threats and key elements | 1.11.0 | planned |
+| 21. Two players, and bot against bot | 1.12.0 | planned |
+| 22. Engine and reports | 1.13.0 | planned |
+| 23. Electronic boards | 1.14.0 | planned |
 
 ## Release 7: What your games tell you
 
@@ -114,7 +119,35 @@ Left out on purpose: looking up endgames in a tablebase for the puzzles, because
 - Keeping an unfinished game against the computer, and taking back the removal of a player or an opening
 - The next step in sight: after an import, in the report of a game, in the openings and on the training page
 
-## Release 18: Electronic boards
+## Release 18: Coach
+
+- A game against the computer pauses at a blunder or a missed win, says why, and lets the user take the move back
+- Explanations of every move, how good the moves of the computer are, and the evaluation bar
+- Games without any help
+
+[docs/feature-plan.md](docs/feature-plan.md) has the details of this release and of the next four.
+
+## Release 19: Playing against bots
+
+- Pre-moves, any clock, a pasted position as the start, and playing on from an earlier move
+- Bots that resign and offer draws, and a record against every bot
+
+## Release 20: Threats and key elements
+
+- Undefended pieces, mate threats and discovered attacks on the board, next to the best move of the other side
+- Pins, weak and passed pawns, trapped pieces and other things that matter in a position, with an introduction
+
+## Release 21: Two players, and bot against bot
+
+- Two people on one device, with a board or pieces that turn to the one who moves
+- Any two opponents against each other
+
+## Release 22: Engine and reports
+
+- Quick and deep reports, saving power, and exact limits for the engine
+- On Windows and Linux, tablebases and engines of the user's own
+
+## Release 23: Electronic boards
 
 - Playing, reading and training with the pieces of a real board that is connected to the device
 

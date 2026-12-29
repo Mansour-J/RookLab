@@ -98,9 +98,12 @@ class PlayController extends Notifier<PlayState?> {
     _needsEngine = false;
     final control = setup.timeControl;
     final time = control == null ? null : Duration(minutes: control.minutes);
-    final isWhite = setup.side == Side.white;
     final now = clock.now();
     String two(int number) => '$number'.padLeft(2, '0');
+    String nameOf(Player player) => switch (player) {
+      Person() => userName,
+      Opponent(:final name) => name,
+    };
     state = PlayState(
       setup: setup,
       game: Game.from(
@@ -108,8 +111,8 @@ class PlayController extends Notifier<PlayState?> {
         tags: {
           'Event': 'RookLab',
           'Date': '${now.year}.${two(now.month)}.${two(now.day)}',
-          'White': isWhite ? userName : setup.opponent.name,
-          'Black': isWhite ? setup.opponent.name : userName,
+          'White': nameOf(setup.white),
+          'Black': nameOf(setup.black),
           'TimeControl': control == null ? '-' : '${control.minutes * 60}+${control.increment}',
         },
       ),
@@ -157,7 +160,7 @@ class PlayController extends Notifier<PlayState?> {
     if (state == null || !state.canTakeBack) return;
     _stop();
     var game = state.line;
-    while (game.moves.last.side != state.setup.side) {
+    while (state.setup.playerOf(game.moves.last.side) is! Person) {
       game = game.delete();
     }
     game = game.delete();
@@ -169,8 +172,9 @@ class PlayController extends Notifier<PlayState?> {
   }
 
   void resign() {
-    if (state case PlayState(end: null, :final setup)) {
-      _finish((reason: EndReason.resignation, winner: setup.side.opposite));
+    if (state case PlayState(end: null, :final setup, :final line)) {
+      final side = setup.side ?? line.position.turn;
+      _finish((reason: EndReason.resignation, winner: side.opposite));
     }
   }
 
@@ -235,7 +239,7 @@ class PlayController extends Notifier<PlayState?> {
       game: game,
       times: times,
       // What was said about the user's move stays until the next one.
-      review: side == state.setup.side ? null : state.review,
+      review: state.mover is Person ? null : state.review,
     );
     if (game.status case GameOver(:final winner)) {
       _finish((reason: EndReason.board, winner: winner));
@@ -249,8 +253,8 @@ class PlayController extends Notifier<PlayState?> {
     final state = this.state;
     if (!_isWatched || state == null || state.end != null || state.hasFailed) return;
     _startClock();
-    if (!state.isUsersTurn) {
-      unawaited(_letOpponentPlay());
+    if (state.mover case final Opponent opponent) {
+      unawaited(_letOpponentPlay(opponent));
     } else if (ref.read(playFeedbackProvider)) {
       // By the time the user has moved, there is something to compare the move with.
       unawaited(_helpWith(state.line));
@@ -323,14 +327,14 @@ class PlayController extends Notifier<PlayState?> {
     if (state case PlayState(end: null, :final line, :final setup)) _keep(line, setup.side);
   }
 
-  void _keep(Game game, Side side) {
+  void _keep(Game game, Side? side) {
     if (game.moves.length < minMovesToKeep) return;
     final library = ref.read(gameLibraryProvider.notifier);
     final [(:id, isNew: _)] = library.add([game.toStart()]);
-    library.setSide(id, side);
+    if (side != null) library.setSide(id, side);
   }
 
-  Future<void> _letOpponentPlay() async {
+  Future<void> _letOpponentPlay(Opponent opponent) async {
     final turn = ++_turn;
     bool isNeeded() => ref.mounted && turn == _turn;
     final state = this.state!;
@@ -338,7 +342,7 @@ class PlayController extends Notifier<PlayState?> {
     try {
       await _reviewLastMove(isNeeded);
       if (!isNeeded()) return;
-      final move = switch (state.setup.opponent) {
+      final move = switch (opponent) {
         MaiaOpponent(:final rating) => await _askMaia(state.line, rating, chooseLikePeople),
         CharacterOpponent(:final character, :final rating) => await _askMaia(
           state.line,
@@ -476,16 +480,16 @@ class PlayController extends Notifier<PlayState?> {
   void _keepReady() {
     final state = this.state;
     final isOn = _isWatched && state != null && state.end == null;
-    final download = state?.setup.opponent.download;
+    final downloads = state?.setup.downloads ?? const {};
     final needsEngine =
-        download == Download.stockfish || _needsEngine || ref.read(playFeedbackProvider);
+        downloads.contains(Download.stockfish) || _needsEngine || ref.read(playFeedbackProvider);
     if (isOn && needsEngine) {
       _engine ??= ref.listen(engineProvider, (_, _) {});
     } else {
       _engine?.close();
       _engine = null;
     }
-    if (isOn && download == Download.maia) {
+    if (isOn && downloads.contains(Download.maia)) {
       _maia ??= ref.listen(maiaProvider, (_, _) {});
     } else {
       _maia?.close();
