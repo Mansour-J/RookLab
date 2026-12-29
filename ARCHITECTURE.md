@@ -347,6 +347,15 @@ There is one engine, and it also comments and gives hints, always with its full 
 after the other: while the user thinks, the engine looks at the position. When the user has moved, it judges the
 move, and only then may the opponent think. If the engine fails, a game with Maia goes on without comments.
 
+What the engine has found about each position stays in the state, in `Coach`. So the moves of both sides can be
+judged without a second search, with the same words as in a report. After a blunder or a missed win the `Coach`
+says that the game is paused. Then the clock stands still, and the opponent only thinks after `playOn`. What
+the user wants to know is in `Help`, one switch each. The pause is on by default, so it alone never asks anybody
+to download Stockfish: without it, the game goes on without a pause.
+
+A game "without help" is one whose `GameSetup` says so, and that is saved with the game. `Help.within` leaves
+nothing of the help then, whatever the switches say, also after a restart.
+
 Anything that is being thought about when the game changes, by taking back a move or by leaving the
 screen, belongs to an old `_turn`, and its answer is ignored.
 

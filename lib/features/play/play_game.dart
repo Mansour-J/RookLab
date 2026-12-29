@@ -246,32 +246,45 @@ class _Player extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-      child: Row(
-        children: [
-          SideTile(side: side),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  semanticsLabel: '$name, ${side == Side.white ? l10n.white : l10n.black}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(height: 1.2),
+      child: LayoutBuilder(
+        builder: (context, constraints) => Row(
+          children: [
+            SideTile(side: side),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    semanticsLabel: '$name, ${side == Side.white ? l10n.white : l10n.black}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(height: 1.2),
+                  ),
+                  MaterialBalance(board: board, side: side),
+                ],
+              ),
+            ),
+            // Large text must not take the room of the name.
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.6),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  children: [
+                    if (hasNumber)
+                      const Padding(
+                        padding: EdgeInsetsDirectional.only(start: 8, end: 12),
+                        child: PlayEvaluationNumber(),
+                      ),
+                    if (hasClock) PlayClock(key: ValueKey(side), side: side),
+                  ],
                 ),
-                MaterialBalance(board: board, side: side),
-              ],
+              ),
             ),
-          ),
-          if (hasNumber)
-            const Padding(
-              padding: EdgeInsetsDirectional.only(start: 8, end: 12),
-              child: PlayEvaluationNumber(),
-            ),
-          if (hasClock) PlayClock(key: ValueKey(side), side: side),
-        ],
+          ],
+        ),
       ),
     );
   }

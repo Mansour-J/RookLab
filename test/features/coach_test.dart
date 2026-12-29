@@ -369,6 +369,44 @@ void main() {
       expect(tester.board.warning, move('e8f7'));
     });
 
+    testWidgets('shows the move to whoever looked back meanwhile', (tester) async {
+      await tester.startGame(from: _beforeBlunder);
+      await tester.say('cp 20', 'g1f3 d7d6');
+      await tester.tapMoves(['h5f7']);
+      await tester.tapAndSettle(find.byTooltip('Back'));
+      await tester.say('cp 900', 'e8f7 d2d4');
+      await tester.letOpponentMove();
+      expect(tester.game.game.isAtEnd, isTrue);
+      expect(tester.board.warning, move('e8f7'));
+    });
+
+    testWidgets('does not come for a move that was taken back in time', (tester) async {
+      await tester.startGame(from: _beforeBlunder);
+      await tester.say('cp 20', 'g1f3 d7d6');
+      await tester.tapMoves(['h5f7']);
+      engine.report(3, ['cp 0 pv e8f7']);
+      await tester.tapAndSettle(find.byTooltip('Take back'));
+      await tester.letOpponentMove();
+      expect((tester.line, tester.game.isPaused), ('', false));
+      // Whoever plays it again gets the whole truth.
+      await tester.tapMoves(['h5f7']);
+      await tester.say('cp 900', 'e8f7 d2d4');
+      await tester.letOpponentMove();
+      expect((tester.line, tester.game.isPaused), ('Qxf7+', true));
+    });
+
+    testWidgets('does not come after the end, if time runs out before', (tester) async {
+      await tester.startGame(from: _beforeBlunder, timeControl: const TimeControl(1, 0));
+      await tester.say('cp 20', 'g1f3 d7d6');
+      await tester.tapMoves(['h5f7']);
+      await tester.pump(const Duration(seconds: 61));
+      await tester.pumpAndSettle();
+      expect(find.text('You won!'), findsOneWidget);
+      await tester.say('cp 900', 'e8f7 d2d4');
+      expect(find.text('You won!'), findsOneWidget);
+      expect(tester.game.isPaused, isFalse);
+    });
+
     testWidgets('comes back when the app starts again', (tester) async {
       await tester.startGame(from: _beforeBlunder);
       await tester.blunder();
