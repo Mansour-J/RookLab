@@ -32,7 +32,7 @@ final backupProvider = Provider<Backup>(Backup.new);
 /// Puts everything that the user has into one file, and takes it from there.
 ///
 /// The file is a compressed copy of the database, with the settings in a table of its own. It leaves out
-/// what is on the board at the moment.
+/// what is on the board at the moment, and settings that are only about this device.
 class Backup {
   Backup(this._ref);
 
@@ -60,7 +60,8 @@ class Backup {
   });
 
   /// Adds what is in the backup to what is here, and returns the number of games that are new. Where both
-  /// have the same thing, the one that was changed last is kept. The settings become those of the backup.
+  /// have the same thing, the one that was changed last is kept. The settings become those of the backup, but
+  /// not those about this device.
   ///
   /// Throws [NotABackup] or [NewerBackup], and then changes nothing.
   Future<int> restore(Uint8List bytes) async {

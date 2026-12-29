@@ -23,7 +23,8 @@ lib/
   chessboard/      the board, how it looks, and the layout of a board with a panel
   downloads/       what is not part of the app: getting it, asking for it, deleting it
   updates/         a new version of the app itself: finding it, checking it, putting it in place
-  engine/          Stockfish: the connection to it, its answers, the settings
+  engine/          Stockfish: the connection to it, its answers, the settings, tablebases, and an engine of the
+                   user's own
   online/          players on Lichess and Chess.com, and their games. Only this uses the internet, for
                    `downloads`, `updates` and feedback too
   maia/            Maia, which plays like people do: the network, and choosing a move with it
@@ -154,6 +155,17 @@ EngineConnection     lines of text to and from Stockfish               engine
 A search can also be *in the background*. It makes way for any other, and starts again when that is done.
 The engine remembers most of what it had found, so little is lost.
 
+What the user chooses for the engine is for the position on the board, reports, and puzzles from games. These
+ask with `EngineTask.analysis`, which has an `EngineLimit` (a depth, a time, a number of nodes, or several of
+them) and uses tablebases. Everything else, such as bots and hints, asks with a limit of its own and without
+tablebases, so that it is the same for everybody. `thriftProvider` shortens limits while the app saves power.
+
+An engine is only told what it says that it knows, within the limits that it names. That matters for
+**an engine of the user's own**, on Windows and Linux. Only `boardEngineProvider` uses it, so all reports stay
+comparable. It is not trusted: it has to pass a test before it is accepted, it may only name legal moves, and it
+has a limited time for every answer. If it breaks a rule, Stockfish takes over until the user tries again.
+`engineTroublesProvider` knows what the engine has to do without, and `EngineNotice` tells the user.
+
 ## Downloads
 
 Stockfish and Maia are most of the size of the app, and not everybody wants them. So they are downloaded,
@@ -173,8 +185,9 @@ whoever uses it is told, because Windows does not delete a program that runs.
 
 Scores are turned around as soon as they are read: in the app they are always seen from White's side.
 
-The engine runs only while someone watches `engineProvider`. While another screen is open or the app is
-hidden, it rests. It leaves half of the processor alone unless the user decides otherwise.
+The engine runs only while someone watches `engineProvider`. While another screen is open it rests, and on
+phones also while the app is hidden. In a hidden window it goes on, if the user does not mind. It leaves half
+of the processor alone unless the user decides otherwise.
 
 ### Puzzle databases
 
@@ -278,6 +291,9 @@ GameReport      everything else, worked out when it is needed          library
 engine has seen of the later positions helps it with the earlier ones. This happens in the background, so
 the user can go on with something else. If the settings of the engine change, it goes on with the new one.
 
+A report is *quick* or *deep*, each with a limit that the user can change. The analysis remembers both. A quick
+report can be replaced by a deep one, and stays until that is finished.
+
 Only what the engine said is kept. The accuracy and the classes of moves are worked out from that, so
 they can get better without analysing the games again. Scores become *winning chances*, because losing a
 pawn matters in an equal position and hardly in a decided one:
@@ -293,7 +309,8 @@ are those of Lichess, so the numbers mean what people are used to. What
 the engine would have played is never wrong, even if the score gets worse one move later.
 
 When practising, any move counts as good that would not get a sign in the report. The engine looks at
-it with the same depth as at the game.
+it with the same limit as at the game, for 5 seconds at most. Time and nodes lead to another depth in every
+position, so what looks worse than the best move is compared again, with the best move seen as briefly.
 
 ## What the games say
 
@@ -502,7 +519,8 @@ include it too.
 - **Books** are in the database too, game by game, with the place at which each was left.
 - **Settings** are in the platform's preferences, under the names in `PreferenceKey`. An unknown or
   damaged value counts as not set. A settings file that cannot be read is set aside rather than keeping
-  the app from starting.
+  the app from starting. What is only about this device, such as a folder or a program, is marked with
+  `isOnlyHere`. No backup contains it or changes it, so a file from elsewhere never makes the app start a program.
 - **The game on the board** is in `board.json`: as PGN, with the move at which it is open. It is written
   at every change, but only a few times a second, and when the app is left. That moment alone would not
   do: on Windows an app is not always told that its window closes. The file is replaced as a whole, so it
