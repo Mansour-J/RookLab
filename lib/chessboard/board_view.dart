@@ -31,6 +31,7 @@ class BoardView extends ConsumerStatefulWidget {
     this.isDrawing = false,
     this.onDraw,
     this.orientation = Side.white,
+    this.facing,
     this.borderRadius = const BorderRadius.all(Radius.circular(4)),
     this.isSilent = false,
     this.onMove,
@@ -64,6 +65,10 @@ class BoardView extends ConsumerStatefulWidget {
   /// The side at the bottom of the board.
   final Side orientation;
 
+  /// For whom the pieces stand upright, if two people sit on opposite sides of the board. While somebody can
+  /// move, that is always the side to move. Null if they never turn.
+  final Side? facing;
+
   /// How round the corners are. They are better left square where the board touches the edge of the
   /// screen.
   final BorderRadius borderRadius;
@@ -91,12 +96,13 @@ class _BoardViewState extends ConsumerState<BoardView> {
   late final _controller = ChessboardController(game: _gameData());
 
   GameData _gameData({bool canMove = true}) {
-    final BoardView(:position, :lastMove, :onMove) = widget;
+    final BoardView(:position, :lastMove, :onMove, :facing) = widget;
     return GameData(
       fen: position.fen,
       lastMove: lastMove,
       playerSide: canMove && onMove != null ? PlayerSide.both : PlayerSide.none,
-      sideToMove: position.turn,
+      // The pieces turn to this side. It means nothing else while nobody can move.
+      sideToMove: onMove == null ? facing ?? position.turn : position.turn,
       validMoves: makeLegalMoves(position),
       kingSquareInCheck: position.isCheck ? position.board.kingOf(position.turn) : null,
     );
@@ -171,6 +177,7 @@ class _BoardViewState extends ConsumerState<BoardView> {
     }
     if (oldWidget.position != widget.position ||
         oldWidget.lastMove != widget.lastMove ||
+        oldWidget.facing != widget.facing ||
         (oldWidget.onMove == null) != (widget.onMove == null)) {
       _controller
         // A selected piece and an unanswered question about promotion belong to the old position. The
@@ -202,6 +209,9 @@ class _BoardViewState extends ConsumerState<BoardView> {
       animationDuration: Motion.of(context, ref.watch(moveSpeedProvider).duration),
       borderRadius: hasRim ? BorderRadius.zero : widget.borderRadius,
       enablePremoves: false,
+      pieceOrientationBehavior: widget.facing == null
+          ? PieceOrientationBehavior.facingUser
+          : PieceOrientationBehavior.sideToPlay,
       dragFeedbackScale: hasMouse ? 1.1 : defaults.dragFeedbackScale,
       dragFeedbackOffset: hasMouse ? Offset.zero : defaults.dragFeedbackOffset,
       dragTargetKind: hasMouse ? DragTargetKind.square : defaults.dragTargetKind,

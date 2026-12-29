@@ -16,7 +16,11 @@ sealed class Player {
 
 /// Somebody who uses this device.
 final class Person extends Player {
-  const Person();
+  const Person([this.name]);
+
+  /// What one of two people is called. Null for whoever has not said, and for the user against the
+  /// computer, who needs no name.
+  final String? name;
 }
 
 /// The computer, in one of the ways that it can play.
@@ -191,14 +195,6 @@ enum SideChoice {
 
 // What the user chose the last time.
 
-final opponentKindProvider = SettingProvider<OpponentKind>(
-  () => Setting(
-    PreferenceKey.playOpponent,
-    choices: OpponentKind.values.asNameMap(),
-    fallback: OpponentKind.maia,
-  ),
-);
-
 final startKindProvider = SettingProvider<StartKind>(
   () => Setting(
     PreferenceKey.playStart,
@@ -207,70 +203,91 @@ final startKindProvider = SettingProvider<StartKind>(
   ),
 );
 
-final maiaRatingProvider = SettingProvider<int>(
-  () => Setting(
-    PreferenceKey.playRating,
-    choices: {
-      for (var rating = Maia.ratings.min; rating <= Maia.ratings.max; rating += 100)
-        '$rating': rating,
+/// What leads to an opponent: which kind it is, and how strong one of each kind should be.
+final class OpponentChoices {
+  OpponentChoices({
+    required PreferenceKey kind,
+    required PreferenceKey maiaRating,
+    required PreferenceKey stockfishLevel,
+    required PreferenceKey bot,
+    required PreferenceKey characterRating,
+    required PreferenceKey classicLevel,
+    OpponentKind usualKind = OpponentKind.maia,
+  }) : kind = SettingProvider(
+         () => Setting(kind, choices: OpponentKind.values.asNameMap(), fallback: usualKind),
+       ),
+       maiaRating = SettingProvider(
+         () => Setting(
+           maiaRating,
+           choices: _numbers(Maia.ratings.min, Maia.ratings.max, step: 100),
+           fallback: 1100,
+         ),
+       ),
+       stockfishLevel = SettingProvider(
+         () => Setting(stockfishLevel, choices: _numbers(1, StockfishOpponent.levels), fallback: 1),
+       ),
+       bot = SettingProvider(
+         () => Setting(
+           bot,
+           choices: {...Character.values.asNameMap(), ...Classic.values.asNameMap()},
+           fallback: Character.comet,
+         ),
+       ),
+       characterRating = SettingProvider(
+         () => Setting(
+           characterRating,
+           choices: _numbers(Character.ratings.min, Character.ratings.max, step: 100),
+           fallback: 1100,
+         ),
+       ),
+       classicLevel = SettingProvider(
+         () => Setting(
+           classicLevel,
+           choices: _numbers(1, Classic.values.map((it) => it.levels).reduce(math.max)),
+           fallback: 1,
+         ),
+       );
+
+  final SettingProvider<OpponentKind> kind;
+  final SettingProvider<int> maiaRating;
+  final SettingProvider<int> stockfishLevel;
+  final SettingProvider<Bot> bot;
+  final SettingProvider<int> characterRating;
+
+  /// Not every program has as many levels as this can be.
+  final SettingProvider<int> classicLevel;
+
+  /// The opponent that all these choices lead to.
+  late final opponent = Provider<Opponent>(
+    (ref) => switch (ref.watch(kind)) {
+      OpponentKind.maia => MaiaOpponent(ref.watch(maiaRating)),
+      OpponentKind.stockfish => StockfishOpponent(ref.watch(stockfishLevel)),
+      OpponentKind.bots => switch (ref.watch(bot)) {
+        final Character character => CharacterOpponent(character, ref.watch(characterRating)),
+        final Classic classic => ClassicOpponent(
+          classic,
+          math.min(ref.watch(classicLevel), classic.levels),
+        ),
+      },
     },
-    fallback: 1100,
-  ),
+  );
+
+  static Map<String, int> _numbers(int least, int most, {int step = 1}) => {
+    for (var number = least; number <= most; number += step) '$number': number,
+  };
+}
+
+final opponentChoices = OpponentChoices(
+  kind: PreferenceKey.playOpponent,
+  maiaRating: PreferenceKey.playRating,
+  stockfishLevel: PreferenceKey.playLevel,
+  bot: PreferenceKey.playBot,
+  characterRating: PreferenceKey.playBotRating,
+  classicLevel: PreferenceKey.playBotLevel,
 );
 
-final stockfishLevelProvider = SettingProvider<int>(
-  () => Setting(
-    PreferenceKey.playLevel,
-    choices: {for (var level = 1; level <= StockfishOpponent.levels; level++) '$level': level},
-    fallback: 1,
-  ),
-);
-
-final botProvider = SettingProvider<Bot>(
-  () => Setting(
-    PreferenceKey.playBot,
-    choices: {...Character.values.asNameMap(), ...Classic.values.asNameMap()},
-    fallback: Character.comet,
-  ),
-);
-
-final characterRatingProvider = SettingProvider<int>(
-  () => Setting(
-    PreferenceKey.playBotRating,
-    choices: {
-      for (var rating = Character.ratings.min; rating <= Character.ratings.max; rating += 100)
-        '$rating': rating,
-    },
-    fallback: 1100,
-  ),
-);
-
-/// Not every program has as many levels as this can be.
-final classicLevelProvider = SettingProvider<int>(
-  () => Setting(
-    PreferenceKey.playBotLevel,
-    choices: {
-      for (var level = 1; level <= Classic.values.map((it) => it.levels).reduce(math.max); level++)
-        '$level': level,
-    },
-    fallback: 1,
-  ),
-);
-
-/// The opponent that all these choices lead to.
-final chosenOpponentProvider = Provider<Opponent>(
-  (ref) => switch (ref.watch(opponentKindProvider)) {
-    OpponentKind.maia => MaiaOpponent(ref.watch(maiaRatingProvider)),
-    OpponentKind.stockfish => StockfishOpponent(ref.watch(stockfishLevelProvider)),
-    OpponentKind.bots => switch (ref.watch(botProvider)) {
-      final Character character => CharacterOpponent(character, ref.watch(characterRatingProvider)),
-      final Classic classic => ClassicOpponent(
-        classic,
-        math.min(ref.watch(classicLevelProvider), classic.levels),
-      ),
-    },
-  },
-);
+/// Who the user wants to play against.
+final chosenOpponentProvider = opponentChoices.opponent;
 
 final sideChoiceProvider = SettingProvider<SideChoice>(
   () => Setting(

@@ -501,7 +501,7 @@ void main() {
     test('a text that is no game is not read', () {
       const start = '{"version": 1, "opponent": {"maia": 1500}';
       for (final text in [
-        '{"version": 2}',
+        '{"version": 3}',
         '$start, "moves": ["nonsense"]}',
         // A clock without times.
         '$start, "moves": ["e2e4"], "time": [3, 2], "left": [[180000, 180000]]}',

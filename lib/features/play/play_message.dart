@@ -8,6 +8,7 @@ import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/exercises/exercise_layout.dart';
 import 'package:rooklab/exercises/review_words.dart';
+import 'package:rooklab/features/play/bot_match.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_state.dart';
@@ -31,25 +32,28 @@ class PlayMessage extends ConsumerWidget {
     final controller = ref.read(playProvider.notifier);
     final PlayState(:end, :hint, :review, :line, :setup) = state;
 
-    // Whoever the opponent is, Stockfish gives the hints.
+    // Whoever the opponent is, Stockfish gives the hints. Two people, or two bots, get none.
     final isMissing = {
-      Download.stockfish,
+      if (setup.side != null) Download.stockfish,
       ...setup.downloads,
     }.any((download) => !ref.watch(isReadyProvider(download)));
 
     final turn = switch (state.mover) {
+      Person() when setup.side == null => line.status.headline(l10n),
       Person() => l10n.yourTurn,
       Opponent(:final name) => l10n.opponentThinks(name),
     };
     final headline = review?.headline(l10n);
+    // If nobody in particular is the user, that goes for whoever won.
+    final isWon = end?.winner != null && end?.winner == (setup.side ?? end?.winner);
     final (icon, color, text, detail) = switch (null) {
       _ when end != null => (
         end.winner == null
             ? Icons.balance
-            : end.winner == setup.side
+            : isWon
             ? Icons.emoji_events
             : Icons.flag,
-        end.winner == setup.side ? colors.goodMove : colors.primary,
+        isWon ? colors.goodMove : colors.primary,
         _result(l10n, end, setup.side),
         _reason(l10n, end, line.status, setup.side),
       ),
@@ -60,6 +64,12 @@ class PlayMessage extends ConsumerWidget {
         null,
       ),
       _ when !state.game.isAtEnd => (Icons.history, colors.primary, l10n.lookingBack, null),
+      _ when state.pace == Pace.paused => (
+        Icons.pause,
+        colors.primary,
+        l10n.matchPaused,
+        line.status.headline(l10n),
+      ),
       _ when state.hintStep == HintStep.waiting => (
         Icons.lightbulb,
         colors.primary,
@@ -94,7 +104,7 @@ class PlayMessage extends ConsumerWidget {
         turn,
         switch (line.status) {
           GameOngoing(:final drawClaims) when state.isUsersTurn && drawClaims.isNotEmpty =>
-            l10n.canClaimDraw,
+            setup.side == null ? l10n.sideCanClaimDraw(line.position.turn.name) : l10n.canClaimDraw,
           GameOngoing(isCheck: true) => l10n.check,
           _ => null,
         },
@@ -119,7 +129,8 @@ class PlayMessage extends ConsumerWidget {
                   if (state.game.isAtEnd) ?line.moves.lastOrNull?.inWords(l10n),
                   if (end == null && review != null && identical(text, headline))
                     review.spokenHeadline(l10n)
-                  else
+                  // One move of a bot follows the other, and there is no time for more than that.
+                  else if (!state.isBetweenBots || line.isAtStart || !identical(text, turn))
                     text,
                   ?detail,
                 ].join('. '),
@@ -161,15 +172,23 @@ class PlayMessage extends ConsumerWidget {
     return l10n.hintPiece(piece, from.name);
   }
 
-  static String _result(AppLocalizations l10n, GameEnd end, Side? side) =>
-      end.winner == null ? l10n.draw : (end.winner == side ? l10n.youWon : l10n.youLost);
+  static String _result(AppLocalizations l10n, GameEnd end, Side? side) => switch (end.winner) {
+    null => l10n.draw,
+    Side.white when side == null => l10n.whiteWins,
+    Side.black when side == null => l10n.blackWins,
+    final winner => winner == side ? l10n.youWon : l10n.youLost,
+  };
 
   static String? _reason(AppLocalizations l10n, GameEnd end, GameStatus status, Side? side) =>
       switch (end.reason) {
         EndReason.board => status.details(l10n).firstOrNull?.text,
+        EndReason.resignation when side == null => l10n.sideResigned(end.winner!.opposite.name),
         EndReason.resignation => l10n.youResigned,
         EndReason.claim => status.details(l10n).lastOrNull?.text,
+        EndReason.agreement => l10n.endedByAgreement,
+        EndReason.tooLong => l10n.endedTooLong(maxBotMoves),
         EndReason.time when end.winner == null => l10n.timeUpDraw,
+        EndReason.time when side == null => l10n.sideTimeUp(end.winner!.opposite.name),
         EndReason.time => end.winner == side ? l10n.opponentTimeUp : l10n.yourTimeUp,
       };
 }

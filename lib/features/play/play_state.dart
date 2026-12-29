@@ -5,10 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/bots/bot.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/pairing.dart';
 import 'package:rooklab/library/game_report.dart';
 import 'package:rooklab/storage/saved_text.dart';
 
-/// Where the game against the computer is kept while the app is closed.
+/// Where the game is kept while the app is closed.
 ///
 /// Overridden in `loadApp`, because it has to be read before the first frame.
 final savedPlayProvider = Provider<SavedText>(
@@ -32,8 +33,14 @@ enum EndReason {
   resignation,
   time,
 
-  /// The user claimed a draw that the rules allow.
+  /// Somebody claimed a draw that the rules allow. For two bots that happens by itself.
   claim,
+
+  /// Both sides wanted a draw.
+  agreement,
+
+  /// Two bots have played for so long that nobody has to watch any further. A draw.
+  tooLong,
 }
 
 /// The [winner] is null for a draw.
@@ -50,7 +57,16 @@ enum HintStep {
   move,
 }
 
-/// A game against the computer.
+/// How a game between two bots goes on. All others are always [running].
+enum Pace {
+  running,
+
+  /// One of them makes a move, and then the game is [paused].
+  step,
+  paused,
+}
+
+/// A game against the computer, between two people, or between two bots.
 final class PlayState {
   PlayState({
     required this.setup,
@@ -61,6 +77,7 @@ final class PlayState {
     this.hintStep,
     this.hint,
     this.hasFailed = false,
+    this.pace = Pace.running,
   });
 
   final GameSetup setup;
@@ -84,28 +101,36 @@ final class PlayState {
   /// Whether the opponent, or the engine that helps, has stopped working.
   final bool hasFailed;
 
+  final Pace pace;
+
   /// The game, opened at its last position.
   late final Game line = game.toEnd();
 
   /// Who has to move, or had to when the game ended.
   Player get mover => setup.playerOf(line.position.turn);
 
+  /// Whether the user only watches.
+  bool get isBetweenBots => setup.pairing == Pairing.bots;
+
+  /// Whether it is up to somebody at this device to move.
   bool get isUsersTurn => end == null && mover is Person;
 
-  /// Whether the user has made a move that can be taken back.
+  /// Whether the user, or one of two people, has made a move that can be taken back.
   bool get canTakeBack =>
       end == null && line.moves.any((move) => setup.playerOf(move.side) is Person);
 
-  PlayState copyWith({Game? game, List<Times>? times, GameEnd? end, bool? hasFailed}) => PlayState(
-    setup: setup,
-    game: game ?? this.game,
-    times: times ?? this.times,
-    end: end ?? this.end,
-    review: review,
-    hintStep: hintStep,
-    hint: hint,
-    hasFailed: hasFailed ?? this.hasFailed,
-  );
+  PlayState copyWith({Game? game, List<Times>? times, GameEnd? end, bool? hasFailed, Pace? pace}) =>
+      PlayState(
+        setup: setup,
+        game: game ?? this.game,
+        times: times ?? this.times,
+        end: end ?? this.end,
+        review: review,
+        hintStep: hintStep,
+        hint: hint,
+        hasFailed: hasFailed ?? this.hasFailed,
+        pace: pace ?? this.pace,
+      );
 
   PlayState withReview(ReviewedMove? review) => PlayState(
     setup: setup,
@@ -116,6 +141,7 @@ final class PlayState {
     hintStep: hintStep,
     hint: hint,
     hasFailed: hasFailed,
+    pace: pace,
   );
 
   PlayState withHint(HintStep? step, [Move? hint]) => PlayState(
@@ -127,24 +153,16 @@ final class PlayState {
     hintStep: step,
     hint: hint,
     hasFailed: hasFailed,
+    pace: pace,
   );
 }
 
 /// The text that keeps a game. What the engine said about it is not kept.
 String writePlay(PlayState? state) => jsonEncode({
-  'version': 1,
+  'version': 2,
   if (state != null) ...{
-    // The app starts no games between two people or two opponents yet.
-    'opponent': switch (state.setup.opponent!) {
-      MaiaOpponent(:final rating) => {'maia': rating},
-      CharacterOpponent(:final character, :final rating) => {
-        'character': character.name,
-        'rating': rating,
-      },
-      ClassicOpponent(:final classic, :final level) => {'classic': classic.name, 'level': level},
-      StockfishOpponent(:final level) => {'stockfish': level},
-    },
-    'side': state.setup.side!.name,
+    'white': _write(state.setup.white),
+    'black': _write(state.setup.black),
     if (state.setup.timeControl case TimeControl(:final minutes, :final increment))
       'time': [minutes, increment],
     if (state.game.start.position case final start when start != Chess.initial) 'start': start.fen,
@@ -155,15 +173,28 @@ String writePlay(PlayState? state) => jsonEncode({
     ],
     if (state.end case (:final reason, :final winner)?)
       'end': {'reason': reason.name, 'winner': winner?.name},
+    if (state.pace != Pace.running) 'paused': true,
   },
 });
 
-/// Understands what [writePlay] writes. Throws an [Exception] for anything else.
+Map<String, Object?> _write(Player player) => switch (player) {
+  Person(:final name) => {'person': name},
+  MaiaOpponent(:final rating) => {'maia': rating},
+  CharacterOpponent(:final character, :final rating) => {
+    'character': character.name,
+    'rating': rating,
+  },
+  ClassicOpponent(:final classic, :final level) => {'classic': classic.name, 'level': level},
+  StockfishOpponent(:final level) => {'stockfish': level},
+};
+
+/// Understands what [writePlay] writes, and what it wrote in earlier versions of the app. Throws an
+/// [Exception] for anything else.
 PlayState? readPlay(String text) {
-  final json = jsonDecode(text);
-  if (json case {'version': 1, 'moves': final List<Object?> moves}) {
-    final opponent =
-        _opponentFrom(json['opponent']) ?? (throw FormatException('Not a saved opponent', text));
+  final json = _inVersion2(jsonDecode(text));
+  if (json case {'version': 2, 'moves': final List<Object?> moves}) {
+    final (white, black) = (_playerFrom(json['white']), _playerFrom(json['black']));
+    if (white == null || black == null) throw FormatException('Not a saved player', text);
     var game = Game.from(
       GameNode(
         position: switch (json['start']) {
@@ -182,9 +213,9 @@ PlayState? readPlay(String text) {
       game = game.play(move);
     }
     final state = PlayState(
-      setup: GameSetup(
-        opponent: opponent,
-        side: _side(json['side']) ?? Side.white,
+      setup: GameSetup.between(
+        white: white,
+        black: black,
         timeControl: switch (json['time']) {
           [final int minutes, final int increment] => TimeControl(minutes, increment),
           _ => null,
@@ -204,6 +235,7 @@ PlayState? readPlay(String text) {
         ),
         _ => null,
       },
+      pace: json['paused'] == true ? Pace.paused : Pace.running,
     );
     final hasClock = state.setup.timeControl != null;
     if (state.times.length != (hasClock ? moves.length + 1 : 0)) {
@@ -211,13 +243,29 @@ PlayState? readPlay(String text) {
     }
     return state;
   }
-  if (json case {'version': 1}) return null;
+  if (json case {'version': 2}) return null;
   throw FormatException('Not a saved game', text);
+}
+
+/// Until version 1.8.0 of the app every game was against the computer. What was kept is the opponent, and
+/// the side of the user.
+Object? _inVersion2(Object? json) {
+  if (json is! Map<String, Object?> || json['version'] != 1) return json;
+  const user = {'person': null};
+  final opponent = json['opponent'];
+  final isBlack = json['side'] == 'black';
+  return {
+    ...json,
+    'version': 2,
+    'white': isBlack ? opponent : user,
+    'black': isBlack ? user : opponent,
+  };
 }
 
 Side? _side(Object? name) => Side.values.where((side) => side.name == name).firstOrNull;
 
-Opponent? _opponentFrom(Object? json) => switch (json) {
+Player? _playerFrom(Object? json) => switch (json) {
+  {'person': final String? name} => Person(name),
   {'maia': final int rating} => MaiaOpponent(rating),
   {'character': final String name, 'rating': final int rating} => switch (Character.values
       .asNameMap()[name]) {
