@@ -28,6 +28,10 @@ class PlayController extends Notifier<PlayState?> {
   /// An answer that comes at once does not feel like one of an opponent.
   static const _shortestAnswer = Duration(milliseconds: 600);
 
+  /// How long the move of the opponent is alone on the board if the user has the next one ready. Nobody
+  /// could follow two moves at once.
+  static const _premovePause = Duration(milliseconds: 300);
+
   /// A game that hardly began does not go to the library.
   static const minMovesToKeep = 2;
 
@@ -148,10 +152,25 @@ class PlayController extends Notifier<PlayState?> {
     _play(move);
   }
 
+  /// Keeps a move of the user until the opponent has moved, instead of any other. Null forgets it.
+  void premove(Move? move) {
+    final state = this.state;
+    if (state == null) return;
+    if (state.canPremove && state.game.isAtEnd) {
+      this.state = state.withPremove(move);
+    } else if (move != null && state.line.position.isLegal(move)) {
+      // The opponent has moved while the user let go of the piece.
+      play(move);
+    }
+  }
+
   /// Shows an earlier position, or the last one. The game itself goes on.
   void look(Game Function(Game game) at) {
     final state = this.state;
-    if (state != null) this.state = state.copyWith(game: at(state.game));
+    if (state == null) return;
+    final next = state.copyWith(game: at(state.game));
+    // Nothing is played that cannot be seen.
+    this.state = next.game.isAtEnd ? next : next.withPremove(null);
   }
 
   /// Takes back the last move of the user, and the answer if there was one. The clocks go back too.
@@ -240,6 +259,7 @@ class PlayController extends Notifier<PlayState?> {
       times: times,
       // What was said about the user's move stays until the next one.
       review: state.mover is Person ? null : state.review,
+      premove: state.mover is Person ? null : state.premove,
     );
     if (game.status case GameOver(:final winner)) {
       _finish((reason: EndReason.board, winner: winner));
@@ -252,7 +272,12 @@ class PlayController extends Notifier<PlayState?> {
     _keepReady();
     final state = this.state;
     if (!_isWatched || state == null || state.end != null || state.hasFailed) return;
-    _startClock();
+    if (state.premove case final premove? when state.line.position.isLegal(premove)) {
+      // It takes no time, so the clock does not run.
+      unawaited(_playPremove(premove));
+    } else {
+      _startClock();
+    }
     if (state.mover case final Opponent opponent) {
       unawaited(_letOpponentPlay(opponent));
     } else if (ref.read(playFeedbackProvider)) {
@@ -261,9 +286,18 @@ class PlayController extends Notifier<PlayState?> {
     }
   }
 
+  Future<void> _playPremove(Move move) async {
+    final turn = ++_turn;
+    await Future<void>.delayed(_premovePause);
+    if (ref.mounted && turn == _turn) _play(move);
+  }
+
   void _stop() {
     _turn++;
     _help = null;
+    if (state case final state? when state.premove != null) {
+      this.state = state.withPremove(null);
+    }
     if (state case final state? when state.hintStep == HintStep.waiting) {
       this.state = state.withHint(null);
     }

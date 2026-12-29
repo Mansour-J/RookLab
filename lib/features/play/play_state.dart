@@ -61,6 +61,7 @@ final class PlayState {
     this.hintStep,
     this.hint,
     this.hasFailed = false,
+    this.premove,
   });
 
   final GameSetup setup;
@@ -84,6 +85,10 @@ final class PlayState {
   /// Whether the opponent, or the engine that helps, has stopped working.
   final bool hasFailed;
 
+  /// What the user wants to play as soon as the opponent has moved. If it is still there after that, it has
+  /// turned out not to be legal.
+  final Move? premove;
+
   /// The game, opened at its last position.
   late final Game line = game.toEnd();
 
@@ -91,6 +96,9 @@ final class PlayState {
   Player get mover => setup.playerOf(line.position.turn);
 
   bool get isUsersTurn => end == null && mover is Person;
+
+  /// Whether the opponent is thinking, and the user can do that too.
+  bool get canPremove => end == null && !hasFailed && mover is Opponent && setup.opponent != null;
 
   /// Whether the user has made a move that can be taken back.
   bool get canTakeBack =>
@@ -105,6 +113,7 @@ final class PlayState {
     hintStep: hintStep,
     hint: hint,
     hasFailed: hasFailed ?? this.hasFailed,
+    premove: premove,
   );
 
   PlayState withReview(ReviewedMove? review) => PlayState(
@@ -116,6 +125,7 @@ final class PlayState {
     hintStep: hintStep,
     hint: hint,
     hasFailed: hasFailed,
+    premove: premove,
   );
 
   PlayState withHint(HintStep? step, [Move? hint]) => PlayState(
@@ -127,6 +137,19 @@ final class PlayState {
     hintStep: step,
     hint: hint,
     hasFailed: hasFailed,
+    premove: premove,
+  );
+
+  PlayState withPremove(Move? premove) => PlayState(
+    setup: setup,
+    game: game,
+    times: times,
+    end: end,
+    review: review,
+    hintStep: hintStep,
+    hint: hint,
+    hasFailed: hasFailed,
+    premove: premove,
   );
 }
 
