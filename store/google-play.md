@@ -59,6 +59,7 @@ PLAY
 • Against Maia, which learnt from people and makes mistakes like them
 • Against eight bots, each with a character of its own: one attacks, one defends, one copies your moves
 • Against three chess programs of the past, the first from 1948
+• With a coach: when you blunder, the game pauses, says why, and lets you think again
 • With or without a clock, with hints if you like, and with a review afterwards
 
 WHAT YOUR GAMES SAY

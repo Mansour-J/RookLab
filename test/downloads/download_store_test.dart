@@ -204,9 +204,12 @@ void main() {
   });
 
   test('starting again does not lose the new download to the end of the old one', () async {
-    var arriving = StreamController<List<int>>();
-    addTearDown(() => arriving.close());
-    final store = storeOf(content, () => arriving.stream);
+    final first = StreamController<List<int>>();
+    addTearDown(first.close);
+    final store = storeOf(
+      content,
+      () => first.hasListener || first.isClosed ? Stream.value(content) : first.stream,
+    );
     final container = ProviderContainer(
       overrides: [downloadStoreProvider.overrideWithValue(store)],
     );
@@ -220,22 +223,21 @@ void main() {
     }
 
     downloads.start(Download.maia);
-    arriving.add(content.sublist(0, 500));
+    first.add(content.sublist(0, 500));
     await until((it) => it is Downloading && it.received == 500);
     for (var i = 0; i < 2; i++) {
       downloads.cancel(Download.maia);
       expect(status(), isA<NotDownloaded>());
-      unawaited(arriving.close());
-      arriving = StreamController<List<int>>()..add(content);
-      unawaited(arriving.close());
       downloads.start(Download.maia);
     }
+    // The connection of the first one stands still, so it has not ended yet.
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(status(), isA<Downloading>().having((it) => it.received, 'received', 0));
+    unawaited(first.close());
     await until((it) => it is! Downloading);
     expect((status() as Downloaded).file.readAsBytesSync(), content);
 
     // The same after deleting it.
-    arriving = StreamController<List<int>>()..add(content);
-    unawaited(arriving.close());
     unawaited(downloads.clear(Download.maia));
     downloads.start(Download.maia);
     await until((it) => it is! Downloading);
