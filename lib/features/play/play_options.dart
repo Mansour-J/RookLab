@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/features/play/game_switches.dart';
 import 'package:rooklab/features/play/help_switches.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 
@@ -23,7 +24,7 @@ class PlayOptions extends StatelessWidget {
             horizontal: math.max(0, (constraints.maxWidth - _maxContentWidth) / 2),
             vertical: 8,
           ),
-          children: const [HelpSwitches(), _MarksLink()],
+          children: const [HelpSwitches(), _MarksLink(), GameSwitches()],
         ),
       ),
     ),

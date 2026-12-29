@@ -32,7 +32,12 @@ class PlayMessages extends ConsumerWidget {
       children: [
         const PlayMessage(),
         if (state != null && _isOnlyPlaying(state)) ...[
-          if (help.explains && state.review != null) _Explanation(state.review!, state.setup),
+          // Below the message about that move, unless there is another one.
+          if (help.explains &&
+              state.review != null &&
+              state.plannedMove == null &&
+              state.draw == null)
+            _Explanation(state.review!, state.setup),
           if (state.line.moves.lastOrNull case final move?
               when state.setup.playerOf(move.side) is Opponent)
             _OpponentRemark(state, help),

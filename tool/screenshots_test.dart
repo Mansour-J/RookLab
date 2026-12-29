@@ -27,17 +27,20 @@ import 'package:rooklab/features/books/book_shelf.dart';
 import 'package:rooklab/features/books/reader_controller.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/game_switches.dart';
 import 'package:rooklab/features/play/help.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/settings/theme_mode.dart';
 import 'package:rooklab/features/training/openings_screen.dart';
 import 'package:rooklab/features/training/storm_controller.dart';
 import 'package:rooklab/features/training/streak_controller.dart';
+import 'package:rooklab/library/bot_records.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/marks/mark.dart';
 import 'package:rooklab/marks/mark_settings.dart';
 import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/online/players.dart';
+import 'package:rooklab/storage/bot_game_table.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/puzzles.dart';
@@ -170,6 +173,11 @@ void main() {
 
         await tester.openScreen('Play');
         await _save(tester, '$prefix-play-setup');
+        await tester.ensureVisible(find.text('Other clock'));
+        await tester.pumpAndSettle();
+        await tester.tapAndSettle(find.text('Other clock'));
+        await _save(tester, '$prefix-play-clock');
+        await tester.tapAndSettle(find.text('Cancel'));
         await tester.openAt('/play/options');
         await _save(tester, '$prefix-play-options');
         await tester.openScreen('Play');
@@ -246,11 +254,28 @@ void main() {
           await _save(tester, '$prefix-play-moves');
           await tester.chooseTab('Game');
         }
+        await tools.read(premovesProvider.notifier).select(true);
+        await tester.tapMoves(['e5f7', 'f7h8']);
+        await _save(tester, '$prefix-play-planned');
         play.resign();
         await tester.pumpAndSettle();
         await _save(tester, '$prefix-play-over');
         play.close();
+        final records = tools.read(botRecordsProvider.notifier);
+        for (final (number, outcome) in [
+          for (var win = 0; win < 3; win++) BotGameOutcome.won,
+          BotGameOutcome.drawn,
+          BotGameOutcome.lost,
+        ].indexed) {
+          records
+            ..add('comet $number', bot: 'Comet 1100', outcome: outcome)
+            ..add('maia $number', bot: 'Maia 1100', outcome: outcome);
+        }
         await tester.pumpAndSettle();
+        await _save(tester, '$prefix-play-record');
+        await tester.tapAndSettle(find.textContaining('Your record: '));
+        await _save(tester, '$prefix-play-records');
+        await tester.tapAndSettle(find.text('Close'));
         play.start(
           const GameSetup(
             opponent: MaiaOpponent(1500),

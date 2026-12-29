@@ -14,7 +14,6 @@ import 'package:rooklab/features/board/analysis.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/board_location.dart';
 import 'package:rooklab/features/board/board_threat.dart';
-import 'package:rooklab/features/board/load_dialog.dart';
 import 'package:rooklab/features/board/note_dialog.dart';
 import 'package:rooklab/features/board/shortcuts_dialog.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -22,6 +21,7 @@ import 'package:rooklab/library/analyse_game.dart';
 import 'package:rooklab/marks/mark.dart';
 import 'package:rooklab/marks/mark_settings.dart';
 import 'package:rooklab/notation/copy_text.dart';
+import 'package:rooklab/notation/load_dialog.dart';
 
 /// Everything that can be done on the Board screen, besides moving pieces. The buttons, the menu and
 /// the keyboard all go through here.

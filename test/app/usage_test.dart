@@ -19,6 +19,8 @@ import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/features/books/book_shelf.dart';
 import 'package:rooklab/features/games/group_location.dart';
 import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/game_switches.dart';
+import 'package:rooklab/features/play/help.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/settings/theme_mode.dart';
 import 'package:rooklab/features/training/openings_screen.dart';
@@ -672,6 +674,60 @@ void main() {
     await tester.takeTold();
     tester.play.close();
     expect(await tester.takeTold(), isEmpty);
+  });
+
+  testWidgets('a game begins and ends once, whatever happens in it', (tester) async {
+    await tester.startCounted();
+    final container = tester.container();
+    await container.read(pauseAtBlundersProvider.notifier).select(false);
+    await container.read(playFeedbackProvider.notifier).select(false);
+    await container.read(botsResignProvider.notifier).select(true);
+    await tester.openAt('/play');
+    Future<void> start() async {
+      tester.play.start(
+        const GameSetup(opponent: MaiaOpponent(1500), side: Side.white, timeControl: null),
+        userName: 'Ada',
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> judge(String score) async {
+      engine
+        ..report(14, ['$score pv a2a3'])
+        ..finish();
+      await tester.pumpAndSettle();
+    }
+
+    Future<List<String>> takeGames() async => [
+      for (final event in await tester.takeTold())
+        if (event.startsWith('play:')) event,
+    ];
+    const about = '{opponent: maia, opponent_level: 1400-1799';
+    const begins = 'play:game_start $about, start: ordinary, has_clock: false}';
+
+    await start();
+    maia.moves.addAll(['a7a6', 'b7b6', 'c7c6']);
+    for (final move in ['a2a3', 'b2b3']) {
+      await judge('cp 1400');
+      await tester.playAndWait([move]);
+    }
+    // It goes on from an earlier position, and then the opponent resigns.
+    tester.play.playFrom(container.read(playProvider)!.line.moves[1].position, move('c2c3'));
+    await tester.letOtherSideMove();
+    await judge('cp 1400');
+    await tester.tapMoves(['d2d3']);
+    await judge('cp -1400');
+    await tester.letOtherSideMove();
+    expect(await takeGames(), [begins, 'play:game_finish $about, result: won, moves: 0-9}']);
+
+    await start();
+    unawaited(tester.play.offerDraw());
+    await tester.pump();
+    await judge('cp 300');
+    await tester.letOtherSideMove();
+    expect(await takeGames(), [begins, 'play:game_finish $about, result: drawn, moves: 0-9}']);
+    tester.play.close();
+    expect(await takeGames(), isEmpty);
   });
 
   _testEvent(EventKind.exerciseFinish, 'says the kind, and how hard a puzzle was', (tester) async {

@@ -23,17 +23,7 @@ class HelpSwitches extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-          child: Semantics(
-            container: true,
-            header: true,
-            child: Text(
-              l10n.help,
-              style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.primary),
-            ),
-          ),
-        ),
+        SwitchesTitle(l10n.help),
         if (!ref.watch(isReadyProvider(Download.stockfish)))
           ListTile(
             leading: Icon(Icons.download, color: theme.colorScheme.primary),
@@ -79,6 +69,29 @@ class HelpSwitches extends ConsumerWidget {
             isDetail: true,
           ),
       ],
+    );
+  }
+}
+
+/// What the switches below it are about.
+class SwitchesTitle extends StatelessWidget {
+  const SwitchesTitle(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      child: Semantics(
+        container: true,
+        header: true,
+        child: Text(
+          text,
+          style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.primary),
+        ),
+      ),
     );
   }
 }
