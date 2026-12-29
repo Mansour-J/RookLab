@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chessboard/board_marks.dart';
 import 'package:rooklab/chessboard/board_sign.dart';
+import 'package:rooklab/chessboard/board_view.dart';
 import 'package:rooklab/chessboard/mini_board.dart';
 
 import '../support/app.dart';
@@ -65,6 +66,63 @@ void main() {
       lines: {(from: Square.c1, to: Square.c8, color: _color)},
     );
     expect(_squares(marks), [Square.c1, Square.b1, Square.a1]);
+  });
+
+  test('squares can be cleared, together with all that leads over them', () {
+    final marks = BoardMarks(
+      signs: {
+        Square.b2: [_sign],
+        Square.h1: [_sign],
+      },
+      moves: {
+        (from: Square.b1, to: Square.c3, color: _color),
+        (from: Square.g8, to: Square.b3, color: _color),
+      },
+      lines: {
+        (from: Square.a1, to: Square.d4, color: _color),
+        (from: Square.a7, to: Square.d7, color: _color),
+      },
+      inWords: 'Words',
+    );
+    final cleared = marks.clearOf({Square.b2, Square.b3});
+    expect(cleared.signs.keys, [Square.h1]);
+    expect(cleared.moves, {(from: Square.b1, to: Square.c3, color: _color)});
+    expect(cleared.lines, {(from: Square.a7, to: Square.d7, color: _color)});
+    expect(cleared.inWords, 'Words');
+  });
+
+  testWidgets('other arrows on the board are in front of lines, and behind signs', (tester) async {
+    await tester.startApp();
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: tester.container(),
+        child: MaterialApp(
+          home: BoardView(
+            position: Chess.initial,
+            semanticLabel: 'Board',
+            arrow: const NormalMove(from: Square.e2, to: Square.e4),
+            marks: BoardMarks(
+              signs: {
+                Square.a1: [_sign],
+              },
+              moves: {(from: Square.b1, to: Square.b8, color: _color)},
+              lines: {(from: Square.c1, to: Square.c8, color: _color)},
+            ),
+          ),
+        ),
+      ),
+    );
+    final shapes = tester.widget<Chessboard>(find.byType(Chessboard)).shapes;
+    expect(
+      [
+        for (final shape in shapes)
+          switch (shape) {
+            Arrow(:final orig) || CustomShape(:final orig) => orig,
+            _ => null,
+          },
+      ],
+      [Square.c1, Square.e2, Square.b1, Square.a1],
+    );
   });
 
   test('there is room for two signs on a square', () {

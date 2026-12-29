@@ -34,18 +34,32 @@ final class BoardMarks {
   /// All of it, for screen readers.
   final String inWords;
 
+  /// The same with nothing on [squares], where something else has to be seen. The words stay.
+  BoardMarks clearOf(Set<Square> squares) {
+    bool isElsewhere(BoardLink link) =>
+        squares.intersection({link.from, link.to, ...between(link.from, link.to).squares}).isEmpty;
+    return BoardMarks(
+      signs: {
+        for (final MapEntry(key: square, value: signs) in signs.entries)
+          if (!squares.contains(square)) square: signs,
+      },
+      moves: {...moves.where(isElsewhere)},
+      lines: {...lines.where(isElsewhere)},
+      inWords: inWords,
+    );
+  }
+
   /// From back to front.
   Set<Shape> shapesOn(Side orientation) => {
-    for (final (links, isMove) in [(lines, false), (moves, true)])
-      for (final (:from, :to, :color) in links)
-        // A king that castles can end up where it was, in Chess960.
-        if (from != to)
-          CustomShape(
-            orig: from,
-            child: CustomPaint(
-              painter: _LinkPainter(_distance(from, to, orientation), color, isMove: isMove),
-            ),
-          ),
+    ...linesOn(orientation),
+    ...movesAndSignsOn(orientation),
+  };
+
+  /// These belong below other arrows on the board, because they can lead along the same squares.
+  Set<Shape> linesOn(Side orientation) => _linksOn(orientation, lines, isMove: false);
+
+  Set<Shape> movesAndSignsOn(Side orientation) => {
+    ..._linksOn(orientation, moves, isMove: true),
     for (final MapEntry(key: square, value: signs) in signs.entries)
       for (final (sign, corner) in [
         // Not in the other corners, where the coordinates are.
@@ -64,6 +78,18 @@ final class BoardMarks {
               ),
             ),
           ),
+  };
+
+  static Set<Shape> _linksOn(Side orientation, Set<BoardLink> links, {required bool isMove}) => {
+    for (final (:from, :to, :color) in links)
+      // A king that castles can end up where it was, in Chess960.
+      if (from != to)
+        CustomShape(
+          orig: from,
+          child: CustomPaint(
+            painter: _LinkPainter(_distance(from, to, orientation), color, isMove: isMove),
+          ),
+        ),
   };
 
   /// As a part of a square.

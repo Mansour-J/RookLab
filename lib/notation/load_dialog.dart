@@ -12,16 +12,40 @@ import 'package:rooklab/notation/game_title.dart';
 
 /// Asks for a game or a position as text. Returns null if there is none after all.
 ///
-/// If [paste] is true, this starts with what is on the clipboard.
-Future<Game?> showLoadDialog(BuildContext context, {bool paste = false}) => showDialog<Game>(
+/// If [paste] is true, this starts with what is on the clipboard. The [title], the [explanation] and the
+/// [action] say what the game is for. If it is of no use for that, [problemIn] says why.
+Future<Game?> showLoadDialog(
+  BuildContext context, {
+  bool paste = false,
+  String? title,
+  String? explanation,
+  String? action,
+  String? Function(Game game)? problemIn,
+}) => showDialog<Game>(
   context: context,
-  builder: (context) => _LoadDialog(paste: paste),
+  builder: (context) => _LoadDialog(
+    paste: paste,
+    title: title,
+    explanation: explanation,
+    action: action,
+    problemIn: problemIn,
+  ),
 );
 
 class _LoadDialog extends StatefulWidget {
-  const _LoadDialog({required this.paste});
+  const _LoadDialog({
+    required this.paste,
+    required this.title,
+    required this.explanation,
+    required this.action,
+    required this.problemIn,
+  });
 
   final bool paste;
+  final String? title;
+  final String? explanation;
+  final String? action;
+  final String? Function(Game game)? problemIn;
 
   @override
   State<_LoadDialog> createState() => _LoadDialogState();
@@ -71,6 +95,8 @@ class _LoadDialogState extends State<_LoadDialog> {
       final reading = readGame(text);
       if (reading.firstIllegalMove case final move? when reading.game.isAtEnd) {
         _show(problem: l10n.firstMoveIsIllegal(move));
+      } else if (widget.problemIn?.call(reading.game) case final problem?) {
+        _show(problem: problem);
       } else {
         _show(reading: reading);
       }
@@ -99,7 +125,7 @@ class _LoadDialogState extends State<_LoadDialog> {
           },
       },
       child: AlertDialog(
-        title: Text(l10n.loadTitle),
+        title: Text(widget.title ?? l10n.loadTitle),
         // With an open keyboard there is little room on a phone.
         scrollable: true,
         content: SizedBox(
@@ -107,6 +133,10 @@ class _LoadDialogState extends State<_LoadDialog> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (widget.explanation case final explanation?) ...[
+                Text(explanation),
+                const SizedBox(height: 12),
+              ],
               TextField(
                 controller: _text,
                 onChanged: _read,
@@ -152,7 +182,10 @@ class _LoadDialogState extends State<_LoadDialog> {
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
-          FilledButton(onPressed: canLoad ? _load : null, child: Text(l10n.loadGame)),
+          FilledButton(
+            onPressed: canLoad ? _load : null,
+            child: Text(widget.action ?? l10n.loadGame),
+          ),
         ],
       ),
     );

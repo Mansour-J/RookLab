@@ -1,0 +1,84 @@
+import 'package:dartchess/dartchess.dart' show Position;
+
+/// What the user and the opponent say about a draw. It is forgotten with the next move.
+enum DrawTalk {
+  /// The opponent offers one.
+  offered,
+
+  /// The user offers one, and has no answer yet.
+  asked,
+
+  /// The opponent declines, because the game is still open.
+  tooEarly,
+
+  /// The opponent declines, because it likes its own position better.
+  standsBetter,
+}
+
+/// What an opponent makes of the game, apart from its moves: when it resigns, offers a draw, and takes one.
+///
+/// It goes by what Stockfish thinks, because no other opponent knows how it stands: by the chances of the user
+/// to win, from 0 to 1, whenever they had to move and somebody has judged that. The numbers below come from
+/// 120 games between bots, which `tool/bot_manners.dart` has counted.
+class BotManners {
+  /// The game is lost when the user was this likely to win for [_lostTurns]. That is about twelve pawns.
+  static const _lost = 0.99;
+  static const _lostTurns = 3;
+
+  /// How far from even the chances can be in a game that nobody will win. It is a third of a pawn.
+  static const _level = 0.031;
+  static const _levelTurns = 8;
+
+  static const _firstOffer = 41;
+  static const _movesBetweenOffers = 20;
+
+  /// The opponent takes a draw when the user is this likely to win, and does not when they are this unlikely.
+  static const _worse = 0.6;
+  static const _better = 0.45;
+
+  /// In between, it takes a draw from this move on.
+  static const _firstDraw = 30;
+  static const _movesBetweenQuestions = 10;
+
+  /// From which move on the opponent can offer a draw, and the user.
+  var _nextOffer = _firstOffer;
+  var _nextQuestion = 0;
+
+  /// Whether it matters how [position] stands, in which the user has to move.
+  bool needsJudgement(Position position, {required bool resigns, required bool offersDraws}) =>
+      resigns || offersDraws && position.fullmoves > _nextOffer - _levelTurns;
+
+  /// Whether the opponent may want to resign after these [chances] of the user, one turn after the other.
+  static bool looksLost(List<double> chances) => _wereLast(_lostTurns, chances, isLost);
+
+  /// Whether nobody would play on for the opponent when the user has these [chances].
+  static bool isLost(double chances) => chances >= _lost;
+
+  /// Whether the opponent offers a draw now that the user has to move in [position], after these [chances].
+  /// It remembers that.
+  bool offersDraw(Position position, List<double> chances) {
+    final move = position.fullmoves;
+    bool isLevel(double chances) => (chances - 0.5).abs() <= _level;
+    if (move < _nextOffer || !_wereLast(_levelTurns, chances, isLevel)) return false;
+    _nextOffer = move + _movesBetweenOffers;
+    return true;
+  }
+
+  /// From which move on the user can offer a draw again. Null if they can do that in [position].
+  int? nextQuestion(Position position) => position.fullmoves < _nextQuestion ? _nextQuestion : null;
+
+  /// Why the opponent declines when the user offers a draw in [position] and has these [chances]. Null if it
+  /// accepts.
+  DrawTalk? decline(Position position, double chances) {
+    final move = position.fullmoves;
+    _nextQuestion = move + _movesBetweenQuestions;
+    return switch (chances) {
+      < _better => DrawTalk.standsBetter,
+      < _worse when move < _firstDraw => DrawTalk.tooEarly,
+      _ => null,
+    };
+  }
+
+  static bool _wereLast(int turns, List<double> chances, bool Function(double chances) test) =>
+      chances.length >= turns && chances.skip(chances.length - turns).every(test);
+}

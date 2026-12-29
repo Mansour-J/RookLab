@@ -14,6 +14,7 @@ class MoveField extends StatefulWidget {
     super.key,
     required this.controller,
     required this.position,
+    this.positionFor,
     this.problem,
     required this.onMove,
     required this.onClose,
@@ -23,6 +24,9 @@ class MoveField extends StatefulWidget {
 
   /// The position in which the moves are played.
   final Position position;
+
+  /// Where the text is a move, if that is not in [position].
+  final Position Function(String text)? positionFor;
 
   /// Why no move can be played now, or null if one can.
   final String? problem;
@@ -47,14 +51,15 @@ class _MoveFieldState extends State<MoveField> {
     final l10n = AppLocalizations.of(context);
     if (widget.problem case final problem?) return setState(() => _problem = problem);
 
-    switch (readMove(text, widget.position)) {
+    final position = widget.positionFor?.call(text) ?? widget.position;
+    switch (readMove(text, position)) {
       case []:
         setState(() => _problem = l10n.noSuchMove(text));
       case [final move]:
         widget.onMove(move);
         _clear();
       case final moves:
-        final names = [for (final move in moves) widget.position.makeSan(move).$2];
+        final names = [for (final move in moves) position.makeSan(move).$2];
         setState(() => _problem = l10n.severalMoves(names.join(', ')));
     }
   }

@@ -19,7 +19,8 @@ lib/
   own_puzzles/     puzzles from analysed games: finding them, and what the user has decided about them
   training/        what can be trained, when it comes back, and how it went
   library/         the games that are kept, analysing them, and what follows from an analysis
-  notation/        chess in words and signs: the move list, scores, titles, the evaluation bar
+  notation/        chess in words and signs: the move list, scores, titles, the evaluation bar, and the dialog
+                   that reads a game or a position
   marks/           what is pointed out on a board, such as pins and passed pawns: finding it, naming it, and
                    where the user wants to see it
   chessboard/      the board, how it looks, and the layout of a board with a panel
@@ -101,6 +102,9 @@ The board never changes position by itself, so what is on the screen is always w
 
 A typed move takes the same way. `readMove` finds the legal move that the text stands for, and hands it
 to the controller.
+
+A board takes a move for later, a pre-move, only if somebody gives it `onPremove`. Only the game against the
+computer does. The waiting move is part of that game's state, not of the board.
 
 ## Sounds and vibration
 
@@ -382,12 +386,25 @@ to download Stockfish: without it, the game goes on without a pause.
 A game "without help" is one whose `GameSetup` says so, and that is saved with the game. `Help.within` leaves
 nothing of the help then, whatever the switches say, also after a restart.
 
-Anything that is being thought about when the game changes, by taking back a move or by leaving the
-screen, belongs to an old `_turn`, and its answer is ignored.
+Anything that is being thought about when the game changes, by taking back a move, by leaving the screen or
+when the coach pauses it, belongs to an old `_turn`, and its answer is ignored. A pre-move is dropped then, too. If
+it is still there and still legal when the opponent has moved, it is played after a short wait, in which no clock runs.
+
+`BotManners` decides when an opponent resigns, offers a draw, or takes one. It goes by what the `Coach` knows about
+the positions in which the user had to move. If nobody else wants to know that, Stockfish is asked only when it
+matters, while the user thinks, and like the pause this is no reason to download it: without it, opponents do none
+of this. One that was lost from the beginning, in a position that the user had set up, does not resign, because they
+want to practise how to win that. In a game without help it is all the same, but then nobody says why an opponent
+declines a draw, because that tells how the game stands.
+
+The records against the opponents are not numbers that go up, but a row for each finished game, with the
+identifier that it has in the library. So the same game cannot count twice when a backup is restored, and deleting it
+from the library does not change the record.
 
 The clock keeps what was left after every move, and measures the current one with a stopwatch. So taking back a
-move is only cutting off the end of two lists. It runs while the user can see the game, and not before White's
-first move. When it runs out and the other side could not give mate with what it has, it is a draw.
+move, or playing on from an earlier position, is only cutting off the end of two lists. It runs while the user can
+see the game, and not before White's first move. When it runs out and the other side could not give mate with what it
+has, it is a draw.
 
 ## Games from Lichess and Chess.com
 
@@ -555,8 +572,9 @@ whether the user wants them there. They are worked out once for each position. A
 a third of a millisecond on a desktop PC.
 
 Only the boards on which marks give nothing away ask: the analysis board, a report, a game against the
-computer, and repeating mistakes. A test visits every page and looks for others. A game without help has none
-until it is over, and while the coach points at something, nothing else does.
+computer, and repeating mistakes. A test visits every page and looks for others. Whoever plays is not shown
+what they threaten themselves. A game without help has no marks until it is over, and while the coach points at
+something, nothing else does. A planned move gets its squares for itself.
 
 `gainOn` in `marks/exchange.dart` plays the captures on a square one by one, because a mark has to be right:
 a piece that is pinned can still take what pins it, and taking can end a pin.
@@ -595,8 +613,8 @@ if the user has them on, include it too.
   leaves it for another, it is also in the library.
 - **The number for the statistics** is in `statistics.json`. It is only about this device, so it is not part of a backup
   of RookLab or Android.
-- **Games, reviews, training results and runs of Streak and Storm** are in `rooklab.db`, an SQLite database. A game is
-  its PGN, what the list shows of it, and the analysis.
+- **Games, reviews, training results, runs of Streak and Storm, and the results against bots** are in `rooklab.db`,
+  an SQLite database. A game is its PGN, what the list shows of it, and the analysis.
   `database.dart` has the steps that bring an older file up to date. A damaged file is set aside. If it
   cannot be opened for another reason, the app starts without it and says so.
 
@@ -749,6 +767,14 @@ program or a library for each of five platforms, for opponents that take a few h
 few milliseconds. Ours give the same values as Morlock, after the correction of five slips that
 `tool/classics_reference` describes, and `test/bots` compares them. How strong they are, in ratings of Maia, was
 found with `tool/bot_match.dart` too.
+
+### When opponents resign and offer draws
+
+Stockfish judged 120 games that bots with ratings from 800 to 2200 had played to the end against each other. Of those
+that would have resigned after three turns with nine pawns less, 12 of 80 still got a draw or won. With twelve pawns
+less it was 7 of 70, three of them because of a stalemate on the last move. So it takes twelve pawns, and spares the
+user about eight moves. A draw is offered from move 41 on, after eight turns within a third of a pawn. That would have
+happened nine times, and eight of those games were drawn anyway. `tool/bot_manners.dart` counts all this.
 
 ### dart:io for the web
 

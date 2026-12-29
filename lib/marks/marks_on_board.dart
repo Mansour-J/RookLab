@@ -17,35 +17,43 @@ import 'package:rooklab/notation/move_words.dart';
 /// What to draw on a board that shows [game], as far as the user wants to see it in this [place]. For the
 /// build method of whatever shows the board.
 ///
-/// If the user plays for one side, that is [user]. What the other side would do is left out while it is to
-/// move anyway. What the user would do then would be a hint. With [isInFront], the engine looks for the best
-/// move before it does anything else.
+/// What the side would do that is not to move is only shown for [threatsOf]. For somebody who plays, their own
+/// threats would be hints. With [isInFront], the engine looks for the best move before it does anything else.
+///
+/// A [planned] move of the user is drawn on the same board, so it gets its squares for itself. It is played as
+/// soon as it can be, which is too soon to say anything about threats.
 BoardMarks marksOn(
   BuildContext context,
   WidgetRef ref,
   Game game,
   MarkPlace place, {
-  Side? user,
+  Set<Side> threatsOf = const {Side.white, Side.black},
+  Move? planned,
   bool isInFront = false,
 }) {
   if (game.status is GameOver) return BoardMarks.none;
   final position = game.position;
-  return ref.watch(
+  final marks = ref.watch(
     _boardMarksProvider((
       position: position,
       place: place,
-      hasThreats: user == null || user == position.turn,
+      hasThreats: planned == null && threatsOf.contains(position.turn.opposite),
+      needsEngine: threatsOf.isNotEmpty,
       isInFront: isInFront,
       isChess960: game.start.position.castlesAsInChess960,
       l10n: AppLocalizations.of(context),
     )),
   );
+  return planned == null ? marks : marks.clearOf({...planned.squares});
 }
 
 typedef _Board = ({
   Position position,
   MarkPlace place,
   bool hasThreats,
+
+  /// Also while there are no threats, if some can follow. It takes time to start.
+  bool needsEngine,
   bool isInFront,
   bool isChess960,
   AppLocalizations l10n,
@@ -61,8 +69,9 @@ final _marksProvider = Provider.autoDispose.family<List<Mark>, _Board>((ref, boa
 });
 
 final _boardMarksProvider = Provider.autoDispose.family<BoardMarks, _Board>((ref, board) {
-  final (:position, :place, :hasThreats, :isInFront, :isChess960, :l10n) = board;
-  final wantsThreat = ref.watch(markSettingsProvider).at(place).contains(MarkKind.bestMove);
+  final (:position, :place, :hasThreats, :needsEngine, :isInFront, :isChess960, :l10n) = board;
+  final wantsThreat =
+      needsEngine && ref.watch(markSettingsProvider).at(place).contains(MarkKind.bestMove);
   final search = (
     position: hasThreats ? position : null,
     isInFront: isInFront,

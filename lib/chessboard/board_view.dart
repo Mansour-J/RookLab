@@ -36,6 +36,8 @@ class BoardView extends ConsumerStatefulWidget {
     this.borderRadius = const BorderRadius.all(Radius.circular(4)),
     this.isSilent = false,
     this.onMove,
+    this.premove,
+    this.onPremove,
     this.onIdleTap,
   });
 
@@ -79,6 +81,14 @@ class BoardView extends ConsumerStatefulWidget {
   /// Called with every move made. The pieces cannot be moved if this is null.
   final ValueChanged<Move>? onMove;
 
+  /// The next move of the side that is not to move, which waits until it is.
+  final Move? premove;
+
+  /// Called when the user has chosen that move, and with null when they have dropped it. It can be any
+  /// that the piece could ever make, because nobody knows the position it will be played in. A pawn becomes
+  /// a queen. No move can be chosen ahead if this is null.
+  final ValueChanged<Move?>? onPremove;
+
   /// Called after a tap, or a click with the left mouse button, that did nothing else: it neither chose
   /// a piece, nor let go of one, nor moved one, nor drew. Dragging is no tap.
   final VoidCallback? onIdleTap;
@@ -93,14 +103,28 @@ class _BoardViewState extends ConsumerState<BoardView> {
 
   static const _warningColor = Color(0xCCB3261E);
 
-  late final _controller = ChessboardController(game: _gameData());
+  late final _controller = ChessboardController(game: _gameData())
+    ..premove = widget.premove
+    ..premoveNotifier.addListener(_onPremoveChange);
+
+  /// The side with the pieces that the user can touch now, if any.
+  Side? get _side {
+    final BoardView(:position, :onMove, :onPremove) = widget;
+    if (onMove != null) return position.turn;
+    return onPremove == null ? null : position.turn.opposite;
+  }
 
   GameData _gameData({bool canMove = true}) {
-    final BoardView(:position, :lastMove, :onMove) = widget;
+    final BoardView(:position, :lastMove, :onMove, :onPremove) = widget;
     return GameData(
       fen: position.fen,
       lastMove: lastMove,
-      playerSide: canMove && onMove != null ? PlayerSide.both : PlayerSide.none,
+      playerSide: switch (null) {
+        _ when canMove && onMove != null => PlayerSide.both,
+        _ when canMove && onPremove != null =>
+          position.turn == Side.white ? PlayerSide.black : PlayerSide.white,
+        _ => PlayerSide.none,
+      },
       sideToMove: position.turn,
       validMoves: makeLegalMoves(position),
       kingSquareInCheck: position.isCheck ? position.board.kingOf(position.turn) : null,
@@ -162,10 +186,29 @@ class _BoardViewState extends ConsumerState<BoardView> {
 
   void _onTouched(Square square) {
     _wasIdle = _isIdle;
-    if (widget.onMove == null || widget.isSilent) return;
-    if (widget.position.board.sideAt(square) == widget.position.turn) {
+    if (_side == null || widget.isSilent) return;
+    if (widget.position.board.sideAt(square) == _side) {
       ref.read(signalsProvider).give(Signal.select);
     }
+  }
+
+  /// The board changes this by itself when the user touches it.
+  void _onPremoveChange() {
+    final premove = _controller.premove;
+    if (premove == widget.premove) return;
+    if (premove != null && !widget.isSilent) ref.read(signalsProvider).give(Signal.select);
+    widget.onPremove?.call(premove);
+  }
+
+  /// Whether the user has a piece in their hand, or has chosen one, while the other side makes its move. Then
+  /// they can go on with it, unless it was taken.
+  bool _isStillHeld(BoardView oldWidget) {
+    if (oldWidget.onPremove == null || widget.onMove == null) return false;
+    // ignore: invalid_use_of_internal_member
+    final square = _controller.highlightNotifier.selected;
+    return square != null &&
+        widget.position.turn != oldWidget.position.turn &&
+        widget.position.board.pieceAt(square) == oldWidget.position.board.pieceAt(square);
   }
 
   @override
@@ -176,13 +219,14 @@ class _BoardViewState extends ConsumerState<BoardView> {
     }
     if (oldWidget.position != widget.position ||
         oldWidget.lastMove != widget.lastMove ||
-        (oldWidget.onMove == null) != (widget.onMove == null)) {
-      _controller
-        // A selected piece and an unanswered question about promotion belong to the old position. The
-        // board only forgets them when the pieces cannot be moved.
-        ..updatePosition(_gameData(canMove: false))
-        ..updatePosition(_gameData());
+        (oldWidget.onMove == null) != (widget.onMove == null) ||
+        (oldWidget.onPremove == null) != (widget.onPremove == null)) {
+      // A selected piece and an unanswered question about promotion belong to the old position. The board
+      // only forgets them when the pieces cannot be moved.
+      if (!_isStillHeld(oldWidget)) _controller.updatePosition(_gameData(canMove: false));
+      _controller.updatePosition(_gameData());
     }
+    _controller.premove = widget.premove;
   }
 
   @override
@@ -206,7 +250,7 @@ class _BoardViewState extends ConsumerState<BoardView> {
       enableCoordinates: hasCoordinates && !hasRim,
       animationDuration: Motion.of(context, ref.watch(moveSpeedProvider).duration),
       borderRadius: hasRim ? BorderRadius.zero : widget.borderRadius,
-      enablePremoves: false,
+      enablePremoves: widget.onPremove != null,
       dragFeedbackScale: hasMouse ? 1.1 : defaults.dragFeedbackScale,
       dragFeedbackOffset: hasMouse ? Offset.zero : defaults.dragFeedbackOffset,
       dragTargetKind: hasMouse ? DragTargetKind.square : defaults.dragTargetKind,
@@ -230,9 +274,10 @@ class _BoardViewState extends ConsumerState<BoardView> {
               alignment: Alignment.topLeft,
               padding: EdgeInsets.only(left: margin, top: margin),
               child: EdgePieces(
-                pieces: widget.onMove == null
-                    ? SquareSet.empty
-                    : widget.position.board.bySide(widget.position.turn),
+                pieces: switch (_side) {
+                  null => SquareSet.empty,
+                  final side => widget.position.board.bySide(side),
+                },
                 orientation: widget.orientation,
                 child: DrawingLayer(
                   size: size,
@@ -252,6 +297,7 @@ class _BoardViewState extends ConsumerState<BoardView> {
                       onMove: (move, {viaDragAndDrop}) => widget.onMove?.call(move),
                       settings: settings,
                       shapes: {
+                        ...widget.marks.linesOn(widget.orientation),
                         for (final drawing in widget.drawings) drawing.onBoard,
                         for (final (move, color) in [
                           (widget.warning, _warningColor),
@@ -260,7 +306,7 @@ class _BoardViewState extends ConsumerState<BoardView> {
                           // A king that castles can end up where it was, in Chess960.
                           if (move case NormalMove(:final from, :final to) when from != to)
                             Arrow(color: color, orig: from, dest: to),
-                        ...widget.marks.shapesOn(widget.orientation),
+                        ...widget.marks.movesAndSignsOn(widget.orientation),
                       },
                     ),
                   ),

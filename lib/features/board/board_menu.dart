@@ -4,8 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/board_location.dart';
-import 'package:rooklab/features/board/load_dialog.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/notation/load_dialog.dart';
 
 /// A button for the pages that lead to the board, with the ways to begin there. The app gives it to
 /// those pages, because they do not know this feature.
