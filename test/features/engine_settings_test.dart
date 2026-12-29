@@ -155,7 +155,6 @@ void main() {
       await tester.scrollTo(title('Limit of nodes'), list);
       expect(title('Limit of nodes', 'None'), findsOneWidget);
       int? nodes() => tester.container().read(engineNodesProvider);
-      Focus.of(tester.element(slider('Limit of nodes'))).unfocus();
       await tester.tapAt(tester.getCenter(slider('Limit of nodes')));
       await tester.pumpAndSettle();
       final before = nodes();

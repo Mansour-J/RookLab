@@ -424,7 +424,7 @@
   "explainNodeLimit": "A node is a position that the engine looks at. It stops there, or at the depth that you have chosen before",
   "noLimit": "None",
   "thinkWhileHidden": "Go on while the window is hidden",
-  "explainThinkWhileHidden": "Otherwise the engine rests when you minimise the app",
+  "explainThinkWhileHidden": "Otherwise the engine rests when you minimise the app. Reports go on in any case",
   "processorAndMemory": "Processor and memory",
   "threads": "Threads",
   "explainThreads": "How many parts of the processor work for the engine. This device has {count}",
