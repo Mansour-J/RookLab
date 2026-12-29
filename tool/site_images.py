@@ -26,7 +26,7 @@ WIDTHS = {"phone": (412, 824), "tablet": (1000, 2000), "desktop": (1000, 2000)}
 
 # What the first page shows of them: left, top, and the length of a side, in the pixels of the app.
 SQUARES = {
-    "games": ("desktop-report", 972, 80, 400),
+    "games": ("desktop-report", 972, 122, 400),
     "training": ("phone-puzzle", 0, 56, 412),
     "play": ("phone-bots", 0, 100, 412),
     "engine": ("desktop-engine", 968, 328, 408),
