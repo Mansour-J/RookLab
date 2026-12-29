@@ -34,11 +34,19 @@ const _fromPosition =
 extension on WidgetTester {
   PlayState get game => container().read(playProvider)!;
 
-  Future<void> openSaved(String text) async {
+  /// Opens the app after an update from version 1.8.0. The opponent goes on with [answer].
+  Future<void> openSaved(String text, {required String answer}) async {
     savedTexts['play.json'] = text;
     await startApp();
+    maia.moves.add(answer);
     await container().read(playFeedbackProvider.notifier).select(false);
     await openScreen('Play');
+    await letOpponentMove();
+  }
+
+  Future<void> letOpponentMove() async {
+    await pump(const Duration(milliseconds: 700));
+    await pumpAndSettle();
   }
 
   /// The game as it is saved now.
@@ -48,35 +56,30 @@ extension on WidgetTester {
 void main() {
   group('a game that version 1.8.0 saved', () {
     testWidgets('goes on where it was', (tester) async {
-      await tester.openSaved(_withoutClock);
-      expect(tester.game.line.line, 'e4 c5 Nf3');
-      expect(find.text('Maia 1500 is thinking'), findsOneWidget);
+      await tester.openSaved(_withoutClock, answer: 'd7d6');
+      expect(tester.game.line.line, 'e4 c5 Nf3 d6');
       expect(tester.orientation, Side.white);
-      maia.moves.add('d7d6');
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pumpAndSettle();
       expect(maia.ratings, [1500]);
       expect(find.text('Your move'), findsOneWidget);
       await tester.tapMoves(['d2d4']);
       expect(tester.saved['version'], 2);
       expect(tester.saved['white'], {'person': null});
       expect(tester.saved['black'], {'maia': 1500});
-      await tester.pump(const Duration(seconds: 1));
+      await tester.letOpponentMove();
     });
 
     testWidgets('has its clock, and the side of the user', (tester) async {
-      await tester.openSaved(_withClock);
+      await tester.openSaved(_withClock, answer: 'd1h5');
       expect(tester.game.setup.side, Side.black);
       expect(tester.orientation, Side.black);
       expect(find.text('Comet 1400'), findsOneWidget);
       expect(find.text('You'), findsOneWidget);
-      expect(find.text('3:02'), findsOneWidget);
-      expect(find.text('2:52'), findsOneWidget);
-      maia.moves.add('d1h5');
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pumpAndSettle();
       expect(tester.game.line.line, 'e4 e5 Qh5');
+      // Two seconds more for each move, less what it took. The other clock was at 171.5 seconds.
       expect(tester.game.setup.timeControl, const TimeControl(3, 2));
+      expect(tester.game.times.last.white.inSeconds, 183);
+      expect(tester.game.times.last.black, const Duration(milliseconds: 171500));
+      expect(find.text('3:04'), findsOneWidget);
       tester.container().read(playProvider.notifier).close();
       await tester.pumpAndSettle();
       // It is kept as a game of the user.
@@ -84,12 +87,15 @@ void main() {
     });
 
     testWidgets('is over if it was', (tester) async {
-      await tester.openSaved(_fromPosition);
+      await tester.openSaved(_fromPosition, answer: 'd1d7');
       expect(find.text('You won!'), findsOneWidget);
       expect(find.text('Checkmate'), findsOneWidget);
       expect(tester.game.setup.opponent?.name, 'Stockfish level 3');
       await tester.tapAndSettle(find.text('Rematch'));
       expect(tester.game.setup.side, Side.black);
+      engine.finish();
+      await tester.letOpponentMove();
+      expect(tester.game.line.line, 'e4');
     });
   });
 
