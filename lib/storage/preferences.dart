@@ -24,7 +24,7 @@ enum PreferenceKey {
   bestMoveArrow('engine.bestMoveArrow'),
   threatIsShown('engine.threat'),
 
-  /// Up to version 1.8.0. Now there are the next three in its place, and it only says what they begin with.
+  /// Up to version 1.9.0. Now there are the next three in its place, and it only says what they begin with.
   gameDepth('engine.gameDepth'),
   reportKind('engine.reportKind'),
   quickLimit('engine.quickLimit'),

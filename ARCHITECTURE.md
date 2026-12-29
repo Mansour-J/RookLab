@@ -444,7 +444,8 @@ code keeps them:
 - **Whoever counts need not ask.** The function in `countProvider` can be called at any time, and never fails. It does
   nothing if the user has switched the statistics off, or if the build has no key. Then `statisticsProvider` is null.
 - **`UsageObserver` listens to Riverpod.** It sees how downloads, updates and the analysis of games end, and which
-  providers fail. So those parts need not know that anybody counts.
+  providers fail. So those parts need not know that anybody counts. An engine of the user's own has providers that it
+  does not listen to, because nobody else has to know that there is one, or that it does not work.
 - **The number of the device and what waits** are together in `statistics.json`, so that all of it goes when the user
   switches it off. Whatever is still on its way then has no effect any more. That it is off is a setting like the
   others, so it goes along to another device, and the number does not.

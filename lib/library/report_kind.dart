@@ -42,7 +42,7 @@ final _deepLimitProvider = SettingProvider<EngineLimit>(
   ),
 );
 
-/// Begins with what the user chose up to version 1.8.0, when there was one kind of report with a depth of
+/// Begins with what the user chose up to version 1.9.0, when there was one kind of report with a depth of
 /// 12, 16 or 20.
 class _ReportSetting<T> extends Setting<T> {
   _ReportSetting(

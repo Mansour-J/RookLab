@@ -340,7 +340,7 @@ void main() {
     expect(fresh.container.read(preferencesProvider).keys, {'engine.lines'});
   });
 
-  test('the depth for games from version 1.8.0 counts again, whatever was chosen since', () async {
+  test('the depth for games from version 1.9.0 counts again, whatever was chosen since', () async {
     final old = await _Device.make({'engine.gameDepth': '12'});
     final bytes = old.backup.make();
     final here = await _Device.make({

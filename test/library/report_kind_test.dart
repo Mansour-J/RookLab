@@ -38,7 +38,7 @@ void main() {
     );
   });
 
-  test('the button does what it did before with the depth of version 1.8.0', () async {
+  test('the button does what it did before with the depth of version 1.9.0', () async {
     for (final (depth, expected) in const [
       ('12', (ReportKind.quick, EngineLimit(depth: 12), EngineLimit(depth: 20))),
       ('16', usual),

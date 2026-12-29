@@ -174,7 +174,7 @@ void main() {
       expect(errors, hasLength(damaged.length));
     });
 
-    test('reads the analyses of version 1.8.0', () {
+    test('reads the analyses of version 1.9.0', () {
       final [(:id, isNew: _)] = library().add([_game('A', 'B', '1. e4 *')]);
       for (final (depth, kind) in [
         (12, ReportKind.quick),

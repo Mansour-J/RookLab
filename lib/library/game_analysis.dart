@@ -26,7 +26,7 @@ final class GameAnalysis {
 
   final List<AnalysedPosition> positions;
 
-  /// Understands what [write] writes, and what it wrote up to version 1.8.0. Throws a [FormatException] for
+  /// Understands what [write] writes, and what it wrote up to version 1.9.0. Throws a [FormatException] for
   /// anything else.
   factory GameAnalysis.read(String text) => switch (jsonDecode(text)) {
     {'version': 1, 'depth': final int depth, 'positions': final List<Object?> positions} =>

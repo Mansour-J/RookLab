@@ -28,6 +28,8 @@ import 'package:rooklab/features/settings/theme_mode.dart';
 import 'package:rooklab/features/training/openings_screen.dart';
 import 'package:rooklab/features/training/storm_controller.dart';
 import 'package:rooklab/features/training/streak_controller.dart';
+import 'package:rooklab/library/game_analyser.dart';
+import 'package:rooklab/library/report_kind.dart';
 import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/own_puzzles/own_puzzles.dart';
 import 'package:rooklab/signals/signals.dart';
@@ -514,6 +516,28 @@ void main() {
     ]);
   });
 
+  _testEvent(EventKind.analysisFinish, 'counts a game once, with both kinds of report', (
+    tester,
+  ) async {
+    await tester.startCounted();
+    final added = tester.library.add([
+      for (var i = 0; i < 10; i++) readGame('[White "Player $i"]\n\n1. e4 *').game,
+    ]);
+    final games = [for (final (:id, isNew: _) in added) id];
+    Future<void> analyse(Iterable<String> ids, ReportKind kind) async {
+      tester.container().read(gameAnalyserProvider.notifier).analyse(ids, kind: kind);
+      await tester.pump();
+      await tester.pump();
+      await tester.analyseEverything();
+    }
+
+    await analyse(games.take(9), ReportKind.quick);
+    await analyse(games.take(9), ReportKind.deep);
+    expect(await tester.takeTold(), ['games:analysis_finish {games: 1}']);
+    await analyse(games.skip(9), ReportKind.quick);
+    expect(await tester.takeTold(), ['games:analysis_finish {games: 10}']);
+  });
+
   _testEvent(EventKind.analysisFinish, 'leaves out a deep report that was stopped', (tester) async {
     await tester.startCounted();
     await tester.openAt(gameLocation(tester.addOperaGame()));
@@ -904,6 +928,7 @@ void main() {
       ('/books/1/2', Area.books),
       ('/settings', null),
       ('/settings/board', null),
+      ('/settings/engine', null),
       ('/board', Area.board),
       ('/board/editor', Area.board),
       ('/games/other', Area.games),
