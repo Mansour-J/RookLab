@@ -73,7 +73,7 @@ Stockfish.
 | `maia` | dartchess, Riverpod, `downloads` |
 | `bots` | dartchess, Riverpod, `maia` |
 | `online` | dartchess, clock, Riverpod, `chess`, `storage` |
-| `library` | dartchess, Riverpod, `chess`, `downloads`, `engine`, `online`, `storage` |
+| `library` | clock, dartchess, Riverpod, sqlite3, `chess`, `downloads`, `engine`, `online`, `storage` |
 | `training` | dartchess, Flutter, Riverpod, `chess`, `downloads`, `library`, `storage` |
 | `insights` | dartchess, Riverpod, `chess`, `engine`, `library`, `storage`, `training` |
 | `statistics` | clock, Flutter, Riverpod, `bots`, `design`, `downloads`, `online`, `storage`, `training`, `updates` |

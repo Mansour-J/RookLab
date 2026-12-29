@@ -83,8 +83,10 @@ const _allowed = <String, Set<String>>{
   'maia': {'package:dartchess/', 'package:flutter_riverpod/', 'downloads'},
   'bots': {'package:dartchess/', 'package:flutter_riverpod/', 'maia'},
   'library': {
+    'package:clock/',
     'package:dartchess/',
     'package:flutter_riverpod/',
+    'package:sqlite3/',
     'chess',
     'downloads',
     'engine',
