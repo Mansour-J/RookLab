@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/features/board/saved_board.dart';
 import 'package:rooklab/features/play/play_state.dart';
+import 'package:rooklab/statistics/statistics.dart';
 import 'package:rooklab/storage/saved_text.dart';
 
 /// Saves what is not saved yet when the app is left. It may not come back from the background.
@@ -27,7 +28,11 @@ class _SaveOnExitState extends ConsumerState<SaveOnExit> {
   @override
   void initState() {
     super.initState();
-    _texts = [ref.read(savedBoardProvider), ref.read(savedPlayProvider)];
+    _texts = [
+      ref.read(savedBoardProvider),
+      ref.read(savedPlayProvider),
+      ref.read(savedStatisticsProvider),
+    ];
     _listener = AppLifecycleListener(
       onHide: () => unawaited(_flush()),
       // The window waits for the answer before it closes.

@@ -28,26 +28,51 @@
   <div class="hero">
     <div class="wrap">
       <h1>Privacy</h1>
-      <p>This is the privacy policy of the RookLab app, on every system it runs on, and of this site. It is from 29 December 2026.</p>
+      <p>This is the privacy policy of the RookLab app, on every system it runs on, and of this site. It is from 30 December 2026.</p>
     </div>
   </div>
 
   <section class="wrap text">
-    <p><b>RookLab collects no data about you.</b> It has no accounts, no advertisements and no statistics about its users. Those who make it receive nothing from the app, except feedback that somebody sends.</p>
+    <p><b>RookLab does not know who you are.</b> It has no accounts and no advertisements, and your games stay on your device. Those who make it receive only the feedback that somebody sends, and <a href="#statistics">statistics</a> about what is used, which you can switch off.</p>
 
     <h2>What stays on your device</h2>
-    <p>Your games, notes, analyses, puzzles, results and settings are saved on your device only. The analysis of your games happens there too. You can delete games and players in the app, and everything by deleting the app. On Windows and Linux, the folder with its data stays until you delete it.</p>
+    <p>Your games, notes, analyses, puzzles, results and settings are saved on your device only. The analysis of your games happens there too. The statistics say for example that you have solved a puzzle, but not which one. You can delete games and players in the app, and everything by deleting the app. On Windows and Linux, the folder with its data stays until you delete it.</p>
     <p>You can save a backup to a file. Where that file goes is up to you. If the backup of your Android or Apple device is switched on, the data of the app can be part of it, as with other apps.</p>
 
     <h2>When the app uses the internet</h2>
-    <p>When you ask for something that needs it, and once when it starts, to look for a new version:</p>
+    <p>When you ask for something that needs it, once when it starts, to look for a new version, and while you use it, for the statistics:</p>
     <ul>
       <li><b>Games of a player.</b> The app sends the name that you enter to Lichess or Chess.com, and gets public games, ratings and the picture of the player from there. When you open or refresh that player, it asks again.</li>
       <li><b>Downloads,</b> such as Maia, more puzzles or free books. They come from GitHub.</li>
       <li><b>New versions.</b> When the app starts, and when you press “Check for updates”, it asks GitHub for the newest version. It sends nothing about you or your games. The app from Google Play does not do this, because Google Play installs new versions.</li>
       <li><b>Feedback.</b> When you write a message and press “Send”, it goes to this site, which Netlify runs for us.</li>
+      <li><b>Statistics,</b> unless you switch them off. They go to PostHog, and <a href="#statistics">what they say</a> is below.</li>
     </ul>
-    <p>These connections are encrypted. As with every connection, the other side sees the internet address of your device. What it does with that is in the privacy policies of <a href="https://lichess.org/privacy">Lichess</a>, <a href="https://www.chess.com/legal/privacy">Chess.com</a>, <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a> and <a href="https://www.netlify.com/privacy/">Netlify</a>.</p>
+    <p>These connections are encrypted. As with every connection, the other side sees the internet address of your device. What it does with that is in the privacy policies of <a href="https://lichess.org/privacy">Lichess</a>, <a href="https://www.chess.com/legal/privacy">Chess.com</a>, <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>, <a href="https://www.netlify.com/privacy/">Netlify</a> and <a href="https://posthog.com/privacy">PostHog</a>.</p>
+
+    <h2 id="statistics">Statistics</h2>
+    <p>We would like to know which parts of RookLab are useful, whether people come back, and what does not work. So the app counts what you use, from the first time that you open it. <b>You can switch that off</b> in the settings, and the app can do just as much without it. If there is no connection, nothing is counted. Versions up to 1.8.0 have no statistics at all.</p>
+    <p>The app makes a random number for your device, and sends this:</p>
+    <ul>
+      <li><b>Your visits:</b> <span data-event="app:visit_start days_of_use">when you open the app, and for about how long you have had it: less than a day, a week or a month, or longer</span>; <span data-event="app:visit_continue minutes">and when you have been in it for 1, 5, 15 and 60 minutes</span>.</li>
+      <li><b>What you use:</b> <span data-event="app:area_use area">which parts of the app, such as the board, the puzzles or the books</span>.</li>
+      <li><b>Your own games:</b> <span data-event="games:source_add source">that you have added games, and whether they are from Lichess, Chess.com or a file</span>; <span data-event="games:player_claim source">that you have said which player you are on one of these sites, but not the name</span>; <span data-event="games:analysis_finish games">when the first, the tenth and the hundredth game are analysed</span>; <span data-event="games:report_open is_own">that you open the report on a game, and whether you played it yourself</span>; <span data-event="games:practice_start">and that you practise the mistakes in it</span>.</li>
+      <li><b>Games against the computer:</b> <span data-event="play:game_start opponent opponent_level start has_clock">when one begins, against which opponent, how strong it is, whether you play with a clock, and whether from the usual position, one of Chess960 or another</span>; <span data-event="play:game_finish opponent opponent_level result moves">and when it is over or you leave it, how it has ended, and about how many moves it had</span>.</li>
+      <li><b>Exercises:</b> <span data-event="training:exercise_finish kind is_solved level place">of which kind they are, about how difficult, whether you have solved them, and whether they were in the training or in a report</span>; <span data-event="training:run_finish kind score end">in Puzzle Streak and Puzzle Storm, about how many puzzles you have solved, and why the run is over</span>.</li>
+      <li><b>Buttons:</b> <span data-event="training:opening_learn way">that you begin to learn an opening, and with which button</span>; <span data-event="training:puzzle_decide decision">that you keep a puzzle from your games, leave it out, or take that back</span>; <span data-event="app:item_remove item">that you remove a player, an opening or a game</span>; <span data-event="app:change_undo item">and that you undo it</span>. Never which one.</li>
+      <li><b>Downloads:</b> <span data-event="app:download_finish download outcome">which one it was, such as Stockfish or Maia, and whether you have got it, stopped it or did not want it</span>.</li>
+      <li><b>Problems:</b> <span data-event="app:action_fail part problem">which part did not work, such as the engine or Lichess, and what kind of problem it was, such as no connection</span>.</li>
+      <li><b>Feedback:</b> <span data-event="settings:feedback_open">that you open the form</span>, <span data-event="settings:feedback_send">and that you have sent something, but not what it says</span>.</li>
+    </ul>
+    <p data-with-every-event="distinct_id timestamp uuid app_version system layout process_person_profile $geoip_disable">With each of these go the random number, the time, a number for the message itself, the version of the app, the name of your system, such as Android, and whether the window of the app is narrow, medium or wide. PostHog is also told not to make a profile of you, and not to look up where you are.</p>
+    <p><b>It never sends</b> your name or that of anybody else, accounts, games, positions, moves, notes, what you search for, files, messages or addresses. The random number says nothing about you either. It only tells apart what different people do.</p>
+
+    <h3>Who has it, and for how long</h3>
+    <p>PostHog, a company in the USA, receives the statistics and keeps them for us, on computers in the USA. After one year they expire. PostHog then deletes them, but not always at once, so it can take longer until they are gone. We have set it not to keep the internet address of your device with them. We use them only to make RookLab better, and give them to nobody else.</p>
+
+    <h3>How to stop it, and how to have it deleted</h3>
+    <p>Switch off “Count what I use” in the settings, under “Statistics”. Then the app sends nothing more, and forgets the random number and whatever it has not sent yet. After that nobody can tell which of the statistics came from you, not even we. They are deleted once they have expired.</p>
+    <p>If you want to have them deleted earlier, press “Have it deleted” <b>before</b> you switch it off. That writes feedback with your random number, which you only have to send. We let PostHog delete everything that it has under this number, and then delete your message as well. In the same way you can ask us what PostHog has. If you are not happy with how we handle all this, you can also complain to the authority for data protection where you live.</p>
 
     <h2 id="feedback">Feedback</h2>
     <p>You can write to us in the app, at the end of the settings, or with <a href="/feedback.html">the form on this site</a>. What is sent is what you write, your email address if you give one, the version of the app and the name of your system, such as Android. In the form you fill in the last two yourself, or leave them out.</p>
@@ -55,10 +80,11 @@
     <p>If you want it deleted, ask for that in another message. Say what was in the first one, or give the same email address, so that we can find it.</p>
 
     <h2>Children</h2>
-    <p>The app is the same for everybody, and collects no data about children either.</p>
+    <p>The app is for everybody, and does not ask how old you are. If you are under 16, ask your parents before you write to us.</p>
+    <p>Parents can see in the settings whether RookLab counts what their child uses, and can switch it off there. They can also have deleted what it has sent already, as described above.</p>
 
     <h2>This site</h2>
-    <p>It sets no cookies and runs no scripts. It has a form for feedback, and <a href="#feedback">what happens with that</a> is above. Netlify delivers it, and sees the internet address of your device when it does. See the <a href="https://www.netlify.com/privacy/">privacy policy of Netlify</a>.</p>
+    <p>It sets no cookies and runs no scripts, and the statistics are not about it. It has a form for feedback, and <a href="#feedback">what happens with that</a> is above. Netlify delivers it, and sees the internet address of your device when it does. See the <a href="https://www.netlify.com/privacy/">privacy policy of Netlify</a>.</p>
 
     <h2>Changes and questions</h2>
     <p>If this policy changes, the new one is on this page, and <a href="https://github.com/Mansour-J/RookLab/commits/main/site/privacy.html">every earlier one</a> stays public. RookLab is made by Mansour-J. You can <a href="https://github.com/Mansour-J/RookLab/issues">ask on GitHub</a>, where everybody can read it, and check all of the above in the <a href="https://github.com/Mansour-J/RookLab">source code</a>.</p>

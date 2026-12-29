@@ -29,8 +29,11 @@ import 'package:rooklab/notation/game_status_text.dart';
 import 'package:rooklab/notation/game_title.dart';
 import 'package:rooklab/notation/move_list.dart';
 import 'package:rooklab/notation/position_words.dart';
+import 'package:rooklab/statistics/event.dart';
+import 'package:rooklab/statistics/statistics.dart';
 import 'package:rooklab/storage/files.dart';
 import 'package:rooklab/storage/report_storage_error.dart';
+import 'package:rooklab/storage/training_table.dart';
 
 /// One game, with a report on how it went.
 class ReportScreen extends ConsumerStatefulWidget {
@@ -90,6 +93,13 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
             for (final move in state.keyMoments)
               (move: move, depth: state.report!.depth, title: state.game.tags.players ?? l10n.game),
           ],
+          onFinished: (_, {required isSolved}) => ref.read(countProvider)(
+            Event.exerciseFinish(
+              TrainingKind.mistake,
+              isSolved: isSolved,
+              place: ExercisePlace.report,
+            ),
+          ),
           onClose: controller.stopPractice,
         ),
       );

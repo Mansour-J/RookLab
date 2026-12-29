@@ -84,6 +84,7 @@ void main() {
         'bookPace': 'books.pace',
         'bookPlaysVariations': 'books.playsVariations',
         'bookGuesses': 'books.guesses',
+        'countsUse': 'statistics.countsUse',
       },
     );
   });

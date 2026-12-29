@@ -156,4 +156,63 @@ void main() {
       await loading;
     });
   });
+
+  group('data', () {
+    Future<WebAnswer> send([Map<String, String> headers = const {}]) =>
+        web.sendJson(Uri.parse('http://127.0.0.1:${server.port}/events'), {
+          'batch': ['Grüße', 1, true, null],
+        }, headers: headers);
+
+    test('arrive as they are, and with nothing about the user', () async {
+      late HttpRequest received;
+      late String body;
+      answer = (request, _) async {
+        received = request;
+        body = await utf8.decodeStream(request);
+        request.response.add(utf8.encode('{"results": "Grüße"}'));
+      };
+      expect(await send({'PostHog-Attempt': '1'}), (
+        status: 200,
+        text: '{"results": "Grüße"}',
+        retryAfter: null,
+      ));
+      expect(received.method, 'POST');
+      expect(received.uri.path, '/events');
+      expect(jsonDecode(body), {
+        'batch': ['Grüße', 1, true, null],
+      });
+      final sent = <String, String>{};
+      received.headers.forEach((name, values) => sent[name] = values.join(', '));
+      expect(sent.keys.toSet(), {
+        'accept-encoding',
+        'content-length',
+        'content-type',
+        'host',
+        'posthog-attempt',
+        'user-agent',
+      });
+      expect(sent['content-type'], 'application/json; charset=utf-8');
+      expect(sent['posthog-attempt'], '1');
+      expect(sent['user-agent'], startsWith('RookLab (+https://'));
+    });
+
+    for (final status in [302, 400, 429, 503]) {
+      test('are sent once, even if the answer is $status', () async {
+        answer = (request, _) => request.response
+          ..statusCode = status
+          ..headers.set('retry-after', '7')
+          ..headers.set('location', '/elsewhere');
+        final got = await send();
+        expect((got.status, got.retryAfter), (status, const Duration(seconds: 7)));
+        expect(requests, 1);
+        expect(waits, isEmpty);
+      });
+    }
+
+    test('say if there is no connection', () async {
+      final address = Uri.parse('http://127.0.0.1:${server.port}');
+      await server.close(force: true);
+      await expectLater(web.sendJson(address, <Object>[]), fails(OnlineProblem.notConnected));
+    });
+  });
 }

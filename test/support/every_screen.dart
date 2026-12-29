@@ -24,6 +24,7 @@ import 'package:rooklab/features/play/help.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/features/settings/settings_screen.dart';
+import 'package:rooklab/features/settings/statistics_section.dart';
 import 'package:rooklab/features/settings/update_section.dart';
 import 'package:rooklab/features/training/openings_screen.dart';
 import 'package:rooklab/features/training/storm_controller.dart';
@@ -46,6 +47,7 @@ import 'chess.dart';
 import 'downloads.dart';
 import 'games.dart';
 import 'own_puzzles.dart';
+import 'post_hog.dart';
 import 'puzzles.dart';
 import 'updates.dart';
 import 'web.dart';
@@ -870,19 +872,37 @@ Future<void> onUpdatePrompt(
   await check('update, pointed at');
 }
 
-extension UpdateTester on WidgetTester {
-  Future<void> scrollToUpdates() async {
-    final section = find.byType(UpdateSection, skipOffstage: false);
-    if (section.evaluate().isEmpty) {
+/// Starts the app when it can count what is used, and visits the settings for that.
+Future<void> onStatistics(
+  WidgetTester tester,
+  Size screen,
+  Future<void> Function(String name) check,
+) async {
+  await tester.startApp(screen: screen, onBoard: false, postHog: FakePostHog());
+  await tester.openScreen('Settings');
+  await tester.scrollToSection(StatisticsSection);
+  await check('statistics, on');
+  await tester.tapAndSettle(find.text('Count what I use'));
+  await tester.scrollToSection(StatisticsSection);
+  await check('statistics, off');
+}
+
+extension SettingsTester on WidgetTester {
+  Future<void> scrollToUpdates() => scrollToSection(UpdateSection);
+
+  /// Has a section of the settings in sight.
+  Future<void> scrollToSection(Type section) async {
+    final anywhere = find.byType(section, skipOffstage: false);
+    if (anywhere.evaluate().isEmpty) {
       await scrollUntilVisible(
-        find.byType(UpdateSection),
+        find.byType(section),
         200,
         scrollable: find
             .descendant(of: find.byType(SettingsScreen), matching: find.byType(Scrollable))
             .first,
       );
     }
-    await ensureVisible(section);
+    await ensureVisible(anywhere);
     await pump();
   }
 }
