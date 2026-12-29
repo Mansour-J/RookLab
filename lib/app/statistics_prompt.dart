@@ -104,13 +104,15 @@ class _StatisticsDialog extends ConsumerWidget {
           ],
         ),
       ),
+      // With large text, one is above the other.
+      actionsOverflowButtonSpacing: 8,
       actions: [
         // Both look the same, so that neither is the one to choose.
-        FilledButton.tonal(
+        FilledButton(
           onPressed: () => Navigator.pop(context, false),
           child: Text(l10n.refuseStatistics),
         ),
-        FilledButton.tonal(
+        FilledButton(
           onPressed: () => Navigator.pop(context, true),
           child: Text(l10n.allowStatistics),
         ),

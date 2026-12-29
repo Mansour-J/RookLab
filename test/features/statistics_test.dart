@@ -5,6 +5,7 @@ import 'package:rooklab/features/settings/statistics_section.dart';
 import 'package:rooklab/statistics/statistics.dart';
 
 import '../support/app.dart';
+import '../support/every_screen.dart';
 import '../support/post_hog.dart';
 import '../support/updates.dart';
 
@@ -19,9 +20,7 @@ void main() {
     site = FakeSite();
     await tester.startApp(onBoard: false, postHog: postHog, overrides: site.overrides);
     await tester.openScreen('Settings');
-    await tester.scrollUntilVisible(section, 200, scrollable: find.byType(Scrollable).last);
-    await tester.ensureVisible(section);
-    await tester.pumpAndSettle();
+    await tester.scrollToSection(StatisticsSection);
   }
 
   Consent consentIn(WidgetTester tester) => tester.container().read(statisticsProvider);

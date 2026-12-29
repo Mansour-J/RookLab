@@ -23,6 +23,7 @@ import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/features/settings/settings_screen.dart';
+import 'package:rooklab/features/settings/statistics_section.dart';
 import 'package:rooklab/features/settings/update_section.dart';
 import 'package:rooklab/features/training/openings_screen.dart';
 import 'package:rooklab/features/training/storm_controller.dart';
@@ -32,6 +33,8 @@ import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/online/players.dart';
 import 'package:rooklab/own_puzzles/own_puzzles.dart';
 import 'package:rooklab/own_puzzles/puzzle_finder.dart';
+import 'package:rooklab/statistics/event.dart';
+import 'package:rooklab/statistics/statistics.dart';
 import 'package:rooklab/storage/own_puzzle_table.dart';
 import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/storm.dart';
@@ -45,6 +48,7 @@ import 'chess.dart';
 import 'downloads.dart';
 import 'games.dart';
 import 'own_puzzles.dart';
+import 'post_hog.dart';
 import 'puzzles.dart';
 import 'updates.dart';
 import 'web.dart';
@@ -817,19 +821,45 @@ Future<void> onUpdatePrompt(
   await check('update, pointed at');
 }
 
-extension UpdateTester on WidgetTester {
-  Future<void> scrollToUpdates() async {
-    final section = find.byType(UpdateSection, skipOffstage: false);
-    if (section.evaluate().isEmpty) {
+/// Starts the app when it may be allowed to count, and visits what it shows about that.
+Future<void> onStatistics(
+  WidgetTester tester,
+  Size screen,
+  Future<void> Function(String name) check,
+) async {
+  await tester.startApp(screen: screen, onBoard: false, postHog: FakePostHog());
+  await tester.openScreen('Settings');
+  await tester.scrollToSection(StatisticsSection);
+  await check('statistics, settings');
+  await tester.openAt('/training/traps');
+  tester.container().read(countProvider)(Event.reportOpen(isOwn: true));
+  await tester.openAt('/training');
+  expect(find.text('May RookLab count what you use?'), findsOneWidget);
+  await check('statistics, asking');
+  final yes = find.text('Yes, count it');
+  await tester.ensureVisible(yes);
+  await tester.tapAndSettle(yes);
+  await tester.openScreen('Settings');
+  await tester.scrollToSection(StatisticsSection);
+  await check('statistics, settings after a yes');
+}
+
+extension SettingsTester on WidgetTester {
+  Future<void> scrollToUpdates() => scrollToSection(UpdateSection);
+
+  /// Has a section of the settings in sight.
+  Future<void> scrollToSection(Type section) async {
+    final anywhere = find.byType(section, skipOffstage: false);
+    if (anywhere.evaluate().isEmpty) {
       await scrollUntilVisible(
-        find.byType(UpdateSection),
+        find.byType(section),
         200,
         scrollable: find
             .descendant(of: find.byType(SettingsScreen), matching: find.byType(Scrollable))
             .first,
       );
     }
-    await ensureVisible(section);
+    await ensureVisible(anywhere);
     await pump();
   }
 }
