@@ -13,7 +13,7 @@ What has changed in each release, for the people who use RookLab. The format fol
 - Adding a player asks whether that is you. Pages that need your games ask the same instead of staying empty
 - Advice about your games has a button to the exercise that helps with it
 - In settings, an index with a page for each part. In a wide window they are side by side
-- The moves of a game on one line above the board of a phone, also while you play
+- On a phone, the moves of a game in one line below the board while you play
 - In books, buttons to the previous and next game, and moves with the wheel of the mouse
 - F1 or ? lists the keys of the page that you are on
 
