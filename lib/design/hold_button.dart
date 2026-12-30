@@ -79,13 +79,16 @@ class _HoldButtonState extends State<HoldButton> {
     },
     onPointerUp: (_) => _stop(),
     onPointerCancel: (_) => _stop(),
-    child: Tooltip(
-      message: widget.label,
-      // Holding it does something else. A mouse still shows it.
-      triggerMode: TooltipTriggerMode.manual,
-      child: IconButton(
-        onPressed: widget.onPressed == null ? null : _onPressed,
-        icon: Icon(widget.icon),
+    // Otherwise the name and the button are two things for screen readers.
+    child: MergeSemantics(
+      child: Tooltip(
+        message: widget.label,
+        // Holding it does something else. A mouse still shows it.
+        triggerMode: TooltipTriggerMode.manual,
+        child: IconButton(
+          onPressed: widget.onPressed == null ? null : _onPressed,
+          icon: Icon(widget.icon),
+        ),
       ),
     ),
   );

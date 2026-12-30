@@ -212,7 +212,7 @@ void main() {
     // The real sites do not mind upper case.
     web.pages[lichess.replaceFirst('ada', 'Ada')] = web.pages[lichess]!;
     await tester.tapAndSettle(find.text('Ada'));
-    expect(checkboxes(), findsNWidgets(3));
+    expect(find.byType(Checkbox, skipOffstage: false), findsNWidgets(3));
     expect(find.text('Paul Morphy'), findsNothing);
   });
 
@@ -399,13 +399,13 @@ void main() {
       web
         ..pages['https://api.chess.com/pub/player/ada'] = '{"avatar": "$own"}'
         ..pictures[own] = _picture;
-      await tester.tapAndSettle(find.byTooltip('Look for new games'));
+      await tester.tapAndSettle(find.text('Look for new games'));
       expect('${web.asked.last}', own);
       expect(find.byType(Image), findsOneWidget);
 
       // They have taken it down.
       web.pages['https://api.chess.com/pub/player/ada'] = '{}';
-      await tester.tapAndSettle(find.byTooltip('Look for new games'));
+      await tester.tapAndSettle(find.text('Look for new games'));
       expect(find.byType(Image), findsNothing);
     });
   });
@@ -467,7 +467,7 @@ void main() {
       (OnlineProblem.siteFailed, 'Lichess did not give an answer that makes sense.'),
     ]) {
       web.problem = problem;
-      await tester.tapAndSettle(find.byTooltip('Look for new games'));
+      await tester.tapAndSettle(find.text('Look for new games'));
       expect(find.textContaining(text), findsOneWidget);
     }
     await tester.tapAndSettle(find.byTooltip('Back to Games'));

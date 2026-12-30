@@ -4,6 +4,27 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- "Start" on the training page goes through everything that is due today, whatever kind it is
+- A hint in puzzles and exercises: first it marks the piece, then it shows the move
+- Adding a player asks whether that is you. Pages that need your games ask the same instead of staying empty
+- Advice about your games has a button to the exercise that helps with it
+- In settings, an index with a page for each part. In a wide window they are side by side
+- The moves of a game on one line above the board of a phone, also while you play
+- In books, buttons to the previous and next game, and moves with the wheel of the mouse
+- F1 or ? lists the keys of the page that you are on
+
+### Changed
+
+- Buttons have their names on them, also in the bar at the bottom of a phone
+- Puzzles from your own games can be solved as soon as they are found. You leave out those that you do not like, instead
+  of approving each of them first
+- Pages use the width of a tablet or a desktop: lists in columns, and the players beside their games
+- The navigation is narrower on desktops, and gives way to the board on tablets and in small windows
+
 ## [1.11.1] - 2026-12-30
 
 ### Changed

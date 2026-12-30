@@ -261,6 +261,7 @@ void main() {
       await tester.wait();
       expect(find.byType(ExerciseView), findsOneWidget);
       expect(find.text('Puzzle 1 of 2'), findsOneWidget);
+      await tester.tapAndSettle(find.text('Hint'));
       await tester.tapAndSettle(find.text('Show the move'));
       expect(find.text('That is how it goes.'), findsOneWidget);
       await tester.tapAndSettle(find.text('Next puzzle'));

@@ -54,8 +54,8 @@ void main() {
   testWidgets('there is none before the first game', (tester) async {
     await tester.startApp();
     await tester.openScreen('Play');
-    await tester.tapAndSettle(find.text('No finished games yet'));
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.textContaining('Your record'), findsNothing);
+    expect(find.text('No finished games yet'), findsNothing);
   });
 
   testWidgets('some games do not count', (tester) async {
@@ -112,7 +112,7 @@ void main() {
     await tester.tapAndSettle(find.text('Reset all records'));
     await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Reset all records'));
     expect(find.byType(AlertDialog), findsNothing);
-    expect(find.text('No finished games yet'), findsOneWidget);
+    expect(find.textContaining('Your record'), findsNothing);
     expect(records(tester), isEmpty);
     expect(tester.library.state, hasLength(2));
   });

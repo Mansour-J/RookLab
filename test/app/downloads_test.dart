@@ -308,11 +308,12 @@ void main() {
       final downloads = FakeDownloads(existing);
       await tester.startApp(screen: Screens.desktop, downloads: downloads);
       await tester.openScreen('Training');
-      await tester.tapAndSettle(find.text('Puzzles'));
+      await tester.tapAndSettle(find.text('Puzzles').last);
       await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
       expect(downloads.running, isEmpty);
       await tester.tapAndSettle(find.text('All themes'));
+      await tester.tapAndSettle(find.text('Where the puzzles come from'));
       return downloads;
     }
 

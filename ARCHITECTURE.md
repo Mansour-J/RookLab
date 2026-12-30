@@ -351,6 +351,10 @@ Everything about insights belongs to a `GameGroup`. What is kept in the database
 user. The facts about other players are worked out again each time the app is started. `features/games` may not
 know `features/insights`, so `app` hands the summary to the page of a player.
 
+Whoever adds a player says whether that is them. Pages that need the user's own games and have none show `WhoAreYou`: it
+offers the players and the names in files that the user could be, and then to analyse some of their games. Each piece of
+advice (`Finding`) has a button to the exercise that helps most with it.
+
 Everything that can be counted is a `Topic`: a habit, a strength, a cause, an idea. `Insights.occurrences`
 says for each at which moves of which games it was. A number on the page is the length of such a list, so it
 can never disagree with the games that it leads to.
@@ -556,6 +560,13 @@ needed. Positions in the book are found by the first four fields of their FEN, s
 moves they were reached. `test/training/training_data_test.dart` plays through every puzzle, every named
 opening and every move in the book.
 
+**Everything that is due** is one list, `dueProvider`, whatever kind it is. The Training page says how much that
+is, and `TodayScreen` goes through it. The list is made once at the start, so what comes back later that day does not
+join it. A position that is in two repertoires is there once.
+
+A **hint** marks the piece that has to move, and the next press shows the move. A puzzle with a hint does not count for
+the rating, and an exercise with one comes back sooner. There are none in Puzzle Streak and Puzzle Storm.
+
 **A repertoire** is a game with variations for one side, stored as PGN. Its answers are looked up by position, so one
 that is reached in two ways needs an answer only once. `Coverage` follows it through the opening book, level by level:
 the moves of the other side split the games as they do in the book, and the user's own do not. What is left without an
@@ -584,9 +595,9 @@ better. The other side's chances are not used, because the point is to do better
   and stores what it has found after each game, together with the fact that the game was searched. Games that
   are analysed while the app runs are searched by themselves. Earlier ones are searched when the user wants it,
   because that can take hours. It never asks for the engine by itself.
-- **`OwnPuzzles`** has them all. A new puzzle is `ready`: the user decides whether it is `published`, which means
-  that it is there to be trained, or `blocked`. Nothing is published by itself. The user reads "Keep" and "Leave
-  out" instead, because nothing leaves the device.
+- **`OwnPuzzles`** has them all. A new puzzle can be trained at once (`ready`). The user can leave out one that they do
+  not like (`blocked`), and bring it back. `published` is from the time when each had to be approved, and is the same as
+  `ready` now.
 
 The name of a puzzle consists of the player, the position and the first move. So the same puzzle from two games,
 two analyses or two devices is one, and keeps its decisions and results. When a game is analysed again, only
@@ -654,6 +665,9 @@ Everything that can be done on the Board screen is a `BoardCommand`, which knows
 keys, and whether it would change anything. The buttons, the menu, the keyboard and the overview of the
 keys are all made from these, so they always agree.
 
+Other pages say in `PageKeys` which keys they have. That is what handles them, and what F1 and `?` list, so there too
+the two always agree.
+
 On a desktop the field for typing moves has the focus. While there is text in it, keys that are used for
 editing work on the text, and otherwise on the board.
 
@@ -693,12 +707,16 @@ Synchronising is not planned, but must not require a rewrite. So features reach 
 
 ## Layout
 
-Navigation depends on the width of the window (`WindowSize`): a bar at the bottom below 600, a rail at
-the side from 600, and a wide rail with labels from 1200. Within a screen, widgets go by the room
-they are given. `BoardLayout` tries the panel beside and below the board, and picks whichever
-leaves the larger board. The engine's lines are next to the controls in both cases, so that nothing else
-moves when they appear. If there is not room for everything, the board comes first, and the move list
-gives way before the buttons do.
+Navigation depends on the width of the window (`WindowSize`): a bar at the bottom below 600, and a rail at the side from
+600. Both have names, except on phones that are too low for them. Where the width limits the board, a page with a board
+and a way back of its own gets along without the rail (`AppShell.hasBoardAndWayBack`). Within a screen, widgets go by
+the room they are given. `BoardLayout` tries the panel beside and below the board, and picks whichever leaves the larger
+board. The engine's lines are next to the controls in both cases, so that nothing else moves when they appear. If there
+is not room for everything, the board comes first, and the move list gives way before the buttons do.
+
+`PageFrame` gives a page its bar and its width: text stays as narrow as it is easy to read, and lists and cards may use
+more. `TwoColumns` and `InColumns` put things side by side only if each gets the width it needs, which grows with the
+size of the text. Games and Settings show their list beside the page where there is room for both.
 
 Changing the size of the window never loses anything: the navigation state moves along when the shell
 changes shape.
@@ -722,6 +740,9 @@ people to be able to leave a board as easily as any other screen.
 `test/app/usability_test.dart` visits every screen at every size, in both themes, and checks contrast,
 the size and labels of controls, and that nothing overflows with text at twice its size. Animations are
 left out when the system asks to reduce motion (`Motion`).
+
+A button has its name on it. A sign alone is allowed only for what everybody knows, such as going back or to the next
+move, and the test has the list of those. That list may only get shorter.
 
 Everything that can be tapped has to tell screen readers what it is, and a test holds every screen to that.
 Flutter's buttons do so by themselves. Its menu items and `InkWell` do not, and `AsButton` is for them.

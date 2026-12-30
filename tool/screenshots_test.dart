@@ -21,8 +21,8 @@ import 'package:material_ui/material_ui.dart'
         ListView,
         CustomScrollView,
         FilledButton,
-        Icons,
         ListTile,
+        OutlinedButton,
         Scaffold,
         Scrollable,
         Tab;
@@ -51,7 +51,9 @@ import 'package:rooklab/features/play/play_setup.dart';
 import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/features/play/player_names.dart';
 import 'package:rooklab/features/play/turning.dart';
+import 'package:rooklab/features/settings/board_gallery.dart';
 import 'package:rooklab/features/settings/engine_options.dart';
+import 'package:rooklab/features/settings/settings_part.dart';
 import 'package:rooklab/features/settings/theme_mode.dart';
 import 'package:rooklab/features/training/storm_controller.dart';
 import 'package:rooklab/features/training/streak_controller.dart';
@@ -150,13 +152,13 @@ void main() {
         await _save(tester, '$prefix-new');
         await tester.tapMoves(['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5']);
         Future<void> saveWithEngine(String name, List<String> lines) async {
-          await tester.tapAndSettle(find.byIcon(Icons.memory));
+          await tester.tapAndSettle(_engineSwitch);
           engine
             ..report(22, lines)
             ..finish();
           await tester.pumpAndSettle();
           await _save(tester, name);
-          await tester.tapAndSettle(find.byIcon(Icons.memory));
+          await tester.tapAndSettle(_engineSwitch);
         }
 
         await saveWithEngine('$prefix-engine', _spanishLines);
@@ -339,7 +341,7 @@ void main() {
           ..see(GameSite.lichess, 'rookie');
         await tester.openScreen('Games');
         await _save(tester, '$prefix-games');
-        await tester.tapAndSettle(find.byTooltip('Board'));
+        await tester.tapAndSettle(find.text('Board'));
         await _save(tester, '$prefix-games-board-menu');
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pumpAndSettle();
@@ -411,9 +413,9 @@ void main() {
         await _save(tester, '$prefix-games-with-insights');
         router.go('/games/insights');
         await tester.pumpAndSettle();
-        for (final tab in ['Mistakes', 'Progress']) {
+        for (final tab in ['Mistakes', 'Over time']) {
           await tester.tapAndSettle(find.widgetWithText(Tab, tab));
-          await _save(tester, '$prefix-insights-${tab.toLowerCase()}');
+          await _save(tester, '$prefix-insights-${tab.toLowerCase().replaceAll(' ', '-')}');
         }
         router.go('/games/insights/finding-unconverted');
         await tester.pumpAndSettle();
@@ -479,14 +481,11 @@ void main() {
 
         await tester.openScreen('Settings');
         await _save(tester, '$prefix-settings');
-        await tester.drag(find.byType(Scrollable).last, const Offset(0, -900));
-        await tester.pumpAndSettle();
-        await _save(tester, '$prefix-settings-engine');
-        await tester.drag(find.byType(Scrollable).last, const Offset(0, -2000));
-        await tester.pumpAndSettle();
-        await _save(tester, '$prefix-settings-backup');
-        await tester.drag(find.byType(Scrollable).last, const Offset(0, 4000));
-        await tester.pumpAndSettle();
+        for (final part in SettingsPart.values) {
+          await tester.openAt(part.location);
+          await _save(tester, '$prefix-settings-${part.name}');
+        }
+        await tester.openAt(SettingsPart.appearance.location);
         for (final colors in [AppColors.blue, AppColors.violet, AppColors.green, AppColors.brown]) {
           await container.read(appColorsProvider.notifier).select(colors);
           await tester.pumpAndSettle();
@@ -500,7 +499,7 @@ void main() {
           await marks.turnOnAt(MarkPlace.playing, kind);
         }
         for (final (page, count) in [('', 1), ('/threats', 4), ('/key-elements', 8)]) {
-          await tester.openAt('/settings/marks$page');
+          await tester.openAt('/settings/board/marks$page');
           for (var i = 1; i <= count; i++) {
             await _save(tester, '$prefix-marks${page.replaceAll('/', '-')}-$i');
             if (i < count) await tester.tapAndSettle(find.text('Next'));
@@ -575,7 +574,7 @@ void main() {
       await _save(tester, '$prefix-contents');
       await tester.openAt('/books');
       await _save(tester, '$prefix-shelf');
-      await tester.openScreen('Settings');
+      await tester.openAt(SettingsPart.appearance.location);
       await _save(tester, '$prefix-appearance');
       await tester.pump(const Duration(seconds: 1));
       debugDefaultTargetPlatformOverride = null;
@@ -624,7 +623,7 @@ void main() {
       await _save(tester, '$prefix-advanced-below');
       if (isDesktop) {
         await tester.openBoard();
-        await tester.tapAndSettle(find.byIcon(Icons.memory));
+        await tester.tapAndSettle(_engineSwitch);
         computer.running!.report(24, [
           'cp 31 pv e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1h1 f8e7',
           'cp 19987 pv d2d4 g8f6 c2c4 e7e6 g1f3 d7d5 b1c3 f8e7',
@@ -679,17 +678,17 @@ void main() {
       await tester.show(readGame(_operaGame).game.toEnd());
       await showPictures();
       await _save(tester, 'gallery-$name-board');
-      await tester.openAt('/settings');
+      await tester.openAt(SettingsPart.board.location);
       await showPictures();
       await _save(tester, 'gallery-$name-settings');
-      await tester.openAt('/settings/board');
+      await tester.openAt(BoardGallery.path);
       await showPictures();
       await _save(tester, 'gallery-$name-boards');
       await tester.tapAndSettle(find.widgetWithText(ChoiceChip, 'Wood'));
       await showPictures();
       await _save(tester, 'gallery-$name-wood');
-      await tester.openAt('/settings');
-      await tester.openAt('/settings/board?show=pieces');
+      await tester.openAt(SettingsPart.board.location);
+      await tester.openAt(BoardGallery.piecesPath);
       await showPictures();
       await _save(tester, 'gallery-$name-pieces');
     });
@@ -954,3 +953,5 @@ Future<void> _save(WidgetTester tester, String name) => tester.runAsync(() async
     ..parent.createSync(recursive: true)
     ..writeAsBytesSync(png!.buffer.asUint8List());
 });
+
+final _engineSwitch = find.widgetWithText(OutlinedButton, 'Engine');

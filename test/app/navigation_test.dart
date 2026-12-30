@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/app.dart';
 import 'package:rooklab/app/router.dart';
-import 'package:rooklab/chessboard/board_background.dart';
+import 'package:rooklab/chessboard/board_view.dart';
 import 'package:rooklab/features/board/board_screen.dart';
 import 'package:rooklab/features/board/editor_screen.dart';
 import 'package:rooklab/features/games/games_screen.dart';
@@ -119,8 +119,8 @@ void main() {
       ]) {
         await tester.startApp(screen: screen);
         expect(
-          tester.getSize(find.byType(BoardBackground).first).width,
-          greaterThanOrEqualTo(board - 16),
+          tester.getSize(find.byType(BoardView)).width,
+          greaterThanOrEqualTo(board),
           reason: '$screen',
         );
         expect(
@@ -152,7 +152,7 @@ void main() {
 
   testWidgets('can be used with the keyboard', (tester) async {
     await tester.startApp(screen: Screens.desktop);
-    for (var i = 0; i < 10 && find.byType(SettingsScreen).evaluate().isEmpty; i++) {
+    for (var i = 0; i < 20 && find.byType(SettingsScreen).evaluate().isEmpty; i++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
       final focused = FocusManager.instance.primaryFocus!.context!;
@@ -220,6 +220,9 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    await goBack();
+    expect(find.text('About'), findsOneWidget);
+    // From a part of the settings to all of them.
     await goBack();
     expect(find.byType(SettingsScreen), findsOneWidget);
     await goBack();

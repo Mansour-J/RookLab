@@ -85,6 +85,7 @@ void main() {
     await tester.openFeedback();
     await tester.enterText(find.byType(TextField).first, 'The board is nice.');
     await tester.tapAndSettle(find.text('Cancel'));
+    await tester.openAt('/settings/statistics');
     for (var i = 0; i < 2; i++) {
       await tap(tester, 'Have it deleted');
       expect(

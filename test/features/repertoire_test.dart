@@ -158,7 +158,7 @@ void main() {
     expect(all(tester).single.repertoire.lines, hasLength(2));
     expect(find.textContaining('Read 2 games. One game could not be read'), findsOneWidget);
 
-    await tester.tapAndSettle(find.byTooltip('More: Attack'));
+    await tester.tapAndSettle(find.byTooltip('More'));
     await tester.tapAndSettle(find.widgetWithText(MenuItemButton, 'Save as a file'));
     expect(saved.keys, ['Attack.pgn']);
     expect(readGame(saved.values.single).game.start.children.single.children, hasLength(2));

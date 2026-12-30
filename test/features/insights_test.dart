@@ -141,7 +141,8 @@ void main() {
     testWidgets('explains that it needs more games, and offers to analyse some', (tester) async {
       await tester.openInsights(9);
       expect(find.textContaining('Only 9 of your games are analysed so far.'), findsOneWidget);
-      expect(find.text('Games from Lichess or Chess.com'), findsOneWidget);
+      // They are from files, so only a name can say which are the user's.
+      expect(find.text('Games'), findsWidgets);
     });
 
     testWidgets('says what the games have in common', (tester) async {
@@ -408,7 +409,7 @@ void main() {
 
     testWidgets('leads to the players if there is nothing to analyse', (tester) async {
       await tester.openInsights(9);
-      await tester.tapAndSettle(find.text('Games from Lichess or Chess.com'));
+      await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Games'));
       expect(find.byType(GamesScreen), findsOneWidget);
     });
 

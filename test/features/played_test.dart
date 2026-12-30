@@ -57,7 +57,7 @@ void main() {
     await tester.startApp(screen: Screens.desktop, onBoard: false);
     addGames(tester);
     await tester.openAt('/games/players/lichess/Ada');
-    await tester.tapAndSettle(find.text('Openings'));
+    await tester.tapAndSettle(find.text('Openings played'));
     expect(find.text('What Ada plays'), findsOneWidget);
     expect(find.text('What Ada played here'), findsOneWidget);
     expect(find.text('1 won, 1 drawn, 1 lost. So few games say little'), findsOneWidget);
@@ -285,7 +285,7 @@ void main() {
     await tester.scrollUntilVisible(find.text('Zoe'), 100, scrollable: list);
     await tester.drag(list, const Offset(0, 5000));
     await tester.pumpAndSettle();
-    await tester.tapAndSettle(find.text('Openings'));
+    await tester.tapAndSettle(find.text('Openings played'));
     expect(find.text('Show the 4 games'), findsOneWidget);
 
     await tester.openAt('/games');
