@@ -1,6 +1,6 @@
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rooklab/chess/piece_count.dart';
+import 'package:rooklab/engine/piece_count.dart';
 
 void main() {
   // What Stockfish 19 did when it was asked about each of these.

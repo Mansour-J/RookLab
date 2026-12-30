@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:dartchess/dartchess.dart';
-import 'package:rooklab/chess/piece_count.dart';
 import 'package:rooklab/engine/engine_limit.dart';
+import 'package:rooklab/engine/piece_count.dart';
 
 /// How good a position is, always seen from White's side.
 sealed class Score {

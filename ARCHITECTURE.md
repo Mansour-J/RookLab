@@ -161,6 +161,10 @@ EngineConnection     lines of text to and from Stockfish               engine
   input ends. Tests put a stand-in here, so everything above is tested without an engine.
 - **`Engine`** makes sure that an answer belongs to the question. An engine that is told to stop goes on
   talking for a moment, so the next search waits until it has confirmed.
+- **Positions with too many pieces** never reach an engine. Stockfish 19 ends itself at a ninth pawn, or at more
+  other pieces than pawns could have become, and on phones the app would go with it. `Engine` refuses them with
+  `ImpossiblePosition` and goes on working. The rules allow such positions, so the board shows them, and the pages
+  say why the engine does not.
 - **`AnalysisController`** asks about the position on the board. It remembers what the engine said, by the
   moves that led to a position, so that going back in a game shows it at once.
 

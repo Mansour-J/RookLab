@@ -52,12 +52,14 @@ TRAINING
 • Puzzle Streak: ever harder puzzles until the first mistake
 • Puzzle Storm: as many as you can solve in three minutes
 • Openings with the moves that people really play, and the traps to know
+• What you or your next opponent plays in every position
 • Your own mistakes come back until you know better
 
 PLAY
 • Against Stockfish, at any strength
 • Against Maia, which learnt from people and makes mistakes like them
 • Against eight bots, each with a character of its own: one attacks, one defends, one copies your moves
+• With somebody next to you, on one device
 • Against three chess programs of the past, the first from 1948
 • With a coach: when you blunder, the game pauses, says why, and lets you think again
 • With or without a clock, with hints if you like, and with a review afterwards

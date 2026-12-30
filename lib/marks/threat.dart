@@ -5,7 +5,6 @@ import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/chess/chess960.dart';
 import 'package:rooklab/chess/game.dart';
-import 'package:rooklab/chess/piece_count.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/engine/engine_limit.dart';
@@ -13,6 +12,7 @@ import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/engine/engine_troubles.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/engine/own_engine.dart';
+import 'package:rooklab/engine/piece_count.dart';
 import 'package:rooklab/engine/tablebases.dart';
 
 /// What the other side would play if it were its turn.

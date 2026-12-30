@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:rooklab/bots/bot.dart';
-import 'package:rooklab/chess/piece_count.dart';
 import 'package:rooklab/engine/engine_connection.dart';
 import 'package:rooklab/engine/engine_device.dart';
+import 'package:rooklab/engine/piece_count.dart';
 import 'package:rooklab/maia/maia.dart';
 
 /// The device for an engine, which goes by the platform that a test has chosen. It is the same on every

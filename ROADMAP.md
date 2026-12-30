@@ -34,11 +34,12 @@ screens.
 | 16. Bots | 1.7.0 | done |
 | 17. Feedback, and a clearer next step | 1.8.0 | done |
 | 18. Coach | 1.9.0 | done |
-| 19. Playing against bots | 1.10.0 | next |
-| 20. Threats and key elements | 1.11.0 | planned |
-| 21. Two players, and bot against bot | 1.12.0 | planned |
-| 22. Engine and reports | 1.13.0 | planned |
-| 23. Electronic boards | 1.14.0 | planned |
+| 19. Playing against bots | 1.10.0 | done |
+| 20. Threats and key elements | 1.10.0 | done |
+| 21. Two players, and bot against bot | 1.10.0 | done |
+| 22. Engine and reports | 1.10.0 | done |
+| 23. Electronic boards | 1.11.0 | planned |
+| 24. Your openings | 1.10.0 | done |
 
 ## Release 7: What your games tell you
 
@@ -150,6 +151,11 @@ Left out on purpose: looking up endgames in a tablebase for the puzzles, because
 ## Release 23: Electronic boards
 
 - Playing, reading and training with the pieces of a real board that is connected to the device
+
+## Release 24: Your openings
+
+- What a player plays in each position, from their own games, and all games in which a position occurred
+- Ratings over time, and players with more than one account
 
 ## Later
 
