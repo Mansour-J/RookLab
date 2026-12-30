@@ -4,7 +4,8 @@ import {begin, clip, loadTakes, make, mark, move, rise, scene, sound, square, wo
 const voice = await (await fetch('/tool/film/voice/voice.json')).json();
 await loadTakes([
   'games', 'report', 'practice', 'insights', 'training', 'own', 'puzzle', 'streak', 'storm', 'openings', 'lines',
-  'trap', 'maia', 'bots', 'mirage', 'echo', 'turochamp', 'book', 'idea', 'draw', 'editor', 'engine', 'designs',
+  'trap', 'played', 'maia', 'coach', 'bots', 'echo', 'turochamp', 'people', 'match', 'book', 'idea', 'editor', 'engine',
+  'marks', 'designs',
 ]);
 
 /** When each bar of the recording begins, and at last the end of the film. */
@@ -278,50 +279,45 @@ scene('training', bar[13], bar[15], 'amber', (stage) => {
 }, {wave: 'right'});
 
 // 8. Puzzles.
-scene('puzzles', bar[15], bar[17], 'blue', (stage) => {
-  const start = bar[15] + 1.2;
+scene('puzzles', bar[15], bar[16], 'blue', (stage) => {
+  const start = bar[15] + 0.9;
   const millions = said('puzzles', 'millions') - 0.35;
-  const number = make('h1.count', {left: 124, top: 236, fontSize: 178});
-  const solved = millions + 2.4;
+  const number = make('h1.count', {left: 124, top: 296, fontSize: 178});
   stage.append(
-    rise(move(number, {number: [[bar[15] + 0.3, 0], [bar[15] + 2.2, 12000, 'swift'], [millions, 12000], [millions + 1.6, 6217718, 'swift']]}), bar[15] + 0.3),
-    words('h2', 'puzzles', bar[15] + 0.7, {left: 130, top: 430}),
-    rise(make('p', {left: 134, top: 600}, 'Picked to match your level'), said('puzzles', 'picked') - 0.2, {by: 40}),
-    rise(clip('puzzle', {left: 1000, top: 110, crop: phoneBoard, scale: 2.09, sound: 0.5, times: [[start, 0.35], [solved, 5.6]]}), bar[15] + 0.3, {by: 0, x: [[bar[15] + 0.3, 400], [bar[15] + 1.3, 0, 'swift']]}),
-    move(clip('puzzle', {left: 134, top: 760, crop: [0, 530, 250, 48], scale: 2.4, touch: false, times: [[solved, 6]]}), {
-      opacity: [[solved, 0], [solved + 0.25, 1]],
-      scale: [[solved, 0.8], [solved + 0.5, 1, 'back']],
-    }),
+    rise(move(number, {number: [[bar[15] + 0.3, 0], [bar[15] + 1.9, 12000, 'swift'], [millions, 12000], [millions + 1.3, 6217718, 'swift']]}), bar[15] + 0.3),
+    words('h2', 'puzzles', bar[15] + 0.6, {left: 130, top: 490}),
+    rise(make('p', {left: 134, top: 660}, 'Picked to match your level'), bar[15] + 1.4, {by: 40}),
+    rise(clip('puzzle', {left: 1000, top: 110, crop: phoneBoard, scale: 2.09, sound: 0.5, times: [[start, 0.6], [bar[16] + 1, 5.6]]}), bar[15] + 0.3, {by: 0, x: [[bar[15] + 0.3, 400], [bar[15] + 1.3, 0, 'swift']]}),
   );
 });
 
 // 9. Streak and Storm.
-scene('runs', bar[17], bar[18], 'night', (stage) => {
-  const at = bar[17];
+scene('runs', bar[16], bar[17], 'night', (stage) => {
+  const at = bar[16];
   const race = said('runs', 'race') - 0.25;
   stage.append(
     move(make('div.group', {inset: 0}, words('h2', 'Streak', at + 0.2, {left: 150, top: 60}), rise(clip('streak', {left: 150, top: 230, crop: [0, 4, 412, 464], scale: 1.75, times: [[at, 0], [at + 5.5, 6.6]], sound: 0.25}), at + 0.15, {by: 300})), {
       opacity: [[race, 1], [race + 0.3, 0.35]],
     }),
-    move(make('div.group', {inset: 0}, words('h2', 'Storm', race, {left: 1050, top: 60}), rise(clip('storm', {left: 1050, top: 230, crop: [0, 4, 412, 464], scale: 1.75, times: [[race, 0.5], [bar[18] + 1, 6.5]], sound: 0.25}), race - 0.1, {by: 300})), {}),
+    move(make('div.group', {inset: 0}, words('h2', 'Storm', race, {left: 1050, top: 60}), rise(clip('storm', {left: 1050, top: 230, crop: [0, 4, 412, 464], scale: 1.75, times: [[race, 0.5], [bar[17] + 1, 6.5]], sound: 0.25}), race - 0.1, {by: 300})), {}),
   );
 });
 
 // 10. Openings.
-scene('openings', bar[18], bar[20], 'mist', (stage) => {
-  const at = bar[18];
+scene('openings', bar[17], bar[19], 'mist', (stage) => {
+  const at = bar[17];
   const lines = said('openings', 'learn') - 0.4;
   const traps = said('openings', 'mind') - 0.4;
-  const times = [[at + 0.7, 0.45], [lines, 4.4]];
-  const mate = bar[20] - 1.15;
+  const times = [[at + 0.6, 0.45], [lines, 3.4]];
+  const mate = bar[19] - 1.15;
   stage.append(
     move(
       make(
         'div.group',
         {inset: 0},
-        rise(clip('openings', {left: 110, top: 110, crop: tabletBoard, scale: 1.215, touch: false, sound: 0.35, times}), at + 0.3, {by: 0, x: [[at + 0.3, -300], [at + 1.2, 0, 'swift']]}),
-        words('h2', 'What people\nreally play', at + 0.5, {left: 1040, top: 100, fontSize: 108}),
-        rise(clip('openings', {left: 1040, top: 380, crop: [836, 113, 320, 240], scale: 2.4, times}), at + 0.6, {by: 200}),
+        rise(clip('played', {left: 110, top: 110, crop: tabletBoard, scale: 1.215, touch: false, sound: 0.35, times}), at + 0.3, {by: 0, x: [[at + 0.3, -300], [at + 1.2, 0, 'swift']]}),
+        words('h2', 'See what\nyou play', at + 0.5, {left: 1040, top: 100, fontSize: 108}),
+        rise(clip('played', {left: 1040, top: 380, crop: [836, 244, 320, 250], scale: 2.4, times}), at + 0.6, {by: 200}),
       ),
       {opacity: [[lines + 0.1, 1], [lines + 0.35, 0]]},
     ),
@@ -340,15 +336,15 @@ scene('openings', bar[18], bar[20], 'mist', (stage) => {
 }, {wave: 'right'});
 
 // 11. Maia.
-scene('maia', bar[20], bar[22], 'night', (stage) => {
-  const at = bar[20];
+scene('maia', bar[19], bar[21], 'night', (stage) => {
+  const at = bar[19];
   const slip = said('maia', 'mistakes');
   const pick = said('maia', 'pick') - 0.3;
   const play = [
     [at + 0.4, 3.2],
     [slip - 0.9, mark('maia', 'move11')],
     [slip + 1.6, 14.5],
-    [bar[22] + 1, 15.5],
+    [bar[21] + 1, 15.5],
   ];
   stage.append(
     words('h2', 'Maia plays\nlike a person', at + 0.4, {left: 130, top: 170}),
@@ -359,43 +355,66 @@ scene('maia', bar[20], bar[22], 'night', (stage) => {
       opacity: [[slip + 0.5, 0], [slip + 0.8, 1], [pick, 1], [pick + 0.2, 0]],
       y: [[slip + 0.5, 50], [slip + 1.1, 0, 'swift']],
     }),
-    rise(clip('maia', {left: 130, top: 480, crop: [0, 208, 412, 84], scale: 1.98, times: [[pick + 0.4, 0.6], [pick + 2.1, 2.4]]}), pick, {by: 80}),
-    rise(make('p', {left: 134, top: 720}, 'With a clock, hints, and a word\non each of your moves, if you like'), pick + 1.2, {by: 40}),
+    rise(clip('maia', {left: 130, top: 480, crop: [0, 276, 412, 84], scale: 1.98, times: [[pick + 0.4, 0.6], [pick + 2.1, 2.4]]}), pick, {by: 80}),
+    rise(make('p', {left: 134, top: 720}, 'With a clock, or without'), pick + 1.2, {by: 40}),
   );
 });
 
-// 12. The bots.
-scene('bots', bar[22], bar[24], 'blue', (stage) => {
-  const at = bar[22];
-  const traps = said('bots', 'sets') - 0.35;
-  const copies = said('bots', 'copies') - 0.35;
-  const card = (take, name, text, left, start, times) =>
-    move(
-      make(
-        'div.group',
-        {left, top: 0, width: 800, height: 1080},
-        clip(take, {left: 0, top: 110, crop: phoneBoard, scale: 1.75, sound: 0.4, times}),
-        make('h2.d', {left: 0, top: 855, fontSize: 96}, name),
-        make('p', {left: 2, top: 966}, text),
-      ),
-      {y: [[start, 1100], [start + 0.9, 0, 'swift']]},
-    );
+// 12. The coach.
+scene('coach', bar[21], bar[23], 'mist', (stage) => {
+  const at = bar[21];
+  const waits = said('coach', 'waits') - 0.35;
+  const why = said('coach', 'why') - 0.35;
+  const back = said('coach', 'take') - 0.1;
+  const again = said('coach', 'think') - 0.1;
+  const times = [
+    [at + 0.5, 0.1],
+    [waits - 0.8, mark('coach', 'blunder')],
+    [waits, mark('coach', 'pause')],
+    [back - 0.3, mark('coach', 'back') - 0.25],
+    [back + 0.5, mark('coach', 'back') + 0.5],
+    [again + 0.3, mark('coach', 'better')],
+    [bar[23] + 0.5, 6.9],
+  ];
+  // What the app says is below the board.
+  const says = (from, until) =>
+    move(clip('coach', {left: 130, top: 640, crop: [0, 556, 370, 62], scale: 2.25, touch: false, times}), {
+      opacity: [[from, 0], [from + 0.25, 1], [until, 1], [until + 0.2, 0]],
+      y: [[from, 60], [from + 0.7, 0, 'swift']],
+    });
+  stage.append(
+    move(words('h2', 'You blunder,\nthe game waits', at + 0.4, {left: 130, top: 230, fontSize: 112}), {opacity: [[back, 1], [back + 0.2, 0]]}),
+    words('h2', 'Take it back,\nthink again', back + 0.2, {left: 130, top: 230, fontSize: 112}),
+    says(why, back),
+    says(again + 1.2, bar[23] + 2),
+    move(clip('coach', {left: 1000, top: 110, crop: phoneBoard, scale: 2.09, sound: 0.45, times}), {
+      x: [[at + 0.4, 1000], [at + 1.3, 0, 'swift']],
+    }),
+  );
+}, {wave: 'right'});
+
+// 13. The bots.
+scene('bots', bar[23], bar[24], 'blue', (stage) => {
+  const at = bar[23];
+  const copies = said('bots', 'one') - 0.35;
   stage.append(
     move(
       make(
         'div.group',
         {inset: 0},
-        words('h2', 'Eight bots, eight characters', at + 0.3, {left: 160, top: 110}),
-        rise(clip('bots', {left: 160, top: 320, crop: [6, 158, 400, 182], scale: 4, touch: false, times: [[at + 0.5, 1.3], [traps, 4.9]]}), at + 0.4, {by: 200}),
+        words('h2', 'Eight bots, eight characters', at + 0.2, {left: 160, top: 110}),
+        rise(clip('bots', {left: 160, top: 320, crop: [6, 226, 400, 182], scale: 4, touch: false, times: [[at + 0.4, 1.3], [copies, 4.9]]}), at + 0.3, {by: 200}),
       ),
-      {y: [[traps, 0], [traps + 0.8, -1100, 'in']]},
+      {y: [[copies, 0], [copies + 0.6, -1100, 'in']]},
     ),
-    card('mirage', 'Mirage', 'sets traps', 190, traps + 0.15, [[traps + 0.5, 1.7], [copies + 0.3, 6.4], [copies + 2.4, 10.5]]),
-    card('echo', 'Echo', 'copies your every move', 1010, copies, [[copies + 0.3, 0.6], [bar[24] - 0.3, 13.2]]),
+    words('h2', 'Echo copies\nyour every\nmove', copies + 0.55, {left: 130, top: 330}),
+    move(clip('echo', {left: 1000, top: 110, crop: phoneBoard, scale: 2.09, sound: 0.4, times: [[copies + 0.3, 1.4], [bar[24] + 1, 9.4]]}), {
+      y: [[copies + 0.3, 1100], [copies + 1.1, 0, 'swift']],
+    }),
   );
 });
 
-// 13. The program of 1948, and the strongest of all.
+// 14. The program of 1948, and the strongest of all.
 scene('classics', bar[24], bar[26], 'paper', (stage) => {
   const at = bar[24];
   const strong = said('classics', 'or') - 0.35;
@@ -405,7 +424,7 @@ scene('classics', bar[24], bar[26], 'paper', (stage) => {
         'div.group',
         {inset: 0},
         words('h1', '1948', at + 0.4, {left: 122, top: 110, fontSize: 440}),
-        rise(clip('bots', {left: 134, top: 620, crop: [8, 462, 390, 76], scale: 2.36, touch: false, times: [[0, 7.5]]}), said('classics', 'turing') - 0.3, {by: 80}),
+        rise(clip('bots', {left: 134, top: 620, crop: [8, 526, 390, 70], scale: 2.36, touch: false, times: [[0, 7.5]]}), said('classics', 'turing') - 0.3, {by: 80}),
         move(clip('turochamp', {left: 1130, top: 170, crop: phoneBoard, scale: 1.8, sound: 0.35, times: [[at + 0.6, 0.6], [strong + 0.5, 8.6]]}), {
           x: [[at + 0.4, 900], [at + 1.4, 0, 'swift']],
         }),
@@ -413,35 +432,51 @@ scene('classics', bar[24], bar[26], 'paper', (stage) => {
       {x: [[strong, 0], [strong + 0.6, -2000, 'in']]},
     ),
     words('h1', 'Or Stockfish itself', strong + 0.4, {left: 130, top: 190, fontSize: 190}),
-    rise(clip('bots', {left: 130, top: 500, crop: [8, 226, 396, 84], scale: 4.2, times: [[strong + 0.9, 9.4], [strong + 2.3, 11.2]]}), strong + 0.35, {by: 200}),
+    rise(clip('bots', {left: 130, top: 500, crop: [8, 294, 396, 84], scale: 4.2, times: [[strong + 0.9, 9.4], [strong + 2.3, 11.2]]}), strong + 0.35, {by: 200}),
   );
 }, {wave: 'middle'});
 
-// 14. Books.
-scene('books', bar[26], bar[28], 'paper', (stage) => {
+// 15. Two players, and two bots.
+scene('pairs', bar[26], bar[27], 'mist', (stage) => {
   const at = bar[26];
-  const free = said('books', 'three') - 0.4;
-  const turns = [[at + 0.5, 2.9], [free + 0.4, 8.9], [bar[28] + 1, 10.9]];
+  const bots = said('pairs', 'or') - 0.3;
+  const card = (take, title, left, start, times) =>
+    move(
+      make(
+        'div.group',
+        {left, top: 0, width: 800, height: 1080},
+        make('h2.d', {left: 0, top: 48, fontSize: 96}, title),
+        clip(take, {left: 0, top: 200, crop: [0, 0, 412, 474], scale: 1.77, sound: 0.4, times}),
+      ),
+      {y: [[start, 1100], [start + 0.8, 0, 'swift']]},
+    );
   stage.append(
-    move(clip('book', {left: 110, top: 110, crop: [104, 80, 692, 692], scale: 1.243, touch: false, sound: 0.35, times: turns}), {
-      x: [[at + 0.4, -1000], [at + 1.3, 0, 'swift']],
-    }),
-    words('h2', 'The board\nfollows the text', said('books', 'board') - 0.5, {left: 1030, top: 104, fontSize: 104}),
-    // It makes room when the list of books comes.
-    rise(clip('book', {name: 'clip.fade', left: 1030, top: 384, crop: [104, 890, 692, 262], scale: 1.13, touch: false, times: turns}), at + 0.6, {
-      by: 200,
-      height: [[free, 296], [free + 0.6, 162, 'swift']],
-    }),
-    rise(clip('book', {left: 1030, top: 566, crop: [92, 330, 712, 430], scale: 1.1, touch: false, times: [[0, 0.2]]}), free, {by: 400}),
+    // The board turns to whoever has to move.
+    card('people', 'Play a friend', 130, at + 0.2, [[at + 0.7, 0.3], [bar[27] + 0.8, 5.2]]),
+    card('match', 'Watch two bots', 990, bots, [[bots + 0.2, 1.2], [bar[27] - 0.35, mark('match', 'mate')], [bar[27] + 1, 5]]),
   );
 });
 
-// 15. The board.
+// 16. Books.
+scene('books', bar[27], bar[28], 'paper', (stage) => {
+  const at = bar[27];
+  const turns = [[at + 0.5, 2.9], [bar[28] + 1, 8.4]];
+  stage.append(
+    move(clip('book', {left: 110, top: 110, crop: [104, 80, 692, 692], scale: 1.243, touch: false, sound: 0.35, times: turns}), {
+      x: [[at + 0.3, -1000], [at + 1.1, 0, 'swift']],
+    }),
+    words('h2', 'The board\nfollows the text', said('books', 'board') - 0.5, {left: 1030, top: 104, fontSize: 104}),
+    rise(clip('book', {name: 'clip.fade', left: 1030, top: 384, crop: [104, 890, 692, 262], scale: 1.13, touch: false, times: turns}), at + 0.5, {by: 200}),
+    rise(make('p', {left: 1034, top: 760}, 'Three books are free,\none of them by Capablanca'), said('books', 'text') - 0.2, {by: 40, seconds: 0.6}),
+  );
+});
+
+// 17. The board.
 scene('board', bar[28], bar[31], 'night', (stage) => {
   const at = bar[28];
-  const draw = said('board', 'draw') - 0.35;
   const editor = said('board', 'set') - 0.35;
   const engine = said('board', 'ask') - 0.35;
+  const signs = said('board', 'signs') - 0.45;
   const scale = 1.13;
   const part = (take, from, until, times) =>
     move(clip(take, {scale, sound: 0.4, times}), {
@@ -450,27 +485,27 @@ scene('board', bar[28], bar[31], 'night', (stage) => {
   const idea = said('board', 'idea');
   const frame = make('div.window', {left: 169, top: 176, width: 1400 * scale, height: 760 * scale + 44}, ...[24, 50, 76].map((x) => make('u', {left: x})));
   frame.append(
-    part('idea', 0, draw, [[idea - 0.3, 0.45], [idea + 1.9, 3.1]]),
-    part('draw', draw, editor, [[draw + 0.3, 0.2], [draw + 2.2, 2.9]]),
+    part('idea', 0, editor, [[idea - 0.3, 0.45], [idea + 1.9, 3.1]]),
     part('editor', editor, engine, [[editor + 0.2, 0.25], [engine, 4.2]]),
-    part('engine', engine, end, [[engine + 0.5, 0.35], [engine + 0.8, 0.6], [bar[31] + 1, 5.6]]),
+    part('engine', engine, signs, [[engine + 0.5, 0.35], [engine + 0.8, 0.6], [signs + 1, 5.6]]),
+    part('marks', signs, end, [[signs + 0.3, 0.2], [bar[31] + 1, 4.2]]),
   );
   const title = (text, from, until) => move(words('h2', text, from + 0.05, {left: 0, width: 1920, top: 48, fontSize: 104, textAlign: 'center'}), {opacity: [[until - 0.02, 1], [until + 0.15, 0]]});
   stage.append(
     move(frame, {y: [[at + 0.3, 1000], [at + 1.3, 0, 'swift']]}),
     title('And always, the board', at + 0.5, idea - 0.45),
-    title('Try an idea', idea - 0.35, draw),
-    title('Draw on it', draw + 0.05, editor),
+    title('Try an idea', idea - 0.35, editor),
     title('Set up any position', editor + 0.05, engine),
-    title('Ask Stockfish', engine + 0.05, end),
-    move(clip('engine', {left: 900, top: 690, crop: [968, 508, 404, 142], scale: 2.35, touch: false, times: [[engine + 0.5, 0.35], [engine + 0.8, 0.6], [bar[31] + 1, 5.6]]}), {
-      opacity: [[engine + 1.3, 0], [engine + 1.6, 1]],
-      y: [[engine + 1.3, 80], [engine + 2, 0, 'swift']],
+    title('Ask Stockfish', engine + 0.05, signs),
+    title('See what is pinned or undefended', signs + 0.05, end),
+    move(clip('engine', {left: 900, top: 690, crop: [968, 508, 404, 142], scale: 2.35, touch: false, times: [[engine + 0.5, 0.35], [engine + 0.8, 0.6], [signs + 1, 5.6]]}), {
+      opacity: [[engine + 1.1, 0], [engine + 1.4, 1], [signs - 0.05, 1], [signs + 0.1, 0]],
+      y: [[engine + 1.1, 80], [engine + 1.8, 0, 'swift']],
     }),
   );
 });
 
-// 16. All the boards.
+// 18. All the boards.
 scene('designs', bar[31], bar[33], 'night', (stage) => {
   const at = bar[31];
   const wide = said('designs', 'and') - 0.2;
@@ -518,7 +553,7 @@ scene('designs', bar[31], bar[33], 'night', (stage) => {
   );
 });
 
-// 17. Every device.
+// 19. Every device.
 scene('devices', bar[33], bar[34], 'blue', (stage) => {
   const at = bar[33];
   const show = (word) => said('devices', word) - 0.35;
@@ -533,7 +568,7 @@ scene('devices', bar[33], bar[34], 'blue', (stage) => {
   );
 });
 
-// 18. The promise.
+// 20. The promise.
 scene('promise', bar[34], bar[35], 'mist', (stage) => {
   // Each promise stands beside a piece on its square.
   const line = (text, word, piece, column, row) => {
@@ -552,7 +587,7 @@ scene('promise', bar[34], bar[35], 'mist', (stage) => {
   );
 }, {wave: 'middle'});
 
-// 19. The name again.
+// 21. The name again.
 scene('end', bar[35], end, 'blue', (stage) => {
   const at = bar[35] + 0.1;
   const logo = make('img', {src: '/site/mark.svg', left: 500, top: 258, height: 250});

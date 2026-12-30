@@ -55,8 +55,9 @@ pip install qwen-tts faster-whisper speechmos librosa
 python tool/film/narrate.py …/Qwen3-TTS-12Hz-1.7B-Base …/faster-whisper-small.en end    # only the line "end"
 ```
 
-Both models are on Hugging Face, from `Qwen` and `Systran`. The voice is nobody's: Qwen3-TTS-12Hz-1.7B-VoiceDesign
-made `voice/sample.opus` from the description in `narration.json`, and every line imitates that.
+Both models are on Hugging Face, from `Qwen` and `Systran`. It is much quicker with an NVIDIA card and the PyTorch
+for it. The voice is nobody's: Qwen3-TTS-12Hz-1.7B-VoiceDesign made `voice/sample.opus` from the description in
+`narration.json`, and every line imitates that.
 
 ## The music
 

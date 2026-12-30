@@ -28,7 +28,7 @@ WIDTHS = {"phone": (412, 824), "tablet": (1000, 2000), "desktop": (1000, 2000)}
 SQUARES = {
     "games": ("desktop-report", 972, 122, 400),
     "training": ("phone-puzzle", 0, 56, 412),
-    "play": ("phone-bots", 0, 100, 412),
+    "play": ("phone-bots", 0, 168, 412),
     "engine": ("desktop-engine", 968, 328, 408),
     "books": ("tablet-book", 836, 108, 320),
 }
