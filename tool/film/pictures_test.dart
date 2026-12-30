@@ -1,7 +1,7 @@
 // Takes the pictures of the website, with the player of the film: build/film/pictures. README.md says how.
 import 'dart:io';
 
-import 'package:dartchess/dartchess.dart' show CommentShapeColor, Square;
+import 'package:dartchess/dartchess.dart' show CommentShapeColor, NormalMove, Square;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/bots/bot.dart';
@@ -15,8 +15,13 @@ import 'package:rooklab/features/books/book_shelf.dart';
 import 'package:rooklab/features/books/reader_controller.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/openings/openings_screen.dart';
+import 'package:rooklab/features/openings/played_screen.dart';
 import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/training/storm_controller.dart';
+import 'package:rooklab/library/game_group.dart';
+import 'package:rooklab/marks/mark_settings.dart';
+import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/training/openings.dart';
 
@@ -82,6 +87,31 @@ void main() {
   _picture('phone-maia', preferences: asWhite, (tester, camera) async {
     await startAgainst(tester, const MaiaOpponent(1300));
     await playAgainst(tester, camera, _maiaGame, films: false);
+    await camera.wait(1);
+  });
+
+  _picture('phone-coach', preferences: withCoach, (tester, camera) async {
+    await prepareBlunder(tester, camera);
+    await tester.tapMoves([blunder]);
+    await camera.wait(3);
+    expect(tester.app.read(playProvider)!.isPaused, isTrue);
+  });
+
+  _picture('phone-match', preferences: twoBots, (tester, camera) async {
+    await startMatch(tester);
+    await waitForMoves(tester, camera, 21);
+    await camera.wait(1);
+  });
+
+  _picture('phone-played', (tester, camera) async {
+    tester.keep(filmGames);
+    await tester.openAt('/games/players/lichess/$hero/plays');
+    final board = tester.app.read(
+      playedBoardProvider(const GamesOfPlayer(GameSite.lichess, hero)).notifier,
+    );
+    for (final move in ['e2e4', 'e7e5', 'g1f3', 'b8c6']) {
+      board.play(NormalMove.fromUci(move));
+    }
     await camera.wait(1);
   });
 
@@ -191,6 +221,16 @@ void main() {
       ..take(CommentShapeColor.red)
       ..draw(Square.f7, Square.f7)
       ..annotate(note: 'Both pieces look at f7.', glyphs: [5]);
+    await tester.pumpAndSettle();
+  });
+
+  _picture('desktop-marks', screen: window, (tester, camera) async {
+    await tester.openAt(boardLocation);
+    final game = readGame(operaGame).game.toEnd();
+    await tester.show(game.goTo(game.moves[24]));
+    for (final kind in shownMarks) {
+      await tester.app.read(markSettingsProvider.notifier).turnOnAt(MarkPlace.analysing, kind);
+    }
     await tester.pumpAndSettle();
   });
 
