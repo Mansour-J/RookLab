@@ -45,6 +45,7 @@ screens.
 | 27. More engines and boards | 1.13.0 | planned |
 | 28. Languages | 1.14.0 | planned |
 | 29. Reference games | 1.15.0 | planned |
+| 30. Finding your way | not decided | planned |
 
 ## Release 7: What your games tell you
 
@@ -185,6 +186,14 @@ Left out on purpose: looking up endgames in a tablebase for the puzzles, because
 ## Release 29: Reference games
 
 - Tournament games to download and search
+
+## Release 30: Finding your way
+
+- Saying who you are when you add a player, one button for everything that is due, and names on buttons
+- Advice that leads to the exercise, hints in puzzles, and puzzles from your games without deciding about them first
+- Names in the bar of a phone, settings with an index, and pages that use the width of a tablet or a desktop
+
+[docs/ux-plan.md](docs/ux-plan.md) has the details. Its steps are small, and can go into any version before this one.
 
 ## Later
 
