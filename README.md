@@ -27,6 +27,7 @@ RookLab is being built one [release](ROADMAP.md) at a time. **This is what it do
 - 12,000 puzzles that adapt to your level, and up to 6.2 million more to download
 - Puzzle Streak and Puzzle Storm
 - an opening explorer, opening lines to learn by heart, and 22 traps
+- your own opening repertoire: build it, see where an answer is missing, and train it
 - what you or any other player plays in each position, and all games in which a position occurred
 - two players on one device, and bots that play each other
 - the games of any player on Lichess and Chess.com, to look through and analyse, and any number of games from PGN

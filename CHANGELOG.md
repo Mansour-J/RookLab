@@ -4,6 +4,26 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.11.0] - 2026-12-30
+
+After this update, an older version of RookLab can no longer open your games. If you may want to go back, make a
+backup first.
+
+### Added
+
+- Your repertoire, on the training page: what you want to play as White and as Black, with all variations
+- For each position, what people answer, how often, and how much of it you have an answer to. "Biggest gap" leads to
+  the likeliest position without one, and you choose how rare something has to be to need none
+- Training for a repertoire: positions come back until you know them, or you play every line from the first move
+- Start a repertoire from what you play in your games, from the lines you are learning, from the opening explorer or
+  from a PGN file, and save it as a PGN file
+- In the report on a game, where you or your opponent left your repertoire
+
+### Changed
+
+- The opening book has 44,500 positions instead of 9,200, from games of November 2026. The download is less than 1 MB
+  larger for it
+
 ## [1.10.0] - 2026-12-30
 
 After this update, an older version of RookLab can no longer open your games. If you may want to go back, make a
