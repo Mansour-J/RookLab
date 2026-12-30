@@ -48,11 +48,12 @@ void main() {
 
     // The app and the privacy page promise it.
     testWidgets('ask no site for anything before the user does', (tester) async {
+      await open(tester, wide);
       web.pages['https://lichess.org/api/games/user/bob'] = lichessGame(
         id: 'game1000',
         white: 'bob',
+        black: 'Eve',
       );
-      await open(tester, wide);
       expect(find.text('Chess.com · You'), findsOneWidget);
       expect(web.asked, isEmpty);
 

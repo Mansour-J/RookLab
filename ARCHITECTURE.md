@@ -474,7 +474,9 @@ Web                     one request at a time, waiting when told to        onlin
 
 - **Nothing is loaded unless the user asks.** `Web` is the only code that connects to anything, and a test goes
   through the app and checks that it was not used. Only two things happen by themselves: the app
-  [looks for a new version](#updates), and sends [statistics](#statistics).
+  [looks for a new version](#updates), and sends [statistics](#statistics). Opening a player asks for their games.
+  In a wide window, the page of the first player is there without that (`PlayerScreen.isChosen`). So it shows what is
+  on the device, and has a button to get the rest.
 - **A page** is fifty games on Lichess and a month on Chess.com. The list of a player is kept until the app
   closes. Only games that the user chooses go into the library. The page of a player puts them together with
   the games of this player in the library, by date, and shows each only once.
