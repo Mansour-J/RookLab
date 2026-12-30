@@ -1,6 +1,7 @@
 import 'package:dartchess/dartchess.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/played_move.dart';
+import 'package:rooklab/training/exercise.dart';
 import 'package:rooklab/training/openings.dart';
 
 /// A name for a position that is the same however it was reached: the first four fields of its FEN.
@@ -19,6 +20,55 @@ final class Repertoire {
 
   List<MoveNode> answersTo(Position position) => _answers[positionName(position)] ?? const [];
 
+  /// The positions that can be trained, those with the fewest moves before them first.
+  late final List<RepertoirePosition> positions = _findPositions();
+
+  List<RepertoirePosition> _findPositions() {
+    final positions = <String, RepertoirePosition>{};
+    var level = <(GameNode?, GameNode)>[(null, game.start)];
+    while (level.isNotEmpty) {
+      for (final (before, node) in level) {
+        final name = positionName(node.position);
+        final answers = _answers[name];
+        if (node.position.turn != side || answers == null) continue;
+        positions.putIfAbsent(name, () => RepertoirePosition._(side, name, before, node, answers));
+      }
+      level = [
+        for (final (_, node) in level)
+          for (final child in node.children) (node, child),
+      ];
+    }
+    return List.unmodifiable(positions.values);
+  }
+
+  /// Every line from the first move to the last one of [side], as an exercise.
+  late final List<Exercise> lines = _findLines();
+
+  List<Exercise> _findLines() {
+    final lines = <Exercise>[];
+    final unread = <(GameNode, List<MoveNode>)>[(game.start, const [])];
+    while (unread.isNotEmpty) {
+      final (node, moves) = unread.removeLast();
+      if (node.children.isEmpty) {
+        // A move of the other side at the end asks for nothing.
+        final end = moves.lastIndexWhere((move) => move.side == side) + 1;
+        if (end > 0) {
+          lines.add(
+            Exercise(
+              game.start.position,
+              line: [for (final move in moves.take(end)) move.move],
+              side: side,
+            ),
+          );
+        }
+      }
+      for (final child in node.children.reversed) {
+        unread.add((child, [...moves, child]));
+      }
+    }
+    return List.unmodifiable(lines);
+  }
+
   Map<String, List<MoveNode>> _findAnswers() {
     final answers = <String, List<MoveNode>>{};
     final unread = <GameNode>[game.start];
@@ -34,6 +84,38 @@ final class Repertoire {
       unread.addAll(node.children.reversed);
     }
     return answers;
+  }
+}
+
+/// A position in which the user has to know what to play.
+final class RepertoirePosition {
+  const RepertoirePosition._(this.side, this.name, this._before, this._node, this._answers);
+
+  final Side side;
+
+  /// See [positionName].
+  final String name;
+
+  /// The position before the last move of the other side, if there was one.
+  final GameNode? _before;
+  final GameNode _node;
+  final List<MoveNode> _answers;
+
+  /// How the training calls it. It hangs on the position alone, so that what the user knows stays known when the
+  /// repertoire gets other moves around it.
+  String get item => '${side.name} $name';
+
+  /// The other side moves first, so that the user sees what they answer. Each answer in the repertoire is right.
+  Exercise start() {
+    final node = _node;
+    final last = node is MoveNode ? node : null;
+    final others = {for (final answer in _answers.skip(1)) answer.move};
+    return Exercise(
+      last == null ? node.position : _before!.position,
+      line: [?last?.move, _answers.first.move],
+      side: side,
+      alternatives: {if (others.isNotEmpty) (last == null ? 0 : 1): others},
+    );
   }
 }
 

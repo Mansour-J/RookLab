@@ -7,6 +7,7 @@ import 'package:rooklab/storage/new_id.dart';
 import 'package:rooklab/storage/training_table.dart';
 import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/puzzles.dart';
+import 'package:rooklab/training/repertoire.dart';
 import 'package:rooklab/training/traps.dart';
 
 /// The time. Tests have their own.
@@ -45,6 +46,29 @@ final class TrainingState {
   ];
 
   int known(TrainingKind kind) => reviews(kind).where((review) => review.dueAt == null).length;
+
+  /// What to train in [repertoire]: first what is due, that which has been waiting the longest first, and then what
+  /// is new, from the first moves on.
+  ({List<RepertoirePosition> due, List<RepertoirePosition> unseen, int known}) positionsIn(
+    Repertoire repertoire,
+  ) {
+    final positions = {for (final position in repertoire.positions) position.item: position};
+    // What is not in the repertoire any more stays stored, in case it comes back.
+    return (
+      due: [for (final review in due(TrainingKind.repertoire)) ?positions[review.item]],
+      unseen: [
+        for (final MapEntry(key: item, value: position) in positions.entries)
+          if (!_positionsSeen.contains(item)) position,
+      ],
+      known: reviews(TrainingKind.repertoire)
+          .where((it) => it.dueAt == null && positions.containsKey(it.item))
+          .length,
+    );
+  }
+
+  late final Set<String> _positionsSeen = {
+    for (final review in reviews(TrainingKind.repertoire)) review.item,
+  };
 
   late final List<AttemptRow> puzzles = [
     for (final attempt in attempts)
@@ -180,6 +204,15 @@ class Training extends Notifier<TrainingState> {
       restore();
       refresh();
     };
+  }
+
+  /// A position in a repertoire becomes something to repeat when the user has met it once.
+  void finishPosition(RepertoirePosition position, {required bool isSolved}) {
+    _table.addReview(TrainingKind.repertoire, position.item, id: newId(), now: _now);
+    final review = _table
+        .readReviews(TrainingKind.repertoire)
+        .firstWhere((it) => it.item == position.item);
+    finishReview(TrainingKind.repertoire, review, isSolved: isSolved);
   }
 
   /// A trap becomes something to repeat when the user has seen it once.
