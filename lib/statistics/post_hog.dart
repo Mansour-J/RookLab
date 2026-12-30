@@ -68,9 +68,9 @@ class PostHog {
     };
   }
 
-  /// Sends [messages], if there is a connection. Returns those that PostHog could not take now, and how long
-  /// it wants to be left alone until they are sent again, if it says so. It wants the same [request] for
-  /// them, and the number of the [attempt].
+  /// Sends [messages]. Returns those that PostHog does not have yet, because there is no connection or it could
+  /// not take them now, and how long it wants to be left alone until they are sent again, if it says so. It
+  /// wants the same [request] for them, and the number of the [attempt].
   Future<({List<Message> again, Duration? pause})> send(
     List<Message> messages, {
     required String request,
@@ -102,8 +102,8 @@ class PostHog {
         pause: retryAfter,
       );
     } on OnlineException {
-      // Without a connection, nothing is counted.
-      return (again: const <Message>[], pause: null);
+      // If only the answer was lost, PostHog has them already. Then it knows them by their `uuid`.
+      return (again: messages, pause: null);
     }
   }
 
