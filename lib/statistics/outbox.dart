@@ -7,16 +7,16 @@ import 'package:rooklab/storage/new_id.dart';
 
 /// Events that PostHog does not have yet.
 ///
-/// They are sent in the background, and nobody hears of it. Without a connection they are dropped. If PostHog
-/// cannot take them, it is tried again later. An outbox belongs to one identifier. After [close], whatever is
-/// still going on has no effect.
+/// They are sent in the background, and nobody hears of it. If there is no connection, or PostHog cannot take
+/// them, it is tried again later. An outbox belongs to one identifier. After [close], whatever is still going
+/// on has no effect.
 class Outbox {
   Outbox(this._postHog, {Iterable<Message> messages = const [], required this._onChanged})
     : _messages = [...messages] {
     if (_messages.isNotEmpty) _sendIn(_shortPause);
   }
 
-  /// PostHog may be out of order for long. More than this says little that is new.
+  /// There may be no connection for long. More than this says little that is new.
   static const maxMessages = 200;
   static const maxAge = Duration(days: 14);
 

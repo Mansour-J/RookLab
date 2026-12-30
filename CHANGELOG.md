@@ -4,6 +4,14 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.11.1] - 2026-12-30
+
+### Changed
+
+- The statistics also count what you do without a connection. It waits on your device for up to 14 days, until it can be
+  sent. If you switch off "Count what I use" in the settings, whatever still waits is deleted. The
+  [privacy policy](https://rooklab.mansour.co.nz/privacy.html#statistics) says what is counted
+
 ## [1.11.0] - 2026-12-30
 
 After this update, an older version of RookLab can no longer open your games. If you may want to go back, make a

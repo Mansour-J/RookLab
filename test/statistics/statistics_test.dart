@@ -114,24 +114,61 @@ void main() {
     expect(removal['uuid'], isNot(visit['uuid']));
   });
 
-  testWidgets('counts nothing without a connection', (tester) async {
+  testWidgets('sends what happens without a connection once there is one', (tester) async {
     postHog.isOffline = true;
     await start(tester);
     final id = idIn(tester);
     remove(tester, Item.game);
     await tester.pump(_aMoment);
     expect(postHog.requests, hasLength(1));
+    expect(postHog.events, isEmpty);
+    expect(saved()['waiting'], hasLength(2));
+
+    postHog.isOffline = false;
+    await tester.pump(const Duration(minutes: 1));
+    await tester.pump(_aMoment);
+    expect(postHog.told, [
+      'app:visit_start {days_of_use: 0}',
+      'app:item_remove {item: game}',
+      'app:visit_continue {minutes: 1}',
+    ]);
+    expect({for (final event in postHog.events) event['distinct_id']}, {id});
+    // They are the same as before, so none is counted twice, and each has the time at which it happened.
+    expect(postHog.events.take(2), postHog.requests.first.body['batch']);
+    expect(postHog.requests[1].headers['PostHog-Attempt'], '2');
     expect(saved()['waiting'], isEmpty);
+  });
+
+  testWidgets('remembers what happened without a connection when the app is closed', (
+    tester,
+  ) async {
+    postHog.isOffline = true;
+    await start(tester);
+    final id = idIn(tester);
+    await tester.pump(_aMoment);
+    final [first as Map<String, Object?>] = postHog.requests.single.body['batch']! as List;
     postHog.clear();
 
-    // It is not made up for later.
     postHog.isOffline = false;
-    await tester.pump(const Duration(seconds: 30));
-    expect(postHog.requests, isEmpty);
-    remove(tester, Item.player);
+    await start(tester);
+    expect(idIn(tester), id);
     await tester.pump(_aMoment);
-    expect(postHog.told, ['app:item_remove {item: player}']);
-    expect(postHog.events.single['distinct_id'], id);
+    expect(postHog.told, ['app:visit_start {days_of_use: 0}', 'app:visit_start {days_of_use: 0}']);
+    expect(postHog.events.first, first);
+    expect(saved()['waiting'], isEmpty);
+  });
+
+  testWidgets('forgets what happened without a connection when it is switched off', (tester) async {
+    postHog.isOffline = true;
+    await start(tester);
+    await tester.pump(_aMoment);
+    await select(tester, isOn: false);
+    postHog
+      ..clear()
+      ..isOffline = false;
+    await tester.pump(_aDay);
+    expect(postHog.requests, isEmpty);
+    expect(savedTexts[_file], isEmpty);
   });
 
   testWidgets('sends several events together, and soon if the user turns to something else', (

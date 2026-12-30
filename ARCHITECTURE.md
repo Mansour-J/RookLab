@@ -527,8 +527,9 @@ code keeps them:
 - **The number of the device and what waits** are together in `statistics.json`, so that all of it goes when the user
   switches it off. Whatever is still on its way then has no effect any more. That it is off is a setting like the
   others, so it goes along to another device, and the number does not.
-- **Without a connection, events are dropped** after one attempt. Only what PostHog could not take is sent again. It may
-  have taken it all the same, but it notices that by the number that each event has.
+- **What could not be sent is sent again,** whether there was no connection or PostHog could not take it. `Outbox` waits
+  longer after each attempt, and drops what is too old or too much. PostHog may have taken an event all the same, but it
+  notices that by the number that each event has.
 - **No event is needed to understand another,** because any of them can be missing. So `app:visit_start` says every time
   for about how long the user has had the app, and there is no event for the first start.
 

@@ -11,15 +11,15 @@ not work. This page lists everything that can be sent, and the question that it 
 - **On from the first start,** without a question. The privacy policy says so, and "Count what I use" in the settings
   switches it off. That also deletes the identifier, and what still waits to be sent. `countsUseProvider` in
   `lib/statistics/statistics.dart` is the only place that says what holds until somebody chooses.
-- **Only with a connection.** What cannot be sent because there is none is dropped, and not made up for later.
 - **Never any content:** no names, accounts, games, positions, moves, notes, searches, names of files, links,
   addresses, messages, names of devices, or identifiers for advertising. `Event` has a constructor for everything that
   can be counted, and none of them takes a text. Amounts are ranges, so that they fit many people.
 - **Nobody is known.** The identifier is a random number that is made at the first start. It belongs to one device, and
   is in no backup of RookLab or Android. PostHog is told to make no profile of a person and not to look up the place.
   *Discard client IP data* in the settings of the project has to stay on, so that it does not keep the address either.
-- **It disturbs nobody.** Events are sent in the background, a few at a time. If PostHog cannot take them, RookLab tries
-  again later. No more than 200 wait, and none for longer than 14 days.
+- **It disturbs nobody.** Events are sent in the background, a few at a time. If there is no connection, or PostHog
+  cannot take them, they wait on the device, and RookLab tries again later. No more than 200 wait, and none for longer
+  than 14 days.
 - **Only our releases do it.** All other builds have no key, so they count nothing: see [below](#a-build-that-sends).
 - **Not for ever.** In the free plan of PostHog, events expire after one year. It deletes them
   [some time after that](https://posthog.com/docs/data/events-retention#how-retention-works), and the privacy policy
@@ -152,8 +152,10 @@ These are all the values that there are.
 
 ## What the numbers cannot tell
 
-- What is done without a connection is missing. Whoever solves puzzles on a train seems to have stayed away, so people
-  come back a little more often than the charts say.
+- What is done without a connection arrives later, so the numbers of the last days can still grow. It is missing if the
+  device has no connection for more than 14 days, if more than 200 events wait, or if nobody opens the app again.
+- Versions 1.9.0 to 1.11.0 dropped what they could not send for lack of a connection. If that was the first
+  `app:visit_start` of somebody, the charts on new and returning people leave them out.
 - Whoever switches the statistics off is missing from then on, and nobody knows how many do.
 - What somebody did with version 1.8.0 or an older one is not known, only for about how long they have had the app.
 - Somebody with two devices counts as two people, and so does whoever switches the statistics off and on again.
