@@ -11,7 +11,8 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:chessground/chessground.dart';
-import 'package:dartchess/dartchess.dart' show NormalMove, Side, Square;
+import 'package:dartchess/dartchess.dart'
+    show Chess, Move, NormalMove, Position, Rank, Role, Setup, Side, Square;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -460,19 +461,34 @@ class _Use {
   Future<void> _answer() async {
     if (!engine.isSearching) return _tap();
     trail.add('the engine answers');
-    final fen = RegExp(r'position fen (.*?)(?: moves|$)').firstMatch(engine.position)?[1];
-    if (fen == null || !engine.position.endsWith(fen)) return engine.finish('0000');
-    final board = find.byType(Chessboard).evaluate().lastOrNull?.widget as Chessboard?;
-    final moves = [
-      if (board != null)
-        for (final MapEntry(key: from, value: targets) in board.controller.game.validMoves.entries)
-          for (final to in targets) '${from.name}${to.name}',
-    ];
+    final moves = _movesIn(engine.position);
     if (moves.isEmpty) return engine.finish('0000');
     final move = _any(moves);
     engine
       ..report(12, ['cp ${random.nextInt(600) - 300} pv $move'])
       ..finish(move);
+  }
+
+  /// What can be played in the position that an engine was asked about with this [command]. It is not always the one on
+  /// the board: what the other side threatens is a question of its own.
+  static List<String> _movesIn(String command) {
+    final match = RegExp(r'^position (?:startpos|fen (.*?))(?: moves (.*))?$').firstMatch(command)!;
+    Position position = switch (match[1]) {
+      null => Chess.initial,
+      final fen => Chess.fromSetup(Setup.parseFen(fen), ignoreImpossibleCheck: true),
+    };
+    for (final move in match[2]?.split(' ') ?? const <String>[]) {
+      position = position.play(position.normalizeMove(Move.parse(move)!));
+    }
+    return [
+      for (final MapEntry(key: from, value: targets) in position.legalMoves.entries)
+        for (final to in targets.squares)
+          if (position.board.roleAt(from) == Role.pawn &&
+              (to.rank == Rank.first || to.rank == Rank.eighth))
+            '${from.name}${to.name}q'
+          else
+            '${from.name}${to.name}',
+    ];
   }
 
   /// Not while a menu is open, for the same reason as with tooltips.
