@@ -170,6 +170,8 @@ EngineConnection     lines of text to and from Stockfish               engine
 
 A search can also be *in the background*. It makes way for any other, and starts again when that is done.
 The engine remembers most of what it had found, so little is lost. If more than one waits, the newest is first.
+Something in front that is interrupted ends without an answer. Whoever still needs one waits for `Engine.whenFree`
+before asking again: otherwise a game and an exercise on another page would interrupt each other for ever.
 
 What the user chooses for the engine is for the position on the board, reports, and puzzles from games. These
 ask with `EngineTask.analysis`, which has an `EngineLimit` (a depth, a time, a number of nodes, or several of

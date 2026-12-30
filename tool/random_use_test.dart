@@ -128,7 +128,15 @@ class _Use {
     FlutterError.onError = (details) {
       // Nobody sees what happens after the app was closed.
       if (find.byType(Scaffold).evaluate().isEmpty) return;
-      final lines = '$details'.split('\n');
+      // In the middle of a layout, a widget cannot always say what it is.
+      String all;
+      try {
+        all = '$details';
+        // ignore: avoid_catching_errors
+      } on Error {
+        all = '';
+      }
+      final lines = all.split('\n');
       final cause = lines.indexWhere((line) => line.contains('error-causing widget'));
       final places = [
         if (cause >= 0) ...lines.skip(cause + 1).take(2),
@@ -456,7 +464,14 @@ class _Use {
       ..finish(move);
   }
 
+  /// Not while a menu or a tooltip is open, even on a page that is hidden: it hears of the new size too
+  /// late for a check in Flutter 3.47 ('size == theater.size'). The app that people get has no such
+  /// check, but here nothing works after it.
   Future<void> _resize() async {
+    final overlays = tester.widgetList<OverlayPortal>(
+      find.byType(OverlayPortal, skipOffstage: false),
+    );
+    if (overlays.any((it) => it.controller.isShowing)) return;
     final size = random.nextInt(3) == 0 ? screen : _any(Screens.all.values.toList());
     trail.add('resize to $size');
     tester.resizeTo(size);

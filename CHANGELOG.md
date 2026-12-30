@@ -32,6 +32,9 @@ What has changed in each release, for the people who use RookLab. The format fol
 - With more than 20 mistakes to repeat, the training goes on after the first 20
 - A puzzle that you missed no longer says that it comes back
 - The training page says how many opening traps are due
+- An exercise that still waited for the engine could keep it from answering in a game for as long as both were open, so
+  that hints did not come and Stockfish did not move
+- With large text, what the page says during a game has enough room, and so have the boards on a phone held sideways
 
 ## [1.11.1] - 2026-12-30
 
