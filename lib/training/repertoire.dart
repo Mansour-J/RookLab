@@ -11,6 +11,32 @@ String positionName(Position position) => position.fen.split(' ').take(4).join('
 final class Repertoire {
   Repertoire(this.side, this.game);
 
+  /// What somebody plays already, going by [movesIn], which has the moves of their games in a position, those played
+  /// most often first. Of their own moves only the first counts, and of the others all that came up at least
+  /// [fewest] times.
+  factory Repertoire.ofPlayed(
+    Side side,
+    List<PlayedMove> Function(Position position) movesIn, {
+    int fewest = 3,
+  }) {
+    final seen = <String>{};
+    List<MoveNode> childrenOf(Position position, int ply) {
+      // A position that is reached in another way needs its answer only once.
+      if (ply == _deepestPlayed || !seen.add(positionName(position))) return const [];
+      final moves = movesIn(position).where((move) => move.games >= fewest);
+      return [
+        for (final played in position.turn == side ? moves.take(1) : moves)
+          if (Game(position).play(position.parseSan(played.san)!).moves.single case final node)
+            node.withChildren(childrenOf(node.position, ply + 1)),
+      ];
+    }
+
+    return Repertoire(side, Game.from(Game().start.withChildren(childrenOf(Chess.initial, 0))));
+  }
+
+  /// Twelve moves of each side. Later ones say more about the game than about the opening.
+  static const _deepestPlayed = 24;
+
   final Side side;
   final Game game;
 
@@ -327,4 +353,42 @@ final class _Place {
 extension on Map<String, _Place> {
   void add(String name, _Place place) =>
       update(name, (known) => known.joinedWith(place), ifAbsent: () => place);
+}
+
+/// Where a game went on without a repertoire.
+final class Departure {
+  const Departure._({required this.move, required this.ply, required this.expected});
+
+  /// Follows the main line of [game], which this side of the [repertoire] has played. Null if the game never was in
+  /// it, or ended while it still was.
+  static Departure? of(Game game, Repertoire repertoire) {
+    var node = game.start;
+    var isKnown = false;
+    for (var ply = 1; node.children.isNotEmpty; ply++) {
+      final next = node.children.first;
+      if (node.position.turn == repertoire.side) {
+        final answers = repertoire.answersTo(node.position);
+        if (answers.isEmpty) {
+          return isKnown && node is MoveNode
+              ? Departure._(move: node, ply: ply - 1, expected: null)
+              : null;
+        }
+        if (answers.every((answer) => answer.move != next.move)) {
+          return Departure._(move: next, ply: ply, expected: answers.first);
+        }
+        isKnown = true;
+      }
+      node = next;
+    }
+    return null;
+  }
+
+  /// The move with which the game left it.
+  final MoveNode move;
+
+  /// How many moves of either side the game had after it.
+  final int ply;
+
+  /// What the repertoire has instead. Null if the [move] is of the other side, and there is no answer to it.
+  final MoveNode? expected;
 }

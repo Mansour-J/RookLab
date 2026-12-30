@@ -9,6 +9,8 @@ import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/storage/files.dart';
+import 'package:rooklab/storage/training_table.dart';
+import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/repertoire.dart';
 import 'package:rooklab/training/saved_repertoires.dart';
 import 'package:rooklab/training/training.dart';
@@ -82,9 +84,28 @@ class RepertoiresScreen extends ConsumerWidget {
     context.go('/training/repertoire/$id');
   }
 
+  /// One for each side. The lines stay among those that the user is learning.
+  void _takeLines(BuildContext context, WidgetRef ref, List<OpeningLine> lines) {
+    final l10n = AppLocalizations.of(context);
+    final names = {Side.white: l10n.whiteRepertoire, Side.black: l10n.blackRepertoire};
+    for (final MapEntry(key: side, value: name) in names.entries) {
+      var repertoire = Repertoire(side, Game());
+      for (final line in lines) {
+        if (line.side == side) repertoire = repertoire.withMoves(Opening.gameOf(line.moves).moves);
+      }
+      if (repertoire.positions.isNotEmpty) {
+        ref.read(savedRepertoiresProvider.notifier).add(name, repertoire);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final lines = [
+      for (final review in ref.watch(trainingProvider).reviews(TrainingKind.opening))
+        OpeningLine.parse(review.item),
+    ];
     final all = ref.watch(savedRepertoiresProvider);
     return Scaffold(
       appBar: AppBar(
@@ -124,6 +145,13 @@ class RepertoiresScreen extends ConsumerWidget {
                       icon: const Icon(Icons.file_open_outlined),
                       label: Text(l10n.repertoireFromFile),
                     ),
+                    // Offered to begin with. Later it would only make the same ones again.
+                    if (all.isEmpty && lines.isNotEmpty)
+                      OutlinedButton.icon(
+                        onPressed: () => _takeLines(context, ref, lines),
+                        icon: const Icon(Icons.account_tree_outlined),
+                        label: Text(l10n.repertoireFromLines),
+                      ),
                   ],
                 ),
               ),

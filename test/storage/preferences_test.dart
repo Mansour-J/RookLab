@@ -53,6 +53,7 @@ void main() {
         'moveSpeed': 'board.moveSpeed',
         'markKinds': 'marks.kinds',
         'markPlaces': 'marks.places',
+        'repertoireLimit': 'training.repertoireLimit',
         'soundIsOn': 'signals.sound',
         'soundSet': 'signals.soundSet',
         'vibrationIsOn': 'signals.vibration',

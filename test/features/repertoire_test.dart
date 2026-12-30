@@ -6,12 +6,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chess/game_text.dart';
+import 'package:rooklab/features/games/report_controller.dart';
+import 'package:rooklab/online/online_game.dart';
+import 'package:rooklab/online/players.dart';
 import 'package:rooklab/storage/files.dart';
+import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/repertoire.dart';
 import 'package:rooklab/training/saved_repertoires.dart';
+import 'package:rooklab/training/training.dart';
 
 import '../support/app.dart';
 import '../support/exercises.dart';
+import '../support/games.dart';
 
 void main() {
   List<SavedRepertoire> all(WidgetTester tester) =>
@@ -160,5 +166,86 @@ void main() {
     await tester.tapAndSettle(find.text('From a PGN file'));
     expect(find.textContaining('There are no moves from the starting position'), findsOneWidget);
     expect(all(tester), hasLength(1));
+  });
+
+  testWidgets('takes a line from the explorer', (tester) async {
+    await tester.startApp(screen: Screens.desktop);
+    await tester.openAt('/training/openings');
+    await tester.tapMoves(['e2e4', 'e7e5']);
+    await tester.chooseFromMenu('Add to a repertoire');
+    await tester.tapAndSettle(find.text('New repertoire as Black'));
+    expect(all(tester).single.repertoire.side, Side.black);
+    await tester.tapAndSettle(find.text('Undo'));
+    expect(all(tester), isEmpty);
+
+    await tester.chooseFromMenu('Add to a repertoire');
+    await tester.tapAndSettle(find.text('New repertoire as White'));
+    await tester.tapMoves(['g1f3']);
+    await tester.chooseFromMenu('Add to a repertoire');
+    await tester.tapAndSettle(find.text('White repertoire'));
+    expect(all(tester).single.repertoire.positions, hasLength(2));
+    await tester.tapAndSettle(find.text('Undo'));
+    expect(all(tester).single.repertoire.positions, hasLength(1));
+  });
+
+  testWidgets('is made of the lines that the user is learning', (tester) async {
+    await tester.startApp(screen: Screens.desktop);
+    tester.container().read(trainingProvider.notifier)
+      ..addOpening(const OpeningLine(Side.white, 'e4 e5 Nf3'))
+      ..addOpening(const OpeningLine(Side.white, 'e4 c5 c3'))
+      ..addOpening(const OpeningLine(Side.black, 'd4 d5'));
+    await tester.openAt('/training/repertoire');
+    await tester.tapAndSettle(find.text('From the lines you are learning'));
+    expect(all(tester).map((it) => (it.name, it.repertoire.lines.length)), [
+      ('White repertoire', 2),
+      ('Black repertoire', 1),
+    ]);
+    expect(find.text('From the lines you are learning'), findsNothing);
+  });
+
+  testWidgets('is made of what somebody plays', (tester) async {
+    await tester.startApp(screen: Screens.desktop, onBoard: false);
+    tester.library.add([
+      for (var i = 0; i < 12; i++)
+        readGame(
+          '[Site "https://lichess.org/000000${10 + i}"]\n[Date "2025.12.20"]\n[White "Ada"]\n'
+          '[Black "Bob"]\n[TimeControl "180"]\n\n'
+          '${i < 8 ? '1. e4 e5 2. Nf3 1-0' : '1. d4 d5 0-1'}',
+        ).game,
+    ]);
+    tester.container().read(playersProvider.notifier).see(GameSite.lichess, 'Ada');
+    await tester.openAt('/games/players/lichess/Ada/plays');
+    await tester.ensureVisible(find.text('Make a repertoire of this'));
+    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.text('Make a repertoire of this'));
+    final saved = all(tester).single;
+    expect(saved.name, 'White repertoire: Ada');
+    expect(saved.repertoire.lines.single.line, hasLength(3));
+    expect(location(tester), '/training/repertoire/${saved.id}');
+  });
+
+  testWidgets('a report says where the game left it', (tester) async {
+    await tester.startApp(screen: Screens.desktop, onBoard: false);
+    final game = tester.addOperaGame();
+    tester.library.setSide(game, Side.white);
+    final id = tester
+        .container()
+        .read(savedRepertoiresProvider.notifier)
+        .add('Open games', Repertoire(Side.white, readGame('1. e4 e5 2. Nf3 d6 3. Bc4 *').game));
+    await tester.openAt('/games/$game');
+    final text = find.text('You left your repertoire with 3. d4. It has Bc4.');
+    await tester.ensureVisible(text);
+    await tester.pumpAndSettle();
+    await tester.tapAndSettle(text);
+    expect(tester.container().read(reportProvider(game))!.game.moves, hasLength(5));
+
+    tester
+        .container()
+        .read(savedRepertoiresProvider.notifier)
+        .change(id, readGame('1. e4 e5 2. Nf3 *').game);
+    await tester.pumpAndSettle();
+    expect(find.text('Your repertoire has no answer to 2… d6.'), findsOneWidget);
+    await tester.tapAndSettle(find.byTooltip('Open the repertoire'));
+    expect(location(tester), '/training/repertoire/$id');
   });
 }

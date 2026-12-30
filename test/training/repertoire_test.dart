@@ -4,6 +4,7 @@ import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/repertoire.dart';
+import 'package:rooklab/training/saved_repertoires.dart';
 
 /// A book in which the positions after the given moves have replies, each played in so many games.
 OpeningBook bookOf(Map<String, Map<String, int>> replies) => OpeningBook.parse(
@@ -167,5 +168,75 @@ void main() {
       );
       expect(mate.covered, 1);
     });
+  });
+
+  group('a departure', () {
+    final repertoire = repertoireOf(Side.white, '1. e4 e5 (1... c5 2. Nf3) 2. Nf3 Nc6 3. Bb5 *');
+    Departure? of(String moves, [Repertoire? other]) =>
+        Departure.of(readGame(moves).game, other ?? repertoire);
+
+    test('is a move of the user that is not in the repertoire', () {
+      final departure = of('1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 *')!;
+      expect(departure.move.numbered, '3. Bc4');
+      expect(departure.expected!.san, 'Bb5');
+      expect(departure.ply, 5);
+      expect(of('1. d4 d5 *')!.expected!.san, 'e4');
+    });
+
+    test('is a move of the other side to which there is no answer', () {
+      final departure = of('1. e4 c5 2. Nf3 d6 3. d4 *')!;
+      expect(departure.move.numbered, '2… d6');
+      expect(departure.expected, isNull);
+      expect(departure.ply, 4);
+    });
+
+    test('is not there while the game follows the repertoire, or never was in it', () {
+      expect(of('1. e4 e5 2. Nf3 *'), isNull);
+      expect(of('*\n1. e4 *'), isNull);
+      expect(of('1. e4 c5 *', repertoireOf(Side.black, '1. d4 Nf6 *')), isNull);
+    });
+
+    test('is that from the repertoire which was followed the longest', () {
+      SavedRepertoire saved(String name, Side side, String moves) =>
+          (id: name, name: name, repertoire: repertoireOf(side, moves));
+      final all = [
+        saved('short', Side.white, '1. d4 *'),
+        saved('long', Side.white, '1. e4 e5 2. Nf3 *'),
+        saved('other side', Side.black, '1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 *'),
+      ];
+      final game = readGame('1. e4 e5 2. Nf3 Nc6 3. Bb5 Nf6 *').game;
+      expect(departureIn(all, game, Side.white)!.saved.name, 'long');
+      expect(departureIn(all, game, Side.black)!.departure.expected!.san, 'a6');
+      expect(departureIn(const [], game, Side.black), isNull);
+    });
+  });
+
+  test('a repertoire of what was played has the usual move, and the replies that came up', () {
+    final book = bookOf({
+      '': {'e4': 9, 'd4': 5},
+      'e4': {'e5': 6, 'c5': 3, 'a6': 2},
+      'e4 e5': {'Nf3': 4, 'f4': 2},
+      'e4 c5': {'Nf3': 2},
+      'd4': {'d5': 5},
+    });
+    final repertoire = Repertoire.ofPlayed(
+      Side.white,
+      (position) => book[position]?.moves ?? const [],
+    );
+    expect(repertoire.lines.map((it) => it.line.map((move) => move.uci).join(' ')), [
+      'e2e4 e7e5 g1f3',
+      'e2e4',
+    ]);
+    // Moves that lead in circles come to an end.
+    final circle = bookOf({
+      '': {'Nf3': 3},
+      'Nf3': {'Nf6': 3},
+      'Nf3 Nf6': {'Ng1': 3},
+      'Nf3 Nf6 Ng1': {'Ng8': 3},
+    });
+    expect(
+      Repertoire.ofPlayed(Side.white, (it) => circle[it]?.moves ?? const []).positions,
+      hasLength(2),
+    );
   });
 }

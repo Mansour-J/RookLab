@@ -111,3 +111,20 @@ class SavedRepertoires extends Notifier<List<SavedRepertoire>> {
     state = List.unmodifiable(others);
   }
 }
+
+/// The repertoire that [game] followed the longest, and where it left that. Null if there is none.
+({SavedRepertoire saved, Departure departure})? departureIn(
+  List<SavedRepertoire> repertoires,
+  Game game,
+  Side side,
+) {
+  ({SavedRepertoire saved, Departure departure})? longest;
+  for (final saved in repertoires) {
+    if (saved.repertoire.side != side) continue;
+    final departure = Departure.of(game, saved.repertoire);
+    if (departure != null && departure.ply > (longest?.departure.ply ?? 0)) {
+      longest = (saved: saved, departure: departure);
+    }
+  }
+  return longest;
+}

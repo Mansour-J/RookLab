@@ -139,7 +139,7 @@ class RepertoireScreen extends ConsumerWidget {
                   ),
                   onMove: game.status is GameOngoing ? controller.play : null,
                 ),
-                controls: OpeningControls(state, controller),
+                controls: OpeningControls(state, controller, canKeep: false),
                 moves: ListView(
                   padding: const EdgeInsets.only(bottom: 24),
                   children: [

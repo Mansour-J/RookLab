@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:dartchess/dartchess.dart' show Move, Side;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chessboard/open_on_board.dart';
 import 'package:rooklab/design/as_button.dart';
+import 'package:rooklab/features/openings/add_to_repertoire.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/find_games.dart';
 import 'package:rooklab/library/game_group.dart';
@@ -70,13 +73,16 @@ class LearnAs extends ConsumerWidget {
 }
 
 class OpeningControls extends ConsumerWidget {
-  const OpeningControls(this.state, this.controller, {super.key, this.group});
+  const OpeningControls(this.state, this.controller, {super.key, this.group, this.canKeep = true});
 
   final OpeningBoardState state;
   final OpeningBoard controller;
 
   /// Whose games "find in games" is about. Null for all that the user keeps.
   final GameGroup? group;
+
+  /// Whether the moves can be added to a repertoire here.
+  final bool canKeep;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -110,6 +116,16 @@ class OpeningControls extends ConsumerWidget {
                           : () => _learn(context, ref, line, LearnWay.menu),
                       leadingIcon: const Icon(Icons.school_outlined),
                       child: Text(label),
+                    ),
+                  ),
+                if (canKeep)
+                  AsButton(
+                    child: MenuItemButton(
+                      onPressed: isAtStart
+                          ? null
+                          : () => unawaited(addToRepertoire(context, ref, game, orientation)),
+                      leadingIcon: const Icon(Icons.checklist),
+                      child: Text(l10n.addToRepertoire),
                     ),
                   ),
                 AsButton(

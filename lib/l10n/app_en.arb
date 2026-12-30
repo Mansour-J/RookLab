@@ -3294,5 +3294,30 @@
         "type": "int"
       }
     }
+  },
+  "addToRepertoire": "Add to a repertoire",
+  "newWhiteRepertoire": "New repertoire as White",
+  "newBlackRepertoire": "New repertoire as Black",
+  "repertoireFromLines": "From the lines you are learning",
+  "repertoireFromGames": "Make a repertoire of this",
+  "openRepertoire": "Open the repertoire",
+  "leftRepertoire": "You left your repertoire with {move}. It has {expected}.",
+  "@leftRepertoire": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      },
+      "expected": {
+        "type": "String"
+      }
+    }
+  },
+  "repertoireEnded": "Your repertoire has no answer to {move}.",
+  "@repertoireEnded": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
   }
 }
