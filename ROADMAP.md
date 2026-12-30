@@ -38,8 +38,13 @@ screens.
 | 20. Threats and key elements | 1.10.0 | done |
 | 21. Two players, and bot against bot | 1.10.0 | done |
 | 22. Engine and reports | 1.10.0 | done |
-| 23. Electronic boards | 1.11.0 | planned |
+| 23. Electronic boards | not decided | planned |
 | 24. Your openings | 1.10.0 | done |
+| 25. Your repertoire | 1.11.0 | next |
+| 26. Endgames and better reports | 1.12.0 | planned |
+| 27. More engines and boards | 1.13.0 | planned |
+| 28. Languages | 1.14.0 | planned |
+| 29. Reference games | 1.15.0 | planned |
 
 ## Release 7: What your games tell you
 
@@ -156,6 +161,30 @@ Left out on purpose: looking up endgames in a tablebase for the puzzles, because
 
 - What a player plays in each position, from their own games, and all games in which a position occurred
 - Ratings over time, and players with more than one account
+
+[docs/openings-plan.md](docs/openings-plan.md) has the details of this release and of the next five.
+
+## Release 25: Your repertoire
+
+- Your own openings as White and as Black, with a view of what is missing and how much is covered
+- Training them position by position, and seeing where a game left them
+
+## Release 26: Endgames and better reports
+
+- The result of every position with up to seven pieces
+- Brilliant moves, accuracy in each part of a game, and where it left the book
+
+## Release 27: More engines and boards
+
+- Several engines side by side, games against your own, and tabs on desktops
+
+## Release 28: Languages
+
+- RookLab in more than English
+
+## Release 29: Reference games
+
+- Tournament games to download and search
 
 ## Later
 
