@@ -22,6 +22,7 @@ import 'package:rooklab/features/books/reader_controller.dart';
 import 'package:rooklab/features/games/group_location.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/openings/openings_screen.dart';
+import 'package:rooklab/features/openings/repertoire_screen.dart';
 import 'package:rooklab/features/play/bot_manners.dart';
 import 'package:rooklab/features/play/bot_match.dart';
 import 'package:rooklab/features/play/bots_setup.dart';
@@ -53,6 +54,8 @@ import 'package:rooklab/own_puzzles/own_puzzles.dart';
 import 'package:rooklab/own_puzzles/puzzle_finder.dart';
 import 'package:rooklab/storage/own_puzzle_table.dart';
 import 'package:rooklab/training/openings.dart';
+import 'package:rooklab/training/repertoire.dart';
+import 'package:rooklab/training/saved_repertoires.dart';
 import 'package:rooklab/training/storm.dart';
 import 'package:rooklab/training/training.dart';
 import 'package:rooklab/updates/update_installer.dart';
@@ -422,6 +425,33 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await tester.tapAndSettle(find.byTooltip('Close').last);
   await go('openings/repeat');
   await check('repeat an opening');
+  await go('repertoire');
+  await check('no repertoires');
+  await tester.tapAndSettle(find.text('New repertoire'));
+  await check('new repertoire');
+  await tester.tapAndSettle(find.text('Cancel'));
+  final repertoire = tester
+      .container()
+      .read(savedRepertoiresProvider.notifier)
+      .add(
+        'What I play against the king pawn when there is time to think',
+        Repertoire(Side.black, readGame('1. e4 e5 (1... c5) 2. Nf3 Nc6 *').game),
+      );
+  await tester.pumpAndSettle();
+  await check('repertoires');
+  await go('repertoire/$repertoire');
+  await check('repertoire');
+  tester.container().read(repertoireBoardProvider(repertoire).notifier).open(Opening.gameOf('e4'));
+  await tester.pumpAndSettle();
+  await check('answers in a repertoire');
+  tester
+      .container()
+      .read(repertoireBoardProvider(repertoire).notifier)
+      .open(Opening.gameOf('e4 e5 Bc4 Nf6'));
+  await tester.pumpAndSettle();
+  await check('moves to keep');
+  await go('repertoire/$repertoire/train');
+  await check('repertoire training');
   await go('traps');
   await check('traps');
   await go('traps/acceptedGambit');

@@ -89,7 +89,7 @@ written anew in Dart.
 From [Lichess](https://database.lichess.org), which gives it to the public domain (CC0-1.0):
 
 - the puzzles, a selection from the Lichess puzzle database
-- how often moves are played in the opening, counted from the rated games of January 2015
+- how often moves are played in the opening, counted from rated games of November 2026
 - the [names of the openings](https://github.com/lichess-org/chess-openings)
 
 `tool/select_puzzles.py` and `tool/build_openings.dart` make the files in `assets/training` from these.

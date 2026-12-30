@@ -20,6 +20,84 @@ final class Repertoire {
 
   List<MoveNode> answersTo(Position position) => _answers[positionName(position)] ?? const [];
 
+  /// How many of [moves], which begin where the repertoire does, are not in it yet.
+  int countNew(List<MoveNode> moves) {
+    GameNode node = game.start;
+    for (final (index, move) in moves.indexed) {
+      final known = node.children.where((child) => child.move == move.move).firstOrNull;
+      if (known == null) return moves.length - index;
+      node = known;
+    }
+    return 0;
+  }
+
+  /// This with [moves] added to it.
+  Repertoire withMoves(List<MoveNode> moves) {
+    var game = this.game.toStart();
+    for (final move in moves) {
+      game = game.play(move.move);
+    }
+    return Repertoire(side, game.toStart());
+  }
+
+  /// This with all lines of another [game], which has to begin where this does.
+  Repertoire withGame(Game game) {
+    List<MoveNode> join(List<MoveNode> ours, List<MoveNode> theirs) => [
+      for (final node in ours)
+        if (theirs.where((it) => it.move == node.move).firstOrNull case final same?)
+          node.withChildren(join(node.children, same.children))
+        else
+          node,
+      for (final node in theirs)
+        if (ours.every((it) => it.move != node.move)) node,
+    ];
+
+    final start = this.game.start;
+    return Repertoire(
+      side,
+      Game.from(
+        start.withChildren(join(start.children, game.start.children)),
+        tags: this.game.tags,
+      ),
+    );
+  }
+
+  /// In what part of the games [moves] are played, if this side plays them as it wants to. Only the moves of the
+  /// other side have a probability, as in [Coverage].
+  double reachOf(List<MoveNode> moves, OpeningBook book) {
+    var reach = 1.0;
+    var position = game.start.position;
+    for (final move in moves) {
+      if (position.turn != side) {
+        reach *=
+            Coverage.repliesIn(
+              book,
+              position,
+            ).where((it) => it.move.san == move.san).firstOrNull?.share ??
+            0;
+      }
+      position = move.position;
+    }
+    return reach;
+  }
+
+  /// This without [move] in [position], and without all that follows it, wherever that position is reached.
+  Repertoire without(Position position, Move move) {
+    final name = positionName(position);
+    List<MoveNode> childrenOf(GameNode node) {
+      final isThere = positionName(node.position) == name;
+      return [
+        for (final child in node.children)
+          if (!isThere || child.move != move) child.withChildren(childrenOf(child)),
+      ];
+    }
+
+    return Repertoire(
+      side,
+      Game.from(game.start.withChildren(childrenOf(game.start)), tags: game.tags),
+    );
+  }
+
   /// The positions that can be trained, those with the fewest moves before them first.
   late final List<RepertoirePosition> positions = _findPositions();
 
@@ -195,6 +273,13 @@ final class Coverage {
 
   /// The part of the games for which there is an answer to everything, from 0 to 1.
   final double covered;
+
+  /// The same in per cent. Only when nothing is missing is it 100, and only without any answer 0.
+  int get percent => gaps.isEmpty
+      ? 100
+      : covered < 1e-9
+      ? 0
+      : (covered * 100).round().clamp(1, 99);
 
   /// Where an answer is missing, the likeliest first.
   final List<Gap> gaps;

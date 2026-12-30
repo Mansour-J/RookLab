@@ -3,8 +3,11 @@
 // ended, from a month of games on Lichess.
 //
 //     git clone https://github.com/lichess-org/chess-openings
-//     curl https://database.lichess.org/standard/lichess_db_standard_rated_2015-01.pgn.zst \
+//     curl --range 0-1200000000 https://database.lichess.org/standard/lichess_db_standard_rated_2026-11.pgn.zst \
 //         | zstd -dc | dart run tool/build_openings.dart chess-openings
+//
+// That is the beginning of the month, with 600,000 games that count. zstd complains that the end is missing. A
+// whole month takes more memory than most computers have.
 //
 // Commit the result: assets/training/openings.tsv with the names, and assets/training/book.txt with the
 // moves for each position.
@@ -14,14 +17,14 @@ import 'dart:io';
 import 'package:dartchess/dartchess.dart' hide File;
 
 /// How many half-moves of each game count.
-const _depth = 24;
+const _depth = 36;
 
 /// Weaker players and hurried games say less about openings.
 const _minRating = 1800;
 
 /// A position is in the book if so many games reached it, and a move if so many went on with it.
-const _minGames = 40;
-const _minMoveGames = 5;
+const _minGames = 10;
+const _minMoveGames = 2;
 
 /// How the games ended that reached a position.
 class _Results {
@@ -44,11 +47,8 @@ class _Results {
   };
 }
 
-/// The games as text, so that the many positions that are reached only once cost next to nothing.
-class _Node {
-  final results = _Results();
-  final children = <String, _Node>{};
-}
+/// The moves of a game, and how it ended.
+typedef _GameLine = ({String moves, String result});
 
 String _keyOf(Position position) => position.fen.split(' ').take(4).join(' ');
 
@@ -60,24 +60,44 @@ Future<void> main(List<String> arguments) async {
           (eco: eco, name: name, moves: _movesOf(pgn)),
   ];
 
-  final (root, games) = await _readGames();
-  stderr.writeln('$games games');
+  final games = await _readGames();
+  stderr.writeln('${games.length} games');
 
   final book = <String, Map<String, _Results>>{};
   final nameOf = <String, String>{};
-  void visit(_Node node, Position position) {
+  // Sorted, the games that begin in the same way are next to each other. So nothing has to be kept for the many
+  // positions that are reached only once.
+  games.sort((a, b) => a.moves.compareTo(b.moves));
+  void visit(int first, int end, int length, Position position, int ply) {
+    if (ply == _depth) return;
     final moves = book.putIfAbsent(_keyOf(position), () => {});
-    for (final MapEntry(key: san, value: child) in node.children.entries) {
-      if (child.results.total < 2) continue;
-      final move = position.parseSan(san);
-      if (move == null) continue;
-      final (next, written) = position.makeSan(move);
-      moves.putIfAbsent(written, _Results.new).add(child.results);
-      visit(child, next);
+    var from = first;
+    while (from < end) {
+      final text = games[from].moves;
+      if (text.length <= length) {
+        from++;
+        continue;
+      }
+      // With the space after it, because `b8=Q` begins like `b8=Q+`.
+      final next = text.indexOf(' ', length) + 1;
+      final start = text.substring(0, next);
+      final results = _Results();
+      var to = from;
+      while (to < end && games[to].moves.startsWith(start)) {
+        results.count(games[to++].result);
+      }
+      if (results.total >= 2) {
+        if (position.parseSan(text.substring(length, next - 1)) case final move?) {
+          final (after, written) = position.makeSan(move);
+          moves.putIfAbsent(written, _Results.new).add(results);
+          visit(from, to, next, after, ply + 1);
+        }
+      }
+      from = to;
     }
   }
 
-  visit(root, Chess.initial);
+  visit(0, games.length, 0, Chess.initial, 0);
   book.removeWhere((_, moves) => moves.values.fold(0, (sum, it) => sum + it.total) < _minGames);
   for (final moves in book.values) {
     moves.removeWhere((_, results) => results.total < _minMoveGames);
@@ -128,9 +148,8 @@ List<String> _movesOf(String pgn) => pgn
     .where((word) => word.isNotEmpty && !const {'1-0', '0-1', '1/2-1/2', '*'}.contains(word))
     .toList();
 
-Future<(_Node, int)> _readGames() async {
-  final root = _Node();
-  var games = 0;
+Future<List<_GameLine>> _readGames() async {
+  final games = <_GameLine>[];
   var tags = <String, String>{};
   final lines = stdin.transform(utf8.decoder).transform(const LineSplitter());
   await for (final line in lines) {
@@ -143,17 +162,14 @@ Future<(_Node, int)> _readGames() async {
       final result = tags['Result']!;
       tags = {};
       if (!isSlow || result == '*' || ratings.any((it) => it < _minRating)) continue;
-      games++;
       // Enough of the text for the opening, with room for comments.
       final isLong = line.length > 1600;
       final words = _movesOf(isLong ? line.substring(0, 1600) : line);
       // The last word may be cut off.
       if (isLong) words.removeLast();
-      var node = root;
-      for (final san in words.take(_depth)) {
-        node = node.children.putIfAbsent(san, _Node.new)..results.count(result);
-      }
+      // Each move with a space after it. Joined anew, so that the rest of the line can be forgotten.
+      games.add((moves: words.take(_depth).map((san) => '$san ').join(), result: result));
     }
   }
-  return (root, games);
+  return games;
 }

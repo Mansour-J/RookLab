@@ -5,7 +5,10 @@ import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/storage/backup.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/new_id.dart';
+import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/storage/repertoire_table.dart';
+import 'package:rooklab/storage/setting.dart';
+import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/repertoire.dart';
 import 'package:rooklab/training/training.dart';
 
@@ -15,6 +18,30 @@ typedef SavedRepertoire = ({String id, String name, Repertoire repertoire});
 final savedRepertoiresProvider = NotifierProvider<SavedRepertoires, List<SavedRepertoire>>(
   SavedRepertoires.new,
 );
+
+/// A repertoire has to answer what comes up at least once in so many games.
+final repertoireLimitProvider = SettingProvider<int>(
+  () => Setting(
+    PreferenceKey.repertoireLimit,
+    choices: {for (final games in repertoireLimits) '$games': games},
+    fallback: 100,
+  ),
+);
+
+const repertoireLimits = [50, 100, 250, 1000];
+
+/// How well the repertoire with this identifier is prepared. Null while the book is loading, or if the
+/// repertoire was deleted.
+final coverageProvider = Provider.autoDispose.family<Coverage?, String>((ref, id) {
+  final book = ref.watch(openingBookProvider).value;
+  final repertoire = ref.watch(
+    savedRepertoiresProvider.select(
+      (all) => all.where((it) => it.id == id).firstOrNull?.repertoire,
+    ),
+  );
+  if (book == null || repertoire == null) return null;
+  return Coverage.of(repertoire, book, oneIn: ref.watch(repertoireLimitProvider));
+});
 
 /// The repertoires of the user, the oldest first.
 class SavedRepertoires extends Notifier<List<SavedRepertoire>> {

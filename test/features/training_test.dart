@@ -356,12 +356,18 @@ void main() {
     ) async {
       await tester.startApp(screen: screen);
       await tester.openScreen('Training');
-      double top(String entry) => tester.getTopLeft(find.text(entry)).dy;
+
+      /// In the order in which they are read. In a wide window there are two next to each other.
+      double place(String entry) {
+        final Offset(:dx, :dy) = tester.getTopLeft(find.text(entry));
+        return dy * screen.width + dx;
+      }
+
       const own = 'Puzzles from your analysed games';
-      expect(top(own), greaterThan(top('What your games say')));
+      expect(place(own), greaterThan(place('What your games say')));
       tester.library.setSide(tester.addOperaGame(), Side.white);
       await tester.pumpAndSettle();
-      expect(top(own), lessThan(top('Puzzles')));
+      expect(place(own), lessThan(place('Puzzles')));
     });
   }
 
