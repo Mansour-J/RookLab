@@ -64,7 +64,7 @@ void main() {
   group('in the settings', () {
     Future<void> open(WidgetTester tester) async {
       await tester.startApp();
-      await tester.openScreen('Settings');
+      await tester.openAt('/settings/engine');
     }
 
     testWidgets('a deep report can be the usual one', (tester) async {
@@ -314,7 +314,7 @@ void main() {
       expect(find.textContaining('You chose it on another computer'), findsOneWidget);
       expect(find.text('Try again'), findsNothing);
       await tester.openBoard();
-      await tester.tapAndSettle(find.byIcon(Icons.memory));
+      await tester.tapAndSettle(find.widgetWithText(OutlinedButton, 'Engine'));
       expect(computer.running, isNull);
       expect(engine.isSearching, isTrue);
       expect(find.text('Stockfish'), findsOneWidget);

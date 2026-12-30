@@ -5,7 +5,6 @@ import 'package:rooklab/features/settings/statistics_section.dart';
 import 'package:rooklab/statistics/statistics.dart';
 
 import '../support/app.dart';
-import '../support/every_screen.dart';
 import '../support/post_hog.dart';
 import '../support/updates.dart';
 
@@ -19,8 +18,7 @@ void main() {
     postHog = FakePostHog();
     site = FakeSite();
     await tester.startApp(onBoard: false, postHog: postHog, overrides: site.overrides);
-    await tester.openScreen('Settings');
-    await tester.scrollToSection(StatisticsSection);
+    await tester.openAt('/settings/statistics');
   }
 
   /// The number of the device.
@@ -99,7 +97,7 @@ void main() {
 
   testWidgets('is not there if there is nowhere to send anything', (tester) async {
     await tester.startApp(onBoard: false);
-    await tester.openScreen('Settings');
+    await tester.openAt('/settings/about');
     await tester.scrollUntilVisible(
       find.text('Privacy policy'),
       200,

@@ -17,7 +17,6 @@ void main() {
 
   Future<void> open(WidgetTester tester) async {
     await tester.startApp(onBoard: false);
-    await tester.openScreen('Settings');
     await tester.openFeedback();
   }
 
@@ -38,7 +37,7 @@ void main() {
 
   testWidgets('is above the privacy policy, and ready to be written', (tester) async {
     await tester.startApp(onBoard: false);
-    await tester.openScreen('Settings');
+    await tester.openAt('/settings/about');
     await tester.scrollUntilVisible(
       find.text('Privacy policy'),
       200,
@@ -182,7 +181,6 @@ void main() {
     await write(tester, 'Hello', address: 'ada@');
     await tester.tapAndSettle(find.text('Cancel'));
     await tester.openScreen('Games');
-    await tester.openScreen('Settings');
     await tester.openFeedback();
     expect(written(tester), ['Hello', 'ada@']);
     // Next to the dialog.

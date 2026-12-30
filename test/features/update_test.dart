@@ -3,14 +3,12 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/features/settings/app_version.dart';
-import 'package:rooklab/features/settings/settings_screen.dart';
 import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/updates/android_installer.dart';
 import 'package:rooklab/updates/app_release.dart';
 import 'package:rooklab/updates/update_installer.dart';
 
 import '../support/app.dart';
-import '../support/every_screen.dart';
 import '../support/updates.dart';
 
 void main() {
@@ -21,12 +19,10 @@ void main() {
     installer = FakeInstaller(restarts: restarts, byHand: byHand);
     site = FakeSite();
     await tester.startApp(updateInstaller: installer, overrides: site.overrides);
-    await tester.openScreen('Settings');
-    await tester.scrollToUpdates();
+    await tester.openAt('/settings/updates');
   }
 
   Future<void> tap(WidgetTester tester, String text) async {
-    await tester.scrollToUpdates();
     await tester.ensureVisible(find.text(text));
     await tester.pump();
     await tester.tap(find.text(text));
@@ -55,15 +51,11 @@ void main() {
   testWidgets('leaves updates to Google Play in the package for it', (tester) async {
     await tester.startApp(overrides: [offersUpdatesProvider.overrideWithValue(false)]);
     await tester.openScreen('Settings');
-    await tester.scrollUntilVisible(
-      find.text('About'),
-      300,
-      scrollable: find
-          .descendant(of: find.byType(SettingsScreen), matching: find.byType(Scrollable))
-          .first,
-    );
-    expect(find.text('Backup'), findsWidgets);
+    expect(find.text('Backup'), findsOneWidget);
     expect(find.text('Updates', skipOffstage: false), findsNothing);
+    // Whoever gets there anyway finds the list.
+    await tester.openAt('/settings/updates');
+    expect(find.text('Backup'), findsOneWidget);
     expect(find.text('Check for updates', skipOffstage: false), findsNothing);
   });
 

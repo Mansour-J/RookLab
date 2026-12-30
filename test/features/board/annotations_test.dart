@@ -188,7 +188,7 @@ void main() {
 
     testWidgets('draws while the pen is out', (tester) async {
       await showDrawings(tester);
-      await tester.chooseFromMenu('Draw on the board');
+      await tester.tapAndSettle(find.text('Draw on the board'));
       await click(tester, Square.c5);
       expect(tester.game.current.drawings, hasLength(3));
     });

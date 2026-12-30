@@ -10,6 +10,7 @@ import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chessboard/board_layout.dart';
 import 'package:rooklab/chessboard/board_view.dart';
 import 'package:rooklab/chessboard/open_on_board.dart';
+import 'package:rooklab/chessboard/wheel_steps.dart';
 import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/chess_colors.dart';
 import 'package:rooklab/design/notice.dart';
@@ -79,7 +80,6 @@ class BookReaderScreen extends ConsumerWidget {
         game.position.board.inWords(l10n),
       ),
       onMove: !state.isGuessing || controller.isUsersTurn(state) ? controller.playMove : null,
-      onStep: steps.step,
     );
 
     final screen = Scaffold(
@@ -98,21 +98,28 @@ class BookReaderScreen extends ConsumerWidget {
               previousGame: previousGame,
               nextGame: nextGame,
             ),
-            board: state.isGuessing
-                ? board
-                : _PageTurner(
-                    onBack: () => steps.back?.call(),
-                    onForward: () => steps.forward?.call(),
-                    onStart: () => steps.toStart?.call(),
-                    onEnd: () => steps.toEnd?.call(),
-                    onPreviousGame: previousGame,
-                    onNextGame: nextGame,
-                    child: board,
-                  ),
+            board: WheelSteps(
+              onStep: steps.step,
+              child: state.isGuessing
+                  ? board
+                  : _PageTurner(
+                      onBack: () => steps.back?.call(),
+                      onForward: () {
+                        // Whoever does that knows how.
+                        if (!ref.read(bookTurningExplainedProvider)) _explained(ref);
+                        steps.forward?.call();
+                      },
+                      onStart: () => steps.toStart?.call(),
+                      onEnd: () => steps.toEnd?.call(),
+                      onPreviousGame: previousGame,
+                      onNextGame: nextGame,
+                      child: board,
+                    ),
+            ),
             controls: _Controls(state, controller),
             engine: state.isGuessing
                 ? _GuessPanel(place, state)
-                : !ref.watch(bookTurningExplainedProvider)
+                : game.isAtStart && !ref.watch(bookTurningExplainedProvider)
                 ? const _HowToTurn()
                 : game.current.children.length > 1
                 ? _Branches(game, onOpen: controller.goTo)
@@ -143,6 +150,9 @@ class BookReaderScreen extends ConsumerWidget {
   }
 }
 
+void _explained(WidgetRef ref) =>
+    unawaited(ref.read(bookTurningExplainedProvider.notifier).select(true));
+
 /// Says once how to turn the pages, because nothing on the board does.
 class _HowToTurn extends ConsumerWidget {
   const _HowToTurn();
@@ -157,11 +167,7 @@ class _HowToTurn extends ConsumerWidget {
           const Icon(Icons.touch_app_outlined),
           const SizedBox(width: 12),
           Expanded(child: Text(l10n.turnPages)),
-          TextButton(
-            onPressed: () =>
-                unawaited(ref.read(bookTurningExplainedProvider.notifier).select(true)),
-            child: Text(l10n.gotIt),
-          ),
+          TextButton(onPressed: () => _explained(ref), child: Text(l10n.gotIt)),
         ],
       ),
     );

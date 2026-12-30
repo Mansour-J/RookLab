@@ -93,7 +93,7 @@ void main() {
   testWidgets('a backup is saved, and restored on another device', (tester) async {
     await start(tester);
     addGame(tester);
-    await tester.openScreen('Settings');
+    await tester.openAt('/settings/backup');
     await tester.container().read(themeModeProvider.notifier).select(ThemeMode.dark);
     await tester.scrollUntilVisible(find.text('Save a backup'), 200, scrollable: list);
     await tester.ensureVisible(find.text('Save a backup'));
@@ -106,7 +106,7 @@ void main() {
     await tester.container().read(themeModeProvider.notifier).select(ThemeMode.light);
     await start(tester);
     expect(tester.container().read(gameLibraryProvider), isEmpty);
-    await tester.openScreen('Settings');
+    await tester.openAt('/settings/backup');
     await tester.scrollUntilVisible(find.text('Restore a backup'), 200, scrollable: list);
     await tester.ensureVisible(find.text('Restore a backup'));
     await tester.pumpAndSettle();
@@ -122,7 +122,7 @@ void main() {
 
   testWidgets('says what went wrong', (tester) async {
     await start(tester);
-    await tester.openScreen('Settings');
+    await tester.openAt('/settings/backup');
     await tester.scrollUntilVisible(find.text('Restore a backup'), 200, scrollable: list);
     await tester.ensureVisible(find.text('Restore a backup'));
     await tester.pumpAndSettle();

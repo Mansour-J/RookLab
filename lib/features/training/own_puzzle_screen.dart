@@ -41,13 +41,7 @@ class OwnPuzzleScreen extends ConsumerStatefulWidget {
 
 class _OwnPuzzleScreenState extends ConsumerState<OwnPuzzleScreen> {
   /// What is in the lane when the page opens. The order does not change while the user works on it.
-  late final List<String> _ids = [
-    for (final puzzle
-        in widget.lane == PuzzleLane.training
-            ? _ofGroup().toTrain(ref.read(trainingProvider).ownPuzzles)
-            : _ofGroup().inLane(widget.lane))
-      puzzle.id,
-  ];
+  late final List<String> _ids;
 
   late String _id = widget.id;
 
@@ -67,6 +61,19 @@ class _OwnPuzzleScreenState extends ConsumerState<OwnPuzzleScreen> {
           .firstOrNull
           ?.puzzles ??
       const [];
+
+  @override
+  void initState() {
+    super.initState();
+    // Now, because what is solved first would be the last one later.
+    _ids = [
+      for (final puzzle
+          in widget.lane == PuzzleLane.training
+              ? _ofGroup().toTrain(ref.read(trainingProvider).ownPuzzles)
+              : _ofGroup().inLane(widget.lane))
+        puzzle.id,
+    ];
+  }
 
   void _close() => context.go(widget.group.laneLocation(widget.lane));
 

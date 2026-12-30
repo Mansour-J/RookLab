@@ -53,14 +53,14 @@ void main() {
         await tester.startApp();
         expect(_brightness(tester), Brightness.dark);
       }
-      await tester.openScreen('Settings');
+      await tester.openAt('/settings/appearance');
       expect(_selectedTheme(tester), ThemeMode.dark);
     });
 
     testWidgets('can follow the system', (tester) async {
       addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
       await tester.startApp();
-      await tester.openScreen('Settings');
+      await tester.openAt('/settings/appearance');
       await tester.tapAndSettle(find.text('System'));
       expect(_selectedTheme(tester), ThemeMode.system);
       for (final system in Brightness.values) {
@@ -72,7 +72,7 @@ void main() {
 
     testWidgets('can be chosen, and is still set after a restart', (tester) async {
       await tester.startApp();
-      await tester.openScreen('Settings');
+      await tester.openAt('/settings/appearance');
       for (final (label, mode, brightness) in [
         ('Light', ThemeMode.light, Brightness.light),
         ('Dark', ThemeMode.dark, Brightness.dark),
@@ -84,7 +84,7 @@ void main() {
 
         await tester.startApp();
         expect(_brightness(tester), brightness, reason: 'after a restart');
-        await tester.openScreen('Settings');
+        await tester.openAt('/settings/appearance');
         expect(_selectedTheme(tester), mode, reason: 'after a restart');
       }
     });
@@ -93,7 +93,7 @@ void main() {
       testWidgets('is dark when "$damaged" is stored', (tester) async {
         storePreferences({_themeKey: damaged});
         await tester.startApp();
-        await tester.openScreen('Settings');
+        await tester.openAt('/settings/appearance');
         expect(_selectedTheme(tester), ThemeMode.dark);
       });
     }
@@ -125,7 +125,7 @@ void main() {
 
     testWidgets('looks the way it was chosen, at once and after a restart', (tester) async {
       await tester.startApp(screen: Screens.tablet);
-      await tester.openScreen('Settings');
+      await tester.openAt('/settings/board');
       // The preview.
       expectAll(
         tester,
@@ -176,7 +176,7 @@ void main() {
 
     testWidgets('shows the speed by playing a move', (tester) async {
       await tester.startApp(screen: Screens.tablet);
-      await tester.openScreen('Settings');
+      await tester.openAt('/settings/board');
       final positions = {tester.piecesOnBoard};
       for (var i = 0; i < 6; i++) {
         for (final speed in ['Slow', 'Instant', 'Fast', 'Normal']) {
@@ -211,7 +211,7 @@ void main() {
       final semantics = tester.ensureSemantics();
       storePreferences({PreferenceKey.boardColors.storageKey: 'plum'});
       await tester.startApp(screen: Screens.tablet);
-      await tester.openAt('/settings/board');
+      await tester.openAt('/settings/board/designs');
       for (final (label, isSelected) in [('Plum', true), ('Grey', false)]) {
         expect(
           tester.getSemantics(find.byTooltip(label)),
@@ -243,7 +243,7 @@ void main() {
       expect(settings(tester).enableCoordinates, isFalse);
       await tapMove(Square.e2, Square.e4, 'e4');
 
-      await tester.openAt('/settings');
+      await tester.openAt('/settings/board');
       final border = find.text('Border around the board');
       await tester.scrollUntilVisible(border, 200, scrollable: find.byType(Scrollable).last);
       await tester.pumpAndSettle();
@@ -257,7 +257,7 @@ void main() {
 
     testWidgets('can be found by its group', (tester) async {
       await tester.startApp(screen: Screens.tablet);
-      await tester.openAt('/settings/board');
+      await tester.openAt('/settings/board/designs');
       expect(find.byTooltip('Petrol'), findsOneWidget);
       await tester.tapAndSettle(find.widgetWithText(ChoiceChip, 'Wood'));
       expect(find.byTooltip('Petrol'), findsNothing);
@@ -268,7 +268,7 @@ void main() {
 
     testWidgets('can be a surprise', (tester) async {
       await tester.startApp();
-      await tester.openAt('/settings/board?show=pieces');
+      await tester.openAt('/settings/board/designs?show=pieces');
       await tester.tap(find.byTooltip('Surprise me'));
       await tester.pumpAndSettle();
       expect(settings(tester).colorScheme, isNot(_boardNamed('wood9').scheme));
@@ -278,7 +278,7 @@ void main() {
   testWidgets('leads to the privacy policy', (tester) async {
     final site = FakeSite();
     await tester.startApp(overrides: site.overrides);
-    await tester.openScreen('Settings');
+    await tester.openAt('/settings/about');
     final entry = find.text('Privacy policy');
     await tester.scrollUntilVisible(entry, 200, scrollable: find.byType(Scrollable).last);
     await tester.pumpAndSettle();
@@ -291,7 +291,6 @@ void main() {
   // What the page lists is only known in a real build, so the integration test checks that.
   testWidgets('the licence page opens, in the same spelling', (tester) async {
     await tester.startApp();
-    await tester.openScreen('Settings');
     await tester.openLicences();
     expect(find.byType(LicensePage), findsOneWidget);
     expect(find.text('Licences'), findsOneWidget);

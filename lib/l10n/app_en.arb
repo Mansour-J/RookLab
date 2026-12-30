@@ -896,7 +896,6 @@
   "trapsTitle": "Opening traps",
   "trapsIntro": "Lines in which a natural move loses at once",
   "progressTitle": "Progress",
-  "progressIntro": "What you have done, and how it went",
   "allThemes": "All themes",
   "chooseTheme": "Choose a theme",
   "noPuzzles": "The puzzles could not be read.",
@@ -2405,7 +2404,6 @@
   "continueOnBoard": "Go on with the last game",
   "newBoard": "New board",
   "noOtherGames": "Games from files, and those that you play here, will appear on this page.",
-  "streakAndStorm": "Puzzle Streak & Storm",
   "streak": "Streak",
   "streakIntro": "One mistake ends it",
   "storm": "Storm",
@@ -2810,18 +2808,6 @@
   },
   "onlyWinningMoves": "Nothing else wins.",
   "openInReport": "Show it in the game",
-  "puzzleNumber": "{number} of {count}",
-  "@puzzleNumber": {
-    "placeholders": {
-      "number": {
-        "type": "int"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "backToPuzzles": "Back to the puzzles",
   "againstOpponent": "against {name}",
   "@againstOpponent": {
     "placeholders": {
@@ -3475,5 +3461,6 @@
   "aboutBackupInShort": "Save everything in a file, or restore it",
   "isOn": "On",
   "isOff": "Off",
-  "gotIt": "Got it"
+  "gotIt": "Got it",
+  "backToPuzzlePlayers": "Back to the players"
 }

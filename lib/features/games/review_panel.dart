@@ -99,7 +99,7 @@ class ReviewLine extends ConsumerWidget {
     if (state == null || report == null) return const SizedBox();
     final theme = Theme.of(context);
     final count = state.keyMoments.length;
-    final (text, spoken, color, details) = switch (state.game) {
+    final (text, spoken, move, details) = switch (state.game) {
       Game(isAtStart: true) => (
         count == 0 ? l10n.goThroughGame : l10n.mistakesToSee(count),
         null,
@@ -114,7 +114,7 @@ class ReviewLine extends ConsumerWidget {
         return (
           inWords(move.headline(l10n), (move) => move.figurine),
           inWords(move.spokenHeadline(l10n), (move) => move.inWords(l10n)),
-          move.color(theme.colorScheme),
+          move,
           state.momentNumber == null ? move.after.score.inWords(l10n) : state.momentInWords(l10n),
         );
       }(),
@@ -136,13 +136,24 @@ class ReviewLine extends ConsumerWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(
-                        text,
-                        semanticsLabel: spoken,
-                        maxLines: details == null ? 2 : 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.titleSmall?.copyWith(color: color, height: 1.25),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (move != null) ...[
+                            Icon(move.icon, size: 16, color: move.color(theme.colorScheme)),
+                            const SizedBox(width: 6),
+                          ],
+                          Flexible(
+                            child: Text(
+                              text,
+                              semanticsLabel: spoken,
+                              maxLines: details == null ? 2 : 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.titleSmall?.copyWith(height: 1.25),
+                            ),
+                          ),
+                        ],
                       ),
                       if (details != null)
                         Text(

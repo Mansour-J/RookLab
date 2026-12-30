@@ -8,6 +8,7 @@ import 'package:rooklab/chessboard/board_background.dart';
 import 'package:rooklab/chessboard/board_marks.dart';
 import 'package:rooklab/chessboard/drawing_layer.dart';
 import 'package:rooklab/chessboard/edge_pieces.dart';
+import 'package:rooklab/chessboard/wheel_steps.dart';
 import 'package:rooklab/design/device_pixels.dart';
 import 'package:rooklab/design/motion.dart';
 import 'package:rooklab/design/pointer.dart';
@@ -160,25 +161,6 @@ class _BoardViewState extends ConsumerState<BoardView> {
     }
   }
 
-  /// How far the wheel was turned since the last step.
-  double _turned = 0;
-
-  /// The least that is a step. A mouse turns by more at once, and a touchpad by much less.
-  static const _oneStep = 40.0;
-
-  void _onPointerSignal(PointerSignalEvent event) {
-    if (event is! PointerScrollEvent || widget.onStep == null) return;
-    // Otherwise the page would scroll at the same time.
-    GestureBinding.instance.pointerSignalResolver.register(event, (event) {
-      final by = (event as PointerScrollEvent).scrollDelta.dy;
-      if (by.sign != _turned.sign) _turned = 0;
-      _turned += by;
-      if (_turned.abs() < _oneStep) return;
-      widget.onStep?.call(_turned.sign.toInt());
-      _turned = 0;
-    });
-  }
-
   /// As with the pages of a book: to the left is on.
   void _onSwipe(DragEndDetails details) {
     final speed = details.primaryVelocity ?? 0;
@@ -299,7 +281,7 @@ class _BoardViewState extends ConsumerState<BoardView> {
       dragTargetKind: hasMouse ? DragTargetKind.square : defaults.dragTargetKind,
     );
 
-    final view = Semantics(
+    return Semantics(
       container: true,
       label: [
         widget.semanticLabel,
@@ -307,80 +289,82 @@ class _BoardViewState extends ConsumerState<BoardView> {
       ].join('. '),
       child: AspectRatio(
         aspectRatio: 1,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final width = constraints.maxWidth;
-            final rim = hasRim ? BoardRim.widthFor(width) : 0.0;
-            final size = context.wholePixels((width - 2 * rim) / 8) * 8;
-            final margin = context.wholePixels((width - size) / 2);
-            final board = Container(
-              alignment: Alignment.topLeft,
-              padding: EdgeInsets.only(left: margin, top: margin),
-              child: EdgePieces(
-                pieces: switch (_side) {
-                  null => SquareSet.empty,
-                  final side => widget.position.board.bySide(side),
-                },
-                orientation: widget.orientation,
-                child: DrawingLayer(
-                  size: size,
-                  orientation: widget.orientation,
-                  isOn: widget.isDrawing,
-                  onDraw: widget.onDraw,
-                  child: Listener(
-                    onPointerDown: _onPointerDown,
-                    onPointerMove: _onPointerMove,
-                    onPointerUp: _onPointerEnd,
-                    onPointerCancel: _onPointerEnd,
-                    child: Chessboard(
+        child: WheelSteps(
+          onStep: widget.onStep,
+          child: GestureDetector(
+            excludeFromSemantics: true,
+            onHorizontalDragEnd: widget.canSwipe ? _onSwipe : null,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final width = constraints.maxWidth;
+                final rim = hasRim ? BoardRim.widthFor(width) : 0.0;
+                final size = context.wholePixels((width - 2 * rim) / 8) * 8;
+                final margin = context.wholePixels((width - size) / 2);
+                final board = Container(
+                  alignment: Alignment.topLeft,
+                  padding: EdgeInsets.only(left: margin, top: margin),
+                  child: EdgePieces(
+                    pieces: switch (_side) {
+                      null => SquareSet.empty,
+                      final side => widget.position.board.bySide(side),
+                    },
+                    orientation: widget.orientation,
+                    child: DrawingLayer(
                       size: size,
-                      controller: _controller,
                       orientation: widget.orientation,
-                      onTouchedSquare: _onTouched,
-                      onMove: (move, {viaDragAndDrop}) => widget.onMove?.call(move),
-                      settings: settings,
-                      shapes: {
-                        ...widget.marks.linesOn(widget.orientation),
-                        for (final drawing in widget.drawings) drawing.onBoard,
-                        for (final (move, color) in [
-                          (widget.warning, _warningColor),
-                          (widget.arrow, _arrowColor),
-                        ])
-                          // A king that castles can end up where it was, in Chess960.
-                          if (move case NormalMove(:final from, :final to) when from != to)
-                            Arrow(color: color, orig: from, dest: to),
-                        ...widget.marks.movesAndSignsOn(widget.orientation),
-                      },
+                      isOn: widget.isDrawing,
+                      onDraw: widget.onDraw,
+                      child: Listener(
+                        onPointerDown: _onPointerDown,
+                        onPointerMove: _onPointerMove,
+                        onPointerUp: _onPointerEnd,
+                        onPointerCancel: _onPointerEnd,
+                        child: Chessboard(
+                          size: size,
+                          controller: _controller,
+                          orientation: widget.orientation,
+                          onTouchedSquare: _onTouched,
+                          onMove: (move, {viaDragAndDrop}) => widget.onMove?.call(move),
+                          settings: settings,
+                          shapes: {
+                            ...widget.marks.linesOn(widget.orientation),
+                            for (final drawing in widget.drawings) drawing.onBoard,
+                            for (final (move, color) in [
+                              (widget.warning, _warningColor),
+                              (widget.arrow, _arrowColor),
+                            ])
+                              // A king that castles can end up where it was, in Chess960.
+                              if (move case NormalMove(:final from, :final to) when from != to)
+                                Arrow(color: color, orig: from, dest: to),
+                            ...widget.marks.movesAndSignsOn(widget.orientation),
+                          },
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ),
-            );
-            if (!hasRim) return board;
-            return Stack(
-              children: [
-                Positioned.fill(
-                  child: ClipRRect(
-                    borderRadius: widget.borderRadius,
-                    child: BoardRim(
-                      design,
-                      width: margin,
-                      coordinates: hasCoordinates,
-                      orientation: widget.orientation,
+                );
+                if (!hasRim) return board;
+                return Stack(
+                  children: [
+                    Positioned.fill(
+                      child: ClipRRect(
+                        borderRadius: widget.borderRadius,
+                        child: BoardRim(
+                          design,
+                          width: margin,
+                          coordinates: hasCoordinates,
+                          orientation: widget.orientation,
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                board,
-              ],
-            );
-          },
+                    board,
+                  ],
+                );
+              },
+            ),
+          ),
         ),
       ),
-    );
-    if (widget.onStep == null) return view;
-    return Listener(
-      onPointerSignal: _onPointerSignal,
-      child: widget.canSwipe ? GestureDetector(onHorizontalDragEnd: _onSwipe, child: view) : view,
     );
   }
 }

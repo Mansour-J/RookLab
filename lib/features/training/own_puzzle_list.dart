@@ -44,7 +44,7 @@ class OwnPuzzleList extends ConsumerWidget {
       child: PageFrame(
         leading: IconButton(
           onPressed: () => context.go(ownPuzzlesLocation),
-          tooltip: l10n.backToPlayers,
+          tooltip: l10n.backToPuzzlePlayers,
           icon: const Icon(Icons.arrow_back),
         ),
         title: Text(group.title(l10n)),

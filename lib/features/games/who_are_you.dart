@@ -49,7 +49,7 @@ class WhoAreYou extends ConsumerWidget {
   static const _toAnalyse = 20;
 
   Future<void> _add(BuildContext context, WidgetRef ref) async {
-    final answer = await showAddPlayerDialog(context, isUser: true);
+    final answer = await showAddPlayerDialog(context, isUser: true, asksWhose: false);
     if (answer == null || !context.mounted) return;
     ref.read(addPlayerProvider)(answer.player, isUser: answer.isUser);
     context.go(groupLocation(answer.player));

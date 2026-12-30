@@ -378,7 +378,6 @@ void main() {
     await tester.container().read(updatesProvider.notifier).check('1.0.0');
     expect(await tester.takeTold(), ['app:action_fail {part: update, problem: site_failed}']);
 
-    await tester.openAt('/settings');
     await tester.openFeedback();
     await tester.enterText(find.byType(TextField).first, 'Nobody gets this.');
     await tester.pump();
@@ -484,7 +483,7 @@ void main() {
     FakeClipboard(tester.binding.defaultBinaryMessenger).text =
         '[White "Secret"]\n\n1. e4 *\n\n[White "Name"]\n\n1. d4 *';
     for (var i = 0; i < 2; i++) {
-      await tester.tapAndSettle(find.byTooltip('Import games'));
+      await tester.tapAndSettle(find.text('Import games'));
       await tester.tapAndSettle(find.text('Paste'));
       await tester.tapAndSettle(find.text('Import 2 games'));
       await tester.openAt('/games');
@@ -945,7 +944,6 @@ void main() {
 
   _testEvent(EventKind.feedbackOpen, 'is followed by whether something was sent', (tester) async {
     await tester.startCounted();
-    await tester.openAt('/settings');
     await tester.openFeedback();
     expect(await tester.takeTold(), ['settings:feedback_open']);
     await tester.enterText(find.byType(TextField).first, 'This is only for the maker.');
@@ -958,7 +956,6 @@ void main() {
 
   _testEvent(EventKind.feedbackSend, 'does not need the dialog any more', (tester) async {
     await tester.startCounted();
-    await tester.openAt('/settings');
     await tester.openFeedback();
     web.sending = Completer();
     await tester.enterText(find.byType(TextField).first, 'This takes a while.');
@@ -984,7 +981,7 @@ void main() {
       ('/books/1/2', Area.books),
       ('/settings', null),
       ('/settings/board', null),
-      ('/settings/engine', null),
+      ('/settings/engine/advanced', null),
       ('/board', Area.board),
       ('/board/editor', Area.board),
       ('/games/other', Area.games),

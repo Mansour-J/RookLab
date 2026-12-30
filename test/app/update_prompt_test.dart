@@ -91,7 +91,7 @@ void main() {
     final internet = _SlowWeb();
     await start(tester, internet: internet);
     expect(find.text(title), findsNothing);
-    await tester.openScreen('Settings');
+    await tester.openAt('/settings/sounds');
     internet.answer.complete();
     await tester.pumpAndSettle();
     await tester.tapAndSettle(find.text('Update for free'));
@@ -135,12 +135,7 @@ void main() {
       await start(tester, internet: internet);
       expect(internet.asked, [latestReleaseAddress]);
       expect(find.byType(AlertDialog), findsNothing);
-      await tester.openScreen('Settings');
-      await tester.scrollUntilVisible(
-        find.text('Check for updates'),
-        300,
-        scrollable: find.byType(Scrollable).last,
-      );
+      await tester.openAt('/settings/updates');
       expect(find.text('RookLab $appVersion is installed'), findsOneWidget);
     });
   }
@@ -177,7 +172,7 @@ void main() {
     final internet = _SlowWeb();
     await start(tester, internet: internet);
     await tester.openScreen('Games');
-    await tester.tapAndSettle(find.byTooltip('Add a player'));
+    await tester.tapAndSettle(find.text('Add a player'));
     internet.answer.complete();
     await tester.pumpAndSettle();
     expect(find.text(title), findsNothing);

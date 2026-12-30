@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dartchess/dartchess.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -233,14 +234,91 @@ void main() {
     expect(find.text('Start reading'), findsOneWidget);
 
     await tester.tapAndSettle(find.byTooltip('Back to the books'));
-    await tester.tapAndSettle(find.byTooltip('Add a book'));
+    await tester.tapAndSettle(find.text('Add a book'));
     expect(find.text('This book is on the shelf already'), findsOneWidget);
     expect(tester.container().read(bookShelfProvider), hasLength(1));
 
     files[0] = (name: 'photo.jpg', bytes: Uint8List.fromList([1, 2, 3]));
     await tester.tapAndSettle(find.byTooltip('Back to the books'));
-    await tester.tapAndSettle(find.byTooltip('Add a book'));
+    await tester.tapAndSettle(find.text('Add a book'));
     expect(find.textContaining('There are no games in this file'), findsOneWidget);
+  });
+
+  testWidgets('says once how to turn the pages', (tester) async {
+    final hint = find.textContaining('Tap the right half of the board');
+    await tester.startApp(onBoard: false);
+    final id = await tester.addBook();
+    await tester.openAt('/books/$id/1');
+    expect(hint, findsOneWidget);
+    // It is not in front of the moves to choose from.
+    await tester.pressKey(LogicalKeyboardKey.arrowRight);
+    await tester.pressKey(LogicalKeyboardKey.arrowRight);
+    expect(hint, findsNothing);
+    expect(find.widgetWithText(ActionChip, 'f4!?'), findsOneWidget);
+    await tester.pressKey(LogicalKeyboardKey.home);
+    await tester.tapAndSettle(find.text('Got it'));
+    expect(hint, findsNothing);
+
+    storePreferences({});
+    await tester.startApp(onBoard: false);
+    await tester.openAt('/books/$id/2');
+    await tester.openAt('/books/$id/1');
+    await tester.pressKey(LogicalKeyboardKey.home);
+    expect(hint, findsOneWidget);
+    // Whoever turns one knows it.
+    await tester.tapAt(tester.boardPoint(0.8));
+    await tester.pumpAndSettle();
+    await tester.pressKey(LogicalKeyboardKey.home);
+    expect(hint, findsNothing);
+    // The place is saved a moment later.
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('goes from game to game next to its number, and through the moves below', (
+    tester,
+  ) async {
+    await tester.startApp(onBoard: false);
+    final id = await tester.addBook();
+    await tester.openAt('/books/$id/1');
+    expect(
+      tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.skip_previous)).onPressed,
+      isNull,
+    );
+    expect(
+      tester.getCenter(find.byTooltip('Next game')).dy,
+      closeTo(tester.getCenter(find.text('1 of 4')).dy, 30),
+    );
+    await tester.tapAndSettle(find.byTooltip('Next game'));
+    expect(find.text('2 of 4'), findsOneWidget);
+    await tester.tapAndSettle(find.byTooltip('Previous game'));
+    await tester.tapAndSettle(find.byTooltip('To the end'));
+    expect(tester.line(id), endsWith('Kf8 Bg5'));
+    // The star gives way on a narrow phone.
+    tester.resizeTo(Screens.smallPhone);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Mark this game'), findsNothing);
+    await tester.chooseFromMenu('Mark this game');
+    await tester.openAt('/books/$id');
+    await tester.tapAndSettle(find.text('Marked'));
+    expect(find.textContaining('Greco'), findsOneWidget);
+  });
+
+  testWidgets('goes through the moves with the wheel of the mouse', variant: windows, (
+    tester,
+  ) async {
+    await tester.startApp(onBoard: false, screen: Screens.desktop);
+    final id = await tester.addBook();
+    await tester.openAt('/books/$id/1');
+    final mouse = TestPointer(1, PointerDeviceKind.mouse)..hover(tester.boardPoint(0.5));
+    await tester.sendEventToBinding(mouse.scroll(const Offset(0, 40)));
+    await tester.sendEventToBinding(mouse.scroll(const Offset(0, 40)));
+    await tester.pumpAndSettle();
+    expect(tester.line(id), 'e4 e5');
+    await tester.sendEventToBinding(mouse.scroll(const Offset(0, -40)));
+    await tester.pumpAndSettle();
+    expect(tester.line(id), 'e4');
+    // The place is saved a moment later.
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('reads a game with taps, swipes and keys', (tester) async {

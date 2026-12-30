@@ -5,21 +5,23 @@ import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/online/online_game.dart';
 
 /// Asks for a player on Lichess or Chess.com, or for a better name if [wrong] is none, and whether that is the
-/// user. [isUser] is what is chosen at first. Returns null if the user has changed their mind.
+/// user. [isUser] is what is chosen at first, and stays so if it is not to be asked. Returns null if the user has changed their mind.
 Future<({GamesOfPlayer player, bool isUser})?> showAddPlayerDialog(
   BuildContext context, {
   GamesOfPlayer? wrong,
   required bool isUser,
+  bool asksWhose = true,
 }) => showDialog(
   context: context,
-  builder: (_) => _AddPlayerDialog(wrong, isUser: isUser),
+  builder: (_) => _AddPlayerDialog(wrong, isUser: isUser, asksWhose: asksWhose),
 );
 
 class _AddPlayerDialog extends StatefulWidget {
-  const _AddPlayerDialog(this.wrong, {required this.isUser});
+  const _AddPlayerDialog(this.wrong, {required this.isUser, required this.asksWhose});
 
   final GamesOfPlayer? wrong;
   final bool isUser;
+  final bool asksWhose;
 
   @override
   State<_AddPlayerDialog> createState() => _AddPlayerDialogState();
@@ -54,7 +56,7 @@ class _AddPlayerDialogState extends State<_AddPlayerDialog> {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return AlertDialog(
-      title: Text(l10n.addPlayer),
+      title: Text(widget.asksWhose ? l10n.addPlayer : l10n.addYourself),
       scrollable: true,
       content: SizedBox(
         width: 400,
@@ -92,29 +94,31 @@ class _AddPlayerDialogState extends State<_AddPlayerDialog> {
               ),
             ),
             const SizedBox(height: 16),
-            Text(l10n.whoseGames, style: theme.textTheme.titleSmall),
-            RadioGroup<bool>(
-              groupValue: _isUser,
-              onChanged: (isUser) {
-                setState(() => _isUser = isUser!);
-                SelectionFeedback.give(context);
-              },
-              child: Column(
-                children: [
-                  for (final (isUser, label) in [
-                    (true, l10n.gamesAreMine),
-                    (false, l10n.gamesOfOthers),
-                  ])
-                    RadioListTile(
-                      value: isUser,
-                      title: Text(label),
-                      contentPadding: EdgeInsets.zero,
-                      visualDensity: VisualDensity.compact,
-                    ),
-                ],
+            if (widget.asksWhose) ...[
+              Text(l10n.whoseGames, style: theme.textTheme.titleSmall),
+              RadioGroup<bool>(
+                groupValue: _isUser,
+                onChanged: (isUser) {
+                  setState(() => _isUser = isUser!);
+                  SelectionFeedback.give(context);
+                },
+                child: Column(
+                  children: [
+                    for (final (isUser, label) in [
+                      (true, l10n.gamesAreMine),
+                      (false, l10n.gamesOfOthers),
+                    ])
+                      RadioListTile(
+                        value: isUser,
+                        title: Text(label),
+                        contentPadding: EdgeInsets.zero,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
+              const SizedBox(height: 8),
+            ],
             Text(
               l10n.explainOnline,
               style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),

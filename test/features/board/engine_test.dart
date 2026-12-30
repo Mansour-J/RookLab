@@ -31,7 +31,7 @@ const _threeLines = [
 ];
 
 extension on WidgetTester {
-  Future<void> turnEngineOn() => tapAndSettle(find.byIcon(Icons.memory));
+  Future<void> turnEngineOn() => tapAndSettle(find.widgetWithText(OutlinedButton, 'Engine'));
 
   Future<void> report(int depth, List<String> lines) async {
     engine.report(depth, lines);
@@ -399,7 +399,7 @@ void main() {
   testWidgets('follows the settings', (tester) async {
     await tester.startApp();
     await tester.turnEngineOn();
-    await tester.openScreen('Settings');
+    await tester.openAt('/settings/engine');
     final list = find.byType(Scrollable).last;
     Future<void> choose(String text) async {
       await tester.scrollUntilVisible(find.text(text), 200, scrollable: list);
@@ -451,7 +451,7 @@ void main() {
       List<Rect> places() => [
         tester.getRect(find.byType(Chessboard)),
         tester.getRect(find.byTooltip('Next move')),
-        tester.getRect(find.byIcon(Icons.memory)),
+        tester.getRect(find.widgetWithText(OutlinedButton, 'Engine')),
       ];
       final before = places();
       await tester.turnEngineOn();

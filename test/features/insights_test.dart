@@ -150,7 +150,7 @@ void main() {
       await tester.tapAndSettle(find.widgetWithText(Tab, 'Mistakes'));
       expect(find.text('Why your moves were mistakes'), findsOneWidget);
       expect(find.byType(CountRow), findsWidgets);
-      await tester.tapAndSettle(find.widgetWithText(Tab, 'Progress'));
+      await tester.tapAndSettle(find.widgetWithText(Tab, 'Over time'));
       expect(find.text('Accuracy by month'), findsOneWidget);
     });
 
@@ -332,7 +332,7 @@ void main() {
       // Too few to say anything about them.
       tester.addGameThatSays(number: 200, timeControl: '60', ratings: (1400, 1000));
       await tester.goTo('/games/insights');
-      await tester.tapAndSettle(find.widgetWithText(Tab, 'Progress'));
+      await tester.tapAndSettle(find.widgetWithText(Tab, 'Over time'));
 
       final rows = {
         for (final row in tester.widgetList<NumberRow>(find.byType(NumberRow)))
@@ -370,7 +370,7 @@ void main() {
         tester.addGameThatSays(number: i);
       }
       await tester.goTo('/games/insights');
-      await tester.tapAndSettle(find.widgetWithText(Tab, 'Progress'));
+      await tester.tapAndSettle(find.widgetWithText(Tab, 'Over time'));
       expect(find.textContaining('A chart appears here once'), findsOneWidget);
       expect(find.text('Points by month'), findsNothing);
       expect(find.text('Time for a move'), findsNothing);

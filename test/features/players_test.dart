@@ -23,12 +23,19 @@ final _picture = base64Decode(
 void main() {
   const lichess = 'https://lichess.org/api/games/user/ada';
 
-  Future<void> findPlayer(WidgetTester tester, String name, {String site = 'Lichess'}) async {
+  /// Looks for somebody. As long as the user is not known, they are asked whether this is them.
+  Future<void> findPlayer(
+    WidgetTester tester,
+    String name, {
+    String site = 'Lichess',
+    bool isUser = false,
+  }) async {
     await tester.openScreen('Games');
-    await tester.tapAndSettle(find.byTooltip('Add a player'));
+    await tester.tapAndSettle(find.text('Add a player'));
     await tester.tapAndSettle(find.text(site));
     await tester.enterText(find.byType(TextField), name);
-    await tester.tapAndSettle(find.text('Show the player'));
+    await tester.tapAndSettle(find.text(isUser ? 'Mine' : 'Somebody else’s'));
+    await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Add'));
   }
 
   void addGames() => web.pages[lichess] = [
@@ -46,7 +53,7 @@ void main() {
     expect(find.text('Cleo'), findsOneWidget);
     expect(find.text('Won'), findsOneWidget);
     expect(find.text('Lost'), findsOneWidget);
-    expect(find.text('Drawn'), findsOneWidget);
+    expect(find.text('Drawn', skipOffstage: false), findsOneWidget);
 
     await tester.tap(find.text('Cleo'));
     await tester.pump(const Duration(seconds: 1));
@@ -119,13 +126,12 @@ void main() {
     await findPlayer(tester, 'ada');
     await tester.tapAndSettle(find.text('Choose all 45'));
     await tester.tap(find.text('Analyse 45 games'));
-    await tester.tap(find.byTooltip('Back to the players'));
+    await tester.tap(find.text('Training'));
     await tester.pump();
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 300));
     }
     expect(find.text('45 games, 0 analysed'), findsNothing, reason: 'the page is not the profile');
-    expect(find.byTooltip('Import games'), findsOneWidget);
     expect(tester.library.state, hasLength(45));
     expect(engine.isSearching, isTrue);
   });
@@ -170,12 +176,13 @@ void main() {
     addGames();
     await findPlayer(tester, 'ada');
     await tester.tapAndSettle(find.text('This is me'));
-    await tester.tapAndSettle(find.byTooltip('Back to the players'));
+    await tester.tapAndSettle(find.byTooltip('Back to Games'));
     expect(find.text('Ada'), findsOneWidget);
     await tester.startApp();
     await tester.openScreen('Games');
     expect(find.text('Lichess · You'), findsOneWidget);
-    await tester.tapAndSettle(find.byTooltip('Remove Ada'));
+    await tester.tapAndSettle(find.byTooltip('More: Ada'));
+    await tester.tapAndSettle(find.text('Remove Ada'));
     expect(find.text('Ada'), findsNothing);
     expect(find.text('Ada was removed'), findsOneWidget);
 
@@ -183,7 +190,8 @@ void main() {
     await tester.tapAndSettle(find.text('Undo'));
     expect(find.text('Ada'), findsOneWidget);
     expect(find.text('Lichess · You'), findsOneWidget);
-    await tester.tapAndSettle(find.byTooltip('Remove Ada'));
+    await tester.tapAndSettle(find.byTooltip('More: Ada'));
+    await tester.tapAndSettle(find.text('Remove Ada'));
     await tester.startApp();
     await tester.openScreen('Games');
     expect(find.text('Ada'), findsNothing);
@@ -193,14 +201,14 @@ void main() {
     await tester.startApp();
     addGames();
     await findPlayer(tester, 'ada');
-    await tester.tapAndSettle(find.byTooltip('Back to the players'));
+    await tester.tapAndSettle(find.byTooltip('Back to Games'));
     tester.library.add([readGame(operaGame).game]);
     await tester.pumpAndSettle();
     expect(find.text('Paul Morphy'), findsNothing, reason: 'only players are here');
     expect(find.text('From files, and played here\n1 game, 0 analysed'), findsOneWidget);
     await tester.tapAndSettle(find.text('Other games'));
     expect(find.text('Paul Morphy'), findsOneWidget);
-    await tester.tapAndSettle(find.byTooltip('Back to the players'));
+    await tester.tapAndSettle(find.byTooltip('Back to Games'));
     // The real sites do not mind upper case.
     web.pages[lichess.replaceFirst('ada', 'Ada')] = web.pages[lichess]!;
     await tester.tapAndSettle(find.text('Ada'));
@@ -212,12 +220,12 @@ void main() {
     await tester.startApp();
     addGames();
     await findPlayer(tester, 'ada');
-    await tester.tapAndSettle(find.byTooltip('Back to the players'));
+    await tester.tapAndSettle(find.byTooltip('Back to Games'));
     FakeClipboard(tester.binding.defaultBinaryMessenger).text = [
       for (final id in ['dddddddd', 'eeeeeeee'])
         '[Site "https://lichess.org/$id"]\n[White "Ada"]\n[Black "Bob"]\n\n1. e4 *',
     ].join('\n\n');
-    await tester.tapAndSettle(find.byTooltip('Import games'));
+    await tester.tapAndSettle(find.text('Import games'));
     await tester.tapAndSettle(find.text('Paste'));
     await tester.tapAndSettle(find.text('Import 2 games'));
     expect(find.text('Lichess · 2 games kept here'), findsOneWidget);
@@ -324,8 +332,7 @@ void main() {
       // Where the user was in the list.
       expect(find.byType(ReportScreen), findsNothing);
       expect(find.text('Bob').hitTestable(), findsWidgets);
-      await tester.tapAndSettle(find.byTooltip('Back to the players'));
-      expect(find.text('12 games, 12 analysed'), findsNothing);
+      // The players are beside it.
       expect(find.textContaining('12 games, 12 analysed'), findsOneWidget);
     });
 
@@ -351,11 +358,10 @@ void main() {
 
     testWidgets('has what is in the library when the site cannot be reached', (tester) async {
       await openAda(tester);
-      await tester.tapAndSettle(find.byTooltip('Back to the players'));
       await tester.startApp(screen: Screens.desktop);
       web.problem = OnlineProblem.notConnected;
       await tester.openScreen('Games');
-      await tester.tapAndSettle(find.text('Ada'));
+      await tester.tapAndSettle(find.text('Ada').first);
       expect(find.text('12 games'), findsOneWidget);
       expect(find.textContaining('12 games · 0% of the points'), findsOneWidget);
     });
@@ -464,7 +470,7 @@ void main() {
       await tester.tapAndSettle(find.byTooltip('Look for new games'));
       expect(find.textContaining(text), findsOneWidget);
     }
-    await tester.tapAndSettle(find.byTooltip('Back to the players'));
+    await tester.tapAndSettle(find.byTooltip('Back to Games'));
     expect(find.text('nobody'), findsNothing);
   });
 
@@ -481,7 +487,7 @@ void main() {
     await tester.tapAndSettle(find.widgetWithText(SegmentedButton<GameSite>, 'Lichess'));
     await tester.tapAndSettle(find.text('Lichess').last);
     await tester.enterText(find.byType(TextField), 'ada');
-    await tester.tapAndSettle(find.text('Show the player'));
+    await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Add'));
     expect(find.text('Cleo'), findsOneWidget);
     expect(find.text('Ada'), findsWidgets);
   });
