@@ -3,7 +3,6 @@ import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/notation/game_title.dart';
 import 'package:rooklab/own_puzzles/own_puzzle.dart';
-import 'package:rooklab/own_puzzles/own_puzzles.dart';
 import 'package:rooklab/storage/game_table.dart';
 import 'package:rooklab/storage/own_puzzle_table.dart';
 
@@ -12,13 +11,11 @@ const ownPuzzlesLocation = '/training/own';
 
 /// What is shown of somebody's puzzles.
 enum PuzzleLane {
-  review(PuzzleStatus.ready),
-  published(PuzzleStatus.published),
-  blocked(PuzzleStatus.blocked);
+  /// All that there are to train: whatever the user has not left out.
+  training,
+  leftOut;
 
-  const PuzzleLane(this.status);
-
-  final PuzzleStatus status;
+  bool holds(OwnPuzzle puzzle) => (puzzle.status == PuzzleStatus.blocked) == (this == leftOut);
 
   static PuzzleLane? of(String? name) => values.asNameMap()[name];
 }
@@ -51,11 +48,29 @@ extension DifficultyWords on PuzzleDifficulty {
   };
 }
 
-extension PuzzlesInWords on Iterable<OwnPuzzle> {
-  String statusInWords(AppLocalizations l10n) => l10n.ownPuzzlesStatus(
-    having(PuzzleStatus.ready).length,
-    having(PuzzleStatus.published).length,
-  );
+extension PuzzlesToTrain on Iterable<OwnPuzzle> {
+  List<OwnPuzzle> inLane(PuzzleLane lane) => [
+    for (final puzzle in this)
+      if (lane.holds(puzzle)) puzzle,
+  ];
+
+  /// Those to train: first the ones that are new, then those that went wrong, and at the end what was solved. The best
+  /// come first in each part. The [results] say how it went the last time.
+  List<OwnPuzzle> toTrain(Map<String, bool> results) {
+    final puzzles = inLane(PuzzleLane.training);
+    return [
+      for (final result in [null, false, true])
+        for (final puzzle in puzzles)
+          if (results[puzzle.id] == result) puzzle,
+    ];
+  }
+
+  /// How many were not solved the last time, or never tried.
+  int unsolved(Map<String, bool> results) =>
+      inLane(PuzzleLane.training).where((puzzle) => !(results[puzzle.id] ?? false)).length;
+
+  String statusInWords(AppLocalizations l10n, Map<String, bool> results) =>
+      l10n.ownPuzzlesStatus(inLane(PuzzleLane.training).length, unsolved(results));
 }
 
 extension GameOfPuzzle on OwnPuzzle {

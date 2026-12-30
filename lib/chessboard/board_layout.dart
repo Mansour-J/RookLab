@@ -75,6 +75,9 @@ class BoardLayout extends StatelessWidget {
   /// Drawn into the space beside the board, or along its upper edge. Takes no room of its own.
   final Widget? evaluationBar;
 
+  /// What a panel beside the board needs at least, with the space between them.
+  static const minWidthBeside = _gap + _minPanelWidth;
+
   static const _gap = 24.0;
   static const _minPanelWidth = 320.0;
   static const _maxPanelWidth = 420.0;

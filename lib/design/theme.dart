@@ -183,10 +183,6 @@ ThemeData _themeFor(ColorScheme colors) {
       ),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      height: 56,
-      // The board needs the room more than the names of what every icon already shows. A long press
-      // shows them, and screen readers say them.
-      labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
       backgroundColor: colors.surface,
       indicatorColor: colors.secondaryContainer,
     ),

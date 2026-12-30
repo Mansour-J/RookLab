@@ -6,7 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/accents.dart';
 import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/notice.dart';
+import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/design/theme.dart';
+import 'package:rooklab/design/two_columns.dart';
 import 'package:rooklab/downloads/download_store.dart' show DownloadException;
 import 'package:rooklab/downloads/download_words.dart';
 import 'package:rooklab/downloads/small_file.dart';
@@ -32,6 +34,9 @@ class BooksScreen extends ConsumerStatefulWidget {
 }
 
 class _BooksScreenState extends ConsumerState<BooksScreen> {
+  /// What a book needs beside another one.
+  static const _minBook = 360.0;
+
   bool _isAdding = false;
 
   Future<void> _add() async {
@@ -100,48 +105,45 @@ class _BooksScreenState extends ConsumerState<BooksScreen> {
       for (final book in FreeBook.values)
         if (!titles.contains(book.title)) _FreeBook(book, onGet: _isAdding ? null : _get),
     ];
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.destinationBooks),
-        actions: [
-          if (books.isNotEmpty)
-            IconButton(
-              onPressed: _isAdding ? null : _add,
-              tooltip: l10n.addBook,
-              icon: const Icon(Icons.library_add_outlined),
-            ),
-          widget.boardMenu,
-          const SizedBox(width: 4),
-        ],
-        bottom: _isAdding
-            ? PreferredSize(
-                preferredSize: const Size.fromHeight(4),
-                child: LinearProgressIndicator(semanticsLabel: l10n.addingBook),
-              )
-            : null,
-      ),
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(4, 4, 4, 24),
-            children: [
-              if (ref.watch(isDatabaseTemporaryProvider)) const _NotKept(),
-              if (books.isEmpty) _NoBooks(onAdd: _isAdding ? null : _add),
-              for (final book in books) _Book(book),
-              if (free.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 24, 12, 4),
-                  child: Semantics(
-                    header: true,
-                    child: Text(l10n.freeBooks, style: Theme.of(context).textTheme.titleMedium),
-                  ),
+    return PageFrame(
+      title: Text(l10n.destinationBooks),
+      actions: [widget.boardMenu],
+      top: _isAdding
+          ? PreferredSize(
+              preferredSize: const Size.fromHeight(4),
+              child: LinearProgressIndicator(semanticsLabel: l10n.addingBook),
+            )
+          : null,
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(4, 4, 4, 24),
+        children: [
+          if (ref.watch(isDatabaseTemporaryProvider)) const _NotKept(),
+          if (books.isEmpty)
+            _NoBooks(onAdd: _isAdding ? null : _add)
+          else ...[
+            InColumns(minWidth: _minBook, children: [for (final book in books) _Book(book)]),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: OutlinedButton.icon(
+                  onPressed: _isAdding ? null : _add,
+                  icon: const Icon(Icons.library_add_outlined),
+                  label: Text(l10n.addBook),
                 ),
-              ...free,
-            ],
-          ),
-        ),
+              ),
+            ),
+          ],
+          if (free.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 24, 12, 4),
+              child: Semantics(
+                header: true,
+                child: Text(l10n.freeBooks, style: Theme.of(context).textTheme.titleMedium),
+              ),
+            ),
+          InColumns(minWidth: _minBook, children: free),
+        ],
       ),
     );
   }

@@ -7,8 +7,9 @@ import 'package:rooklab/design/page_keys.dart';
 import 'package:rooklab/design/window_size.dart';
 import 'package:rooklab/features/openings/opening_board.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/notation/game_status_text.dart';
 import 'package:rooklab/notation/page_shortcuts.dart';
-import 'package:rooklab/notation/status_text.dart';
+import 'package:rooklab/notation/position_words.dart';
 
 /// A board on which the user goes through openings, and what there is to say about the position beside or below it.
 class OpeningPage extends ConsumerWidget {

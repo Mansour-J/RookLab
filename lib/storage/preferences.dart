@@ -85,6 +85,8 @@ enum PreferenceKey {
   bookPace('books.pace'),
   bookPlaysVariations('books.playsVariations'),
   bookGuesses('books.guesses'),
+  bookTurningExplained('books.turningExplained'),
+  nextPuzzleByItself('training.nextPuzzleByItself'),
   countsUse('statistics.countsUse');
 
   const PreferenceKey(this.storageKey, {this.isOnlyHere = false});

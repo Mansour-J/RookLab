@@ -24,7 +24,6 @@ class OpeningsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
     final game = ref.watch(explorerProvider.select((it) => it.game));
     final controller = ref.read(explorerProvider.notifier);
     final book = ref.watch(openingBookProvider).value;

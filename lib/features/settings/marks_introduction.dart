@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/chess960.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chessboard/mini_board.dart';
+import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/features/settings/mark_examples.dart';
 import 'package:rooklab/features/settings/mark_switch.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -87,8 +88,9 @@ class _MarksIntroductionState extends State<MarksIntroduction> {
       const SizedBox(height: 8),
     ];
 
-    return Scaffold(
-      appBar: AppBar(title: Text(isAboutThreats ? l10n.threats : l10n.keyElements)),
+    return PageFrame(
+      leading: const BackButton(),
+      title: Text(isAboutThreats ? l10n.threats : l10n.keyElements),
       body: SafeArea(
         child: Column(
           children: [

@@ -27,6 +27,7 @@ import 'package:rooklab/features/settings/board_gallery.dart';
 import 'package:rooklab/features/settings/engine_options.dart';
 import 'package:rooklab/features/settings/marks_introduction.dart';
 import 'package:rooklab/features/settings/marks_screen.dart';
+import 'package:rooklab/features/settings/settings_part.dart';
 import 'package:rooklab/features/settings/settings_screen.dart';
 import 'package:rooklab/features/training/mistakes_screen.dart';
 import 'package:rooklab/features/training/own_puzzle_list.dart';
@@ -77,7 +78,7 @@ enum AppDestination {
     games => _games(null),
     training => const TrainingScreen(boardMenu: BoardMenu()),
     books => const BooksScreen(boardMenu: BoardMenu()),
-    settings => const SettingsScreen(),
+    settings => _settings(null),
   };
 
   /// What is pointed out on boards. It is below every page that leads there, so that going back leads to
@@ -114,16 +115,24 @@ enum AppDestination {
     ),
   );
 
-  /// The page about a group, below that with the players. If they are side by side, only one of them changes, so
-  /// that nothing moves.
+  /// A page that leads on from a list. If they are side by side, only one of them changes, so that nothing moves.
+  static Page<void> _besideList(BuildContext context, GoRouterState state, Widget child) =>
+      WindowSize.of(context) == WindowSize.compact
+      ? MaterialPage(key: state.pageKey, child: child)
+      : NoTransitionPage(key: state.pageKey, child: child);
+
+  static SettingsScreen _settings(SettingsPart? part) => SettingsScreen(
+    part: part,
+    playOptions: ({required hasBack}) => PlayOptions(hasBack: hasBack),
+  );
+
+  /// The page about a group, below that with the players.
   static GoRoute _pageAbout({
     required String path,
     required GameGroup Function(GoRouterState state) groupOf,
   }) => GoRoute(
     path: path,
-    pageBuilder: (context, state) => WindowSize.of(context) == WindowSize.compact
-        ? MaterialPage(key: state.pageKey, child: _games(groupOf(state)))
-        : NoTransitionPage(key: state.pageKey, child: _games(groupOf(state))),
+    pageBuilder: (context, state) => _besideList(context, state, _games(groupOf(state))),
     routes: _pagesAbout(groupOf),
   );
 
@@ -229,12 +238,14 @@ enum AppDestination {
         null => const OtherGames(),
       };
 
+  static PuzzleLane _laneIn(GoRouterState state) =>
+      PuzzleLane.of(state.uri.queryParameters['show']) ?? PuzzleLane.training;
+
   /// The puzzles from the games of somebody.
   static GoRoute _ownPuzzles(String path, GameGroup Function(GoRouterState state) groupOf) =>
       GoRoute(
         path: path,
-        builder: (_, state) =>
-            OwnPuzzleList(groupOf(state), shown: PuzzleLane.of(state.uri.queryParameters['show'])),
+        builder: (_, state) => OwnPuzzleList(groupOf(state), lane: _laneIn(state)),
         routes: [
           GoRoute(
             path: 'puzzle',
@@ -243,7 +254,7 @@ enum AppDestination {
               // Another address is another puzzle, even while one is open.
               key: ValueKey(state.uri),
               id: state.uri.queryParameters['id'] ?? '',
-              lane: PuzzleLane.of(state.uri.queryParameters['show']) ?? PuzzleLane.published,
+              lane: _laneIn(state),
             ),
           ),
         ],
@@ -329,15 +340,27 @@ enum AppDestination {
       ),
     ],
     settings => [
-      GoRoute(
-        path: 'board',
-        builder: (_, state) =>
-            BoardGallery(showsPieces: state.uri.queryParameters['show'] == 'pieces'),
-      ),
-      // The same page as below Play, so that going back leads to the settings.
-      GoRoute(path: 'play', builder: (_, _) => const PlayOptions(), routes: [marks]),
-      GoRoute(path: 'engine', builder: (_, _) => const EngineOptions()),
-      marks,
+      for (final part in SettingsPart.values)
+        GoRoute(
+          path: part.name,
+          pageBuilder: (context, state) => _besideList(context, state, _settings(part)),
+          routes: switch (part) {
+            SettingsPart.board => [
+              GoRoute(
+                path: 'designs',
+                builder: (_, state) =>
+                    BoardGallery(showsPieces: state.uri.queryParameters['show'] == 'pieces'),
+              ),
+              marks,
+            ],
+            // The same page as below Play, so that going back leads to the settings.
+            SettingsPart.play => [marks],
+            SettingsPart.engine => [
+              GoRoute(path: 'advanced', builder: (_, _) => const EngineOptions()),
+            ],
+            _ => const [],
+          },
+        ),
     ],
     play => [
       GoRoute(path: 'options', builder: (_, _) => const PlayOptions(), routes: [marks]),

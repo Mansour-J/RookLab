@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/line_chart.dart';
+import 'package:rooklab/design/page_frame.dart';
+import 'package:rooklab/design/two_columns.dart';
 import 'package:rooklab/features/training/training_page.dart';
 import 'package:rooklab/features/training/training_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -48,44 +50,52 @@ class ProgressScreen extends ConsumerWidget {
     ];
     return TrainingPage(
       title: l10n.progressTitle,
+      width: PageWidth.full,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          _Row(l10n.doneToday, '${state.doneToday}'),
-          _Row(l10n.daysInARow, '${state.daysInARow}'),
-          _Row(l10n.solvedPuzzles, l10n.solvedOf(solved, puzzles.length)),
-          if (puzzles.isNotEmpty) ...[
-            _Title(l10n.puzzleRatingLabel, value: '${state.puzzleRating}'),
-            LineChart(
-              _latest([
-                initialPuzzleRating.toDouble(),
-                for (final puzzle in puzzles) puzzle.rating!.toDouble(),
-              ]),
-              description: l10n.ratingChartDescription,
-              minRange: 200,
-            ),
-          ],
-          if (accuracies.length > 1) ...[
-            _Title(
-              l10n.gamesAccuracy,
-              value: l10n.accuracyOf(
-                (accuracies.reduce((a, b) => a + b) / accuracies.length).round().toString(),
-              ),
-            ),
-            LineChart(
-              _latest(accuracies),
-              description: l10n.accuracyChartDescription,
-              minRange: 20,
-              max: 100,
-            ),
-          ],
-          if (known.any((it) => state.reviews(it.$2).isNotEmpty)) ...[
-            _Title(l10n.knownItems),
-            for (final (label, kind) in known)
-              if (state.reviews(kind).length case final count when count > 0)
-                _Row(label, l10n.knownOf(state.known(kind), count)),
-          ],
-          if (puzzles.isNotEmpty) ...[_Title(l10n.byTheme), _Themes(puzzles)],
+          TwoColumns(
+            gap: 32,
+            left: [
+              _Row(l10n.doneToday, '${state.doneToday}'),
+              _Row(l10n.daysInARow, '${state.daysInARow}'),
+              _Row(l10n.solvedPuzzles, l10n.solvedOf(solved, puzzles.length)),
+              if (puzzles.isNotEmpty) ...[
+                _Title(l10n.puzzleRatingLabel, value: '${state.puzzleRating}'),
+                LineChart(
+                  _latest([
+                    initialPuzzleRating.toDouble(),
+                    for (final puzzle in puzzles) puzzle.rating!.toDouble(),
+                  ]),
+                  description: l10n.ratingChartDescription,
+                  minRange: 200,
+                ),
+              ],
+              if (accuracies.length > 1) ...[
+                _Title(
+                  l10n.gamesAccuracy,
+                  value: l10n.accuracyOf(
+                    (accuracies.reduce((a, b) => a + b) / accuracies.length).round().toString(),
+                  ),
+                ),
+                LineChart(
+                  _latest(accuracies),
+                  description: l10n.accuracyChartDescription,
+                  minRange: 20,
+                  max: 100,
+                ),
+              ],
+            ],
+            right: [
+              if (known.any((it) => state.reviews(it.$2).isNotEmpty)) ...[
+                _Title(l10n.knownItems),
+                for (final (label, kind) in known)
+                  if (state.reviews(kind).length case final count when count > 0)
+                    _Row(label, l10n.knownOf(state.known(kind), count)),
+              ],
+              if (puzzles.isNotEmpty) ...[_Title(l10n.byTheme), _Themes(puzzles)],
+            ],
+          ),
           if (puzzles.isNotEmpty || accuracies.length > 1)
             Padding(
               padding: const EdgeInsets.only(top: 16),

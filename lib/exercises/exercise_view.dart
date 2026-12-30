@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chessboard/open_on_board.dart';
 import 'package:rooklab/design/chess_colors.dart';
+import 'package:rooklab/design/page_keys.dart';
 import 'package:rooklab/exercises/exercise_layout.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/notation/figurines.dart';
@@ -32,6 +33,7 @@ class ExerciseView extends ConsumerStatefulWidget {
     required this.onNext,
     this.closeLabel,
     required this.onClose,
+    this.keys = const [],
   });
 
   /// As it is at the start.
@@ -63,6 +65,9 @@ class ExerciseView extends ConsumerStatefulWidget {
   /// If closing does not stop the training.
   final String? closeLabel;
   final VoidCallback onClose;
+
+  /// What else can be done with the keyboard.
+  final List<PageKey> keys;
 
   @override
   ConsumerState<ExerciseView> createState() => _ExerciseViewState();
@@ -146,28 +151,29 @@ class _ExerciseViewState extends ConsumerState<ExerciseView> {
       arrow: widget.isGuided && _exercise.isUsersTurn ? _exercise.solution.onBoard : null,
       orientation: side,
       onMove: _exercise.isUsersTurn ? (Move move) => _continue(_exercise.attempt(move)) : null,
+      keys: widget.keys,
+      mainButton: isDone
+          ? (label: widget.nextLabel, onPressed: widget.onNext)
+          : wrong != null
+          ? (label: l10n.retry, onPressed: () => _continue(_exercise.takeBack()))
+          : null,
       buttons: [
-        if (isDone) ...[
+        if (isDone)
           TextButton(
             onPressed: () => ref.read(openOnBoardProvider)(_exercise.game, side),
             child: Text(l10n.openOnBoard),
+          )
+        // Whoever learns a line sees the move already.
+        else if (isHinted || widget.isGuided)
+          TextButton(
+            onPressed: canAsk ? () => _continue(_exercise.reveal()) : null,
+            child: Text(l10n.showMove),
+          )
+        else
+          TextButton(
+            onPressed: canAsk ? () => setState(() => _exercise = _exercise.hint()) : null,
+            child: Text(l10n.hint),
           ),
-          FilledButton(onPressed: widget.onNext, child: Text(widget.nextLabel)),
-        ] else ...[
-          // Whoever learns a line sees the move already.
-          if (isHinted || widget.isGuided)
-            TextButton(
-              onPressed: canAsk ? () => _continue(_exercise.reveal()) : null,
-              child: Text(l10n.showMove),
-            )
-          else
-            TextButton(
-              onPressed: canAsk ? () => setState(() => _exercise = _exercise.hint()) : null,
-              child: Text(l10n.hint),
-            ),
-          if (wrong != null)
-            FilledButton(onPressed: () => _continue(_exercise.takeBack()), child: Text(l10n.retry)),
-        ],
       ],
       children: [
         ExerciseMessage(

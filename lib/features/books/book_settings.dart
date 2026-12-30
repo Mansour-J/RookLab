@@ -47,3 +47,12 @@ final bookGuessesProvider = SettingProvider<BookGuesses>(
     fallback: BookGuesses.both,
   ),
 );
+
+/// Whether the reader has said how to turn the pages.
+final bookTurningExplainedProvider = SettingProvider<bool>(
+  () => Setting(
+    PreferenceKey.bookTurningExplained,
+    choices: const {'on': true, 'off': false},
+    fallback: false,
+  ),
+);

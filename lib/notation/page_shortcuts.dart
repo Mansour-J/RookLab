@@ -71,18 +71,16 @@ class PageShortcuts extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => PageKeys(
-    keys: keys,
-    onShowKeys: () {
-      final platform = Theme.of(context).platform;
-      unawaited(
-        showShortcuts(context, [
-          for (final key in keys) (label: key.label, keys: keyName(key.keys.first, platform)),
-        ]),
-      );
-    },
-    child: child,
-  );
+  Widget build(BuildContext context) =>
+      PageKeys(keys: keys, onShowKeys: () => unawaited(showPageKeys(context, keys)), child: child);
+}
+
+/// Lists the [keys] of a page.
+Future<void> showPageKeys(BuildContext context, List<PageKey> keys) {
+  final platform = Theme.of(context).platform;
+  return showShortcuts(context, [
+    for (final key in keys) (label: key.label, keys: keyName(key.keys.first, platform)),
+  ]);
 }
 
 /// Lists the keys that work on a page. Some of them do things that have no button.

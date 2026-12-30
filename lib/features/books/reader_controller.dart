@@ -7,6 +7,7 @@ import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/features/books/book_settings.dart';
 import 'package:rooklab/features/books/book_shelf.dart';
 import 'package:rooklab/features/books/book_text.dart';
+import 'package:rooklab/notation/page_shortcuts.dart';
 import 'package:rooklab/signals/signals.dart';
 import 'package:rooklab/storage/book_table.dart';
 import 'package:rooklab/storage/database.dart';
@@ -183,6 +184,14 @@ class ReaderController extends Notifier<ReaderState?> {
   void forward() => _goTo((game) => game.forward());
   void toStart() => _goTo((game) => game.toStart());
   void toEnd() => _goTo((game) => game.toEnd());
+
+  /// Those of the steps that there are.
+  MoveSteps stepsIn(ReaderState state) => (
+    toStart: state.game.isAtStart ? null : toStart,
+    back: state.game.isAtStart ? null : back,
+    forward: state.game.isAtEnd ? null : forward,
+    toEnd: state.game.isAtEnd ? null : toEnd,
+  );
 
   void flip() => state = state?.copyWith(orientation: state!.orientation.opposite);
 

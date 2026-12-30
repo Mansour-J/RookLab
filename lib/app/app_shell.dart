@@ -1,12 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/app_destination.dart';
+import 'package:rooklab/chessboard/board_layout.dart';
 import 'package:rooklab/design/brand_mark.dart';
 import 'package:rooklab/design/in_front.dart';
+import 'package:rooklab/design/page_keys.dart';
 import 'package:rooklab/design/selection_feedback.dart';
 import 'package:rooklab/design/window_size.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/notation/page_shortcuts.dart';
 
 /// The main navigation around the current screen: a bar at the bottom on phones, a rail at the side
 /// where there is room for it.
@@ -14,9 +19,27 @@ import 'package:rooklab/l10n/app_localizations.dart';
 /// The board belongs to the destination that opened it: that one stays selected, and going back leads
 /// there, to the page as it was.
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, required this.shell});
+  const AppShell({super.key, required this.location, required this.shell});
+
+  /// The address of the page that is open.
+  final String location;
 
   final StatefulNavigationShell shell;
+
+  /// Whether the page at an address has a board that wants to be large, and a way back of its own. A game against the
+  /// computer has none.
+  static bool hasBoardAndWayBack(String location) => switch (Uri.parse(location).pathSegments) {
+    ['board', ...] => true,
+    ['games' || 'training', ..., 'plays'] => true,
+    ['games', ..., 'game', _] => true,
+    ['games' || 'training', ..., 'insights' || 'about', _, _] => true,
+    ['training', 'puzzles' || 'streak' || 'storm' || 'today' || 'mistakes' || 'openings', ...] =>
+      true,
+    ['training', 'repertoire' || 'traps', _, ...] => true,
+    ['training', 'own', ..., 'puzzle'] => true,
+    ['books', _, _] => true,
+    _ => false,
+  };
 
   /// Goes from the board back to where the user came from. The [context] is that of a page.
   static void leaveBoard(BuildContext context) =>
@@ -62,6 +85,8 @@ class _AppShellState extends State<AppShell> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final size = WindowSize.of(context);
+    final Size(:height) = MediaQuery.sizeOf(context);
+    final hasRail = !(AppShell.hasBoardAndWayBack(widget.location) && _isBoardNarrow(context));
     final screen = InFront(isInFront: ModalRoute.isCurrentOf(context) ?? true, child: _shell);
 
     // Going back leaves the app from the first destination only. From the others it leads there, and from
@@ -71,38 +96,67 @@ class _AppShellState extends State<AppShell> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) _isBoard ? _leaveBoard() : _shell.goBranch(0);
       },
-      child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: _systemBarsFor(Theme.of(context).brightness),
-        child: size == WindowSize.compact
-            ? Scaffold(
-                body: screen,
-                bottomNavigationBar: NavigationBar(
-                  selectedIndex: _destination,
-                  onDestinationSelected: (index) => _open(context, index),
-                  destinations: [
-                    for (final destination in AppDestination.values)
-                      NavigationDestination(
-                        icon: Icon(destination.icon),
-                        selectedIcon: Icon(destination.selectedIcon),
-                        label: destination.label(l10n),
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        // A page with keys of its own has answered before this.
+        onKeyEvent: (_, event) {
+          if (!PageKeys.asksForKeys(event)) return KeyEventResult.ignored;
+          unawaited(showPageKeys(context, const []));
+          return KeyEventResult.handled;
+        },
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: _systemBarsFor(Theme.of(context).brightness),
+          child: size == WindowSize.compact
+              ? Scaffold(
+                  body: screen,
+                  // By the size of the window and not by the room that is left, so that nothing changes when a
+                  // keyboard opens. Without the names, a long press shows them, and screen readers say them.
+                  bottomNavigationBar: NavigationBar(
+                    height: height >= _minHeightForNames ? 64 : 56,
+                    labelBehavior: height >= _minHeightForNames
+                        ? NavigationDestinationLabelBehavior.alwaysShow
+                        : NavigationDestinationLabelBehavior.alwaysHide,
+                    selectedIndex: _destination,
+                    onDestinationSelected: (index) => _open(context, index),
+                    destinations: [
+                      for (final destination in AppDestination.values)
+                        NavigationDestination(
+                          icon: Icon(destination.icon),
+                          selectedIcon: Icon(destination.selectedIcon),
+                          label: destination.label(l10n),
+                        ),
+                    ],
+                  ),
+                )
+              : Scaffold(
+                  body: Row(
+                    children: [
+                      if (hasRail)
+                        _Rail(
+                          selectedIndex: _destination,
+                          onSelected: (index) => _open(context, index),
+                        ),
+                      // The page stays the same one, with and without the rail.
+                      Expanded(
+                        key: const ValueKey('page'),
+                        child: _BesideRail(hasRail: hasRail, child: screen),
                       ),
-                  ],
+                    ],
+                  ),
                 ),
-              )
-            : Scaffold(
-                body: Row(
-                  children: [
-                    _Rail(
-                      isExtended: size == WindowSize.large,
-                      selectedIndex: _destination,
-                      onSelected: (index) => _open(context, index),
-                    ),
-                    Expanded(child: _BesideRail(child: screen)),
-                  ],
-                ),
-              ),
+        ),
       ),
     );
+  }
+
+  /// Where a phone has room for the names of the destinations. On lower ones, the board needs it more.
+  static const _minHeightForNames = 700;
+
+  /// Whether a board would be larger without the rail, because the width limits it and not the height.
+  static bool _isBoardNarrow(BuildContext context) {
+    final Size(:width, :height) = MediaQuery.sizeOf(context);
+    return width - _Rail.width - BoardLayout.minWidthBeside < height;
   }
 
   /// Screens without an app bar would otherwise leave the icons of the system in the wrong colour.
@@ -121,65 +175,42 @@ class _AppShellState extends State<AppShell> {
   }
 }
 
-class _Brand extends StatelessWidget {
-  const _Brand();
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    width: _Rail.extendedWidth,
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(24, 16, 16, 16),
-      child: Row(
-        children: [
-          const BrandMark(size: 32),
-          const SizedBox(width: 12),
-          // Part of the logo, so it stays the same size when the user enlarges text.
-          Text(
-            'RookLab',
-            style: Theme.of(context).textTheme.titleLarge,
-            textScaler: TextScaler.noScaling,
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
 /// Tells [child] that the rail already keeps clear of a camera cutout on its side.
 ///
 /// This is a widget because it needs a context inside the [Scaffold]. The one outside does not know
 /// that there is room for the keyboard already, and would make [child] leave that room a second time.
 class _BesideRail extends StatelessWidget {
-  const _BesideRail({required this.child});
+  const _BesideRail({required this.hasRail, required this.child});
 
+  final bool hasRail;
   final Widget child;
 
   @override
   Widget build(BuildContext context) => MediaQuery.removePadding(
     context: context,
-    removeLeft: Directionality.of(context) == TextDirection.ltr,
-    removeRight: Directionality.of(context) == TextDirection.rtl,
+    removeLeft: hasRail && Directionality.of(context) == TextDirection.ltr,
+    removeRight: hasRail && Directionality.of(context) == TextDirection.rtl,
     child: child,
   );
 }
 
 class _Rail extends StatelessWidget {
-  const _Rail({required this.isExtended, required this.selectedIndex, required this.onSelected});
+  const _Rail({required this.selectedIndex, required this.onSelected});
 
-  final bool isExtended;
   final int selectedIndex;
   final ValueChanged<int> onSelected;
 
-  static const extendedWidth = 208.0;
+  static const width = 80.0;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return NavigationRail(
-      extended: isExtended,
-      minExtendedWidth: extendedWidth,
-      leading: isExtended ? const _Brand() : null,
-      labelType: isExtended ? NavigationRailLabelType.none : NavigationRailLabelType.all,
+      minWidth: width,
+      leading: WindowSize.of(context) == WindowSize.large
+          ? const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: BrandMark(size: 32))
+          : null,
+      labelType: NavigationRailLabelType.all,
       // On a phone held sideways the destinations can be taller than the screen.
       scrollable: true,
       selectedIndex: selectedIndex,

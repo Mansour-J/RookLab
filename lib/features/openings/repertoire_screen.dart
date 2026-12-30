@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/design/messages.dart';
+import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/features/openings/book_moves.dart';
 import 'package:rooklab/features/openings/opening_board.dart';
 import 'package:rooklab/features/openings/opening_page.dart';
@@ -83,14 +84,14 @@ class RepertoireScreen extends ConsumerWidget {
       savedRepertoiresProvider.select((all) => all.where((it) => it.id == id).firstOrNull),
     );
     if (saved == null) {
-      return Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            onPressed: () => context.go('/training/repertoire'),
-            tooltip: l10n.backToRepertoires,
-            icon: const Icon(Icons.arrow_back),
-          ),
+      return PageFrame(
+        width: PageWidth.text,
+        leading: IconButton(
+          onPressed: () => context.go('/training/repertoire'),
+          tooltip: l10n.backToRepertoires,
+          icon: const Icon(Icons.arrow_back),
         ),
+        title: Text(l10n.repertoires),
         body: Center(child: Text(l10n.repertoireGone)),
       );
     }

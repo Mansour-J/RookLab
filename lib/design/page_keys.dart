@@ -14,6 +14,17 @@ final class PageKey {
 
   /// Null if there is nothing to do at the moment.
   final VoidCallback? onPressed;
+
+  /// Does what the first of the [keys] for [event] does. Returns whether there is one.
+  static bool press(List<PageKey> keys, KeyEvent event) {
+    for (final PageKey(:keys, :onPressed) in keys) {
+      if (keys.any((key) => key.accepts(event, HardwareKeyboard.instance))) {
+        onPressed?.call();
+        return true;
+      }
+    }
+    return false;
+  }
 }
 
 /// Lets the [keys] work while the focus is on a page, and F1 and `?` show them.
@@ -61,13 +72,11 @@ class _PageKeysState extends State<PageKeys> {
       return KeyEventResult.handled;
     }
     if (PageKeys.isTyping) return KeyEventResult.ignored;
-    for (final PageKey(:keys, :onPressed) in widget.keys) {
-      if (keys.any((key) => key.accepts(event, HardwareKeyboard.instance))) {
-        onPressed?.call();
-        return KeyEventResult.handled;
-      }
-    }
-    return KeyEventResult.ignored;
+    // Enter presses the button that the user went to with Tab.
+    final isForButton = event.logicalKey == LogicalKeyboardKey.enter && !_focus.hasPrimaryFocus;
+    return !isForButton && PageKey.press(widget.keys, event)
+        ? KeyEventResult.handled
+        : KeyEventResult.ignored;
   }
 
   @override

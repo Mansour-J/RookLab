@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:dartchess/dartchess.dart' show Side;
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,6 +13,7 @@ import 'package:rooklab/chessboard/open_on_board.dart';
 import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/chess_colors.dart';
 import 'package:rooklab/design/notice.dart';
+import 'package:rooklab/design/page_keys.dart';
 import 'package:rooklab/design/window_size.dart';
 import 'package:rooklab/features/books/book_screen.dart';
 import 'package:rooklab/features/books/book_settings.dart';
@@ -29,6 +29,7 @@ import 'package:rooklab/notation/game_status_text.dart';
 import 'package:rooklab/notation/game_text_words.dart';
 import 'package:rooklab/notation/game_title.dart';
 import 'package:rooklab/notation/move_words.dart';
+import 'package:rooklab/notation/page_shortcuts.dart';
 import 'package:rooklab/notation/position_words.dart';
 
 /// A game of a book, with a board that follows the text.
@@ -54,6 +55,7 @@ class BookReaderScreen extends ConsumerWidget {
     final controller = ref.read(readerProvider(place).notifier);
     final Size(:width, :shortestSide) = MediaQuery.sizeOf(context);
     final fillsWidth = WindowSize.forWidth(width) == WindowSize.compact;
+    final steps = controller.stepsIn(state);
     void goToGame(int offset) {
       final number = place.number + offset;
       if (number < 1 || number > length) return;
@@ -77,6 +79,7 @@ class BookReaderScreen extends ConsumerWidget {
         game.position.board.inWords(l10n),
       ),
       onMove: !state.isGuessing || controller.isUsersTurn(state) ? controller.playMove : null,
+      onStep: steps.step,
     );
 
     final screen = Scaffold(
@@ -88,21 +91,29 @@ class BookReaderScreen extends ConsumerWidget {
             _ => const EdgeInsets.all(24),
           },
           child: BoardLayout(
-            header: _Header(place, state, length: length),
+            header: _Header(
+              place,
+              state,
+              length: length,
+              previousGame: previousGame,
+              nextGame: nextGame,
+            ),
             board: state.isGuessing
                 ? board
                 : _PageTurner(
-                    onBack: controller.back,
-                    onForward: controller.forward,
-                    onStart: controller.toStart,
-                    onEnd: controller.toEnd,
+                    onBack: () => steps.back?.call(),
+                    onForward: () => steps.forward?.call(),
+                    onStart: () => steps.toStart?.call(),
+                    onEnd: () => steps.toEnd?.call(),
                     onPreviousGame: previousGame,
                     onNextGame: nextGame,
                     child: board,
                   ),
-            controls: _Controls(state, controller, previousGame: previousGame, nextGame: nextGame),
+            controls: _Controls(state, controller),
             engine: state.isGuessing
                 ? _GuessPanel(place, state)
+                : !ref.watch(bookTurningExplainedProvider)
+                ? const _HowToTurn()
                 : game.current.children.length > 1
                 ? _Branches(game, onOpen: controller.goTo)
                 : null,
@@ -120,16 +131,39 @@ class BookReaderScreen extends ConsumerWidget {
         ),
       ),
     );
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.arrowLeft): controller.back,
-        const SingleActivator(LogicalKeyboardKey.arrowRight): controller.forward,
-        const SingleActivator(LogicalKeyboardKey.home): controller.toStart,
-        const SingleActivator(LogicalKeyboardKey.end): controller.toEnd,
-        const SingleActivator(LogicalKeyboardKey.pageUp): () => goToGame(-1),
-        const SingleActivator(LogicalKeyboardKey.pageDown): () => goToGame(1),
-      },
-      child: Focus(autofocus: true, child: screen),
+    return PageShortcuts(
+      keys: [
+        ...steps.keys(l10n),
+        PageKey(const [Keys.previousGame], l10n.previousGame, previousGame),
+        PageKey(const [Keys.nextGame], l10n.nextGame, nextGame),
+        PageKey(const [Keys.flip], l10n.flipBoard, controller.flip),
+      ],
+      child: screen,
+    );
+  }
+}
+
+/// Says once how to turn the pages, because nothing on the board does.
+class _HowToTurn extends ConsumerWidget {
+  const _HowToTurn();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+      child: Row(
+        children: [
+          const Icon(Icons.touch_app_outlined),
+          const SizedBox(width: 12),
+          Expanded(child: Text(l10n.turnPages)),
+          TextButton(
+            onPressed: () =>
+                unawaited(ref.read(bookTurningExplainedProvider.notifier).select(true)),
+            child: Text(l10n.gotIt),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -204,11 +238,22 @@ class _PageTurner extends StatelessWidget {
 }
 
 class _Header extends ConsumerWidget {
-  const _Header(this.place, this.state, {required this.length});
+  const _Header(
+    this.place,
+    this.state, {
+    required this.length,
+    required this.previousGame,
+    required this.nextGame,
+  });
 
   final BookPlace place;
   final ReaderState state;
   final int length;
+  final VoidCallback? previousGame;
+  final VoidCallback? nextGame;
+
+  /// Where there is room for all buttons. Otherwise the star is in the menu.
+  static const _minWidthForStar = 400.0;
 
   /// The board screen knows no null moves. If there was one before this position, only the position goes
   /// there.
@@ -231,127 +276,141 @@ class _Header extends ConsumerWidget {
     );
     final isMarked = row?.isMarked ?? false;
     final hasGame = state.problem == null;
-    return Padding(
-      padding: const EdgeInsets.all(4),
-      child: Row(
-        children: [
-          IconButton(
-            onPressed: () => context.go(bookLocation(place.book)),
-            tooltip: l10n.backToContents,
-            icon: const Icon(Icons.arrow_back),
-          ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  row?.inWords(l10n).title ?? l10n.gameNumber(place.number),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleSmall,
+    void mark() => ref
+        .read(bookShelfProvider.notifier)
+        .setMarked(place.book, place.number, isMarked: !isMarked);
+    final markLabel = isMarked ? l10n.unmarkGame : l10n.markGame;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final hasStar = constraints.maxWidth >= _minWidthForStar;
+        return Padding(
+          padding: const EdgeInsets.all(4),
+          child: Row(
+            children: [
+              IconButton(
+                onPressed: () => context.go(bookLocation(place.book)),
+                tooltip: l10n.backToContents,
+                icon: const Icon(Icons.arrow_back),
+              ),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      row?.inWords(l10n).title ?? l10n.gameNumber(place.number),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall,
+                    ),
+                    Text(
+                      l10n.gameNumberOf(place.number, length),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
-                Text(
-                  l10n.gameNumberOf(place.number, length),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
+              ),
+              // Next to the number of the game, which says what they are about.
+              IconButton(
+                onPressed: previousGame,
+                tooltip: withKey(context, l10n.previousGame, Keys.previousGame),
+                icon: const Icon(Icons.skip_previous),
+              ),
+              IconButton(
+                onPressed: nextGame,
+                tooltip: withKey(context, l10n.nextGame, Keys.nextGame),
+                icon: const Icon(Icons.skip_next),
+              ),
+              if (hasStar)
+                IconButton(
+                  onPressed: mark,
+                  tooltip: markLabel,
+                  isSelected: isMarked,
+                  icon: const Icon(Icons.star_border),
+                  selectedIcon: const Icon(Icons.star),
                 ),
-              ],
-            ),
-          ),
-          IconButton(
-            onPressed: () => ref
-                .read(bookShelfProvider.notifier)
-                .setMarked(place.book, place.number, isMarked: !isMarked),
-            tooltip: isMarked ? l10n.unmarkGame : l10n.markGame,
-            isSelected: isMarked,
-            icon: const Icon(Icons.star_border),
-            selectedIcon: const Icon(Icons.star),
-          ),
-          MenuAnchor(
-            menuChildren: [
-              for (final (icon, label, action) in [
-                if (hasGame)
-                  state.isGuessing
-                      ? (Icons.psychology_alt, l10n.stopGuessing, controller.stopGuessing)
-                      : (Icons.psychology_alt, l10n.guessTheMove, controller.guess),
-                (Icons.swap_vert, l10n.flipBoard, controller.flip),
-                (
-                  Icons.text_fields,
-                  l10n.readingSettings,
-                  () => unawaited(showReadingSettings(context)),
-                ),
-                if (hasGame) ...[
-                  (Icons.grid_on, l10n.openOnBoard, () => _openOnBoard(ref)),
-                  (
-                    Icons.copy,
-                    l10n.copyGame,
-                    () => copyText(context, writePgn(state.game), l10n.gameCopied),
-                  ),
+              MenuAnchor(
+                menuChildren: [
+                  for (final (icon, label, action) in [
+                    if (!hasStar) (isMarked ? Icons.star : Icons.star_border, markLabel, mark),
+                    if (hasGame)
+                      state.isGuessing
+                          ? (Icons.psychology_alt, l10n.stopGuessing, controller.stopGuessing)
+                          : (Icons.psychology_alt, l10n.guessTheMove, controller.guess),
+                    (Icons.swap_vert, l10n.flipBoard, controller.flip),
+                    (
+                      Icons.text_fields,
+                      l10n.readingSettings,
+                      () => unawaited(showReadingSettings(context)),
+                    ),
+                    if (hasGame) ...[
+                      (Icons.grid_on, l10n.openOnBoard, () => _openOnBoard(ref)),
+                      (
+                        Icons.copy,
+                        l10n.copyGame,
+                        () => copyText(context, writePgn(state.game), l10n.gameCopied),
+                      ),
+                    ],
+                  ])
+                    AsButton(
+                      child: MenuItemButton(
+                        onPressed: action,
+                        leadingIcon: Icon(icon),
+                        child: Text(label),
+                      ),
+                    ),
                 ],
-              ])
-                AsButton(
-                  child: MenuItemButton(
-                    onPressed: action,
-                    leadingIcon: Icon(icon),
-                    child: Text(label),
-                  ),
+                builder: (context, menu, _) => IconButton(
+                  onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+                  tooltip: l10n.moreActions,
+                  icon: const Icon(Icons.more_vert),
                 ),
+              ),
             ],
-            builder: (context, menu, _) => IconButton(
-              onPressed: () => menu.isOpen ? menu.close() : menu.open(),
-              tooltip: l10n.moreActions,
-              icon: const Icon(Icons.more_vert),
-            ),
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
 
 class _Controls extends StatelessWidget {
-  const _Controls(
-    this.state,
-    this.controller, {
-    required this.previousGame,
-    required this.nextGame,
-  });
+  const _Controls(this.state, this.controller);
 
   final ReaderState state;
   final ReaderController controller;
-  final VoidCallback? previousGame;
-  final VoidCallback? nextGame;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final ReaderState(:game, :isPlaying) = state;
     final hasMoves = !(game.isAtStart && game.isAtEnd);
-    // Whoever guesses would see the answers.
-    final canGoOn = !game.isAtEnd && !state.isGuessing;
+    final [toStart, back, forward, toEnd] = controller.stepsIn(state).buttons(context);
     return Padding(
       padding: const EdgeInsets.all(4),
       child: Row(
         children: [
-          for (final (icon, label, action) in [
-            (Icons.skip_previous, l10n.previousGame, previousGame),
-            (Icons.first_page, l10n.firstPosition, game.isAtStart ? null : controller.toStart),
-            (Icons.chevron_left, l10n.previousMove, game.isAtStart ? null : controller.back),
-            isPlaying
-                ? (Icons.pause, l10n.pausePlaying, controller.pause)
-                : (Icons.play_arrow, l10n.playThrough, hasMoves ? controller.play : null),
-            (Icons.chevron_right, l10n.nextMove, canGoOn ? controller.forward : null),
-            (Icons.last_page, l10n.lastPosition, canGoOn ? controller.toEnd : null),
-            (Icons.skip_next, l10n.nextGame, nextGame),
-          ])
-            Expanded(
-              child: IconButton(onPressed: action, tooltip: label, icon: Icon(icon)),
+          for (final button in [
+            toStart,
+            back,
+            IconButton(
+              onPressed: isPlaying
+                  ? controller.pause
+                  : hasMoves
+                  ? controller.play
+                  : null,
+              tooltip: isPlaying ? l10n.pausePlaying : l10n.playThrough,
+              icon: Icon(isPlaying ? Icons.pause : Icons.play_arrow),
             ),
+            forward,
+            toEnd,
+          ])
+            Expanded(child: button),
         ],
       ),
     );

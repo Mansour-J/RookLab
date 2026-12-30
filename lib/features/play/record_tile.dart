@@ -17,14 +17,14 @@ class RecordTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final records = ref.watch(botRecordsProvider);
+    // Before the first game there is nothing to say.
+    if (records.isEmpty) return const SizedBox();
     final record = records[opponent.name];
     return ListTile(
       contentPadding: EdgeInsets.zero,
       title: Text(record == null ? l10n.noRecord : l10n.yourRecord(_inWords(l10n, record))),
-      trailing: records.isEmpty ? null : const Icon(Icons.chevron_right),
-      onTap: records.isEmpty
-          ? null
-          : () => unawaited(showDialog(context: context, builder: (_) => const _Records())),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => unawaited(showDialog(context: context, builder: (_) => const _Records())),
     );
   }
 }

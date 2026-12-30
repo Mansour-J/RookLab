@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:rooklab/app/app_destination.dart';
 import 'package:rooklab/app/router.dart';
 import 'package:rooklab/features/settings/app_version.dart';
+import 'package:rooklab/features/settings/settings_part.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/updates/update_installer.dart';
 import 'package:rooklab/updates/updates.dart';
@@ -70,7 +70,7 @@ class _UpdatePromptState extends ConsumerState<UpdatePrompt> {
     );
     if (!mounted || wantsIt != true) return;
     ref.read(updateHintProvider.notifier).show();
-    ref.read(routerProvider).go(AppDestination.settings.path);
+    ref.read(routerProvider).go(SettingsPart.updates.location);
   }
 
   @override

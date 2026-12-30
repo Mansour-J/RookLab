@@ -121,13 +121,11 @@ class _StreakScreenState extends ConsumerState<StreakScreen> {
               onPressed: run.canSkip ? () => _controller.skip() : null,
               icon: const Icon(Icons.skip_next),
               label: Text(run.hasSkipped ? l10n.skipUsed : l10n.skipMove),
-            )
-          else
-            FilledButton(
-              onPressed: () => setState(() => _showsResult = true),
-              child: Text(l10n.seeResult),
             ),
         ],
+        mainButton: run.end == null
+            ? null
+            : (label: l10n.seeResult, onPressed: () => setState(() => _showsResult = true)),
         children: [
           ExerciseMessage(
             icon: icon,

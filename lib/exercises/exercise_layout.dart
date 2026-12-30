@@ -4,10 +4,16 @@ import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chessboard/board_layout.dart';
 import 'package:rooklab/chessboard/board_marks.dart';
 import 'package:rooklab/chessboard/board_view.dart';
+import 'package:rooklab/design/page_keys.dart';
+import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/design/window_size.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/notation/game_status_text.dart';
+import 'package:rooklab/notation/page_shortcuts.dart';
 import 'package:rooklab/notation/position_words.dart';
+
+/// The button that leads on. Enter does the same.
+typedef MainButton = ({String label, VoidCallback onPressed});
 
 /// A page with a board on which the user has to find a move.
 class ExerciseLayout extends StatelessWidget {
@@ -24,7 +30,9 @@ class ExerciseLayout extends StatelessWidget {
     required this.orientation,
     required this.onMove,
     required this.children,
-    required this.buttons,
+    this.buttons = const [],
+    this.mainButton,
+    this.keys = const [],
   });
 
   final String title;
@@ -52,8 +60,14 @@ class ExerciseLayout extends StatelessWidget {
   /// What to do, and how it went.
   final List<Widget> children;
 
-  /// The last is the one that leads on.
+  /// What else can be done.
   final List<Widget> buttons;
+
+  /// Comes after the [buttons]. Null as long as the move is all that leads on.
+  final MainButton? mainButton;
+
+  /// What else can be done with the keyboard.
+  final List<PageKey> keys;
 
   /// Room for the question and a line or two about it.
   static const _minTextHeight = 140.0;
@@ -64,7 +78,7 @@ class ExerciseLayout extends StatelessWidget {
     final theme = Theme.of(context);
     final Size(:width, :shortestSide) = MediaQuery.sizeOf(context);
     final fillsWidth = WindowSize.forWidth(width) == WindowSize.compact;
-    return Scaffold(
+    final page = Scaffold(
       body: SafeArea(
         child: Padding(
           padding: switch (WindowSize.forWidth(shortestSide)) {
@@ -75,39 +89,46 @@ class ExerciseLayout extends StatelessWidget {
           child: BoardLayout(
             header: Padding(
               padding: const EdgeInsets.all(4),
-              child: Row(
-                children: [
-                  IconButton(
-                    onPressed: onClose,
-                    tooltip: closeLabel,
-                    icon: const Icon(Icons.close),
-                  ),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleSmall,
-                        ),
-                        if (subtitle case final subtitle?)
+              child: LayoutBuilder(
+                builder: (context, constraints) => Row(
+                  children: [
+                    IconButton(
+                      onPressed: onClose,
+                      tooltip: closeLabel,
+                      icon: const Icon(Icons.close),
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
                           Text(
-                            subtitle,
+                            title,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
+                            style: theme.textTheme.titleSmall,
                           ),
-                      ],
+                          if (subtitle case final subtitle?)
+                            Text(
+                              subtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-                  ?action,
-                ],
+                    if (action case final action?)
+                      ConstrainedBox(
+                        // Large text must not take the room of the title.
+                        constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.6),
+                        child: action,
+                      ),
+                  ],
+                ),
               ),
             ),
             board: BoardView(
@@ -132,7 +153,15 @@ class ExerciseLayout extends StatelessWidget {
                   alignment: MainAxisAlignment.end,
                   overflowAlignment: OverflowBarAlignment.end,
                   spacing: 8,
-                  children: buttons,
+                  children: [
+                    ...buttons,
+                    if (mainButton case (:final label, :final onPressed))
+                      Tooltip(
+                        message: context.hasMouse ? withKey(context, label, Keys.goOn) : '',
+                        excludeFromSemantics: true,
+                        child: FilledButton(onPressed: onPressed, child: Text(label)),
+                      ),
+                  ],
                 ),
               ),
             ),
@@ -141,6 +170,14 @@ class ExerciseLayout extends StatelessWidget {
           ),
         ),
       ),
+    );
+    return PageShortcuts(
+      keys: [
+        if (mainButton case (:final label, :final onPressed))
+          PageKey(const [Keys.goOn], label, onPressed),
+        ...keys,
+      ],
+      child: page,
     );
   }
 }

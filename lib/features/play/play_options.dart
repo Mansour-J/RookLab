@@ -1,31 +1,28 @@
-import 'dart:math' as math;
-
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/features/play/game_switches.dart';
 import 'package:rooklab/features/play/help_switches.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 
 /// What the app does during a game. The setup of a game leads here, and so do the settings.
 class PlayOptions extends StatelessWidget {
-  const PlayOptions({super.key});
+  const PlayOptions({super.key, this.hasBack = true});
 
   static const path = '/play/options';
 
-  static const _maxContentWidth = 560.0;
+  /// Whether it is a page of its own, and not beside a list that leads to it.
+  final bool hasBack;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(AppLocalizations.of(context).whilePlaying)),
+  Widget build(BuildContext context) => PageFrame(
+    width: PageWidth.choices,
+    leading: hasBack ? const BackButton() : null,
+    title: Text(AppLocalizations.of(context).whilePlaying),
     body: SafeArea(
-      child: LayoutBuilder(
-        builder: (context, constraints) => ListView(
-          padding: EdgeInsets.symmetric(
-            horizontal: math.max(0, (constraints.maxWidth - _maxContentWidth) / 2),
-            vertical: 8,
-          ),
-          children: const [_MarksLink(), HelpSwitches(), GameSwitches()],
-        ),
+      child: ListView(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        children: const [_MarksLink(), HelpSwitches(), GameSwitches()],
       ),
     ),
   );

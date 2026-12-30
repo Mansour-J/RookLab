@@ -1,10 +1,12 @@
 import 'package:dartchess/dartchess.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_analysis.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/library/game_report.dart';
+import 'package:rooklab/notation/page_shortcuts.dart';
 import 'package:rooklab/statistics/event.dart';
 import 'package:rooklab/statistics/statistics.dart';
 
@@ -45,6 +47,13 @@ final class ReportState {
       index++;
     }
     return index;
+  }
+
+  /// Which of the [keyMoments] the current move is, beginning with 1, or null if it is none of them.
+  int? get momentNumber {
+    if (index == 0 || !game.isMainLine) return null;
+    final found = keyMoments.indexOf(report!.moves[index - 1]);
+    return found < 0 ? null : found + 1;
   }
 
   /// The arrows that show what matters here: before a mistake what was better and what was played, and
@@ -132,6 +141,13 @@ class ReportController extends Notifier<ReportState?> {
   void toStart() => _open(state!.game.toStart());
   void toEnd() => _open(state!.game.toEnd());
 
+  MoveSteps stepsIn(Game game) => (
+    toStart: game.isAtStart ? null : toStart,
+    back: game.isAtStart ? null : back,
+    forward: game.isAtEnd ? null : forward,
+    toEnd: game.isAtEnd ? null : toEnd,
+  );
+
   /// Goes to the position after this many moves of the main line.
   void goToMove(int index) => _open(state!.game.goAlong(List.filled(index, 0)));
 
@@ -148,6 +164,10 @@ class ReportController extends Notifier<ReportState?> {
         ? indexes.where((index) => index < state.index).lastOrNull
         : indexes.where((index) => index > state.index).firstOrNull;
   }
+
+  /// Goes there, or is null if there is none.
+  VoidCallback? toMomentFrom(ReportState state, int offset) =>
+      keyMomentFrom(state, offset) == null ? null : () => toKeyMoment(offset);
 
   void toKeyMoment(int offset) {
     if (keyMomentFrom(state!, offset) case final index?) goToMove(index);

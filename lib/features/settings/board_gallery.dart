@@ -9,6 +9,7 @@ import 'package:rooklab/chessboard/board_background.dart';
 import 'package:rooklab/chessboard/board_design.dart';
 import 'package:rooklab/chessboard/piece_design.dart';
 import 'package:rooklab/design/choice_bar.dart';
+import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/design/selection_feedback.dart';
 import 'package:rooklab/features/settings/board_preview.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -20,7 +21,7 @@ class BoardGallery extends ConsumerStatefulWidget {
   /// Whether it opens with the pieces.
   final bool showsPieces;
 
-  static const path = '/settings/board';
+  static const path = '/settings/board/designs';
   static const piecesPath = '$path?show=pieces';
 
   @override
@@ -108,27 +109,22 @@ class _BoardGalleryState extends ConsumerState<BoardGallery> {
       ),
     );
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.boardAndPieces),
-        actions: [
-          IconButton(
-            tooltip: l10n.boardBorder,
-            isSelected: hasBorder,
-            onPressed: () {
-              SelectionFeedback.give(context);
-              unawaited(ref.read(boardBorderProvider.notifier).select(!hasBorder));
-            },
-            icon: const Icon(Icons.crop_free),
-            selectedIcon: const Icon(Icons.filter_frames_outlined),
-          ),
-          IconButton(
-            tooltip: l10n.surpriseMe,
-            onPressed: _surprise,
-            icon: const Icon(Icons.shuffle),
-          ),
-        ],
-      ),
+    return PageFrame(
+      leading: const BackButton(),
+      title: Text(l10n.boardAndPieces),
+      actions: [
+        IconButton(
+          tooltip: l10n.boardBorder,
+          isSelected: hasBorder,
+          onPressed: () {
+            SelectionFeedback.give(context);
+            unawaited(ref.read(boardBorderProvider.notifier).select(!hasBorder));
+          },
+          icon: const Icon(Icons.crop_free),
+          selectedIcon: const Icon(Icons.filter_frames_outlined),
+        ),
+        IconButton(tooltip: l10n.surpriseMe, onPressed: _surprise, icon: const Icon(Icons.shuffle)),
+      ],
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {

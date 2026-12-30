@@ -235,16 +235,17 @@ class _PracticeState extends ConsumerState<_Practice> {
       ),
       orientation: _move.node.side,
       onMove: _isDone || _isChecking || !_game.isAtStart ? null : _attempt,
-      buttons: _isDone
-          ? [FilledButton(onPressed: widget.onNext, child: Text(widget.nextLabel))]
-          : [
-              if (_isHinted)
-                TextButton(onPressed: _reveal, child: Text(l10n.showAnswer))
-              else
-                TextButton(onPressed: _hint, child: Text(l10n.hint)),
-              if (_verdict == Verdict.wrong)
-                FilledButton(onPressed: _tryAgain, child: Text(l10n.retry)),
-            ],
+      mainButton: _isDone
+          ? (label: widget.nextLabel, onPressed: widget.onNext)
+          : _verdict == Verdict.wrong
+          ? (label: l10n.retry, onPressed: _tryAgain)
+          : null,
+      buttons: [
+        if (!_isDone)
+          _isHinted
+              ? TextButton(onPressed: _reveal, child: Text(l10n.showAnswer))
+              : TextButton(onPressed: _hint, child: Text(l10n.hint)),
+      ],
       children: [
         ExerciseMessage(
           icon: icon,
