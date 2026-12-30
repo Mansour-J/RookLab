@@ -15,6 +15,7 @@ What has changed in each release, for the people who use RookLab. The format fol
 - In settings, an index with a page for each part. In a wide window they are side by side
 - On a phone, the moves of a game in one line below the board while you play
 - In books, buttons to the previous and next game, and moves with the wheel of the mouse
+- Where you choose the theme of the puzzles, a switch to go on by itself after a solved one
 - F1 or ? lists the keys of the page that you are on
 
 ### Changed
