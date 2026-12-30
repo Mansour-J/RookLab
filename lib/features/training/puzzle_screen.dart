@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/design/in_front.dart';
 import 'package:rooklab/exercises/exercise_view.dart';
 import 'package:rooklab/features/training/puzzle_choice.dart';
 import 'package:rooklab/features/training/training_page.dart';
@@ -96,7 +97,10 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
     setState(() => _change = change);
     // After anything else, there is something to look at.
     if (outcome == ExerciseOutcome.found && ref.read(goesOnByItselfProvider)) {
-      _goingOn = Timer(_pause, () => unawaited(_next()));
+      _goingOn = Timer(_pause, () {
+        // Whoever is on the board with it, or chooses a theme, finds it again as it was.
+        if (InFront.of(context)) unawaited(_next());
+      });
     }
   }
 

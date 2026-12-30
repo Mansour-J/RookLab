@@ -110,6 +110,9 @@ class Engine {
   /// does.
   final _background = <_Search>[];
 
+  /// For those who wait in [whenFree].
+  Completer<void>? _free;
+
   /// When to do something about an engine that is not trusted.
   Timer? _deadline;
 
@@ -144,12 +147,27 @@ class Engine {
   /// Thinks about [task], and returns the move that the engine would play. With less than its full skill,
   /// that is not always the best it has found.
   ///
-  /// Returns null if there was another task before it was finished. Throws an [EngineException] if the
-  /// engine breaks down.
+  /// Returns null if there was another task before it was finished, see [whenFree]. Throws an [EngineException]
+  /// if the engine breaks down.
   Future<Move?> choose(EngineTask task) async {
     final search = _Search(task, mostLines);
     await _begin(search).drain<void>();
     return search.choice;
+  }
+
+  /// Completes when it does nothing any more for which somebody waits in front, or when it is gone.
+  ///
+  /// Whoever has got no answer because something came in between waits for this before asking again. Two of them, such
+  /// as a game and an exercise on another page, would interrupt each other for ever without it.
+  Future<void> whenFree() => _isFree ? Future.value() : (_free ??= Completer()).future;
+
+  bool get _isFree =>
+      _isGone || _next == null && (_current == null || _background.contains(_current));
+
+  void _tellIfFree() {
+    if (!_isFree) return;
+    _free?.complete();
+    _free = null;
   }
 
   Stream<Evaluation> _begin(_Search search, {bool inBackground = false}) {
@@ -182,6 +200,7 @@ class Engine {
     }
     _current = _next = null;
     _background.clear();
+    _tellIfFree();
     return _connection.close();
   }
 
@@ -209,6 +228,7 @@ class Engine {
   void _startNext() {
     final search = _current = _next ?? _background.lastOrNull;
     _next = null;
+    _tellIfFree();
     if (search == null) return;
     final task = search.task;
     final EngineTask(:lines, :limit, :skill, :usesTables) = task;
@@ -245,7 +265,7 @@ class Engine {
   void _drop(_Search search) {
     if (identical(search, _next)) _next = null;
     _background.remove(search);
-    if (identical(search, _current)) _stopCurrent();
+    identical(search, _current) ? _stopCurrent() : _tellIfFree();
   }
 
   void _onLine(String line) {
@@ -307,6 +327,7 @@ class Engine {
     }
     _current = _next = null;
     _background.clear();
+    _tellIfFree();
   }
 }
 

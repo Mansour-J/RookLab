@@ -21,6 +21,7 @@ import 'package:rooklab/storage/setting.dart';
 import '../support/app.dart';
 import '../support/chess.dart';
 import '../support/downloads.dart';
+import '../support/games.dart';
 
 const _maia = MaiaOpponent(1500);
 
@@ -182,6 +183,31 @@ void main() {
       expect(tester.game.game.isAtEnd, isTrue);
       await tester.letOpponentMove();
       expect(tester.game.line.moves, hasLength(2));
+    });
+
+    testWidgets('gets its answer although an exercise elsewhere waits for one too', (tester) async {
+      await tester.startGame(from: _beforeBlunder);
+      tester.library.setSide(tester.addOperaGame(), Side.black);
+      await tester.openAt('/training/mistakes');
+      await tester.tapMoves(['b8c6']);
+      expect(engine.position, endsWith('b8c6'));
+      final asked = engine.commands.length;
+      await tester.openScreen('Play');
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(engine.position, contains(_beforeBlunder.split(' ').first));
+      expect(engine.commands.length - asked, lessThan(6), reason: 'they take turns');
+      await tester.say('cp 30', 'h5e2');
+      expect(tester.game.coach.found, isNotEmpty);
+      // And now the exercise.
+      expect(engine.position, endsWith('b8c6'));
+      await tester.say('cp 900', 'f3b7');
+      // It looks at the best move in the same way.
+      expect(engine.position, endsWith('d8f6'));
+      await tester.say('cp 0', 'f3f6');
+      await tester.openAt('/training/mistakes');
+      expect(find.text('Try again'), findsOneWidget);
     });
 
     testWidgets('does not tell the best move to whoever only looks back', (tester) async {

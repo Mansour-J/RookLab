@@ -57,6 +57,21 @@ void main() {
     await tester.stopPlaying();
   });
 
+  testWidgets('what it says has enough room, also with large text', (tester) async {
+    await tester.startPlaying(answers: ['e7e5']);
+    await tester.playAndWait(['e2e4']);
+    await goBack(tester, 1);
+    final message = find.text('This is an earlier position');
+    final button = find.widgetWithText(TextButton, 'Back to the game');
+    expect(tester.getRect(button).left, greaterThan(tester.getRect(message).right));
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+    expect(tester.getRect(button).top, greaterThanOrEqualTo(tester.getRect(message).bottom));
+    expect(tester.getSize(message).height, lessThan(100), reason: 'at most two lines');
+    await tester.stopPlaying();
+  });
+
   testWidgets('it works from the first move on, with either side', (tester) async {
     for (final (side, first, other, line) in const [
       (Side.white, 'e2e4', 'd2d4', 'd4 d5'),

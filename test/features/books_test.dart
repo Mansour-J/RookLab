@@ -511,6 +511,14 @@ void main() {
     await tester.chooseFromMenu('Guess the move');
     expect(find.text('What does the book play for White?'), findsOneWidget);
     expect(find.textContaining('e5', findRichText: true), findsNothing);
+    // Nothing gives the answer away.
+    for (final icon in [Icons.chevron_right, Icons.last_page]) {
+      expect(tester.widget<IconButton>(find.widgetWithIcon(IconButton, icon)).onPressed, isNull);
+    }
+    for (final key in [LogicalKeyboardKey.arrowRight, LogicalKeyboardKey.end]) {
+      await tester.pressKey(key);
+      expect(tester.line(id), '', reason: key.keyLabel);
+    }
 
     await tester.tapMoves(['d2d4']);
     expect(find.text('d4 is not in the book here.'), findsOneWidget);

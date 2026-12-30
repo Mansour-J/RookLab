@@ -255,6 +255,22 @@ void main() {
       await tapMove(Square.e7, Square.e5, 'e5');
     });
 
+    testWidgets('has room on a phone held sideways, also with large text', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.startApp(screen: Screens.phoneSideways);
+      await tester.openAt('/settings/board/designs');
+      for (final group in ['Wood', 'Patterns']) {
+        final chip = find.widgetWithText(ChoiceChip, group);
+        await tester.ensureVisible(chip);
+        await tester.pumpAndSettle();
+        // Whatever is chosen has a sign, and is wider with it.
+        await tester.tapAndSettle(chip);
+        expect(tester.widget<ChoiceChip>(chip).selected, isTrue);
+      }
+      expect(tester.getSize(find.byType(CustomScrollView)).height, greaterThan(100));
+    });
+
     testWidgets('can be found by its group', (tester) async {
       await tester.startApp(screen: Screens.tablet);
       await tester.openAt('/settings/board/designs');

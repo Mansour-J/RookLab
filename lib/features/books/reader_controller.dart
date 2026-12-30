@@ -186,12 +186,16 @@ class ReaderController extends Notifier<ReaderState?> {
   void toEnd() => _goTo((game) => game.toEnd());
 
   /// Those of the steps that there are.
-  MoveSteps stepsIn(ReaderState state) => (
-    toStart: state.game.isAtStart ? null : toStart,
-    back: state.game.isAtStart ? null : back,
-    forward: state.game.isAtEnd ? null : forward,
-    toEnd: state.game.isAtEnd ? null : toEnd,
-  );
+  MoveSteps stepsIn(ReaderState state) {
+    // Whoever guesses would see the answers.
+    final canGoOn = !state.game.isAtEnd && !state.isGuessing;
+    return (
+      toStart: state.game.isAtStart ? null : toStart,
+      back: state.game.isAtStart ? null : back,
+      forward: canGoOn ? forward : null,
+      toEnd: canGoOn ? toEnd : null,
+    );
+  }
 
   void flip() => state = state?.copyWith(orientation: state!.orientation.opposite);
 

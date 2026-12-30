@@ -32,6 +32,9 @@ class _BoardGalleryState extends ConsumerState<BoardGallery> {
   /// From here on the board is beside the choices.
   static const _minWidthForTwo = 640.0;
 
+  /// Where all groups of boards leave enough room for the boards.
+  static const _minHeightForAll = 400.0;
+
   late bool _showsPieces = widget.showsPieces;
   BoardGroup? _group;
 
@@ -140,7 +143,11 @@ class _BoardGalleryState extends ConsumerState<BoardGallery> {
               choice,
               if (!_showsPieces)
                 _GroupBar(
-                  isWrapped: isWide,
+                  // Several rows of them would leave no room for the boards on a phone that is held sideways.
+                  isWrapped:
+                      isWide &&
+                      constraints.maxHeight >=
+                          MediaQuery.textScalerOf(context).scale(_minHeightForAll),
                   selected: _group,
                   onSelected: (group) => _show(() => _group = group),
                 ),

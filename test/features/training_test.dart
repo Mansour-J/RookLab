@@ -24,6 +24,7 @@ import 'package:rooklab/training/traps.dart';
 import '../support/app.dart';
 import '../support/exercises.dart';
 import '../support/games.dart';
+import '../support/puzzles.dart';
 import '../support/texts.dart';
 
 extension on WidgetTester {
@@ -82,6 +83,59 @@ void main() {
         expect(tester.widget(find.byType(ExerciseView)).key, isNot(id));
       }
       expect(tester.training.puzzleRating, greaterThan(initialPuzzleRating + 100));
+    });
+
+    testWidgets('go on by themselves if the user wants that, and stay there', (tester) async {
+      await tester.startApp(
+        overrides: [
+          puzzleSourceProvider.overrideWithValue(
+            PuzzlesInMemory(() async => [for (var i = 0; i < 9; i++) shortPuzzle('$i')]),
+          ),
+        ],
+      );
+      await tester.openTraining('Puzzles');
+      Key? puzzle() => tester.widget(find.byType(ExerciseView, skipOffstage: false)).key;
+      Future<void> solve() async {
+        await tester.letOtherSideMove();
+        await tester.tapMoves(['d1d8']);
+        expect(find.text('Well done!'), findsOneWidget);
+      }
+
+      Future<void> wait() async {
+        await tester.pump(const Duration(seconds: 2));
+        await tester.pumpAndSettle();
+      }
+
+      var before = puzzle();
+      await solve();
+      await wait();
+      expect(puzzle(), before, reason: 'only if the user wants that');
+      await tester.tapAndSettle(find.byTooltip('Choose a theme'));
+      await tester.tapAndSettle(find.text('Go on by itself after a solved puzzle'));
+      await tester.tapAndSettle(find.text('All themes').last);
+      expect(puzzle(), isNot(before));
+
+      before = puzzle();
+      await solve();
+      expect(puzzle(), before);
+      await wait();
+      expect(puzzle(), isNot(before));
+
+      // Whoever goes on doing something with the puzzle finds it again.
+      for (final (name, comeBack) in [
+        ('Open on the board', () => tester.openAt('/training/puzzles')),
+        ('All themes', () => tester.sendKeyEvent(LogicalKeyboardKey.escape)),
+      ]) {
+        before = puzzle();
+        await solve();
+        await tester.tapAndSettle(find.text(name));
+        await wait();
+        await comeBack();
+        await tester.pumpAndSettle();
+        expect(puzzle(), before, reason: name);
+        await tester.tapAndSettle(find.text('Next puzzle'));
+        expect(puzzle(), isNot(before), reason: name);
+      }
     });
 
     testWidgets('a wrong move can be taken back, but counts', (tester) async {

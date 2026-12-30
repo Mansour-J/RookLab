@@ -281,6 +281,55 @@ void main() {
     expect(fake.position, endsWith('moves e2e4'));
   });
 
+  test('says when nobody waits in front any more', () async {
+    var isFree = false;
+    Future<void> wait() async {
+      isFree = false;
+      unawaited(engine.whenFree().then((_) => isFree = true));
+      await pumpEventQueue();
+    }
+
+    await wait();
+    expect(isFree, isTrue, reason: 'nobody has asked anything yet');
+    engine.analyse(_task(Game()), inBackground: true).listen(null, onError: (_) {});
+    await wait();
+    expect(isFree, isTrue, reason: 'whatever comes first is in front of the background');
+
+    engine.analyse(_task(Game().playAll(['e2e4']))).listen(null);
+    await wait();
+    expect(isFree, isFalse);
+    // The next one takes its place, and is in front too.
+    engine.analyse(_task(Game().playAll(['d2d4']))).listen(null);
+    await pumpEventQueue();
+    expect((fake.position.split(' ').last, isFree), ('d2d4', false));
+    fake.finish();
+    await pumpEventQueue();
+    expect(isFree, isTrue);
+
+    // Nobody listens any more, but it has not stopped yet.
+    fake.isObedient = false;
+    final search = engine.analyse(_task(Game().playAll(['c2c4']))).listen(null);
+    await pumpEventQueue();
+    fake.finish();
+    await pumpEventQueue();
+    expect(fake.position, endsWith('c2c4'));
+    await wait();
+    await search.cancel();
+    await pumpEventQueue();
+    expect(isFree, isFalse);
+    fake.finish();
+    await pumpEventQueue();
+    expect(isFree, isTrue);
+
+    for (final end in [fake.die, engine.close]) {
+      engine.analyse(_task(Game().playAll(['c2c4']))).listen(null, onError: (_) {});
+      await wait();
+      end();
+      await pumpEventQueue();
+      expect(isFree, isTrue, reason: 'nobody waits for an engine that is gone');
+    }
+  });
+
   test('all background tasks hear of it when the engine breaks down', () async {
     final failed = <String>[];
     for (final uci in ['e2e4', 'd2d4']) {

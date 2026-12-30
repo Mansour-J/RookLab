@@ -58,11 +58,13 @@ class _HoldButtonState extends State<HoldButton> {
   }
 
   void _onPressed() {
-    if (_wentOn) {
-      _wentOn = false;
-    } else {
-      widget.onPressed?.call();
-    }
+    if (!_wentOn) widget.onPressed?.call();
+  }
+
+  void _onUp() {
+    _stop();
+    // The button hears of it after this. At the last step it does not, and the next press can come from a keyboard.
+    scheduleMicrotask(() => _wentOn = false);
   }
 
   @override
@@ -77,8 +79,8 @@ class _HoldButtonState extends State<HoldButton> {
     onPointerMove: (event) {
       if ((event.position - _start).distance > kTouchSlop) _stop();
     },
-    onPointerUp: (_) => _stop(),
-    onPointerCancel: (_) => _stop(),
+    onPointerUp: (_) => _onUp(),
+    onPointerCancel: (_) => _onUp(),
     // Otherwise the name and the button are two things for screen readers.
     child: MergeSemantics(
       child: Tooltip(

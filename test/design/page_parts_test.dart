@@ -12,6 +12,7 @@ void main() {
   group('a button that can be held down', () {
     /// How many steps there were. There are ten at most.
     late int steps;
+    late StateSetter change;
 
     Future<void> show(WidgetTester tester) async {
       steps = 0;
@@ -19,11 +20,14 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: StatefulBuilder(
-              builder: (context, setState) => HoldButton(
-                icon: Icons.chevron_right,
-                label: 'Next move',
-                onPressed: steps == 10 ? null : () => setState(() => steps++),
-              ),
+              builder: (context, setState) {
+                change = setState;
+                return HoldButton(
+                  icon: Icons.chevron_right,
+                  label: 'Next move',
+                  onPressed: steps == 10 ? null : () => setState(() => steps++),
+                );
+              },
             ),
           ),
         ),
@@ -65,6 +69,14 @@ void main() {
       expect(steps, 10);
       await finger.up();
       expect(tester.widget<IconButton>(find.byType(IconButton)).onPressed, isNull);
+      // Back from the end, a key works at once. No finger comes down before that.
+      change(() => steps = 5);
+      await tester.pump();
+      Focus.of(tester.element(find.byIcon(Icons.chevron_right))).requestFocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(steps, 6);
 
       await show(tester);
       finger = await tester.startGesture(tester.getCenter(find.byType(HoldButton)));
