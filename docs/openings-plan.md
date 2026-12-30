@@ -12,7 +12,7 @@ of the engine, boards in 3D and forced en passant.
 | Release | What | Size | Needs a decision |
 | --- | --- | --- | --- |
 | 24. Your openings (done, version 1.10.0) | What a player plays, finding a position, rating history, one opponent with two accounts | large | |
-| 25. Your repertoire | Building it, seeing the gaps, training it | large | |
+| 25. Your repertoire (done, version 1.11.0) | Building it, seeing the gaps, training it | large | |
 | 26. Endgames and better reports | Results for up to 7 pieces, brilliant moves, accuracy by phase | medium | yes |
 | 27. More engines and boards | Engines side by side, playing against your own, tabs on desktops | large | |
 | 28. Languages | RookLab in more than English | medium | yes |

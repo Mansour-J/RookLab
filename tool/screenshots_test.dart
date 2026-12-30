@@ -39,6 +39,7 @@ import 'package:rooklab/features/books/book_shelf.dart';
 import 'package:rooklab/features/books/reader_controller.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/openings/openings_screen.dart';
+import 'package:rooklab/features/openings/repertoire_screen.dart';
 import 'package:rooklab/features/play/bot_match.dart';
 import 'package:rooklab/features/play/bots_setup.dart';
 import 'package:rooklab/features/play/game_setup.dart';
@@ -67,6 +68,8 @@ import 'package:rooklab/storage/bot_game_table.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/puzzles.dart';
+import 'package:rooklab/training/repertoire.dart';
+import 'package:rooklab/training/saved_repertoires.dart';
 import 'package:rooklab/training/training.dart';
 import 'package:rooklab/training/traps.dart';
 
@@ -796,6 +799,44 @@ void main() {
       await _save(tester, '$prefix-person');
       await tester.openAt('/games');
       await _save(tester, '$prefix-players');
+    });
+  }
+
+  for (final (name, size, theme) in [
+    ('phone', Screens.phone, 'dark'),
+    ('phone', Screens.phone, 'light'),
+    ('desktop', Screens.desktop, 'dark'),
+  ]) {
+    final prefix = 'repertoire-$name-$theme';
+    testWidgets(prefix, (tester) async {
+      storePreferences({PreferenceKey.themeMode.storageKey: theme});
+      await tester.startApp(screen: size, onBoard: false);
+      final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+      final repertoires = container.read(savedRepertoiresProvider.notifier);
+      final id = repertoires.add(
+        'Italian Game',
+        Repertoire(
+          Side.white,
+          readGame(
+            '1. e4 e5 (1... c5 2. Nf3 d6 (2... Nc6 3. Bb5) 3. d4 cxd4 4. Nxd4) (1... e6 2. d4 d5 3. Nc3) '
+            '2. Nf3 Nc6 (2... d6 3. d4) 3. Bc4 Bc5 (3... Nf6 4. d3) 4. c3 *',
+          ).game,
+        ),
+      );
+      repertoires.add(
+        'Against 1. d4',
+        Repertoire(Side.black, readGame('1. d4 Nf6 2. c4 e6 *').game),
+      );
+      await tester.openAt('/training/repertoire');
+      await _save(tester, '$prefix-list');
+      await tester.openAt('/training/repertoire/$id');
+      await _save(tester, '$prefix-start');
+      container.read(repertoireBoardProvider(id).notifier).open(Opening.gameOf('e4'));
+      await tester.pumpAndSettle();
+      await _save(tester, '$prefix-replies');
+      container.read(repertoireBoardProvider(id).notifier).open(Opening.gameOf('e4 c6 d4'));
+      await tester.pumpAndSettle();
+      await _save(tester, '$prefix-keep');
     });
   }
 

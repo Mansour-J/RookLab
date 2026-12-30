@@ -2,11 +2,12 @@ import 'package:rooklab/storage/deleted_rows.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 /// What can be trained. The names are stored. Never change them.
-enum TrainingKind { puzzle, mistake, opening, trap, ownPuzzle }
+enum TrainingKind { puzzle, mistake, opening, trap, ownPuzzle, repertoire }
 
 /// Something that comes back until the user knows it.
 typedef ReviewRow = ({
-  /// What it is about: a move number for a mistake, the moves of an opening, or the name of a trap.
+  /// What it is about: a move number for a mistake, the moves of an opening, the name of a trap, or
+  /// the side and the position in a repertoire.
   String item,
 
   /// The game that a mistake is from.

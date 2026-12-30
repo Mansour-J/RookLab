@@ -11,7 +11,7 @@ lib/
     board/         the Board screen, which other pages open: the game on it, the move list, the commands
     games/         the list of games, importing, players online and their ratings, the report on a game,
                    practising mistakes, the games in which a position occurred
-    openings/      the opening explorer, and what somebody plays
+    openings/      the opening explorer, what somebody plays, and building and training a repertoire
     play/          games against the computer, between two people, and between two bots: the choices, the clock,
                    the opponents, hints
     training/      puzzles, puzzles from the user's games, Streak and Storm, repeating mistakes and openings,
@@ -554,6 +554,13 @@ The puzzles and the opening book are text files, read into memory in a few milli
 needed. Positions in the book are found by the first four fields of their FEN, so it does not matter by which
 moves they were reached. `test/training/training_data_test.dart` plays through every puzzle, every named
 opening and every move in the book.
+
+**A repertoire** is a game with variations for one side, stored as PGN. Its answers are looked up by position, so one
+that is reached in two ways needs an answer only once. `Coverage` follows it through the opening book, level by level:
+the moves of the other side split the games as they do in the book, and the user's own do not. What is left without an
+answer is a gap, unless it is rarer than the limit that the user has chosen. In a backup, the later version of a
+repertoire wins, because two versions of the moves cannot be joined without asking. What the user knows is a review for
+each side and position, not for each repertoire. So it stays when moves are added, taken out or brought back.
 
 **Puzzle Streak and Puzzle Storm** follow the rules of Lichess, from the source of its app. `StreakRun` and
 `StormRun` are values without timers. A run of Storm knows *when* its time is up, not how much is left, so the

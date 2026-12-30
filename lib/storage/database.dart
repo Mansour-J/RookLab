@@ -203,6 +203,17 @@ const _steps = [
     PRIMARY KEY (site, name)
   ) STRICT;
   ''',
+  // What the user wants to play. A deleted one stays here without its moves, for the same reason.
+  '''
+  CREATE TABLE repertoires (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    side TEXT NOT NULL,
+    pgn TEXT,
+    added_at INTEGER NOT NULL,
+    changed_at INTEGER NOT NULL
+  ) STRICT;
+  ''',
 ];
 
 /// The version that this app makes.

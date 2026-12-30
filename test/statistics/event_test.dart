@@ -50,7 +50,7 @@ void main() {
         for (final moves in [0, 9, 10, 29, 30, 59, 60, 400])
           Event.gameFinish(opponent, result: result, moves: moves),
     ],
-    for (final kind in TrainingKind.values)
+    for (final kind in TrainingKind.values.where((it) => it != TrainingKind.repertoire))
       for (final isSolved in [true, false])
         for (final rating in [null, 400, 999, 1000, 1399, 1400, 1800, 2200, 3300])
           for (final place in ExercisePlace.values)

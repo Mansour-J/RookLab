@@ -40,7 +40,7 @@ screens.
 | 22. Engine and reports | 1.10.0 | done |
 | 23. Electronic boards | not decided | planned |
 | 24. Your openings | 1.10.0 | done |
-| 25. Your repertoire | 1.11.0 | next |
+| 25. Your repertoire | 1.11.0 | done |
 | 26. Endgames and better reports | 1.12.0 | planned |
 | 27. More engines and boards | 1.13.0 | planned |
 | 28. Languages | 1.14.0 | planned |

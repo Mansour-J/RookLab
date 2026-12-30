@@ -17,6 +17,7 @@ class BookMoves extends StatelessWidget {
     required this.onSelected,
     this.nothing,
     this.source,
+    this.notes = const {},
   });
 
   final Position position;
@@ -27,6 +28,9 @@ class BookMoves extends StatelessWidget {
 
   /// Where the numbers are from. Empty to say nothing.
   final String? source;
+
+  /// What else there is to say about some of the moves, by their notation.
+  final Map<String, String> notes;
   final ValueChanged<Move> onSelected;
 
   @override
@@ -47,6 +51,7 @@ class BookMoves extends StatelessWidget {
             move,
             node: Game(position).play(position.parseSan(move.san)!).moves.single,
             share: total == 0 ? 0 : move.games / total,
+            note: notes[move.san],
             onTap: onSelected,
           ),
         if (source ?? l10n.bookSource case final source when source.isNotEmpty)
@@ -60,13 +65,21 @@ class BookMoves extends StatelessWidget {
 }
 
 class _MoveRow extends StatelessWidget {
-  const _MoveRow(this.move, {required this.node, required this.share, required this.onTap});
+  const _MoveRow(
+    this.move, {
+    required this.node,
+    required this.share,
+    required this.note,
+    required this.onTap,
+  });
 
   final PlayedMove move;
   final MoveNode node;
 
   /// The part of all games in which it was played.
   final double share;
+
+  final String? note;
 
   final ValueChanged<Move> onTap;
 
@@ -84,15 +97,19 @@ class _MoveRow extends StatelessWidget {
 
     return Semantics(
       button: true,
-      label: games == 0
-          ? l10n.spokenNamedMove(node.inWords(l10n))
-          : l10n.spokenBookMove(
-              node.inWords(l10n),
-              games,
-              percent(move.white),
-              percent(move.draws),
-              percent(move.black),
-            ),
+      label: [
+        if (games == 0)
+          l10n.spokenNamedMove(node.inWords(l10n))
+        else
+          l10n.spokenBookMove(
+            node.inWords(l10n),
+            games,
+            percent(move.white),
+            percent(move.draws),
+            percent(move.black),
+          ),
+        ?note,
+      ].join(', '),
       excludeSemantics: true,
       onTap: () => onTap(node.move),
       child: InkWell(
@@ -115,7 +132,14 @@ class _MoveRow extends StatelessWidget {
                   ),
                 ),
                 Expanded(
-                  child: games == 0 ? Text(l10n.rarelyPlayed, style: faint) : _Results(move),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (games == 0) Text(l10n.rarelyPlayed, style: faint) else _Results(move),
+                      if (note case final note?) Text(note, style: theme.textTheme.bodySmall),
+                    ],
+                  ),
                 ),
               ],
             ),

@@ -3192,5 +3192,132 @@
         "type": "String"
       }
     }
+  },
+  "repertoires": "Your repertoire",
+  "repertoiresIntro": "Decide what you play, find the gaps, and learn it",
+  "newRepertoire": "New repertoire",
+  "repertoireName": "Name",
+  "create": "Create",
+  "repertoireFromFile": "From a PGN file",
+  "noRepertoiresYet": "A repertoire is what you want to play as White or as Black. RookLab shows what people answer, how often, and where you have no reply yet.",
+  "whiteRepertoire": "White repertoire",
+  "blackRepertoire": "Black repertoire",
+  "covered": "{percent}% covered",
+  "@covered": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "notCoveredYet": "No moves yet",
+  "repertoireGone": "This repertoire is not here any more.",
+  "backToRepertoires": "Back to your repertoires",
+  "yourMoveHere": "Your move here",
+  "noAnswerHere": "You have no move here yet. Choose one below, or play it on the board.",
+  "whatTheyAnswer": "What people answer here",
+  "keepMoves": "{count, plural, one{Keep this move} other{Keep these {count} moves}}",
+  "@keepMoves": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "movesKept": "Added to your repertoire",
+  "moveRemoved": "Removed from your repertoire",
+  "removeMove": "Remove {move}",
+  "@removeMove": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "biggestGap": "Biggest gap",
+  "noGaps": "No gaps left",
+  "gapExplained": "The biggest gap comes up once in {games} games",
+  "@gapExplained": {
+    "placeholders": {
+      "games": {
+        "type": "int"
+      }
+    }
+  },
+  "answered": "answered",
+  "partlyAnswered": "{percent}% answered",
+  "@partlyAnswered": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "notAnswered": "no answer",
+  "rareReply": "rare",
+  "trainRepertoire": "Train ({count})",
+  "@trainRepertoire": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "trainFromStart": "Train everything from the first move",
+  "renameRepertoire": "Rename",
+  "deleteRepertoire": "Delete",
+  "repertoireDeleted": "Repertoire deleted",
+  "prepareFor": "Prepare for",
+  "onceIn": "Once in {games} games",
+  "@onceIn": {
+    "placeholders": {
+      "games": {
+        "type": "int"
+      }
+    }
+  },
+  "prepareForExplained": "What comes up less often counts as covered.",
+  "repertoireQuestion": "What do you play here?",
+  "repertoireImported": "{count, plural, one{Read one game} other{Read {count} games}}",
+  "@repertoireImported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "repertoireNotRead": "There are no moves from the starting position in this file.",
+  "repertoireLeftOut": "{count, plural, one{One game could not be read or begins elsewhere, so it is left out.} other{{count} games could not be read or begin elsewhere, so they are left out.}}",
+  "@repertoireLeftOut": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addToRepertoire": "Add to a repertoire",
+  "newWhiteRepertoire": "New repertoire as White",
+  "newBlackRepertoire": "New repertoire as Black",
+  "repertoireFromLines": "From the lines you are learning",
+  "repertoireFromGames": "Make a repertoire of this",
+  "openRepertoire": "Open the repertoire",
+  "leftRepertoire": "You left your repertoire with {move}. It has {expected}.",
+  "@leftRepertoire": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      },
+      "expected": {
+        "type": "String"
+      }
+    }
+  },
+  "repertoireEnded": "Your repertoire has no answer to {move}.",
+  "@repertoireEnded": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
   }
 }

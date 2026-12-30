@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/chess_colors.dart';
 import 'package:rooklab/design/choice_bar.dart';
@@ -21,6 +23,8 @@ import 'package:rooklab/library/game_report.dart';
 import 'package:rooklab/library/report_kind.dart';
 import 'package:rooklab/notation/limit_words.dart';
 import 'package:rooklab/notation/score_tile.dart';
+import 'package:rooklab/training/repertoire.dart';
+import 'package:rooklab/training/saved_repertoires.dart';
 
 /// How the game went as a whole.
 class ReportSummary extends ConsumerWidget {
@@ -75,6 +79,7 @@ class ReportSummary extends ConsumerWidget {
           ),
         const SizedBox(height: 12),
         _Numbers(report),
+        if (state.side case final side?) _InRepertoire(state.game, side, controller),
         const SizedBox(height: 16),
         Text(l10n.iPlayed, style: theme.textTheme.titleSmall),
         const SizedBox(height: 8),
@@ -102,6 +107,46 @@ class ReportSummary extends ConsumerWidget {
         const SizedBox(height: 16),
         _Thoroughness(id, report, isBusy: progress != null || hasFailed),
       ],
+    );
+  }
+}
+
+/// Where the game left the repertoire of the user.
+class _InRepertoire extends ConsumerWidget {
+  const _InRepertoire(this.game, this.side, this.controller);
+
+  final Game game;
+  final Side side;
+  final ReportController controller;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final found = departureIn(ref.watch(savedRepertoiresProvider), game, side);
+    if (found == null) return const SizedBox();
+    final (:saved, :departure) = found;
+    final Departure(:move, :ply, :expected) = departure;
+    final faint = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: AsButton(
+        child: ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(Icons.checklist, color: faint),
+          title: Text(
+            expected == null
+                ? l10n.repertoireEnded(move.numbered)
+                : l10n.leftRepertoire(move.numbered, expected.san),
+          ),
+          subtitle: Text(saved.name),
+          trailing: IconButton(
+            onPressed: () => context.go('/training/repertoire/${saved.id}'),
+            tooltip: l10n.openRepertoire,
+            icon: const Icon(Icons.open_in_new),
+          ),
+          onTap: () => controller.goToMove(ply),
+        ),
+      ),
     );
   }
 }

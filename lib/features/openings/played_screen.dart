@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:dartchess/dartchess.dart' show Side;
+import 'package:dartchess/dartchess.dart' show Chess, Side;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -24,6 +24,8 @@ import 'package:rooklab/notation/game_status_text.dart';
 import 'package:rooklab/notation/position_words.dart';
 import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/training/openings.dart';
+import 'package:rooklab/training/repertoire.dart';
+import 'package:rooklab/training/saved_repertoires.dart';
 import 'package:rooklab/training/training.dart' show clockProvider;
 
 /// The position on the page about the openings of a group. Each group has its own.
@@ -300,6 +302,31 @@ class _Played extends ConsumerWidget {
           nothing: games.isEmpty ? l10n.noGameWithPosition : l10n.gamesEndHere,
           source: '',
         ),
+        if (isComplete && position == Chess.initial && games.length >= _few)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: () {
+                  final repertoire = Repertoire.ofPlayed(
+                    side,
+                    (position) => ref
+                        .read(foundGamesProvider((group: group, position: positionKey(position))))
+                        .where((game) => isWanted(game.played))
+                        .movesIn(position),
+                  );
+                  final own = side == Side.white ? l10n.whiteRepertoire : l10n.blackRepertoire;
+                  final id = ref
+                      .read(savedRepertoiresProvider.notifier)
+                      .add(name == null ? own : '$own: $name', repertoire);
+                  context.go('/training/repertoire/$id');
+                },
+                icon: const Icon(Icons.checklist),
+                label: Text(l10n.repertoireFromGames),
+              ),
+            ),
+          ),
         if (games.isNotEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),

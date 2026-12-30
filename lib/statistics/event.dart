@@ -104,7 +104,11 @@ enum Property {
     games => {for (final mark in Event.analysisMarks) '$mark'},
     hasClock || isOwn || isSolved => const {true, false},
     item => _names(Item.values),
-    kind => {..._names(TrainingKind.values), ..._names(RunKind.values)},
+    // What the user does with a repertoire is not counted.
+    kind => {
+      ..._names(TrainingKind.values),
+      ..._names(RunKind.values),
+    }..remove(TrainingKind.repertoire.name),
     level => _ratings.names,
     minutes => {for (final mark in Event.visitMarks) '$mark'},
     moves => _moves.names,

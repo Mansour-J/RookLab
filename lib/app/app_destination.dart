@@ -16,6 +16,9 @@ import 'package:rooklab/features/insights/insights_screen.dart';
 import 'package:rooklab/features/insights/topic_screen.dart';
 import 'package:rooklab/features/openings/openings_screen.dart';
 import 'package:rooklab/features/openings/played_screen.dart';
+import 'package:rooklab/features/openings/repertoire_screen.dart';
+import 'package:rooklab/features/openings/repertoires_screen.dart';
+import 'package:rooklab/features/openings/train_repertoire_screen.dart';
 import 'package:rooklab/features/play/play_options.dart';
 import 'package:rooklab/features/play/play_screen.dart';
 import 'package:rooklab/features/settings/board_gallery.dart';
@@ -259,6 +262,27 @@ enum AppDestination {
         path: 'openings',
         builder: (_, _) => const OpeningsScreen(),
         routes: [GoRoute(path: 'repeat', builder: (_, _) => const RepeatOpeningsScreen())],
+      ),
+      GoRoute(
+        path: 'repertoire',
+        builder: (_, _) => const RepertoiresScreen(),
+        routes: [
+          GoRoute(
+            path: ':id',
+            builder: (_, state) => RepertoireScreen(state.pathParameters['id']!),
+            routes: [
+              GoRoute(
+                path: 'train',
+                builder: (_, state) => TrainRepertoireScreen(state.pathParameters['id']!),
+              ),
+              GoRoute(
+                path: 'lines',
+                builder: (_, state) =>
+                    TrainRepertoireScreen(state.pathParameters['id']!, isWhole: true),
+              ),
+            ],
+          ),
+        ],
       ),
       GoRoute(
         path: 'traps',

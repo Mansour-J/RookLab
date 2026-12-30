@@ -80,6 +80,17 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
         path: '/training/openings',
       ),
       _Entry(
+        icon: Icons.checklist,
+        title: l10n.repertoires,
+        text: l10n.repertoiresIntro,
+        status: state.reviews(TrainingKind.repertoire).isEmpty
+            ? null
+            : due(TrainingKind.repertoire),
+        isDue: state.due(TrainingKind.repertoire).isNotEmpty,
+        accent: Accent.petrol,
+        path: '/training/repertoire',
+      ),
+      _Entry(
         icon: Icons.warning_amber,
         title: l10n.trapsTitle,
         text: l10n.trapsIntro,
