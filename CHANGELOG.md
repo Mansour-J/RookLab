@@ -4,7 +4,7 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.12.0] - 2026-12-31
 
 ### Added
 
@@ -24,6 +24,14 @@ What has changed in each release, for the people who use RookLab. The format fol
   of approving each of them first
 - Pages use the width of a tablet or a desktop: lists in columns, and the players beside their games
 - The navigation is narrower on desktops, and gives way to the board on tablets and in small windows
+
+### Fixed
+
+- "This is me" can be taken back: the mistakes from the games of that player are no longer yours to repeat
+- Positions of a repertoire that you have deleted no longer count as due
+- With more than 20 mistakes to repeat, the training goes on after the first 20
+- A puzzle that you missed no longer says that it comes back
+- The training page says how many opening traps are due
 
 ## [1.11.1] - 2026-12-30
 
