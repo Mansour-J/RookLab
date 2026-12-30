@@ -1,6 +1,7 @@
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/chess/game.dart';
+import 'package:rooklab/chess/played_move.dart';
 import 'package:rooklab/training/exercise.dart';
 import 'package:rooklab/training/read_asset.dart';
 
@@ -28,16 +29,9 @@ final class Opening {
   }
 }
 
-/// A move that was played in a position, and how those games ended.
-typedef BookMove = ({String san, int white, int draws, int black});
-
-extension BookMoveTotal on BookMove {
-  int get games => white + draws + black;
-}
-
 /// What is known about a position: the name of the opening, if it has one, and the moves, those played
 /// most often first.
-typedef BookPosition = ({String? eco, String? name, List<BookMove> moves});
+typedef BookPosition = ({String? eco, String? name, List<PlayedMove> moves});
 
 /// How openings are called, and what people played in them.
 final class OpeningBook {

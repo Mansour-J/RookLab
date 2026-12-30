@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:dartchess/dartchess.dart' hide File;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/chess/game.dart';
+import 'package:rooklab/chess/played_move.dart';
 import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/puzzle_source.dart';
 import 'package:rooklab/training/puzzles.dart';

@@ -9,6 +9,7 @@ import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_status.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/downloads.dart';
+import 'package:rooklab/engine/engine.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/features/play/bot_manners.dart';
@@ -638,7 +639,7 @@ class PlayController extends Notifier<PlayState?> {
     } on Object catch (error) {
       if (!isNeeded()) return;
       // Whoever does not want the download knows why nobody plays.
-      if (error is! MissingDownload) {
+      if (error is! MissingDownload && error is! ImpossiblePosition) {
         final isMaia = opponent.download == Download.maia;
         _count((_) => Event.fail(isMaia ? Part.maia : Part.engine));
       }

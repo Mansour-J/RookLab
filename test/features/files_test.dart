@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chess/annotations.dart';
 import 'package:rooklab/chess/game_text.dart';
+import 'package:rooklab/engine/engine_limit.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/features/settings/settings_screen.dart';
 import 'package:rooklab/features/settings/theme_mode.dart';
@@ -53,7 +54,7 @@ void main() {
       id,
       game,
       const GameAnalysis(
-        depth: 16,
+        limit: EngineLimit(depth: 16),
         positions: [
           AnalysedPosition(PawnScore(20)),
           AnalysedPosition(PawnScore(35)),

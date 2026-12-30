@@ -18,6 +18,7 @@ import 'package:rooklab/features/board/note_dialog.dart';
 import 'package:rooklab/features/board/shortcuts_dialog.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/analyse_game.dart';
+import 'package:rooklab/library/find_games.dart';
 import 'package:rooklab/marks/mark.dart';
 import 'package:rooklab/marks/mark_settings.dart';
 import 'package:rooklab/notation/copy_text.dart';
@@ -58,6 +59,7 @@ enum BoardCommand {
   ]),
   annotate([SingleActivator(LogicalKeyboardKey.keyM, control: true, includeRepeats: false)]),
   draw([SingleActivator(LogicalKeyboardKey.keyD, control: true, includeRepeats: false)]),
+  findGames([]),
   makeMainLine([]),
   delete([]),
   typeMove([]),
@@ -119,6 +121,7 @@ enum BoardCommand {
     copyGame || copyPosition => Icons.copy,
     annotate => Icons.edit_note,
     draw => Icons.draw_outlined,
+    findGames => Icons.manage_search,
     makeMainLine => Icons.vertical_align_top,
     delete => Icons.delete_outline,
     typeMove || showKeys => Icons.keyboard_outlined,
@@ -150,6 +153,7 @@ enum BoardCommand {
     copyPosition => l10n.copyPosition,
     annotate => l10n.annotate,
     draw => l10n.drawOnBoard,
+    findGames => l10n.findInGames,
     makeMainLine => l10n.makeMainLine,
     delete => l10n.deleteMoves,
     typeMove => l10n.typeMove,
@@ -251,6 +255,8 @@ enum BoardCommand {
       case draw:
         final isDrawing = ref.read(boardControllerProvider).pen != null;
         controller.take(isDrawing ? null : CommentShapeColor.green);
+      case findGames:
+        ref.read(findGamesProvider)(ref.read(boardControllerProvider).game.position);
       case makeMainLine:
         controller.makeMainLine();
       case delete:

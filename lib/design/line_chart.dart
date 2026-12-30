@@ -10,9 +10,14 @@ class LineChart extends StatelessWidget {
     required this.description,
     required this.minRange,
     this.max,
+    this.at,
   });
 
   final List<double> values;
+
+  /// Where each of the values is, from 0 on the left to 1 on the right. Without it, they are equally far apart.
+  final List<double>? at;
+
   final String description;
 
   /// Smaller differences than this should not look like much.
@@ -45,6 +50,7 @@ class LineChart extends StatelessWidget {
                 size: Size.infinite,
                 painter: _LinePainter(
                   values,
+                  at: at,
                   top: top,
                   bottom: bottom,
                   line: theme.colorScheme.primary,
@@ -71,6 +77,7 @@ class LineChart extends StatelessWidget {
 class _LinePainter extends CustomPainter {
   _LinePainter(
     this.values, {
+    required this.at,
     required this.top,
     required this.bottom,
     required this.line,
@@ -78,6 +85,7 @@ class _LinePainter extends CustomPainter {
   });
 
   final List<double> values;
+  final List<double>? at;
   final double top;
   final double bottom;
   final Color line;
@@ -90,7 +98,9 @@ class _LinePainter extends CustomPainter {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
     }
     Offset point(int index) => Offset(
-      values.length == 1 ? size.width / 2 : 4 + (size.width - 8) * index / (values.length - 1),
+      values.length == 1
+          ? size.width / 2
+          : 4 + (size.width - 8) * (at?[index] ?? index / (values.length - 1)),
       size.height * (top - values[index]) / (top - bottom),
     );
     final path = Path()..moveTo(point(0).dx, point(0).dy);
@@ -111,5 +121,5 @@ class _LinePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_LinePainter old) =>
-      old.values != values || old.line != line || old.grid != grid;
+      old.values != values || old.at != at || old.line != line || old.grid != grid;
 }

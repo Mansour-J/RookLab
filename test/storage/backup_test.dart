@@ -9,11 +9,13 @@ import 'package:rooklab/storage/book_table.dart';
 import 'package:rooklab/storage/bot_game_table.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/own_puzzle_table.dart';
+import 'package:rooklab/storage/people_table.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+import '../support/files.dart';
 import '../support/own_puzzles.dart';
 
 /// A device with the app on it.
@@ -309,6 +311,74 @@ void main() {
         ),
     );
     expect(await here.backup.restore(bytes), 1);
+  });
+
+  test('leaves out what is only about this device, and never changes it', () async {
+    const here = {
+      'engine.threads': '6',
+      'engine.memory': '2048',
+      'engine.tablebases': 'D:/tablebases',
+      'engine.own': '{"path":"D:/engine.exe","name":"Engine","computer":"here"}',
+    };
+    final device = await _Device.make({...here, 'engine.lines': '5'});
+    final path = '${useTemporaryFolder().path}/backup.db';
+    File(path).writeAsBytesSync(gzip.decode(device.backup.make()));
+    final file = sqlite3.open(path);
+    expect(file.select('SELECT name, value FROM settings').rows, [
+      ['engine.lines', '5'],
+    ]);
+
+    // Not even if somebody has put it in, which could be to make the app start a program.
+    for (final MapEntry(:key, :value) in here.entries) {
+      file.execute('INSERT INTO settings VALUES (?, ?)', [key, '$value elsewhere']);
+    }
+    file.close();
+    final bytes = Uint8List.fromList(gzip.encode(File(path).readAsBytesSync()));
+    await device.backup.restore(bytes);
+    final preferences = device.container.read(preferencesProvider);
+    expect({for (final key in here.keys) key: preferences.getString(key)}, here);
+
+    final fresh = await _Device.make();
+    await fresh.backup.restore(bytes);
+    expect(fresh.container.read(preferencesProvider).keys, {'engine.lines'});
+  });
+
+  test('the depth for games from version 1.9.0 counts again, whatever was chosen since', () async {
+    final old = await _Device.make({'engine.gameDepth': '12'});
+    final bytes = old.backup.make();
+    final here = await _Device.make({
+      'engine.gameDepth': '16',
+      'engine.reportKind': 'deep',
+      'engine.quickLimit': 'nodes 500000',
+      'engine.lines': '5',
+    });
+    await here.backup.restore(bytes);
+    final preferences = here.container.read(preferencesProvider);
+    expect(preferences.getString('engine.gameDepth'), '12');
+    expect(preferences.keys, {'engine.gameDepth', 'engine.lines'});
+
+    // A newer backup has both.
+    final newer = await _Device.make({'engine.gameDepth': '12', 'engine.reportKind': 'deep'});
+    await here.backup.restore(newer.backup.make());
+    expect(here.container.read(preferencesProvider).getString('engine.reportKind'), 'deep');
+  });
+
+  test('keeps the last decision about whose accounts belong together', () async {
+    final here = await _Device.make();
+    final there = await _Device.make();
+    void set(_Device device, String name, String? person, int time) => PeopleTable(
+      device.database,
+    ).set([(site: 'lichess', name: name)], person, at: DateTime.fromMillisecondsSinceEpoch(time));
+    set(here, 'Ada', 'one', 1);
+    set(here, 'Bob', 'one', 5);
+    set(there, 'ada', null, 3);
+    set(there, 'bob', null, 3);
+    set(there, 'Cleo', 'two', 3);
+    await here.backup.restore(there.backup.make());
+    expect(PeopleTable(here.database).readAll(), [
+      (site: 'lichess', name: 'Bob', person: 'one'),
+      (site: 'lichess', name: 'Cleo', person: 'two'),
+    ]);
   });
 
   test('counts each game against a bot once', () async {

@@ -53,7 +53,7 @@ class InsightSummary extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const InsightFilters(),
+          InsightFilters(group),
           SectionTitle(
             group.titleIn(l10n, ref),
             explanation: hasEnough && stranger != null ? l10n.youMeans(stranger) : null,

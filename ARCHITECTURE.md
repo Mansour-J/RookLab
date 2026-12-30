@@ -9,11 +9,13 @@ lib/
   app/             loading what the first frame needs, the shell around the screens, the routes
   features/
     board/         the Board screen, which other pages open: the game on it, the move list, the commands
-    games/         the list of games, importing, players online, the report on a game, practising mistakes
+    games/         the list of games, importing, players online and their ratings, the report on a game,
+                   practising mistakes, the games in which a position occurred
+    openings/      the opening explorer, and what somebody plays
     play/          games against the computer, between two people, and between two bots: the choices, the clock,
                    the opponents, hints
-    training/      puzzles, puzzles from the user's games, Streak and Storm, repeating mistakes, the opening
-                   explorer, traps, progress
+    training/      puzzles, puzzles from the user's games, Streak and Storm, repeating mistakes and openings,
+                   traps, progress
     books/         PGN files to read: the shelf, the contents of a book, the reader
     settings/      the Settings screen
   exercises/       pages on which the user has to find a move, and what to say about moves. Shared by features
@@ -28,7 +30,8 @@ lib/
   downloads/       what is not part of the app: getting it, asking for it, deleting it
   updates/         a new version of the app itself: finding it, checking it, putting it in place
   statistics/      what is counted, and sending it
-  engine/          Stockfish: the connection to it, its answers, the settings
+  engine/          Stockfish: the connection to it, its answers, the settings, tablebases, and an engine of the
+                   user's own
   online/          players on Lichess and Chess.com, and their games. Only this uses the internet, for
                    `downloads`, `updates`, `statistics` and feedback too
   maia/            Maia, which plays like people do: the network, and choosing a move with it
@@ -72,7 +75,7 @@ Stockfish.
 | `maia` | dartchess, Riverpod, `downloads` |
 | `bots` | dartchess, Riverpod, `maia` |
 | `online` | dartchess, clock, Riverpod, `chess`, `storage` |
-| `library` | dartchess, Riverpod, `chess`, `downloads`, `engine`, `online`, `storage` |
+| `library` | clock, dartchess, Riverpod, sqlite3, `chess`, `downloads`, `engine`, `online`, `storage` |
 | `training` | dartchess, Flutter, Riverpod, `chess`, `downloads`, `library`, `storage` |
 | `insights` | dartchess, Riverpod, `chess`, `engine`, `library`, `storage`, `training` |
 | `statistics` | clock, Flutter, Riverpod, `bots`, `design`, `downloads`, `online`, `storage`, `training`, `updates` |
@@ -158,11 +161,30 @@ EngineConnection     lines of text to and from Stockfish               engine
   input ends. Tests put a stand-in here, so everything above is tested without an engine.
 - **`Engine`** makes sure that an answer belongs to the question. An engine that is told to stop goes on
   talking for a moment, so the next search waits until it has confirmed.
+- **Positions with too many pieces** never reach an engine. Stockfish 19 ends itself at a ninth pawn, or at more
+  other pieces than pawns could have become, and on phones the app would go with it. `Engine` refuses them with
+  `ImpossiblePosition` and goes on working. The rules allow such positions, so the board shows them, and the pages
+  say why the engine does not.
 - **`AnalysisController`** asks about the position on the board. It remembers what the engine said, by the
   moves that led to a position, so that going back in a game shows it at once.
 
 A search can also be *in the background*. It makes way for any other, and starts again when that is done.
 The engine remembers most of what it had found, so little is lost. If more than one waits, the newest is first.
+
+What the user chooses for the engine is for the position on the board, reports, and puzzles from games. These
+ask with `EngineTask.analysis`, which has an `EngineLimit` (a depth, a time, a number of nodes, or several of
+them) and uses tablebases. Everything else, such as bots and hints, asks with a limit of its own and without
+tablebases, so that it is the same for everybody. `thriftProvider` shortens limits while the app saves power.
+
+Stockfish is told everything that is set, and nobody asks whether it knows it: on phones it is a part of the app,
+and lists its options only the first time that it is started there. If it ever says that it does not know one, it
+has failed, because it must not go on with something else than the user has chosen.
+
+**An engine of the user's own**, on Windows and Linux, is only told what it says that it knows, within the limits
+that it names. Only `boardEngineProvider` uses it, so all reports stay comparable. It is not trusted: it has to
+pass a test before it is accepted, it may only name legal moves, and it has a limited time for every answer. If it
+breaks a rule, Stockfish takes over until the user tries again.
+`engineTroublesProvider` knows what the engine has to do without, and `EngineNotice` tells the user.
 
 ## Downloads
 
@@ -183,8 +205,9 @@ whoever uses it is told, because Windows does not delete a program that runs.
 
 Scores are turned around as soon as they are read: in the app they are always seen from White's side.
 
-The engine runs only while someone watches `engineProvider`. While another screen is open or the app is
-hidden, it rests. It leaves half of the processor alone unless the user decides otherwise.
+The engine runs only while someone watches `engineProvider`. While another screen is open it rests, and on
+phones also while the app is hidden. In a hidden window it goes on, if the user does not mind. It leaves half
+of the processor alone unless the user decides otherwise.
 
 ### Puzzle databases
 
@@ -288,6 +311,9 @@ GameReport      everything else, worked out when it is needed          library
 engine has seen of the later positions helps it with the earlier ones. This happens in the background, so
 the user can go on with something else. If the settings of the engine change, it goes on with the new one.
 
+A report is *quick* or *deep*, each with a limit that the user can change. The analysis remembers both. A quick
+report can be replaced by a deep one, and stays until that is finished.
+
 Only what the engine said is kept. The accuracy and the classes of moves are worked out from that, so
 they can get better without analysing the games again. Scores become *winning chances*, because losing a
 pawn matters in an equal position and hardly in a decided one:
@@ -303,7 +329,8 @@ are those of Lichess, so the numbers mean what people are used to. What
 the engine would have played is never wrong, even if the score gets worse one move later.
 
 When practising, any move counts as good that would not get a sign in the report. The engine looks at
-it with the same depth as at the game.
+it with the same limit as at the game, for 5 seconds at most. Time and nodes lead to another depth in every
+position, so what looks worse than the best move is compared again, with the best move seen as briefly.
 
 ## What the games say
 
@@ -311,7 +338,8 @@ it with the same depth as at the game.
 Punishment, MoveIdeas   what the best answer to a move does, from the rules of chess   insights
 GameFacts               what counts about one game. This is kept                       insights
 Insights                what many games have in common, worked out when it is needed   insights
-GameGroup               whose games: the user's, those of a player, or the others     library
+GameGroup               whose games: the user's, those of a player or of a person
+                        with several accounts, or the others                          library
 ```
 
 Reading a game takes a few milliseconds, which is too long for a thousand of them each time. So `GameFacts`
@@ -333,6 +361,35 @@ named when there are enough cases of it. The limits are in `insights.dart`.
 
 The report uses the same rules to answer "why?". `ExplanationWords` puts the answers into sentences. The game
 against the computer uses it as well, so it is in `exercises`.
+
+## What somebody plays
+
+```
+positionKey     a number for a position: the same however it was reached        chess
+PositionStore   the file `positions.db`, which can be made again                storage
+PositionIndex   keeps it in step with the library, in the background            library
+OpeningLoader   more games of a player than anybody wants in the library        library
+PlayedGame      a game in the index, from the side of whom it is about          library
+FindGames       shows the games in which a position occurred                    library
+```
+
+The index has a row for each position of each game: its number, the game, after how many half-moves, and the move that
+was played. The number is made from the first four fields of the FEN, which is also how the opening book compares
+positions.
+
+- **It follows from the games,** so it is in no backup, and a missing, damaged or outdated file is simply made again.
+  `PositionIndex` compares the identifiers in it with those in the library, at the start and whenever the library
+  changes, and reads what is missing 200 games at a time in another isolate. It stops wherever the app is closed, and
+  goes on there.
+- **Games that are only loaded for the openings** are in the index with their PGN, but not in the library, and of their
+  positions only the first 40 half-moves are. Opening one puts it into the library. If the index has to be made again
+  they are gone, and can be loaded again. `pages` says where to go on loading.
+- **Who a game is about** is worked out when it is asked, because the user can say so at any time. The filters are
+  applied in Dart as well: the start is in every game, and even there that takes less time than a frame or two.
+- **Ratings** come from the same games. Lichess also tells the whole history, and Chess.com only the latest and the
+  highest, so there the chart begins with the oldest game that is loaded.
+- **A person with several accounts** is a row in `people` for each of them. Joining and separating change no game. The
+  accounts of the user are not in it, because `UserGames` has the games of them all.
 
 ## Playing
 
@@ -465,7 +522,8 @@ code keeps them:
 - **Whoever counts need not ask.** The function in `countProvider` can be called at any time, and never fails. It does
   nothing if the user has switched the statistics off, or if the build has no key. Then `statisticsProvider` is null.
 - **`UsageObserver` listens to Riverpod.** It sees how downloads, updates and the analysis of games end, and which
-  providers fail. So those parts need not know that anybody counts.
+  providers fail. So those parts need not know that anybody counts. An engine of the user's own has providers that it
+  does not listen to, because nobody else has to know that there is one, or that it does not work.
 - **The number of the device and what waits** are together in `statistics.json`, so that all of it goes when the user
   switches it off. Whatever is still on its way then has no effect any more. That it is off is a setting like the
   others, so it goes along to another device, and the number does not.
@@ -576,9 +634,11 @@ something, nothing else does. A planned move gets its squares for itself.
 a piece that is pinned can still take what pins it, and taking can end a pin.
 
 One mark needs the engine: the best move for the side that is *not* to move. `threatProvider` turns the
-position around and asks, for a short time. There is one engine, and it does one thing at a time. On the
-analysis board the analysis waits until the threat is known. Everywhere else the threat waits for everything
-else. In check there is no such position, and no threat.
+position around and asks, for a short time. An engine does one thing at a time. On the analysis board the engine
+of the board is asked, so that the threat agrees with the lines, and the analysis waits until it is known.
+Everywhere else Stockfish is asked without tablebases, and the threat waits for everything else. The limit of
+nodes, saving power and resting in a hidden window hold for it everywhere. In check there is no such position,
+and no threat.
 
 ## Commands
 
@@ -597,7 +657,8 @@ if the user has them on, include it too.
 - **Books** are in the database too, game by game, with the place at which each was left.
 - **Settings** are in the platform's preferences, under the names in `PreferenceKey`. An unknown or
   damaged value counts as not set. A settings file that cannot be read is set aside rather than keeping
-  the app from starting.
+  the app from starting. What is only about this device, such as a folder or a program, is marked with
+  `isOnlyHere`. No backup contains it or changes it, so a file from elsewhere never makes the app start a program.
 - **The game on the board** is in `board.json`: as PGN, with the move at which it is open. It is written
   at every change, but only a few times a second, and when the app is left. That moment alone would not
   do: on Windows an app is not always told that its window closes. The file is replaced as a whole, so it
@@ -605,6 +666,7 @@ if the user has them on, include it too.
 - **The game that is being played** is in `play.json` in the same way, with its players and its clock. Once it is
   over, or the user leaves it for another, it is also in the library. Until version 1.9.0 every game was against the
   computer, and `readPlay` still understands how that was written.
+- **Which position was in which game** is in `positions.db`. See [What somebody plays](#what-somebody-plays).
 - **The number for the statistics** is in `statistics.json`. It is only about this device, so it is not part of a backup
   of RookLab or Android.
 - **Games, reviews, training results, runs of Streak and Storm, and the results against bots** are in `rooklab.db`,
@@ -681,6 +743,11 @@ moves that lead to a square the text names, which made it three times faster.
 
 Finding the mistakes to train blocks the app, at about 1 ms for each game that was analysed since the last
 time. An analysis takes much longer than that, so there are rarely more than a few.
+
+The index of positions was measured with 3,000 tournament games on the same PC, in a test, so without the
+optimisations of a release build. Filling it took 10 s in another isolate, and the app never stopped for more
+than 0.1 s. It takes about 2 KB for each game. Finding all games with the first position takes 5 ms, and the
+filters and counting their moves another 5 ms. It was not measured on a phone.
 
 The window appears about 1.7 s after the start on that PC. An empty Flutter app takes as long: our own part
 is less than 0.1 s.

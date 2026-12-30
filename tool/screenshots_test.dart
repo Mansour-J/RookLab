@@ -18,6 +18,7 @@ import 'package:material_ui/material_ui.dart'
     show
         ChoiceChip,
         Checkbox,
+        ListView,
         CustomScrollView,
         FilledButton,
         Icons,
@@ -32,10 +33,12 @@ import 'package:rooklab/chessboard/board_design.dart';
 import 'package:rooklab/chessboard/piece_design.dart';
 import 'package:rooklab/design/app_colors.dart';
 import 'package:rooklab/engine/engine_settings.dart';
+import 'package:rooklab/engine/tablebases.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/books/book_shelf.dart';
 import 'package:rooklab/features/books/reader_controller.dart';
 import 'package:rooklab/features/games/report_controller.dart';
+import 'package:rooklab/features/openings/openings_screen.dart';
 import 'package:rooklab/features/play/bot_match.dart';
 import 'package:rooklab/features/play/bots_setup.dart';
 import 'package:rooklab/features/play/game_setup.dart';
@@ -47,12 +50,15 @@ import 'package:rooklab/features/play/play_setup.dart';
 import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/features/play/player_names.dart';
 import 'package:rooklab/features/play/turning.dart';
+import 'package:rooklab/features/settings/engine_options.dart';
 import 'package:rooklab/features/settings/theme_mode.dart';
-import 'package:rooklab/features/training/openings_screen.dart';
 import 'package:rooklab/features/training/storm_controller.dart';
 import 'package:rooklab/features/training/streak_controller.dart';
 import 'package:rooklab/library/bot_records.dart';
+import 'package:rooklab/library/find_games.dart';
+import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/library/game_library.dart';
+import 'package:rooklab/library/opening_loader.dart';
 import 'package:rooklab/marks/mark.dart';
 import 'package:rooklab/marks/mark_settings.dart';
 import 'package:rooklab/online/online_game.dart';
@@ -68,6 +74,7 @@ import '../test/flutter_test_config.dart';
 import '../test/support/app.dart';
 import '../test/support/books.dart';
 import '../test/support/chess.dart';
+import '../test/support/engine_options.dart';
 import '../test/support/every_screen.dart';
 import '../test/support/games.dart';
 import '../test/support/puzzles.dart';
@@ -573,6 +580,76 @@ void main() {
     });
   }
 
+  // The engine, with everything that can be chosen for it.
+  for (final (screen, theme) in [
+    (Screens.phone, 'dark'),
+    (Screens.smallPhone, 'light'),
+    (Screens.desktop, 'dark'),
+    (Screens.desktop, 'light'),
+  ]) {
+    final prefix = 'engine-${screen.width.toInt()}-$theme';
+    testWidgets(prefix, (tester) async {
+      debugDisableShadows = false;
+      final isDesktop = screen == Screens.desktop;
+      if (isDesktop) debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      storePreferences({PreferenceKey.themeMode.storageKey: theme});
+      final computer = FakeComputer();
+      await tester.startApp(screen: screen, overrides: computer.overrides);
+      final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+      final list = find.byType(Scrollable).last;
+
+      final game = tester.library.add([readGame(_operaGame).game]).single.id;
+      await tester.openAt('/games/$game');
+      await _save(tester, '$prefix-no-report');
+      final id = tester.addOperaGame();
+      await tester.openAt('/games/$id');
+      await tester.scrollTo(find.text('Make a deep report'), list);
+      await _save(tester, '$prefix-report');
+
+      await tester.openAt(EngineOptions.path);
+      await _save(tester, '$prefix-advanced');
+      if (isDesktop) {
+        await tester.scrollTo(find.text('Choose a folder'), list);
+        await tester.tapAndSettle(find.text('Choose a folder'));
+        await tester.scrollTo(find.text('Choose an engine'), list);
+        await tester.tapAndSettle(find.text('Choose an engine'));
+        computer.answer();
+        await tester.pumpAndSettle();
+      }
+      await tester.drag(list, const Offset(0, -4000));
+      await tester.pumpAndSettle();
+      await _save(tester, '$prefix-advanced-below');
+      if (isDesktop) {
+        await tester.openBoard();
+        await tester.tapAndSettle(find.byIcon(Icons.memory));
+        computer.running!.report(24, [
+          'cp 31 pv e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1h1 f8e7',
+          'cp 19987 pv d2d4 g8f6 c2c4 e7e6 g1f3 d7d5 b1c3 f8e7',
+          'cp 22 pv g1f3 d7d5 d2d4 g8f6 c2c4 e7e6 b1c3 f8e7',
+        ]);
+        await tester.pumpAndSettle();
+        await _save(tester, '$prefix-own-engine');
+        computer.running!.die();
+        await tester.pumpAndSettle();
+        await _save(tester, '$prefix-own-engine-failed');
+        computer.tablebases = const UnusableTablebases(
+          TablebaseProblem.damaged,
+          file: 'KRPPvKRP.rtbw',
+        );
+        container.invalidate(tablebasesProvider);
+        await tester.pumpAndSettle();
+        await tester.openAt(EngineOptions.path);
+        await tester.drag(list, const Offset(0, -4000));
+        await tester.pumpAndSettle();
+        await _save(tester, '$prefix-advanced-failed');
+      }
+      // The message goes away by itself.
+      await tester.pump(const Duration(seconds: 10));
+      debugDefaultTargetPlatformOverride = null;
+      debugDisableShadows = true;
+    });
+  }
+
   for (final (name, screen) in [
     ('phone', Screens.phone),
     ('small', Screens.smallPhone),
@@ -643,6 +720,83 @@ void main() {
         });
       }
     }
+  }
+
+  for (final (name, size, theme) in [
+    ('phone', Screens.phone, 'light'),
+    ('phone', Screens.phone, 'dark'),
+    ('desktop', Screens.desktop, 'light'),
+  ]) {
+    final prefix = 'played-$name-$theme';
+    testWidgets(prefix, (tester) async {
+      storePreferences({PreferenceKey.themeMode.storageKey: theme});
+      await tester.startApp(screen: size, onBoard: false);
+      final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+      container.read(playersProvider.notifier)
+        ..see(GameSite.chessCom, 'rookie_too')
+        ..see(GameSite.lichess, 'rookie');
+      const lines = [
+        ('1. e4 e5 2. Nf3 Nc6 3. Bb5 a6', 9, 'white'),
+        ('1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5', 6, 'black'),
+        ('1. e4 c5 2. Nf3 d6 3. d4 cxd4', 8, 'white'),
+        ('1. e4 e6 2. d4 d5', 5, null),
+        ('1. d4 d5 2. c4 e6', 4, 'black'),
+        ('1. Nf3 d5 2. g3 Nf6', 2, 'white'),
+      ];
+      var number = 0;
+      web.pages['https://lichess.org/api/games/user/rookie'] = [
+        for (final (moves, count, winner) in lines)
+          for (var i = 0; i < count; i++)
+            lichessGame(
+              id: 'game${1000 + number++}',
+              white: 'rookie',
+              black: ['knightowl', 'endgamer', 'tempo'][i % 3],
+              winner: i.isEven ? winner : (winner == 'white' ? 'black' : 'white'),
+              createdAt: 1766700000000 - number * 90000000,
+              moves: moves,
+            ),
+      ].join('\n');
+      web.pages['https://lichess.org/api/user/rookie/rating-history'] = jsonEncode([
+        for (final (kind, start) in [('Blitz', 1310), ('Rapid', 1450)])
+          {
+            'name': kind,
+            'points': [
+              for (var i = 0; i < 40; i++)
+                [2023 + i ~/ 14, i * 7 % 12, 1 + i % 27, start + i * 6 + (i * 37 % 50)],
+            ]..sort((a, b) => (a[0] * 400 + a[1] * 31 + a[2]) - (b[0] * 400 + b[1] * 31 + b[2])),
+          },
+      ]);
+      await tester.openAt('/games/players/lichess/rookie');
+      await _save(tester, '$prefix-player');
+      await tester.openAt('/games/players/lichess/rookie/plays');
+      await container
+          .read(openingLoaderProvider(const GamesOfPlayer(GameSite.lichess, 'rookie')).notifier)
+          .load();
+      await tester.pumpAndSettle();
+      await _save(tester, '$prefix-openings');
+      await tester.drag(find.byType(ListView).last, const Offset(0, -330));
+      await tester.pumpAndSettle();
+      await _save(tester, '$prefix-openings-below');
+      await tester.drag(find.byType(ListView).last, const Offset(0, -3000));
+      await tester.pumpAndSettle();
+      await _save(tester, '$prefix-openings-more');
+      container.read(findGamesProvider)(
+        Opening.gameOf('e4 e5 Nf3').position,
+        group: const GamesOfPlayer(GameSite.lichess, 'rookie'),
+      );
+      await tester.pumpAndSettle();
+      await _save(tester, '$prefix-found');
+      await tester.tapAndSettle(find.byTooltip('Close').last);
+      await tester.openAt('/games/players/lichess/rookie/ratings');
+      await _save(tester, '$prefix-ratings');
+      await tester.openAt('/games/players/lichess/rookie');
+      await tester.tapAndSettle(find.text('Add another account'));
+      await _save(tester, '$prefix-join');
+      await tester.tapAndSettle(find.widgetWithText(ListTile, 'rookie_too'));
+      await _save(tester, '$prefix-person');
+      await tester.openAt('/games');
+      await _save(tester, '$prefix-players');
+    });
   }
 
   testWidgets('board colours and piece designs', (tester) async {

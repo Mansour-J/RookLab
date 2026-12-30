@@ -15,22 +15,29 @@ import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chessboard/play_from.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/download_store.dart';
+import 'package:rooklab/engine/engine_device.dart';
 import 'package:rooklab/engine/engine_settings.dart';
+import 'package:rooklab/engine/engine_troubles.dart';
+import 'package:rooklab/engine/own_engine.dart';
+import 'package:rooklab/engine/tablebases.dart';
 import 'package:rooklab/features/books/book_shelf.dart';
 import 'package:rooklab/features/games/group_location.dart';
+import 'package:rooklab/features/openings/openings_screen.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/game_switches.dart';
 import 'package:rooklab/features/play/help.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/settings/theme_mode.dart';
-import 'package:rooklab/features/training/openings_screen.dart';
 import 'package:rooklab/features/training/storm_controller.dart';
 import 'package:rooklab/features/training/streak_controller.dart';
+import 'package:rooklab/library/game_analyser.dart';
+import 'package:rooklab/library/report_kind.dart';
 import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/own_puzzles/own_puzzles.dart';
 import 'package:rooklab/signals/signals.dart';
 import 'package:rooklab/statistics/event.dart';
 import 'package:rooklab/storage/own_puzzle_table.dart';
+import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/puzzle_source.dart';
 import 'package:rooklab/training/training.dart';
@@ -40,6 +47,8 @@ import '../support/app.dart';
 import '../support/books.dart';
 import '../support/chess.dart';
 import '../support/downloads.dart';
+import '../support/engine.dart';
+import '../support/engine_options.dart';
 import '../support/exercises.dart';
 import '../support/games.dart';
 import '../support/own_puzzles.dart';
@@ -99,6 +108,7 @@ extension on WidgetTester {
   Future<void> startCounted({
     Size screen = Screens.phone,
     DownloadStore? downloads,
+    EngineDevice? device,
     List<Override> overrides = const [],
   }) async {
     savedTexts['statistics.json'] = _somebody;
@@ -107,6 +117,7 @@ extension on WidgetTester {
       onBoard: false,
       postHog: _postHog,
       downloads: downloads,
+      device: device,
       overrides: overrides,
     );
     await pump(const Duration(hours: 1));
@@ -379,6 +390,47 @@ void main() {
     ]);
   });
 
+  _testEvent(EventKind.areaUse, "says nothing about an engine of the user's own", (tester) async {
+    const own = OwnEngine(path: 'D:/some.exe', name: 'Some engine', computer: 'this computer');
+    storePreferences({PreferenceKey.ownEngine.storageKey: own.write()});
+    final computer = FakeComputer();
+    await tester.startCounted(device: FakeComputer.device, overrides: computer.overrides);
+    await tester.openBoard();
+    await tester.container().read(engineIsOnProvider.notifier).select(true);
+    await tester.pumpAndSettle();
+    expect(computer.running!.isSearching, isTrue);
+    expect(await tester.takeTold(), ['app:area_use {area: board}']);
+
+    // Its troubles are not those of the app.
+    Future<void> chooseAgain() async {
+      await tester.container().read(ownEngineProvider.notifier).select(null);
+      await tester.container().read(ownEngineProvider.notifier).select(own);
+      await tester.pumpAndSettle();
+    }
+
+    Set<EngineTrouble> troubles() => tester.container().read(engineTroublesProvider);
+    computer.running!.die();
+    await tester.pumpAndSettle();
+    expect(troubles(), {EngineTrouble.ownEngine});
+    computer.start = null;
+    await chooseAgain();
+    expect(troubles(), {EngineTrouble.ownEngine});
+    computer.tablebases = const UnusableTablebases(TablebaseProblem.gone);
+    await tester.container().read(tablebaseFolderProvider.notifier).select('D:/tablebases');
+    await tester.pumpAndSettle();
+    expect(troubles(), {EngineTrouble.ownEngine, EngineTrouble.tablebases});
+    await tester.container().read(programCheckProvider.notifier).check('D:/none.exe');
+    expect(await tester.takeTold(), isEmpty);
+
+    // What it finds out counts like what Stockfish does, and nobody can tell which one it was.
+    computer.start = FakeEngine.new;
+    await chooseAgain();
+    computer.running!.report(12, ['cp 20 pv e2e4', 'cp 10 pv d2d4', 'cp 0 pv c2c4']);
+    await tester.pumpAndSettle();
+    expect(find.text('Some engine'), findsOneWidget);
+    expect(await tester.takeTold(), ['app:area_use {area: engine}']);
+  });
+
   _testEvent(EventKind.actionFail, 'knows when the engine or Maia has stopped working', (
     tester,
   ) async {
@@ -464,6 +516,47 @@ void main() {
       'games:analysis_finish {games: 1}',
       'games:analysis_finish {games: 10}',
     ]);
+  });
+
+  _testEvent(EventKind.analysisFinish, 'counts a game once, with both kinds of report', (
+    tester,
+  ) async {
+    await tester.startCounted();
+    final added = tester.library.add([
+      for (var i = 0; i < 10; i++) readGame('[White "Player $i"]\n\n1. e4 *').game,
+    ]);
+    final games = [for (final (:id, isNew: _) in added) id];
+    Future<void> analyse(Iterable<String> ids, ReportKind kind) async {
+      tester.container().read(gameAnalyserProvider.notifier).analyse(ids, kind: kind);
+      await tester.pump();
+      await tester.pump();
+      await tester.analyseEverything();
+    }
+
+    await analyse(games.take(9), ReportKind.quick);
+    await analyse(games.take(9), ReportKind.deep);
+    expect(await tester.takeTold(), ['games:analysis_finish {games: 1}']);
+    await analyse(games.skip(9), ReportKind.quick);
+    expect(await tester.takeTold(), ['games:analysis_finish {games: 10}']);
+  });
+
+  _testEvent(EventKind.analysisFinish, 'leaves out a deep report that was stopped', (tester) async {
+    await tester.startCounted();
+    await tester.openAt(gameLocation(tester.addOperaGame()));
+    await tester.takeTold();
+    for (final isStopped in [true, false]) {
+      await tester.scrollTo(find.text('Make a deep report'), find.byType(Scrollable).last);
+      await tester.tap(find.text('Make a deep report'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      if (isStopped) {
+        await tester.tapAndSettle(find.text('Cancel'));
+        expect(await tester.takeTold(), isEmpty);
+      } else {
+        await tester.analyseEverything();
+        expect(await tester.takeTold(), ['games:analysis_finish {games: 1}']);
+      }
+    }
   });
 
   _testEvent(EventKind.analysisFinish, 'leaves out what was stopped or did not work', (
@@ -891,6 +984,7 @@ void main() {
       ('/books/1/2', Area.books),
       ('/settings', null),
       ('/settings/board', null),
+      ('/settings/engine', null),
       ('/board', Area.board),
       ('/board/editor', Area.board),
       ('/games/other', Area.games),

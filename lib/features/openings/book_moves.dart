@@ -1,12 +1,12 @@
 import 'package:dartchess/dartchess.dart' show Move, Position;
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
+import 'package:rooklab/chess/played_move.dart';
 import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/notation/evaluation_bar.dart';
 import 'package:rooklab/notation/figurines.dart';
 import 'package:rooklab/notation/move_words.dart';
-import 'package:rooklab/training/openings.dart';
 
 /// The moves that people played in a position, how often, and how those games ended.
 class BookMoves extends StatelessWidget {
@@ -15,10 +15,18 @@ class BookMoves extends StatelessWidget {
     required this.position,
     required this.moves,
     required this.onSelected,
+    this.nothing,
+    this.source,
   });
 
   final Position position;
-  final List<BookMove> moves;
+  final List<PlayedMove> moves;
+
+  /// What to say if there are no moves. The book of the app has its own words for that and for its [source].
+  final String? nothing;
+
+  /// Where the numbers are from. Empty to say nothing.
+  final String? source;
   final ValueChanged<Move> onSelected;
 
   @override
@@ -27,7 +35,7 @@ class BookMoves extends StatelessWidget {
     final theme = Theme.of(context);
     final faint = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     if (moves.isEmpty) {
-      return Padding(padding: const EdgeInsets.all(16), child: Text(l10n.outOfBook));
+      return Padding(padding: const EdgeInsets.all(16), child: Text(nothing ?? l10n.outOfBook));
     }
     final total = moves.fold(0, (sum, move) => sum + move.games);
     return Column(
@@ -35,25 +43,26 @@ class BookMoves extends StatelessWidget {
       children: [
         const SizedBox(height: 4),
         for (final move in moves)
-          _BookMove(
+          _MoveRow(
             move,
             node: Game(position).play(position.parseSan(move.san)!).moves.single,
             share: total == 0 ? 0 : move.games / total,
             onTap: onSelected,
           ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-          child: Text(l10n.bookSource, style: faint),
-        ),
+        if (source ?? l10n.bookSource case final source when source.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: Text(source, style: faint),
+          ),
       ],
     );
   }
 }
 
-class _BookMove extends StatelessWidget {
-  const _BookMove(this.move, {required this.node, required this.share, required this.onTap});
+class _MoveRow extends StatelessWidget {
+  const _MoveRow(this.move, {required this.node, required this.share, required this.onTap});
 
-  final BookMove move;
+  final PlayedMove move;
   final MoveNode node;
 
   /// The part of all games in which it was played.
@@ -121,7 +130,7 @@ class _BookMove extends StatelessWidget {
 class _Results extends StatelessWidget {
   const _Results(this.move);
 
-  final BookMove move;
+  final PlayedMove move;
 
   static const _draws = Color(0xFF6E7775);
 

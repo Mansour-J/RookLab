@@ -8,6 +8,7 @@ import 'package:rooklab/storage/preferences.dart';
 import '../support/app.dart';
 import '../support/contrast.dart';
 import '../support/downloads.dart';
+import '../support/engine_options.dart';
 import '../support/every_screen.dart';
 import '../support/roles.dart';
 import '../support/updates.dart';
@@ -57,6 +58,7 @@ void main() {
           );
           await onEveryUpdate(tester, installer, site, check);
           await onUpdatePrompt(tester, screen, check);
+          await onEngineOptions(tester, screen, check);
           await onStatistics(tester, screen, check);
           semantics.dispose();
         },

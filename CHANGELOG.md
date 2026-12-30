@@ -4,6 +4,55 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.10.0] - 2026-12-30
+
+After this update, an older version of RookLab can no longer open your games. If you may want to go back, make a
+backup first.
+
+### Added
+
+- What somebody plays: a page for you, and for every player that you have added. In each position it shows the moves
+  they chose, how often, and how those games ended. For this you can load hundreds of their games, without filling up
+  your list
+- "Find in my games", in the menu of the board, in a report and in the opening explorer: all games in which a position
+  occurred, by any order of moves
+- The ratings of a player, as a chart for each speed
+- One player with several accounts: join those on Lichess and Chess.com, and see their games together
+- Play with somebody next to you: "Two players" on the page for a new game, with names, any clock and Chess960. After
+  a move the board can turn, or only the pieces, for a phone that lies between you
+- Watch two bots play each other: choose any two, pause them, go on move by move, or let them play faster, with an
+  evaluation bar if you like
+- Pre-moves in games against the computer: choose your next move while your opponent is thinking. Switch them on
+  under "While you play"
+- Any clock from 1 to 180 minutes, with up to 60 seconds for each move
+- Play from a position (FEN) or a game (PGN) that you paste
+- Go back in a game against the computer and make another move, to play on from there
+- Offer your opponent a draw. In long and level games, it may offer one itself
+- Opponents that resign when all is lost, if you switch that on
+- Your record against each opponent. It already counts the games in your library
+- Signs on the board for threats and key elements: undefended and trapped pieces, mate threats, discovered attacks,
+  pins, weak and passed pawns, and more. Choose what you want to see, and where. All of it is off at first, and two
+  introductions show what each of them means
+- Quick and deep reports on your games. A deep one finds more and takes longer, and you can ask for it when you have
+  seen the quick one. Under "Advanced" in the settings you choose how long each kind takes: by depth, time or nodes
+- "Save power" for the engine: one thread, and at most 5 seconds for each position
+- "Advanced" in the settings of the engine: a limit of nodes, the exact number of threads and the size of the memory
+- On Windows and Linux, a folder with Syzygy tablebases, so that the engine knows how endings with few pieces end
+- On Windows and Linux, an engine of your own for the position on the board. Reports, hints and bots stay with
+  Stockfish
+
+### Changed
+
+- On the page for a new game you first choose who plays: you against the computer, two players, or two bots
+- On desktops, the engine goes on while the window is minimised. You can turn that off
+- Practising mistakes is fairer: a move that only seems worse because the report had more time is no longer called
+  wrong, and the answer never takes long
+
+### Fixed
+
+- The engine stopped working at a position in which one side has more pieces than any game can give it, such as nine
+  pawns. Now RookLab says that it cannot be analysed or played, and the engine goes on with the next one
+
 ## [1.9.0] - 2026-12-30
 
 ### Added

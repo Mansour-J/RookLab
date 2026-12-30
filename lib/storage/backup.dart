@@ -32,11 +32,13 @@ final backupProvider = Provider<Backup>(Backup.new);
 /// Puts everything that the user has into one file, and takes it from there.
 ///
 /// The file is a compressed copy of the database, with the settings in a table of its own. It leaves out
-/// what is on the board at the moment.
+/// what is on the board at the moment, and settings that are only about this device.
 class Backup {
   Backup(this._ref);
 
   final Ref _ref;
+
+  static final _keys = PreferenceKey.values.where((key) => !key.isOnlyHere);
 
   Uint8List make() => _inFolder((path) {
     _ref.read(databaseProvider).execute('VACUUM INTO ?', [path]);
@@ -46,7 +48,7 @@ class Backup {
       copy.execute(
         'CREATE TABLE settings (name TEXT NOT NULL PRIMARY KEY, value TEXT NOT NULL) STRICT',
       );
-      for (final key in PreferenceKey.values) {
+      for (final key in _keys) {
         if (preferences.get(key.storageKey) case final String value) {
           copy.execute('INSERT INTO settings VALUES (?, ?)', [key.storageKey, value]);
         }
@@ -58,7 +60,8 @@ class Backup {
   });
 
   /// Adds what is in the backup to what is here, and returns the number of games that are new. Where both
-  /// have the same thing, the one that was changed last is kept. The settings become those of the backup.
+  /// have the same thing, the one that was changed last is kept. The settings become those of the backup, but
+  /// not those about this device.
   ///
   /// Throws [NotABackup] or [NewerBackup], and then changes nothing.
   Future<int> restore(Uint8List bytes) async {
@@ -73,6 +76,14 @@ class Backup {
       return _merge(path);
     });
     final preferences = _ref.read(preferencesProvider);
+    // What was chosen in an older version counts for as long as nothing newer hides it.
+    const newer = [PreferenceKey.reportKind, PreferenceKey.quickLimit, PreferenceKey.deepLimit];
+    if (settings.containsKey(PreferenceKey.gameDepth.storageKey) &&
+        !newer.any((key) => settings.containsKey(key.storageKey))) {
+      for (final key in newer) {
+        await preferences.remove(key.storageKey);
+      }
+    }
     for (final MapEntry(:key, :value) in settings.entries) {
       await preferences.setString(key, value);
     }
@@ -97,7 +108,7 @@ class Backup {
         throw const NotABackup();
       }
       if (file.userVersion > databaseVersion) throw const NewerBackup();
-      final known = {for (final key in PreferenceKey.values) key.storageKey};
+      final known = {for (final key in _keys) key.storageKey};
       for (final row in file.select('SELECT name, value FROM settings')) {
         if (known.contains(row['name'])) settings[row['name'] as String] = row['value'] as String;
       }
@@ -251,6 +262,12 @@ const _merges = [
     SELECT site, name, is_user, seen_at, picture FROM backup.players WHERE true
     ON CONFLICT (site, name) DO UPDATE SET is_user = max(is_user, excluded.is_user),
       seen_at = max(seen_at, excluded.seen_at), picture = ifnull(picture, excluded.picture)
+  ''',
+  '''
+  INSERT INTO main.people (site, name, person, changed_at)
+    SELECT site, name, person, changed_at FROM backup.people WHERE true
+    ON CONFLICT (site, name) DO UPDATE SET person = excluded.person, changed_at = excluded.changed_at
+      WHERE excluded.changed_at > changed_at
   ''',
   // The games of a book do not change, only how far the user is.
   '''

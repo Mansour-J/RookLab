@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/design/chess_colors.dart';
+import 'package:rooklab/engine/engine_limit.dart';
 import 'package:rooklab/exercises/exercise_layout.dart';
 import 'package:rooklab/exercises/review_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -18,8 +19,8 @@ import 'package:rooklab/signals/signals.dart';
 typedef PracticeMoment = ({
   ReviewedMove move,
 
-  /// How far the engine looked ahead when it called this a mistake.
-  int depth,
+  /// When the engine stopped thinking about a position in the analysis that calls this a mistake.
+  EngineLimit limit,
 
   /// The game it is from.
   String title,
@@ -119,7 +120,7 @@ class _PracticeState extends ConsumerState<_Practice> {
               .judge(
                 game,
                 before: _move.before,
-                depth: widget.moment.depth,
+                limit: widget.moment.limit,
                 // The user may have asked for the answer in the meantime.
                 isNeeded: () => mounted && identical(_game, game),
               );

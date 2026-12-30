@@ -1,6 +1,7 @@
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/chess/game.dart';
+import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_analysis.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/library/game_report.dart';
@@ -103,8 +104,12 @@ class ReportController extends Notifier<ReportState?> {
         return row == null ? null : (row.isAnalysed, row.whiteAccuracy, row.blackAccuracy);
       }),
     );
+    // A new report can say the same about both sides as the one before.
+    ref.watch(gameAnalyserProvider.select((analyser) => analyser.progressOf(_id) == null));
     final stored = ref.read(gameLibraryProvider.notifier).read(_id);
     if (stored == null) return null;
+    // What the user is working on stays until they are done with it.
+    if (stateOrNull case final state? when state.isPractising) return state;
 
     final analysis = stored.analysis;
     final report = analysis == null ? null : GameReport(stored.game, analysis);
@@ -171,5 +176,9 @@ class ReportController extends Notifier<ReportState?> {
     ref.read(countProvider)(Event.practiceStart());
   }
 
-  void stopPractice() => state = state!.copyWith(isPractising: false);
+  void stopPractice() {
+    state = state!.copyWith(isPractising: false);
+    // There may be a new report by now.
+    ref.invalidateSelf();
+  }
 }

@@ -2,6 +2,7 @@ import 'package:dartchess/dartchess.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
+import 'package:rooklab/engine/engine_limit.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/library/game_analysis.dart';
 import 'package:rooklab/library/game_report.dart';
@@ -16,7 +17,7 @@ AnalysedPosition _at(Object score, [String best = '']) =>
     ]);
 
 GameReport _report(Game game, List<AnalysedPosition> positions) =>
-    GameReport(game, GameAnalysis(depth: 16, positions: positions));
+    GameReport(game, GameAnalysis(limit: const EngineLimit(depth: 16), positions: positions));
 
 void main() {
   test('judges moves by the winning chances they give away', () {
@@ -186,7 +187,7 @@ void main() {
 
   test('an analysis can be written and read', () {
     final analysis = GameAnalysis(
-      depth: 18,
+      limit: const EngineLimit(depth: 18),
       positions: [
         _at(35, 'e2e4 e7e5'),
         _at(-1520),
@@ -195,7 +196,7 @@ void main() {
       ],
     );
     final copy = GameAnalysis.read(analysis.write());
-    expect(copy.depth, 18);
+    expect(copy.limit, const EngineLimit(depth: 18));
     expect(copy.positions.map((it) => it.score), analysis.positions.map((it) => it.score));
     expect(copy.positions.map((it) => it.line), analysis.positions.map((it) => it.line));
     expect(() => GameAnalysis.read('{"version": 2}'), throwsFormatException);

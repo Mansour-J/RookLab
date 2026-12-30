@@ -4,8 +4,11 @@ import 'package:rooklab/l10n/app_localizations.dart';
 
 extension ScoreWords on Score {
   /// As players write it: `+0.4` in pawns, `#−3` when Black mates in three moves, or `#` once it is mate.
+  /// `+−` means that White wins for sure, and nobody has counted the moves.
   String get notation {
     switch (this) {
+      case PawnScore(winner: final winner?):
+        return winner == Side.white ? '+−' : '−+';
       case PawnScore(:final centipawns):
         final pawns = (centipawns.abs() / 100).toStringAsFixed(1);
         if (pawns == '0.0') return pawns;
@@ -22,6 +25,8 @@ extension ScoreWords on Score {
     MateScore(moves: 0) => l10n.endingCheckmate,
     MateScore(winner: Side.white, :final moves) => l10n.whiteMates(moves),
     MateScore(winner: Side.black, :final moves) => l10n.blackMates(moves),
+    PawnScore(winner: Side.white) => l10n.tableWinForWhite,
+    PawnScore(winner: Side.black) => l10n.tableWinForBlack,
     PawnScore(centipawns: > -40 && < 40) => l10n.positionIsEqual,
     PawnScore(centipawns: >= 250) => l10n.whiteWinning,
     PawnScore(centipawns: >= 100) => l10n.whiteBetter,

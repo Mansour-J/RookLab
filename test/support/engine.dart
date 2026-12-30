@@ -1,13 +1,55 @@
 import 'dart:async';
 
 import 'package:dartchess/dartchess.dart';
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:rooklab/bots/bot.dart';
 import 'package:rooklab/engine/engine_connection.dart';
+import 'package:rooklab/engine/engine_device.dart';
+import 'package:rooklab/engine/piece_count.dart';
 import 'package:rooklab/maia/maia.dart';
+
+/// The device for an engine, which goes by the platform that a test has chosen. It is the same on every
+/// computer that runs the tests.
+EngineDevice get testDevice => EngineDevice(
+  name: 'this computer',
+  processors: 8,
+  isPhone: const {TargetPlatform.android, TargetPlatform.iOS}.contains(defaultTargetPlatform),
+  isUnrestricted: const {
+    TargetPlatform.windows,
+    TargetPlatform.linux,
+  }.contains(defaultTargetPlatform),
+);
+
+/// What Stockfish 19 says about itself, as far as it matters.
+const stockfishOptions = [
+  'Threads type spin default 1 min 1 max 1024',
+  'Hash type spin default 16 min 1 max 33554432',
+  'Clear Hash type button',
+  'Ponder type check default false',
+  'MultiPV type spin default 1 min 1 max 256',
+  'Skill Level type spin default 20 min 0 max 20',
+  'UCI_Chess960 type check default false',
+  'SyzygyPath type string default <empty>',
+  'SyzygyProbeLimit type spin default 7 min 0 max 7',
+];
 
 /// An engine that says what a test tells it to say. It does answer the questions that every engine has
 /// to answer at once.
 class FakeEngine implements EngineConnection {
+  FakeEngine({
+    this.name = 'Stockfish 19',
+    this.options = stockfishOptions,
+    this.listsOptions = true,
+  });
+
+  /// What it says about itself.
+  final String? name;
+
+  /// What can be set, and whether it says so when it is asked. The Stockfish on phones only does the first time
+  /// that the app starts it.
+  final List<String> options;
+  final bool listsOptions;
+
   final commands = <String>[];
   final _lines = StreamController<String>();
   bool isClosed = false;
@@ -29,11 +71,35 @@ class FakeEngine implements EngineConnection {
   @override
   void send(String command) {
     commands.add(command);
-    if (command == 'uci') say('uciok');
+    if (command == 'uci') {
+      if (name != null) say('id name $name');
+      if (listsOptions) options.forEach(_sayOption);
+      say('uciok');
+    }
+    if (_setting.firstMatch(command)?[1] case final name? when !_knows(name)) {
+      say('No such option: $name');
+    }
     if (command == 'isready') say('readyok');
+    if (_isRefused(command)) {
+      say('info string CRITICAL ERROR: Unsupported position.');
+      return die();
+    }
     if (command.startsWith('go')) isSearching = true;
     if (command == 'stop' && isObedient) finish();
   }
+
+  /// Stockfish 19 ends itself if it gets one of these.
+  static bool _isRefused(String command) {
+    if (!command.startsWith('position fen ')) return false;
+    final fen = command.substring('position fen '.length).split(' moves').first;
+    return Chess.fromSetup(Setup.parseFen(fen), ignoreImpossibleCheck: true).hasTooManyPieces;
+  }
+
+  static final _setting = RegExp('^setoption name (.+?) value ');
+
+  bool _knows(String name) => options.any((option) => option.startsWith('$name type '));
+
+  void _sayOption(String option) => say('option name $option');
 
   void say(String line) {
     if (!_lines.isClosed) _lines.add(line);

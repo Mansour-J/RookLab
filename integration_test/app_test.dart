@@ -22,6 +22,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:rooklab/bots/bot.dart';
 import 'package:rooklab/bots/classics.dart';
+import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chessboard/board_appearance.dart';
 import 'package:rooklab/chessboard/piece_design.dart';
@@ -29,12 +30,14 @@ import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/download_store.dart';
 import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/engine/engine_connection.dart';
+import 'package:rooklab/engine/engine_limit.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/features/board/saved_board.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/library/game_report.dart';
+import 'package:rooklab/library/report_kind.dart';
 import 'package:rooklab/maia/maia_player.dart';
 import 'package:rooklab/main.dart' as rooklab;
 import 'package:rooklab/signals/signals.dart';
@@ -50,6 +53,7 @@ import 'package:rooklab/updates/open_page.dart';
 import 'package:rooklab/updates/update_installer.dart';
 
 import '../test/support/app.dart';
+import '../test/support/chess.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -133,7 +137,7 @@ void main() {
     expect(find.text('♞f3'), findsOneWidget);
   });
 
-  testWidgets('Stockfish runs, and finds a mate', (tester) async {
+  testWidgets('Stockfish runs, and does what it is told', (tester) async {
     final container = ProviderContainer(
       overrides: [
         preferencesProvider.overrideWithValue(await openPreferences()),
@@ -142,7 +146,7 @@ void main() {
       ],
     );
     addTearDown(container.dispose);
-    // Twice, because it has to be possible to start it again.
+    // Twice, because it has to be possible to start it again. On phones it says less about itself then.
     for (var i = 0; i < 2; i++) {
       final watching = container.listen(engineProvider, (_, _) {});
       final engine = await container.read(engineProvider.future);
@@ -154,6 +158,27 @@ void main() {
       expect(evaluation.lines, hasLength(2));
       expect(evaluation.best.score, const MateScore(Side.white, 1));
       expect(evaluation.best.moves.single, Move.parse('d1d8'));
+
+      Future<Move?> choose(Game game, {int skill = EngineTask.fullSkill}) => engine.choose(
+        EngineTask(
+          start: game.start.position,
+          moves: game.moves.map((node) => node.move),
+          position: game.position,
+          lines: 1,
+          depth: 5,
+          skill: skill,
+        ),
+      );
+      // The king takes the rook to castle, as in Chess960. If it did not know that, it would move for White.
+      final castled = Game().playAll(['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4', 'f8c5', 'e1h1']);
+      expect(castled.position.isLegal((await choose(castled))!), isTrue);
+      // The queen can take a knight for nothing. Somebody weak does not always do that.
+      final gift = gameFrom('rnbqkb1r/pppppppp/8/8/4P1n1/8/PPPP1PPP/RNBQKBNR w KQkq - 0 3');
+      final best = Move.parse('d1g4');
+      final weak = Stream.fromIterable(List.filled(100, gift))
+          .asyncMap((game) => choose(game, skill: 0));
+      expect(await weak.any((move) => move != best), isTrue);
+      expect(await choose(gift), best);
       watching.close();
       await container.pump();
     }
@@ -222,7 +247,7 @@ void main() {
         downloadStoreProvider.overrideWithValue(downloads),
         builtInProvider.overrideWithValue(builtIn),
         databaseProvider.overrideWithValue(openDatabaseFile(file.path)),
-        gameDepthProvider.overrideWithBuild((_, _) => 12),
+        ReportKind.quick.limitProvider.overrideWithBuild((_, _) => const EngineLimit(depth: 12)),
       ],
     );
     Future<void> close(ProviderContainer container) async {

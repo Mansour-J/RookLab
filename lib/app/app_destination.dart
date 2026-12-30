@@ -8,18 +8,22 @@ import 'package:rooklab/features/games/games_screen.dart';
 import 'package:rooklab/features/games/group_location.dart';
 import 'package:rooklab/features/games/player_icon.dart';
 import 'package:rooklab/features/games/player_screen.dart';
+import 'package:rooklab/features/games/ratings_screen.dart';
 import 'package:rooklab/features/games/report_screen.dart';
+import 'package:rooklab/features/insights/insight_filters.dart';
 import 'package:rooklab/features/insights/insight_summary.dart';
 import 'package:rooklab/features/insights/insights_screen.dart';
 import 'package:rooklab/features/insights/topic_screen.dart';
+import 'package:rooklab/features/openings/openings_screen.dart';
+import 'package:rooklab/features/openings/played_screen.dart';
 import 'package:rooklab/features/play/play_options.dart';
 import 'package:rooklab/features/play/play_screen.dart';
 import 'package:rooklab/features/settings/board_gallery.dart';
+import 'package:rooklab/features/settings/engine_options.dart';
 import 'package:rooklab/features/settings/marks_introduction.dart';
 import 'package:rooklab/features/settings/marks_screen.dart';
 import 'package:rooklab/features/settings/settings_screen.dart';
 import 'package:rooklab/features/training/mistakes_screen.dart';
-import 'package:rooklab/features/training/openings_screen.dart';
 import 'package:rooklab/features/training/own_puzzle_list.dart';
 import 'package:rooklab/features/training/own_puzzle_screen.dart';
 import 'package:rooklab/features/training/own_puzzles_screen.dart';
@@ -121,6 +125,7 @@ enum AppDestination {
   /// The pages below the one about a player. What is most important is on that page itself, and leads
   /// to the topics as `about`.
   static List<RouteBase> _pagesAbout(GameGroup Function(GoRouterState state) groupOf) => [
+    ..._historyOf(groupOf),
     _topic(
       groupOf,
       path: 'about/:topic',
@@ -145,6 +150,30 @@ enum AppDestination {
     ),
     _report('game/:id'),
   ];
+
+  /// The pages with the openings and the ratings of a group. They are below the one that [groupLocation] names.
+  static List<RouteBase> _historyOf(GameGroup Function(GoRouterState state) groupOf) => [
+    GoRoute(
+      path: 'plays',
+      builder: (_, state) {
+        final group = groupOf(state);
+        return PlayedScreen(
+          group,
+          parent: groupLocation(group),
+          filters: InsightFilters(group, hasSide: false),
+        );
+      },
+    ),
+    GoRoute(
+      path: 'ratings',
+      builder: (_, state) {
+        final group = groupOf(state);
+        return RatingsScreen(group, parent: groupLocation(group));
+      },
+    ),
+  ];
+
+  static GameGroup _personIn(GoRouterState state) => GamesOfPerson(state.pathParameters['person']!);
 
   /// The player that an address is about. An unknown site leads to the games of nobody.
   static GameGroup _playerIn(GoRouterState state) =>
@@ -182,6 +211,11 @@ enum AppDestination {
         routes: _pagesAbout(_playerIn),
       ),
       GoRoute(
+        path: 'people/:person',
+        builder: (_, state) => _pageAbout(_personIn(state)),
+        routes: _pagesAbout(_personIn),
+      ),
+      GoRoute(
         path: 'other',
         builder: (_, _) => _pageAbout(const OtherGames()),
         routes: _pagesAbout((_) => const OtherGames()),
@@ -195,6 +229,7 @@ enum AppDestination {
           parent: games.path,
         ),
         routes: [
+          ..._historyOf((_) => const UserGames()),
           _topic(
             (_) => const UserGames(),
             path: ':topic',
@@ -257,6 +292,7 @@ enum AppDestination {
       ),
       // The same page as below Play, so that going back leads to the settings.
       GoRoute(path: 'play', builder: (_, _) => const PlayOptions(), routes: [marks]),
+      GoRoute(path: 'engine', builder: (_, _) => const EngineOptions()),
       marks,
     ],
     play => [

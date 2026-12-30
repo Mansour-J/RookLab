@@ -40,6 +40,7 @@ BoardMarks marksOn(
       hasThreats: planned == null && threatsOf.contains(position.turn.opposite),
       needsEngine: threatsOf.isNotEmpty,
       isInFront: isInFront,
+      isChess960: game.start.position.castlesAsInChess960,
       l10n: AppLocalizations.of(context),
     )),
   );
@@ -54,6 +55,7 @@ typedef _Board = ({
   /// Also while there are no threats, if some can follow. It takes time to start.
   bool needsEngine,
   bool isInFront,
+  bool isChess960,
   AppLocalizations l10n,
 });
 
@@ -67,10 +69,14 @@ final _marksProvider = Provider.autoDispose.family<List<Mark>, _Board>((ref, boa
 });
 
 final _boardMarksProvider = Provider.autoDispose.family<BoardMarks, _Board>((ref, board) {
-  final (:position, :place, :hasThreats, :needsEngine, :isInFront, :l10n) = board;
+  final (:position, :place, :hasThreats, :needsEngine, :isInFront, :isChess960, :l10n) = board;
   final wantsThreat =
       needsEngine && ref.watch(markSettingsProvider).at(place).contains(MarkKind.bestMove);
-  final search = (position: hasThreats ? position : null, isInFront: isInFront);
+  final search = (
+    position: hasThreats ? position : null,
+    isInFront: isInFront,
+    isChess960: isChess960,
+  );
   return boardMarksOf(
     position,
     ref.watch(_marksProvider(board)),

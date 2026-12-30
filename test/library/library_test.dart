@@ -8,11 +8,13 @@ import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/downloads.dart';
+import 'package:rooklab/engine/engine_limit.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_analysis.dart';
 import 'package:rooklab/library/game_library.dart';
+import 'package:rooklab/library/report_kind.dart';
 import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/online/players.dart';
 import 'package:rooklab/storage/database.dart';
@@ -157,11 +159,37 @@ void main() {
       final original = FlutterError.onError;
       FlutterError.onError = errors.add;
       addTearDown(() => FlutterError.onError = original);
-      for (final text in ['nonsense', '{"version":1,"depth":9,"positions":["12 e2e4"]}']) {
+      final damaged = [
+        'nonsense',
+        '{"version":1,"depth":9,"positions":["12 e2e4"]}',
+        '{"version":2,"kind":"deep","limit":"depth 9","positions":["12 e2e4"]}',
+        '{"version":2,"kind":"other","limit":"depth 9","positions":["0"]}',
+        '{"version":2,"kind":"deep","limit":"infinite","positions":["0"]}',
+        '{"version":3}',
+      ];
+      for (final text in damaged) {
         database.execute('UPDATE games SET analysis = ?', [text]);
-        expect(library().read(id)!.analysis, isNull);
+        expect(library().read(id)!.analysis, isNull, reason: text);
       }
-      expect(errors, hasLength(2));
+      expect(errors, hasLength(damaged.length));
+    });
+
+    test('reads the analyses of version 1.9.0', () {
+      final [(:id, isNew: _)] = library().add([_game('A', 'B', '1. e4 *')]);
+      for (final (depth, kind) in [
+        (12, ReportKind.quick),
+        (16, ReportKind.quick),
+        (20, ReportKind.deep),
+      ]) {
+        database.execute('UPDATE games SET analysis = ?', [
+          '{"version":1,"depth":$depth,"positions":["31 e2e4 e7e5","w3 d7d5"]}',
+        ]);
+        final analysis = library().read(id)!.analysis!;
+        expect((analysis.kind, analysis.limit), (kind, EngineLimit(depth: depth)));
+        expect(analysis.positions.first.score, const PawnScore(31));
+        expect(analysis.positions.first.line, [move('e2e4'), move('e7e5')]);
+        expect(analysis.positions.last.score, const MateScore(Side.white, 3));
+      }
     });
   });
 
@@ -258,6 +286,124 @@ void main() {
       await answer('cp 0 pv d7d5');
       await answer('cp 0 pv e2e4');
       expect(library().row(id)!.isAnalysed, isTrue);
+    });
+
+    group('makes a report', () {
+      const seconds = EngineLimit(time: Duration(seconds: 10));
+
+      Future<String> addGame() async {
+        await container.read(ReportKind.deep.limitProvider.notifier).select(seconds);
+        return library().add([_game('A', 'B', '1. e4 *')]).single.id;
+      }
+
+      GameAnalysis? analysisOf(String id) => library().read(id)!.analysis;
+
+      test('of the kind that the user has chosen, and remembers how it was made', () async {
+        final id = await addGame();
+        await container.read(reportKindProvider.notifier).select(ReportKind.deep);
+        analyser().analyse([id]);
+        await pumpEventQueue();
+        expect(fake.go, 'go movetime 10000');
+        await answer('cp 0 pv d7d5');
+        await answer('cp 0 pv e2e4');
+        expect((analysisOf(id)!.kind, analysisOf(id)!.limit), (ReportKind.deep, seconds));
+      });
+
+      test('of the other kind if somebody asks for that', () async {
+        final id = await addGame();
+        analyser().analyse([id], kind: ReportKind.deep);
+        await pumpEventQueue();
+        expect(fake.go, 'go movetime 10000');
+      });
+
+      test('that is deep instead of a quick one that is not finished', () async {
+        final id = await addGame();
+        analyser().analyse([id]);
+        await pumpEventQueue();
+        await answer('cp 0 pv d7d5');
+        expect(container.read(gameAnalyserProvider).progressOf(id), 0.5);
+
+        analyser().analyse([id], kind: ReportKind.deep);
+        expect(container.read(gameAnalyserProvider).progressOf(id), 0);
+        await pumpEventQueue();
+        expect(fake.position, endsWith('moves e2e4'));
+        expect(fake.go, 'go movetime 10000');
+        // Those who analyse all of their games do not lose the deep one.
+        analyser().analyse([id], kind: ReportKind.quick);
+        await pumpEventQueue();
+        await answer('cp 0 pv d7d5');
+        await answer('cp 0 pv e2e4');
+        expect(analysisOf(id)!.kind, ReportKind.deep);
+        expect(container.read(gameAnalyserProvider).waiting, isEmpty);
+      });
+
+      test('that is deep for a game that still waits, and keeps its place', () async {
+        final first = await addGame();
+        final [second, third] = library().add([
+          _game('2', 'x', '1. d4 *'),
+          _game('3', 'x', '1. c4 *'),
+        ]);
+        analyser().analyse([first, second.id, third.id]);
+        await pumpEventQueue();
+        analyser().analyse([second.id], kind: ReportKind.deep);
+        await pumpEventQueue();
+        expect(container.read(gameAnalyserProvider).waiting, [first, second.id, third.id]);
+        expect(fake.go, 'go depth 16');
+        await answer('cp 0 pv d7d5');
+        await answer('cp 0 pv e2e4');
+        expect(fake.position, endsWith('moves d2d4'));
+        expect(fake.go, 'go movetime 10000');
+      });
+
+      test('that is as good as before if a deep one is cancelled', () async {
+        final id = await addGame();
+        analyser().analyse([id]);
+        await pumpEventQueue();
+        await answer('cp 0 pv d7d5');
+        await answer('cp 0 pv e2e4');
+        analyser().analyse([id], kind: ReportKind.deep);
+        await pumpEventQueue();
+        analyser().cancel(id);
+        await pumpEventQueue();
+        expect(analysisOf(id)!.kind, ReportKind.quick);
+        // And quick is quick again.
+        analyser().analyse([id]);
+        await pumpEventQueue();
+        expect(fake.go, 'go depth 16');
+      });
+
+      test('with less from the moment that the app saves power', () async {
+        final id = await addGame();
+        analyser().analyse([id], kind: ReportKind.deep);
+        await pumpEventQueue();
+        await answer('cp 0 pv d7d5');
+        expect(fake.go, 'go movetime 10000');
+        await container.read(savesPowerProvider.notifier).select(true);
+        await pumpEventQueue();
+        // The position that the engine is at is finished as it began.
+        await answer('cp 0 pv e2e4');
+        expect(analysisOf(id)!.kind, ReportKind.deep);
+
+        analyser().analyse([id]);
+        await pumpEventQueue();
+        expect(fake.commands, contains('setoption name Threads value 1'));
+        expect(fake.go, 'go depth 16 movetime 5000');
+        await answer('cp 0 pv d7d5');
+        await answer('cp 0 pv e2e4');
+        const limit = EngineLimit(depth: 16, time: Duration(seconds: 5));
+        expect(analysisOf(id)!.limit, limit);
+      });
+
+      test('of the same kind when it is tried again', () async {
+        final id = await addGame();
+        analyser().analyse([id], kind: ReportKind.deep);
+        await pumpEventQueue();
+        fake.die();
+        await pumpEventQueue();
+        final AnalyserState(:failed, :kinds) = container.read(gameAnalyserProvider);
+        expect(failed, id);
+        expect(kinds, {id: ReportKind.deep});
+      });
     });
 
     test('says when the engine breaks down, and can try again', () async {
@@ -371,7 +517,7 @@ void _analyse(GameLibrary library, String id) {
     id,
     game,
     GameAnalysis(
-      depth: 9,
+      limit: const EngineLimit(depth: 9),
       positions: [
         for (var i = 0; i <= game.toEnd().moves.length; i++) const AnalysedPosition(PawnScore(0)),
       ],

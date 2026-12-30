@@ -27,6 +27,8 @@ RookLab is being built one [release](ROADMAP.md) at a time. **This is what it do
 - 12,000 puzzles that adapt to your level, and up to 6.2 million more to download
 - Puzzle Streak and Puzzle Storm
 - an opening explorer, opening lines to learn by heart, and 22 traps
+- what you or any other player plays in each position, and all games in which a position occurred
+- two players on one device, and bots that play each other
 - the games of any player on Lichess and Chess.com, to look through and analyse, and any number of games from PGN
   files
 - analysis with [Stockfish](https://stockfishchess.org) on your own device: who is better, the best move,
@@ -35,7 +37,7 @@ RookLab is being built one [release](ROADMAP.md) at a time. **This is what it do
 - all the rules, including draws by repetition and the 50 and 75-move rules
 - a move list with variations and comments, the pieces that each side is ahead, and undo for every change
 - notes, signs and drawings in your games, and any game as a PGN file with its analysis
-- the threat in any position, a board editor, and Chess960
+- the threat in any position, signs for pins, undefended pieces and more, a board editor, and Chess960
 - load and copy games as PGN and positions as FEN
 - updates from inside the app, on Windows, Linux and Android
 - a backup of everything in one file, which can also be added to what is on another device

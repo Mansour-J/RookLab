@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:dartchess/dartchess.dart';
 import 'package:rooklab/engine/evaluation.dart';
 
@@ -10,7 +12,7 @@ typedef UciInfo = ({int depth, int rank, EngineLine line});
 /// Returns null for everything that is not a complete line with an exact score, such as `info string`
 /// and scores that are only an upper or lower bound.
 UciInfo? readInfo(String text, Side turn) {
-  final words = text.split(' ');
+  final words = text.trim().split(_spaces);
   if (words.first != 'info') return null;
 
   int? depth;
@@ -42,3 +44,39 @@ UciInfo? readInfo(String text, Side turn) {
   }
   return null;
 }
+
+/// Some engines write numbers below each other.
+final _spaces = RegExp(r'\s+');
+
+/// Something that can be set about an engine, as it says itself.
+final class UciOption {
+  const UciOption(this.name, {this.fallback, this.min, this.max});
+
+  static final _written = RegExp(
+    r'^option name (.+?) type \w+(?: default ?(.*?))?(?: min (-?\d+))?(?: max (-?\d+))?(?: var .*)?$',
+  );
+
+  /// Null for anything that is not an option.
+  static UciOption? read(String text) {
+    final match = _written.firstMatch(text.trim());
+    if (match == null) return null;
+    int? number(int group) => int.tryParse(match[group] ?? '');
+    return UciOption(match[1]!, fallback: match[2], min: number(3), max: number(4));
+  }
+
+  /// In the spelling of the engine. Capital letters make no difference to it.
+  final String name;
+
+  /// What it is until somebody sets it.
+  final String? fallback;
+
+  final int? min;
+  final int? max;
+
+  /// The nearest number that the engine takes.
+  int fit(int value) => math.max(min ?? value, math.min(max ?? value, value));
+}
+
+/// What an engine calls itself, or null if [text] says something else.
+String? readEngineName(String text) =>
+    text.startsWith('id name ') ? text.substring('id name '.length).trim() : null;

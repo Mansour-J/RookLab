@@ -226,6 +226,17 @@ void main() {
       await tester.endGame();
     });
 
+    testWidgets('they do not play with too many pieces', (tester) async {
+      await tester.openBots();
+      tester
+          .container()
+          .read(playStartProvider.notifier)
+          .select(positionFrom('4k3/8/8/8/8/P7/PPPPPPPP/4K3 w - - 0 1'), Side.white);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('The computer cannot play that.'), findsOneWidget);
+      expect(tester.widget<FilledButton>(tester.playButton).onPressed, isNull);
+    });
+
     testWidgets('they can go on from a position', (tester) async {
       await tester.openBots();
       tester

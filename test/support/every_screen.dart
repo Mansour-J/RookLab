@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:dartchess/dartchess.dart' show NormalMove, Side, Square;
+import 'package:dartchess/dartchess.dart' show Chess, NormalMove, Side, Square;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +21,7 @@ import 'package:rooklab/features/books/book_shelf.dart';
 import 'package:rooklab/features/books/reader_controller.dart';
 import 'package:rooklab/features/games/group_location.dart';
 import 'package:rooklab/features/games/report_controller.dart';
+import 'package:rooklab/features/openings/openings_screen.dart';
 import 'package:rooklab/features/play/bot_manners.dart';
 import 'package:rooklab/features/play/bot_match.dart';
 import 'package:rooklab/features/play/bots_setup.dart';
@@ -34,13 +35,16 @@ import 'package:rooklab/features/play/play_setup.dart';
 import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/features/play/player_names.dart';
 import 'package:rooklab/features/play/turning.dart';
+import 'package:rooklab/features/settings/engine_options.dart';
 import 'package:rooklab/features/settings/settings_screen.dart';
 import 'package:rooklab/features/settings/statistics_section.dart';
 import 'package:rooklab/features/settings/update_section.dart';
-import 'package:rooklab/features/training/openings_screen.dart';
 import 'package:rooklab/features/training/storm_controller.dart';
 import 'package:rooklab/features/training/streak_controller.dart';
+import 'package:rooklab/library/find_games.dart';
 import 'package:rooklab/library/game_analyser.dart';
+import 'package:rooklab/library/game_group.dart';
+import 'package:rooklab/library/opening_loader.dart';
 import 'package:rooklab/marks/mark.dart';
 import 'package:rooklab/marks/mark_settings.dart';
 import 'package:rooklab/online/online_game.dart';
@@ -250,6 +254,7 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await tester.pumpAndSettle();
   await tester.tapAndSettle(find.byType(Checkbox).first);
   await check('chosen games of a player');
+  await _openingsAndRatings(tester, goToGames, check);
   await goToGames();
   await check('players');
   await goToGames('/other');
@@ -431,6 +436,12 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await tester.drag(find.byType(Scrollable).last, const Offset(0, -700));
   await tester.pumpAndSettle();
   await check('settings, further down');
+  await tester.openAt(EngineOptions.path);
+  await check('settings, engine');
+  await tester.drag(find.byType(Scrollable).last, const Offset(0, -700));
+  await tester.pumpAndSettle();
+  await check('settings, engine, further down');
+  await tester.openAt('/settings');
   await tester.openFeedback();
   await showKeyboard();
   await check('feedback');
@@ -452,6 +463,93 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await tester.openAt('/settings/board?show=pieces');
   await check('pieces');
   await _marks(tester, check);
+}
+
+Future<void> _openingsAndRatings(
+  WidgetTester tester,
+  Future<void> Function([String path]) go,
+  Future<void> Function(String name) check,
+) async {
+  final container = tester.container();
+  const player = GamesOfPlayer(GameSite.lichess, 'somebody');
+  await go('/players/lichess/somebody/plays');
+  await check('openings of a player, without games');
+  final loader = container.read(openingLoaderProvider(player).notifier);
+  await loader.load();
+  await tester.pumpAndSettle();
+  await check('openings of a player');
+  await tester.drag(find.byType(ListView).last, const Offset(0, -300));
+  await tester.pumpAndSettle();
+  await check('openings of a player, further down');
+  await tester.drag(find.byType(ListView).last, const Offset(0, -1500));
+  await tester.pumpAndSettle();
+  await check('openings of a player, more games');
+  web.problem = OnlineProblem.tooManyRequests;
+  await loader.load();
+  await tester.pumpAndSettle();
+  await tester.drag(find.byType(ListView).last, const Offset(0, -1500));
+  await tester.pumpAndSettle();
+  await check('openings of a player, not loaded');
+  container.read(findGamesProvider)(Chess.initial, group: player);
+  await tester.pumpAndSettle();
+  await check('games with a position');
+  await tester.tapAndSettle(find.byTooltip('Close').last);
+  container.read(findGamesProvider)(Opening.gameOf('h4 h5 a4').position);
+  await tester.pumpAndSettle();
+  await check('no games with a position');
+  await tester.tapAndSettle(find.byTooltip('Close').last);
+
+  await go('/players/lichess/somebody/ratings');
+  await check('ratings, from games');
+  web.problem = null;
+  web.pages['https://lichess.org/api/user/longname/rating-history'] = jsonEncode([
+    {
+      'name': 'Blitz',
+      'points': [
+        [2024, 0, 31, 1500],
+        [2024, 5, 1, 1620],
+        [2026, 11, 1, 1580],
+      ],
+    },
+    {
+      'name': 'Correspondence',
+      'points': [
+        [2025, 1, 1, 1500],
+      ],
+    },
+  ]);
+  await go('/players/lichess/longname/ratings');
+  await check('ratings');
+
+  container.read(playersProvider.notifier).see(GameSite.chessCom, 'another_quite_long_name_there');
+  await go('/players/lichess/somebody');
+  await tester.tapAndSettle(find.text('Add another account'));
+  await check('add another account');
+  await tester.scrollUntilVisible(
+    find.widgetWithText(ListTile, 'another_quite_long_name_there'),
+    50,
+    scrollable: find.descendant(of: find.byType(AlertDialog), matching: find.byType(Scrollable)),
+  );
+  await tester.pumpAndSettle();
+  await tester.tapAndSettle(find.widgetWithText(ListTile, 'another_quite_long_name_there'));
+  await check('a player with two accounts');
+  final person = container.read(accountsOfPeopleProvider).keys.single;
+  await go('/people/${person.id}/ratings');
+  await check('ratings of two accounts');
+  await go('/people/${person.id}/plays');
+  await tester.drag(find.byType(ListView).last, const Offset(0, -1500));
+  await tester.pumpAndSettle();
+  await check('openings of two accounts');
+  await go('/insights/plays');
+  await check('your openings');
+  await go('/insights/ratings');
+  await check('your ratings');
+  await go();
+  await check('players, with two accounts');
+  await go('/people/${person.id}');
+  await tester.ensureVisible(find.text('Separate the accounts'));
+  await tester.pumpAndSettle();
+  await tester.tapAndSettle(find.text('Separate the accounts'));
 }
 
 Future<void> _marks(WidgetTester tester, Future<void> Function(String name) check) async {

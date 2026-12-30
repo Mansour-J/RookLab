@@ -20,6 +20,25 @@ abstract interface class EngineConnection {
 Future<EngineConnection> connectToStockfish([File? program]) =>
     _isPhone ? _LibraryConnection.open() : ProcessConnection.open(program ?? _programInApp);
 
+/// Starts another engine, in the folder where it is, because some look there for files of their own.
+Future<EngineConnection> connectToProgram(String path) async {
+  final program = File(path);
+  final connection = await ProcessConnection.open(program, folder: program.parent);
+  _programs.add(connection._process);
+  unawaited(connection._process.exitCode.whenComplete(() => _programs.remove(connection._process)));
+  return connection;
+}
+
+final _programs = <Process>{};
+
+/// Ends the engines that [connectToProgram] has started, for when the app is closed. Not every engine
+/// notices by itself that nobody talks to it any more, and it could think for ever.
+void endPrograms() {
+  for (final program in _programs) {
+    program.kill(ProcessSignal.sigkill);
+  }
+}
+
 final _isPhone = Platform.isAndroid || Platform.isIOS;
 
 /// Whether this app has Stockfish in it. On a Mac the build puts it there.
@@ -39,8 +58,10 @@ class ProcessConnection implements EngineConnection {
     _process.stderr.drain<void>().ignore();
   }
 
-  static Future<ProcessConnection> open(File program) async =>
-      ProcessConnection._(await Process.start(program.path, const []));
+  static Future<ProcessConnection> open(File program, {Directory? folder}) async =>
+      ProcessConnection._(
+        await Process.start(program.path, const [], workingDirectory: folder?.path),
+      );
 
   final Process _process;
 

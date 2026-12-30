@@ -3,8 +3,10 @@ import 'dart:math' as math;
 import 'package:dartchess/dartchess.dart';
 import 'package:rooklab/chess/annotations.dart';
 import 'package:rooklab/chess/game.dart';
+import 'package:rooklab/engine/engine_limit.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/library/game_analysis.dart';
+import 'package:rooklab/library/report_kind.dart';
 
 /// How bad a move is, by how much of the winning chances it gives away.
 ///
@@ -142,7 +144,8 @@ final class GameReport {
       );
     }
     return GameReport._(
-      depth: analysis.depth,
+      kind: analysis.kind,
+      limit: analysis.limit,
       start: positions.first,
       moves: moves,
       sides: {
@@ -156,13 +159,19 @@ final class GameReport {
   }
 
   GameReport._({
-    required this.depth,
+    required this.kind,
+    required this.limit,
     required this.start,
     required this.moves,
     required this._sides,
   });
 
-  final int depth;
+  final ReportKind kind;
+
+  bool get isDeep => kind == ReportKind.deep;
+
+  /// When the engine stopped thinking about each of the positions.
+  final EngineLimit limit;
 
   /// What the engine thinks of the position before the first move.
   final AnalysedPosition start;
@@ -214,13 +223,16 @@ final class GameReport {
     return Game.from(game.start.withChildren(next), tags: game.tags);
   }
 
+  /// How far the engine looked ahead in every position. With time or nodes nobody knows.
+  int? get _depth => limit.time == null && limit.nodes == null ? limit.depth : null;
+
   /// Null after a checkmate, which says it all.
   PgnEvaluation? _written(Score score) => switch (score) {
     MateScore(moves: 0) => null,
-    PawnScore(:final centipawns) => PgnEvaluation.pawns(pawns: centipawns / 100, depth: depth),
+    PawnScore(:final centipawns) => PgnEvaluation.pawns(pawns: centipawns / 100, depth: _depth),
     MateScore(:final winner, :final moves) => PgnEvaluation.mate(
       mate: winner == Side.white ? moves : -moves,
-      depth: depth,
+      depth: _depth,
     ),
   };
 

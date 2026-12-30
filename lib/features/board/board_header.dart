@@ -9,6 +9,7 @@ import 'package:rooklab/design/chess_colors.dart';
 import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/downloads.dart';
+import 'package:rooklab/engine/piece_count.dart';
 import 'package:rooklab/features/board/board_command.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/board_threat.dart';
@@ -112,6 +113,11 @@ class _ThreatText extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!ref.watch(showsThreatProvider)) return const SizedBox();
+    // Nobody has looked for one there.
+    final hasTooManyPieces = ref.watch(
+      boardControllerProvider.select((state) => state.game.position.hasTooManyPieces),
+    );
+    if (hasTooManyPieces) return const SizedBox();
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final Threat(:move, :isLooking, :hasFailed) = ref.watch(boardThreatProvider);
@@ -215,6 +221,7 @@ class _Menu extends ConsumerWidget {
       item(BoardCommand.analyse),
       item(BoardCommand.threat, isOn: ref.watch(showsThreatProvider)),
       item(BoardCommand.marks),
+      item(BoardCommand.findGames),
       const Divider(),
       item(BoardCommand.copyGame),
       item(BoardCommand.copyPosition),

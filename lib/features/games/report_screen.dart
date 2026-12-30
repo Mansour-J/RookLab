@@ -17,12 +17,14 @@ import 'package:rooklab/design/window_size.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/exercises/practice_view.dart';
 import 'package:rooklab/features/games/explain_panel.dart';
+import 'package:rooklab/features/games/position_games.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/games/report_summary.dart';
 import 'package:rooklab/features/games/review_panel.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_library.dart';
+import 'package:rooklab/library/report_kind.dart';
 import 'package:rooklab/marks/mark_settings.dart';
 import 'package:rooklab/marks/marks_on_board.dart';
 import 'package:rooklab/notation/copy_text.dart';
@@ -93,7 +95,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
         child: PracticeView(
           moments: [
             for (final move in state.keyMoments)
-              (move: move, depth: state.report!.depth, title: state.game.tags.players ?? l10n.game),
+              (move: move, limit: state.report!.limit, title: state.game.tags.players ?? l10n.game),
           ],
           onFinished: (_, {required isSolved}) => ref.read(countProvider)(
             Event.exerciseFinish(
@@ -285,11 +287,19 @@ class _Header extends ConsumerWidget {
                         state.side ?? state.game.position.turn,
                       ),
                     ),
+                  (
+                    Icons.manage_search,
+                    l10n.findInGames,
+                    () => unawaited(showPositionGames(context, state.game.position)),
+                  ),
                   if (state.report != null)
                     (
                       Icons.query_stats,
                       l10n.analyseAgain,
-                      () => ref.read(gameAnalyserProvider.notifier).analyse([id]),
+                      () =>
+                          ref.read(gameAnalyserProvider.notifier)
+                          // Never less than there is.
+                          .analyse([id], kind: state.report!.isDeep ? ReportKind.deep : null),
                     ),
                   (Icons.copy, l10n.copyGame, () => copyText(context, _pgn(ref), l10n.gameCopied)),
                   (Icons.save_alt, l10n.saveGame, () => unawaited(_save(context, ref))),

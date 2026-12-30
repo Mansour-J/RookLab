@@ -1,18 +1,25 @@
+import 'dart:async';
+
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/chess_colors.dart';
 import 'package:rooklab/design/choice_bar.dart';
+import 'package:rooklab/design/motion.dart';
 import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/downloads.dart';
+import 'package:rooklab/engine/engine_settings.dart';
+import 'package:rooklab/engine/piece_count.dart';
 import 'package:rooklab/exercises/review_words.dart';
 import 'package:rooklab/features/games/evaluation_chart.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_report.dart';
+import 'package:rooklab/library/report_kind.dart';
+import 'package:rooklab/notation/limit_words.dart';
 import 'package:rooklab/notation/score_tile.dart';
 
 /// How the game went as a whole.
@@ -31,6 +38,14 @@ class ReportSummary extends ConsumerWidget {
     final state = ref.watch(reportProvider(id));
     final report = state?.report;
     if (state == null) return const SizedBox();
+    if (report == null && state.game.start.position.hasTooManyPieces) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text(l10n.tooManyPiecesForEngine, textAlign: TextAlign.center),
+        ),
+      );
+    }
     if (report == null) {
       return Center(
         child: SingleChildScrollView(padding: const EdgeInsets.all(16), child: _NoReport(id)),
@@ -84,6 +99,56 @@ class ReportSummary extends ConsumerWidget {
               },
             ),
         ],
+        const SizedBox(height: 16),
+        _Thoroughness(id, report, isBusy: progress != null || hasFailed),
+      ],
+    );
+  }
+}
+
+/// What kind of report this is, and the way to a better one.
+class _Thoroughness extends ConsumerWidget {
+  const _Thoroughness(this.id, this.report, {required this.isBusy});
+
+  final String id;
+  final GameReport report;
+
+  /// Whether another report is on its way already, or has failed.
+  final bool isBusy;
+
+  void _makeDeep(BuildContext context, WidgetRef ref) {
+    ref.read(gameAnalyserProvider.notifier).analyse([id], kind: ReportKind.deep);
+    // The top says how far it is.
+    final position = Scrollable.of(context).position;
+    final duration = Motion.of(context, Motion.standard);
+    if (duration == Duration.zero) {
+      position.jumpTo(0);
+    } else {
+      unawaited(position.animateTo(0, duration: duration, curve: Curves.easeOut));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final GameReport(:isDeep, :limit) = report;
+    return Wrap(
+      spacing: 16,
+      runSpacing: 4,
+      alignment: WrapAlignment.spaceBetween,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          '${isDeep ? l10n.deepReport : l10n.quickReport} · ${limit.inWords(l10n)}',
+          style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        ),
+        if (!isDeep && !isBusy)
+          OutlinedButton.icon(
+            onPressed: () => _makeDeep(context, ref),
+            icon: const Icon(Icons.query_stats),
+            label: Text(l10n.makeDeepReport),
+          ),
       ],
     );
   }
@@ -258,6 +323,37 @@ class _Moment extends StatelessWidget {
   }
 }
 
+/// How thorough the report is to be. The same as in the settings.
+class _KindChoice extends ConsumerWidget {
+  const _KindChoice();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final kind = ref.watch(reportKindProvider);
+    final limit = ref.watch(thriftProvider)(ref.watch(kind.limitProvider));
+    return Column(
+      children: [
+        ChoiceBar<ReportKind>(
+          choices: [
+            (value: ReportKind.quick, label: l10n.quick, icon: null),
+            (value: ReportKind.deep, label: l10n.deep, icon: null),
+          ],
+          selected: kind,
+          onSelected: (kind) => unawaited(ref.read(reportKindProvider.notifier).select(kind)),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          limit.inWords(l10n),
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        ),
+      ],
+    );
+  }
+}
+
 /// Offers to analyse the game, or tells how far that is.
 class _NoReport extends ConsumerWidget {
   const _NoReport(this.id);
@@ -297,8 +393,9 @@ class _NoReport extends ConsumerWidget {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),
+              if (state.failed != id) ...[const _KindChoice(), const SizedBox(height: 16)],
               FilledButton.icon(
-                onPressed: () => analyser.analyse([id]),
+                onPressed: () => analyser.analyse([id], kind: state.kinds[id]),
                 icon: const Icon(Icons.query_stats),
                 label: Text(state.failed == id && !isMissing ? l10n.tryAgain : l10n.analyse),
               ),
