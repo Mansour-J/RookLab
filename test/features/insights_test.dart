@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,8 +12,12 @@ import 'package:rooklab/exercises/explanation_words.dart';
 import 'package:rooklab/features/games/games_screen.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/insights/insight_rows.dart';
+import 'package:rooklab/features/insights/insights_overview.dart';
 import 'package:rooklab/features/insights/topic_words.dart';
+import 'package:rooklab/features/insights/topic_work.dart';
+import 'package:rooklab/features/openings/openings_screen.dart';
 import 'package:rooklab/features/play/play_controller.dart';
+import 'package:rooklab/features/play/play_screen.dart';
 import 'package:rooklab/features/play/play_state.dart';
 import 'package:rooklab/insights/explanation.dart';
 import 'package:rooklab/insights/game_facts.dart';
@@ -176,11 +182,65 @@ void main() {
         findsOneWidget,
       );
       expect(find.textContaining('Look up its usual moves'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Open this opening'), findsOneWidget);
 
       await tester.tapAndSettle(find.text('See the games'));
       expect(find.widgetWithText(AppBar, 'One opening costs you points'), findsOneWidget);
       expect(find.text('Ada – Opponent 9'), findsOneWidget);
       expect(find.textContaining('Ada – Opponent 10'), findsNothing);
+    });
+
+    testWidgets('has a button for each advice, which does what that says', (tester) async {
+      await tester.startApp(screen: Screens.desktop);
+      tester.addTellingGames();
+
+      // The engine has seen no mistakes in these games, so there are none to practise.
+      for (final (finding, label, check) in [
+        (Finding.oneMistake, 'Practise', () => find.text('No mistakes here. Well played!')),
+        (Finding.missedMates, 'Practise', () => find.text('No mistakes here. Well played!')),
+        (Finding.hurry, 'Practise', () => find.text('No mistakes here. Well played!')),
+        (Finding.weakPart, 'Practise', () => find.text('No mistakes here. Well played!')),
+        (Finding.opening, 'Open this opening', () => find.byType(OpeningsScreen)),
+        (Finding.unconverted, 'Play one of them on', () => find.byType(PlayScreen)),
+        (Finding.resigned, 'Play one of them on', () => find.byType(PlayScreen)),
+      ]) {
+        await tester.goTo('/games/insights');
+        final page = tester.element(find.byType(InsightsOverview));
+        // On a page of its own, because only one of them is the first.
+        final route = MaterialPageRoute<void>(
+          builder: (_) => Consumer(
+            builder: (context, ref, _) {
+              final work = workOn(context, ref, group: const UserGames(), finding: finding)!;
+              return Scaffold(
+                body: FilledButton(onPressed: work.start, child: Text(work.label)),
+              );
+            },
+          ),
+        );
+        unawaited(Navigator.push(page, route));
+        await tester.pumpAndSettle();
+        final button = find.widgetWithText(FilledButton, label);
+        expect(button, findsOneWidget, reason: finding.name);
+        await tester.tapAndSettle(button);
+        expect(check(), findsWidgets, reason: finding.name);
+        if (route.isActive) Navigator.removeRoute(page, route);
+        await tester.goTo('/games');
+      }
+    });
+
+    testWidgets('has no button for an opening that is not in the book', (tester) async {
+      await tester.startApp();
+      for (var i = 0; i < 20; i++) {
+        tester.addGameThatSays(
+          number: i,
+          result: i < 10 ? '0-1' : '1-0',
+          opening: i < 10 ? 'Nobody’s Opening' : 'Italian Game',
+        );
+      }
+      await tester.goTo('/games/insights');
+      expect(find.text('One opening costs you points'), findsOneWidget);
+      expect(find.text('Open this opening'), findsNothing);
+      expect(find.text('See the games'), findsOneWidget);
     });
 
     testWidgets('names everything else that stands out, with the numbers', (tester) async {

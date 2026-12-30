@@ -12,7 +12,8 @@ import '../support/updates.dart';
 final _known = RegExp(
   '^(${[
     // Going back, closing, searching, and what else there is.
-    'Back( to .*)?', 'Close', 'Search.*', 'Clear.*', 'More(: .*)?', 'Stop (drawing|practising|training|thinking)',
+    'Back( to .*)?', 'Close',
+    'Cancel', 'Search.*', 'Clear.*', 'More(: .*)?', 'Stop (drawing|practising|training|thinking)',
     'Cancel the update',
     'Undo', 'Redo',
     // The arrows, for moves, mistakes, games and pages.
@@ -65,12 +66,16 @@ void main() {
         (tester) async {
           tester.platformDispatcher.textScaleFactorTestValue = textSize;
           addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+          final unknown = <String>{};
           await tester.startApp(screen: screen);
           // Text that overflows is reported as an exception.
           Future<void> check(String name) async {
             expect(tester.takeException(), isNull, reason: name);
-            signs.addAll(_signs(tester).where((it) => !_known.hasMatch(it)));
-            expect(signs.difference(_nameless), isEmpty, reason: name);
+            for (final sign in _signs(tester)) {
+              if (_known.hasMatch(sign)) continue;
+              signs.add(sign);
+              if (!_nameless.contains(sign)) unknown.add('$sign, on the page “$name”');
+            }
           }
 
           await onEveryScreen(tester, check);
@@ -85,6 +90,7 @@ void main() {
           await onUpdatePrompt(tester, screen, check);
           await onEngineOptions(tester, screen, check);
           await onStatistics(tester, screen, check);
+          expect(unknown, isEmpty, reason: 'These buttons need a name.');
           visits++;
         },
       );
