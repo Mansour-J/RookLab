@@ -73,11 +73,22 @@ void main() {
   });
   final builtIn = {if (hasStockfish) Download.stockfish};
 
+  // The simulator of CI has no connection now and then. Any other problem is a fault, and so is a third time.
+  Future<int> fetch(Download download, {int attempts = 3}) async {
+    try {
+      return await downloads.fetch(download).last;
+    } on DownloadException catch (error) {
+      if (error.problem != DownloadProblem.notConnected || attempts == 1) rethrow;
+    }
+    await Future<void>.delayed(const Duration(seconds: 10));
+    return fetch(download, attempts: attempts - 1);
+  }
+
   testWidgets('the engine and Maia can be downloaded', (tester) async {
     // The puzzles are too large to be loaded every time, and are nothing special for the system.
     for (final download in Download.of(DownloadGroup.players).toSet().difference(builtIn)) {
       expect(downloads.find(download), isNull);
-      expect(await downloads.fetch(download).last, downloads.sizeOf(download));
+      expect(await fetch(download), downloads.sizeOf(download));
       expect(downloads.find(download), isNotNull);
     }
   }, timeout: const Timeout(Duration(minutes: 5)));
