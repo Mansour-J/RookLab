@@ -107,9 +107,10 @@ enum AppDestination {
   static GamesScreen _games(GameGroup? group) => GamesScreen(
     group: group,
     boardMenu: const BoardMenu(),
-    pageOf: (group, {required hasBack}) => PlayerScreen(
+    pageOf: (group, {required hasBack, required isChosen}) => PlayerScreen(
       group,
       hasBack: hasBack,
+      isChosen: isChosen,
       insights: ({required count, required onAnalyse}) =>
           InsightSummary(group, path: groupLocation(group), count: count, onAnalyse: onAnalyse),
     ),

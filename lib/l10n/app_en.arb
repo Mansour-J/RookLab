@@ -3462,5 +3462,6 @@
   "isOn": "On",
   "isOff": "Off",
   "gotIt": "Got it",
-  "backToPuzzlePlayers": "Back to the players"
+  "backToPuzzlePlayers": "Back to the players",
+  "getGames": "Get the games"
 }

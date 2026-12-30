@@ -46,6 +46,50 @@ void main() {
       expect(page('Games'), findsOneWidget);
     });
 
+    // The app and the privacy page promise it.
+    testWidgets('ask no site for anything before the user does', (tester) async {
+      web.pages['https://lichess.org/api/games/user/bob'] = lichessGame(
+        id: 'game1000',
+        white: 'bob',
+      );
+      await open(tester, wide);
+      expect(find.text('Chess.com · You'), findsOneWidget);
+      expect(web.asked, isEmpty);
+
+      // Choosing somebody is asking for their games.
+      await tester.tapAndSettle(find.text('bob').first);
+      expect(web.asked, isNotEmpty);
+      expect(web.asked.where((it) => '$it'.contains('ada')), isEmpty);
+      expect(find.text('Eve'), findsOneWidget);
+
+      // They stay, and nobody is asked again, when the page is there by itself.
+      tester
+          .container()
+          .read(playersProvider.notifier)
+          .setIsUser(GameSite.chessCom, 'ada', isUser: false);
+      web.asked.clear();
+      await tester.openScreen('Training');
+      await tester.openScreen('Games');
+      expect(web.asked, isEmpty);
+    });
+
+    for (final button in ['Get the games', 'Look for new games']) {
+      testWidgets('have a button to ask: “$button”', (tester) async {
+        await tester.startApp(onBoard: false, screen: wide);
+        web.pages['https://lichess.org/api/games/user/bob'] = lichessGame(
+          id: 'game1000',
+          white: 'bob',
+        );
+        tester.container().read(playersProvider.notifier).see(GameSite.lichess, 'bob');
+        await tester.openScreen('Games');
+        expect(web.asked, isEmpty);
+        await tester.tapAndSettle(find.text(button));
+        expect(web.asked.where((it) => '$it'.contains('/games/user/bob')), hasLength(1));
+        expect(find.text('Get the games'), findsNothing);
+        expect(find.text('1 game'), findsOneWidget);
+      });
+    }
+
     testWidgets('keep the player that is open when the window gets smaller', (tester) async {
       await open(tester, wide);
       await tester.tapAndSettle(find.text('bob').first);

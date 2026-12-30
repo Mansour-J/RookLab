@@ -30,8 +30,8 @@ class GamesScreen extends ConsumerStatefulWidget {
   /// Whose page is open. Null for only the players.
   final GameGroup? group;
 
-  /// The page about a group.
-  final Widget Function(GameGroup group, {required bool hasBack}) pageOf;
+  /// The page about a group, and whether the user has chosen it. Otherwise it is only there because there is room.
+  final Widget Function(GameGroup group, {required bool hasBack, required bool isChosen}) pageOf;
 
   /// Leads to the board. The games do not know the feature that has it.
   final Widget boardMenu;
@@ -110,7 +110,7 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
               key: const ValueKey('page'),
               child: group == null
                   ? _list(players, others)
-                  : widget.pageOf(group, hasBack: !hasBoth),
+                  : widget.pageOf(group, hasBack: !hasBoth, isChosen: widget.group != null),
             ),
           ],
         );

@@ -36,7 +36,7 @@ typedef InsightsBuilder = Widget Function({required int count, required VoidCall
 /// A player, what their games say, and the games themselves. The games that belong to nobody have such
 /// a page too.
 class PlayerScreen extends ConsumerStatefulWidget {
-  PlayerScreen(this.group, {required this.insights, this.hasBack = true})
+  PlayerScreen(this.group, {required this.insights, this.hasBack = true, this.isChosen = true})
     : super(key: ValueKey(group));
 
   final GameGroup group;
@@ -46,6 +46,10 @@ class PlayerScreen extends ConsumerStatefulWidget {
 
   /// Whether it leads back to the players. They can be beside it.
   final bool hasBack;
+
+  /// Whether the user has opened it. In a wide window it also stands beside the players by itself. Then it
+  /// asks no site for anything, because the user did not ask either.
+  final bool isChosen;
 
   @override
   ConsumerState<PlayerScreen> createState() => _PlayerScreenState();
@@ -60,6 +64,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
 
   /// Whether the name at the top of the page is out of sight.
   bool _isNameHidden = false;
+
+  /// Whether the user has asked for the games on a page that opened by itself.
+  bool _hasAsked = false;
 
   /// The links of the games that the user has chosen.
   final _chosen = <String>{};
@@ -210,7 +217,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     final accounts = ref.watch(accountsProvider(_group));
     final online = [
       for (final account in accounts)
-        (account: account, state: ref.watch(playerGamesProvider(account))),
+        // Watching them loads them, unless they are there already.
+        if (widget.isChosen || _hasAsked || ref.watch(playerGamesProvider(account).exists))
+          (account: account, state: ref.watch(playerGamesProvider(account))),
     ];
     final onlineGames = [
       for (final (:account, :state) in online)
@@ -267,9 +276,10 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
               onRefresh: online.any((it) => it.state.isLoading)
                   ? null
                   : () {
-                      for (final account in accounts) {
+                      for (final (:account, state: _) in online) {
                         unawaited(ref.read(playerGamesProvider(account).notifier).refresh());
                       }
+                      setState(() => _hasAsked = true);
                     },
             ),
           ),
@@ -322,6 +332,14 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                 ? _End(isEmpty: shown.isEmpty, hasGames: all.isNotEmpty)
                 : Column(
                     children: [
+                      if (all.isEmpty && online.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: FilledButton(
+                            onPressed: () => setState(() => _hasAsked = true),
+                            child: Text(l10n.getGames),
+                          ),
+                        ),
                       for (final (:account, :state) in online)
                         _OnlineEnd(
                           account,
@@ -339,7 +357,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   }
 }
 
-/// Who it is, and how strong.
 /// What the page about [group] is called. The user has a name here too, unlike in [groupNameProvider].
 String _nameOf(GameGroup group, AppLocalizations l10n, WidgetRef ref) {
   final row = switch (group) {
@@ -349,6 +366,7 @@ String _nameOf(GameGroup group, AppLocalizations l10n, WidgetRef ref) {
   return row?.name ?? ref.watch(groupNameProvider(group)) ?? l10n.otherGames;
 }
 
+/// Who it is, and how strong.
 class _Header extends ConsumerWidget {
   const _Header(
     this.group, {
