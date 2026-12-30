@@ -151,7 +151,7 @@ void main() {
   });
 
   testWidgets('says whose games they are, also in the library', (tester) async {
-    await tester.startApp();
+    await tester.startApp(screen: Screens.desktop);
     addGames();
     await findPlayer(tester, 'ada');
     // Added before anything is known about the user.

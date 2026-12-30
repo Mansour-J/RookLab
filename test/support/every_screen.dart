@@ -244,6 +244,8 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await check('games of a player');
   await tester.drag(find.byType(CustomScrollView), const Offset(0, 500));
   await tester.pumpAndSettle();
+  await tester.ensureVisible(find.text('Any speed'));
+  await tester.pumpAndSettle();
   await tester.tapAndSettle(find.text('Any speed'));
   await check('filter');
   await tester.tapAndSettle(find.widgetWithText(MenuItemButton, 'Correspondence'));

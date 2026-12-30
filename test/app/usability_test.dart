@@ -44,8 +44,8 @@ void main() {
           Future<void> check(String name) async {
             expect(tester.takeException(), isNull, reason: name);
             for (final sign in _signs(tester)) {
-              if (signs.add(sign) && !_known.any((it) => it.hasMatch(sign)))
-                debugPrint('SIGN $sign @ $name');
+              if (!signs.add(sign) || _known.any((it) => it.hasMatch(sign))) continue;
+              debugPrint('SIGN $sign @ $name');
             }
           }
 

@@ -289,9 +289,9 @@ void main() {
     expect(find.text('Show the 4 games'), findsOneWidget);
 
     await tester.openAt('/games');
-    expect(find.textContaining('5 games'), findsOneWidget);
+    expect(find.textContaining('Chess.com · Lichess\n5 games'), findsOneWidget);
     expect(find.byTooltip('Forget Ada'), findsNothing);
-    await tester.tapAndSettle(find.textContaining(' / '));
+    await tester.tapAndSettle(find.textContaining(' / ').first);
     await tester.scrollUntilVisible(
       find.text('Zoe'),
       100,
@@ -307,8 +307,10 @@ void main() {
     await tester.tapAndSettle(find.text('Show all accounts together'));
     await tester.tapAndSettle(find.text('Separate the accounts'));
     expect(location(tester), '/games');
-    expect(find.text('adele'), findsOneWidget);
-    expect(find.text('Ada'), findsOneWidget);
+    // In the list, and one of them also beside it.
+    expect(find.text('adele'), findsWidgets);
+    expect(find.text('Ada'), findsWidgets);
+    expect(find.textContaining(' / '), findsNothing);
     expect(container.read(peopleProvider), isEmpty);
   });
 }

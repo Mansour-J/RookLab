@@ -5,6 +5,7 @@ import 'dart:convert';
 
 import 'package:clock/clock.dart';
 import 'package:dartchess/dartchess.dart' show Side;
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -367,7 +368,7 @@ void main() {
     web.problem = OnlineProblem.tooManyRequests;
     // The second time says nothing new.
     for (var i = 0; i < 2; i++) {
-      await tester.tapAndSettle(find.byTooltip('Look for new games'));
+      await tester.tapAndSettle(find.text('Look for new games'));
     }
     expect(await tester.takeTold(), [
       'app:area_use {area: games}',
@@ -617,6 +618,7 @@ void main() {
     expect(await tester.takeTold(), ['games:practice_start']);
     await tester.tapMoves(['d8f6']);
     await tester.tapAndSettle(find.text('Next'));
+    await tester.tapAndSettle(find.text('Hint'));
     await tester.tapAndSettle(find.text('Show the answer'));
     expect(await tester.takeTold(), [
       'training:exercise_finish {kind: mistake, is_solved: true, place: report}',
@@ -643,7 +645,8 @@ void main() {
     await undo('game');
 
     await tester.openAt('/games');
-    await tester.tapAndSettle(find.byTooltip('Remove Ada'));
+    await tester.tapAndSettle(find.byTooltip('More: Ada').first);
+    await tester.tapAndSettle(find.text('Remove Ada'));
     await undo('player');
 
     tester
@@ -665,33 +668,35 @@ void main() {
   _testEvent(EventKind.changeUndo, 'is also counted for a decision about a puzzle', (tester) async {
     await tester.startCounted(screen: Screens.desktop);
     await tester.addOwnPuzzles(2);
-    await tester.openAt('/training/own/other/puzzle?show=review&id=0');
+    await tester.openAt('/training/own/other/puzzle?id=0');
     await tester.takeTold();
-    await tester.tapAndSettle(find.text('Keep'));
+    await tester.pressKey(LogicalKeyboardKey.keyL);
     await tester.tapAndSettle(find.byTooltip('Undo'));
     expect(await tester.takeTold(), [
-      'training:puzzle_decide {decision: keep}',
+      'training:puzzle_decide {decision: leave_out}',
       'app:change_undo {item: own_puzzle}',
     ]);
     // After the last of them, the list has the button.
-    await tester.tapAndSettle(find.text('Keep'));
-    await tester.tapAndSettle(find.text('Keep'));
+    await tester.pressKey(LogicalKeyboardKey.keyL);
+    await tester.pressKey(LogicalKeyboardKey.keyL);
     await tester.tapAndSettle(find.text('Undo'));
     expect(await tester.takeTold(), [
-      'training:puzzle_decide {decision: keep}',
-      'training:puzzle_decide {decision: keep}',
+      'training:puzzle_decide {decision: leave_out}',
+      'training:puzzle_decide {decision: leave_out}',
       'app:change_undo {item: own_puzzle}',
     ]);
   });
 
-  _testEvent(EventKind.puzzleDecide, 'has the words of the buttons', (tester) async {
+  _testEvent(EventKind.puzzleDecide, 'says whether a puzzle was left out or brought back', (
+    tester,
+  ) async {
     await tester.startCounted(screen: Screens.desktop);
     await tester.addOwnPuzzles(2);
-    await tester.openAt('/training/own/other/puzzle?show=review&id=0');
+    await tester.openAt('/training/own/other/puzzle?id=0');
     await tester.takeTold();
-    await tester.tapAndSettle(find.text('Leave out'));
-    await tester.openAt('/training/own/other/puzzle?show=blocked&id=0');
-    await tester.tapAndSettle(find.widgetWithText(TextButton, 'Back to “New”').last);
+    await tester.pressKey(LogicalKeyboardKey.keyL);
+    await tester.openAt('/training/own/other/puzzle?show=leftOut&id=0');
+    await tester.pressKey(LogicalKeyboardKey.keyL);
     expect(await tester.takeTold(), [
       'training:puzzle_decide {decision: leave_out}',
       'training:puzzle_decide {decision: review}',
@@ -847,6 +852,7 @@ void main() {
 
     tester.library.setSide(tester.addOperaGame(), Side.black);
     await open('mistakes');
+    await tester.tapAndSettle(find.text('Hint'));
     await tester.tapAndSettle(find.text('Show the answer'));
     expect(await tester.takeTold(), [
       'training:exercise_finish {kind: mistake, is_solved: false, place: training}',
@@ -877,12 +883,8 @@ void main() {
     ]);
 
     await tester.addOwnPuzzles(1);
-    await open('own/other/puzzle?show=review&id=0');
-    // To look at it before deciding is no training.
-    await tester.tapAndSettle(find.text('Show the move'));
-    expect(await tester.takeTold(), isEmpty);
-    await tester.tapAndSettle(find.text('Keep'));
-    await open('own/other/puzzle?show=published&id=0');
+    await open('own/other/puzzle?id=0');
+    await tester.tapAndSettle(find.text('Hint'));
     await tester.tapAndSettle(find.text('Show the move'));
     expect(await tester.takeTold(), [
       'training:exercise_finish {kind: own_puzzle, is_solved: false, place: training}',

@@ -597,7 +597,7 @@ void main() {
         'puzzle',
         'storm',
         'streak',
-        'own puzzle',
+        'a puzzle from a game',
         'an opening',
         'repeat an opening',
         'trap',

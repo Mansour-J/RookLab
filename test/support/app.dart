@@ -290,7 +290,10 @@ final desktops = TargetPlatformVariant.desktop();
 final windows = TargetPlatformVariant.only(TargetPlatform.windows);
 
 extension BoardTester on WidgetTester {
+  /// With room for it, some of what is in the menu is a button too, and is not in the menu then.
   Future<void> chooseFromMenu(String label) async {
+    final button = find.widgetWithText(TextButton, label).hitTestable();
+    if (button.evaluate().isNotEmpty) return tapAndSettle(button);
     await tapAndSettle(find.byTooltip('More'));
     final item = find.widgetWithText(MenuItemButton, label);
     // In a small window the menu scrolls.

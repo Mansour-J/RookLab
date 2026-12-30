@@ -171,6 +171,7 @@ void main() {
     await open(tester);
     tester.resizeTo(const Size(640, 300));
     web.problem = OnlineProblem.siteFailed;
+    await tester.pumpAndSettle();
     await write(tester, 'Hello\n' * 9);
     await tester.tapAndSettle(find.text('Send'));
     expect(find.textContaining('could not be delivered').hitTestable(), findsOneWidget);
