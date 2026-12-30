@@ -71,6 +71,19 @@ extension on WidgetTester {
 
 void main() {
   group('a game that an earlier version saved', () {
+    testWidgets('stops if it has too many pieces for the engine, and says why', (tester) async {
+      savedTexts['play.json'] = _fromPosition
+          .replaceFirst('6k1/5ppp/8/8/8/8/5PPP/3R2K1 w', '4k3/8/8/8/8/P7/PPPPPPPP/4K3 w')
+          .replaceFirst('"d1d8"', '"b2b4"')
+          .replaceFirst(',"end":{"reason":"board","winner":"white"}', '');
+      await tester.startApp();
+      await tester.openScreen('Play');
+      await tester.letOpponentMove();
+      expect(tester.game.hasFailed, isTrue);
+      expect(find.textContaining('The computer cannot play that.'), findsOneWidget);
+      expect(find.text('Try again'), findsNothing);
+    });
+
     testWidgets('goes on where it was', (tester) async {
       await tester.openSaved(_withoutClock, answer: 'd7d6');
       expect(tester.game.line.line, 'e4 c5 Nf3 d6');

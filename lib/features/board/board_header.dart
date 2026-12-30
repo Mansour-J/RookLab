@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_status.dart';
+import 'package:rooklab/chess/piece_count.dart';
 import 'package:rooklab/chessboard/side_tile.dart';
 import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/chess_colors.dart';
@@ -112,6 +113,11 @@ class _ThreatText extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (!ref.watch(showsThreatProvider)) return const SizedBox();
+    // Nobody has looked for one there.
+    final hasTooManyPieces = ref.watch(
+      boardControllerProvider.select((state) => state.game.position.hasTooManyPieces),
+    );
+    if (hasTooManyPieces) return const SizedBox();
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final Threat(:move, :isLooking, :hasFailed) = ref.watch(boardThreatProvider);

@@ -17,6 +17,11 @@ class EngineException implements Exception {
   String toString() => 'EngineException: $message';
 }
 
+/// No engine is asked about such a position. This one still works. See [EngineTask.isImpossible].
+final class ImpossiblePosition extends EngineException {
+  const ImpossiblePosition() : super('A side has too many pieces');
+}
+
 /// A chess engine that thinks about one position at a time.
 class Engine {
   Engine._(this._connection, {required this.isTrusted}) {
@@ -116,7 +121,8 @@ class Engine {
 
   /// Thinks about [task], and reports every time it has looked further ahead.
   ///
-  /// The stream ends when the engine is finished, and with an [EngineException] if it breaks down. The
+  /// The stream ends when the engine is finished, and with an [EngineException] if it breaks down, or if it
+  /// must not get this task. The
   /// engine stops when nobody listens any more, or when there is another task.
   ///
   /// A task [inBackground] waits until there is nothing else to do. If something comes in between, it
@@ -148,7 +154,9 @@ class Engine {
 
   Stream<Evaluation> _begin(_Search search, {bool inBackground = false}) {
     search.results.onCancel = () => _drop(search);
-    if (_isGone) {
+    if (search.task.isImpossible) {
+      search.fail(const ImpossiblePosition());
+    } else if (_isGone) {
       search.fail();
     } else if (inBackground) {
       final isIdle = _background.contains(_current);
@@ -363,8 +371,8 @@ class _Search {
 
   void finish() => unawaited(results.close());
 
-  void fail() {
-    results.addError(const EngineException('It ended unexpectedly'));
+  void fail([EngineException reason = const EngineException('It ended unexpectedly')]) {
+    results.addError(reason);
     finish();
   }
 }

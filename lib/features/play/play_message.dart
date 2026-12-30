@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_status.dart';
+import 'package:rooklab/chess/piece_count.dart';
 import 'package:rooklab/design/chess_colors.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/downloads.dart';
@@ -43,6 +44,9 @@ class PlayMessage extends ConsumerWidget {
       ...setup.downloads,
     }.any((download) => !ref.watch(isReadyProvider(download)));
 
+    // A version before 1.10.0 may have begun such a game.
+    final isImpossible = state.game.start.position.hasTooManyPieces;
+
     final turn = switch (state.mover) {
       Person() when state.isPremoveIllegal => l10n.premoveIsIllegal,
       Person() when setup.side == null => line.status.headline(l10n),
@@ -64,6 +68,12 @@ class PlayMessage extends ConsumerWidget {
         isWon ? colors.goodMove : colors.primary,
         _result(l10n, end, setup.side),
         _reason(l10n, end, line.status, setup.side),
+      ),
+      _ when state.hasFailed && isImpossible => (
+        Icons.error,
+        colors.error,
+        l10n.tooManyPiecesToPlay,
+        null,
       ),
       _ when state.hasFailed => (
         isMissing ? Icons.download : Icons.error,
@@ -177,7 +187,7 @@ class PlayMessage extends ConsumerWidget {
                 ].join('. '),
               ),
             ),
-            if (end != null)
+            if (end != null || state.hasFailed && isImpossible)
               const SizedBox()
             else if (state.hasFailed)
               TextButton(

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:dartchess/dartchess.dart';
+import 'package:rooklab/chess/piece_count.dart';
 import 'package:rooklab/engine/engine_limit.dart';
 
 /// How good a position is, always seen from White's side.
@@ -168,6 +169,9 @@ final class EngineTask {
     if (moves.isNotEmpty) 'moves',
     for (final move in moves) move.uci,
   ].join(' ');
+
+  /// Whether no engine may get it. See [PieceCount.hasTooManyPieces].
+  bool get isImpossible => _start.hasTooManyPieces;
 
   static Move _ordinary(Position position, Move move) {
     if (move is! NormalMove || position.board.roleAt(move.from) != Role.king) return move;

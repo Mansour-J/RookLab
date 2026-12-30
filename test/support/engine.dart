@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:rooklab/bots/bot.dart';
+import 'package:rooklab/chess/piece_count.dart';
 import 'package:rooklab/engine/engine_connection.dart';
 import 'package:rooklab/engine/engine_device.dart';
 import 'package:rooklab/maia/maia.dart';
@@ -79,8 +80,19 @@ class FakeEngine implements EngineConnection {
       say('No such option: $name');
     }
     if (command == 'isready') say('readyok');
+    if (_isRefused(command)) {
+      say('info string CRITICAL ERROR: Unsupported position.');
+      return die();
+    }
     if (command.startsWith('go')) isSearching = true;
     if (command == 'stop' && isObedient) finish();
+  }
+
+  /// Stockfish 19 ends itself if it gets one of these.
+  static bool _isRefused(String command) {
+    if (!command.startsWith('position fen ')) return false;
+    final fen = command.substring('position fen '.length).split(' moves').first;
+    return Chess.fromSetup(Setup.parseFen(fen), ignoreImpossibleCheck: true).hasTooManyPieces;
   }
 
   static final _setting = RegExp('^setoption name (.+?) value ');

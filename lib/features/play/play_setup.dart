@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/chess960.dart';
+import 'package:rooklab/chess/piece_count.dart';
 import 'package:rooklab/chessboard/mini_board.dart';
 import 'package:rooklab/design/choice_bar.dart';
 import 'package:rooklab/downloads/download.dart';
@@ -95,6 +96,7 @@ class PlaySetup extends ConsumerWidget {
                           from,
                           text: position.turn == side ? l10n.youMoveFirst : l10n.computerMovesFirst,
                         ),
+                        ImpossibleStartNotice(position: position),
                         Chess960Notice(position: position, opponent: opponent),
                       ],
                       _Section(
@@ -178,7 +180,7 @@ class PlaySetup extends ConsumerWidget {
                   child: SizedBox(
                     width: double.infinity,
                     child: FilledButton.icon(
-                      onPressed: start,
+                      onPressed: (from?.position.hasTooManyPieces ?? false) ? null : start,
                       icon: const Icon(Icons.play_arrow),
                       label: Text(l10n.startGame),
                     ),

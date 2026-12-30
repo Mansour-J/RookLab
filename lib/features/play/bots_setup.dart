@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/chess/piece_count.dart';
 import 'package:rooklab/design/choice_bar.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/download_prompt.dart';
@@ -44,8 +45,9 @@ class BotsSetup extends ConsumerWidget {
     }
 
     return SetupPage(
-      onStart: start,
+      onStart: (position?.hasTooManyPieces ?? false) ? null : start,
       children: [
+        if (position != null) ImpossibleStartNotice(position: position),
         if (position != null)
           Chess960Notice(
             position: position,

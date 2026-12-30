@@ -5,6 +5,7 @@ import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_status.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/downloads.dart';
+import 'package:rooklab/engine/engine.dart';
 import 'package:rooklab/engine/engine_limit.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/engine/evaluation.dart';
@@ -121,6 +122,9 @@ class GameAnalyser extends Notifier<AnalyserState> {
           await _analyse(id, kind);
           // The user may want a deep report by now.
           if (_isNeeded(id, kind)) cancel(id);
+        } on ImpossiblePosition {
+          // Its report says why there is none. The engine is fine, so the others get theirs.
+          cancel(id);
         } on Exception catch (error) {
           // Without an engine there is no point in going on with the others. The next attempt gets a new one.
           if (!ref.mounted) return;

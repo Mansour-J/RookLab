@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/chess/chess960.dart';
 import 'package:rooklab/chess/game.dart';
+import 'package:rooklab/chess/piece_count.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/engine/engine_limit.dart';
@@ -79,7 +80,7 @@ class ThreatController extends Notifier<Threat> {
       // Riverpod does not allow this during the call itself.
       ..onResume(() => scheduleMicrotask(_restart));
     final (position: shown, :isInFront, :isChess960) = _task;
-    final position = shown?.withOtherTurn;
+    final position = (shown?.hasTooManyPieces ?? false) ? null : shown?.withOtherTurn;
     final known = ref.watch(_knownProvider(isInFront));
     if (known[position?.fen] case final move?) return Threat(move: _nodeOf(position!, move));
     if (!isInFront && !ref.watch(isReadyProvider(Download.stockfish))) return const Threat();

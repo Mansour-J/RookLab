@@ -430,6 +430,33 @@ void main() {
       await tester.analyseEverything();
       expect(find.byType(EvaluationChart), findsOneWidget);
     });
+
+    testWidgets('is not made of a game with too many pieces, and the next one gets its own', (
+      tester,
+    ) async {
+      await tester.startApp();
+      final added = tester.library.add([
+        readGame('[White "A"]\n[FEN "4k3/8/8/8/8/P7/PPPPPPPP/4K3 w - - 0 1"]\n\n1. b4 *').game,
+        readGame('[White "B"]\n\n1. e4 *').game,
+      ]);
+      tester.container().read(gameAnalyserProvider.notifier).analyse([
+        for (final (:id, isNew: _) in added) id,
+      ]);
+      await tester.pump();
+      await tester.pump();
+      await tester.analyseEverything();
+      final state = tester.container().read(gameAnalyserProvider);
+      expect(state.waiting, isEmpty);
+      expect(state.failed, isNull);
+      expect(
+        [for (final (:id, isNew: _) in added) tester.library.row(id)!.isAnalysed],
+        [false, true],
+      );
+      await openOtherGames(tester);
+      await tester.tapAndSettle(find.text('A'));
+      expect(find.textContaining('The engine cannot analyse that.'), findsOneWidget);
+      expect(find.text('Analyse'), findsNothing);
+    });
   });
 
   group('a report is', () {

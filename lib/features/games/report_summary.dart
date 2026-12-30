@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/chess/piece_count.dart';
 import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/chess_colors.dart';
 import 'package:rooklab/design/choice_bar.dart';
@@ -37,6 +38,14 @@ class ReportSummary extends ConsumerWidget {
     final state = ref.watch(reportProvider(id));
     final report = state?.report;
     if (state == null) return const SizedBox();
+    if (report == null && state.game.start.position.hasTooManyPieces) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text(l10n.tooManyPiecesForEngine, textAlign: TextAlign.center),
+        ),
+      );
+    }
     if (report == null) {
       return Center(
         child: SingleChildScrollView(padding: const EdgeInsets.all(16), child: _NoReport(id)),

@@ -142,6 +142,26 @@ void main() {
     expect(tester.arrow, isNull);
   });
 
+  testWidgets('is not asked about a position with too many pieces', (tester) async {
+    storePreferences({PreferenceKey.threatIsShown.storageKey: 'shown'});
+    await tester.startApp();
+    await tester.turnEngineOn();
+    final board = tester.container().read(boardControllerProvider.notifier);
+    board.load(gameFrom('4k3/8/8/8/8/P7/PPPPPPPP/4K3 w - - 0 1'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('The engine cannot analyse that.'), findsOneWidget);
+    expect(find.text('Try again'), findsNothing);
+    expect(find.text('No threat here'), findsNothing);
+    expect(engine.isClosed, isFalse);
+
+    // The same engine goes on with the next position.
+    board.load(Game());
+    await tester.pump();
+    expect(find.textContaining('The engine cannot analyse that.'), findsNothing);
+    expect(find.text('The engine has stopped working.'), findsNothing);
+    expect(engine.isSearching, isTrue);
+  });
+
   testWidgets('rests while another screen is open or the app is hidden', (tester) async {
     await tester.startApp();
     await tester.turnEngineOn();

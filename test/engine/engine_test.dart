@@ -60,6 +60,20 @@ void main() {
     ]);
   });
 
+  test('never hears of a position with too many pieces, and goes on with others', () async {
+    final impossible = _task(gameFrom('4k3/8/8/8/8/P7/PPPPPPPP/4K3 w - - 0 1'));
+    fake.commands.clear();
+    final refusal = throwsA(isA<ImpossiblePosition>());
+    await expectLater(engine.evaluate(impossible), refusal);
+    await expectLater(engine.choose(impossible), refusal);
+    await expectLater(engine.analyse(impossible, inBackground: true).toList(), refusal);
+    expect(fake.commands, isEmpty);
+
+    final choice = engine.choose(_task(Game()));
+    fake.finish('d2d4');
+    expect((await choice)?.uci, 'd2d4');
+  });
+
   test('chooses a move with the skill it is given, and forgets about it afterwards', () async {
     fake.commands.clear();
     EngineTask task({required int skill}) => EngineTask(
