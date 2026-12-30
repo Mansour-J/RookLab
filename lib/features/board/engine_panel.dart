@@ -26,6 +26,7 @@ class EnginePanel extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final Analysis(:task, :evaluation, :hasFailed, :engineName) = ref.watch(analysisProvider);
     if (task == null) return _Message(l10n.gameIsOver);
+    if (task.isImpossible) return _Message(l10n.tooManyPiecesForEngine);
     if (hasFailed) {
       final isMissing = !ref.watch(isReadyProvider(Download.stockfish));
       return _Message(

@@ -33,6 +33,16 @@ void main() {
 
   bool canUse(WidgetTester tester) => tester.widget<FilledButton>(use).onPressed != null;
 
+  testWidgets('the computer does not play with too many pieces', (tester) async {
+    await paste(tester, '4k3/8/8/8/8/P7/PPPPPPPP/4K3 w - - 0 1');
+    await tester.tapAndSettle(use);
+    expect(find.textContaining('The computer cannot play that.'), findsOneWidget);
+    final play = find.widgetWithText(FilledButton, 'Play');
+    expect(tester.widget<FilledButton>(play).onPressed, isNull);
+    await tester.tapAndSettle(find.byTooltip('Cancel'));
+    expect(tester.widget<FilledButton>(play).onPressed, isNotNull);
+  });
+
   testWidgets('a game can begin in a pasted position', (tester) async {
     const fen = '4k3/8/8/8/8/8/4P3/4K3 b - - 5 40';
     await paste(tester, fen);

@@ -183,6 +183,8 @@
   "playBestMove": "Play the best move",
   "engineIsThinking": "Thinking…",
   "engineFailed": "The engine has stopped working.",
+  "tooManyPiecesForEngine": "One side has more pieces here than any game can give it. The engine cannot analyse that.",
+  "tooManyPiecesToPlay": "One side has more pieces here than any game can give it. The computer cannot play that.",
   "tryAgain": "Try again",
   "depthNumber": "Depth {depth}",
   "@depthNumber": {

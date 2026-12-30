@@ -19,7 +19,8 @@ import 'package:rooklab/l10n/app_localizations.dart';
 class SetupPage extends ConsumerWidget {
   const SetupPage({super.key, required this.onStart, required this.children});
 
-  final VoidCallback onStart;
+  /// Null if there can be no such game.
+  final VoidCallback? onStart;
   final List<Widget> children;
 
   static const _maxContentWidth = 560.0;

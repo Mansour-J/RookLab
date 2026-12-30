@@ -11,6 +11,7 @@ import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/engine/engine_settings.dart';
+import 'package:rooklab/engine/piece_count.dart';
 import 'package:rooklab/exercises/review_words.dart';
 import 'package:rooklab/features/games/evaluation_chart.dart';
 import 'package:rooklab/features/games/report_controller.dart';
@@ -37,6 +38,14 @@ class ReportSummary extends ConsumerWidget {
     final state = ref.watch(reportProvider(id));
     final report = state?.report;
     if (state == null) return const SizedBox();
+    if (report == null && state.game.start.position.hasTooManyPieces) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text(l10n.tooManyPiecesForEngine, textAlign: TextAlign.center),
+        ),
+      );
+    }
     if (report == null) {
       return Center(
         child: SingleChildScrollView(padding: const EdgeInsets.all(16), child: _NoReport(id)),

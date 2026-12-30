@@ -7,6 +7,7 @@ import 'package:rooklab/chess/chess960.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_status.dart';
 import 'package:rooklab/design/notice.dart';
+import 'package:rooklab/engine/piece_count.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -45,6 +46,21 @@ class PastedStart extends ConsumerWidget {
       onTap: () => unawaited(ask()),
     );
   }
+}
+
+/// Says so if the computer cannot play from [position].
+class ImpossibleStartNotice extends StatelessWidget {
+  const ImpossibleStartNotice({super.key, required this.position});
+
+  final Position position;
+
+  @override
+  Widget build(BuildContext context) => position.hasTooManyPieces
+      ? Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          child: Notice.warning(AppLocalizations.of(context).tooManyPiecesToPlay),
+        )
+      : const SizedBox();
 }
 
 /// Says so if the [opponent] does not know the kind of chess that begins in [position].

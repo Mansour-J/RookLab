@@ -12,6 +12,7 @@ import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/engine/engine_troubles.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/engine/own_engine.dart';
+import 'package:rooklab/engine/piece_count.dart';
 import 'package:rooklab/engine/tablebases.dart';
 
 /// What the other side would play if it were its turn.
@@ -79,7 +80,7 @@ class ThreatController extends Notifier<Threat> {
       // Riverpod does not allow this during the call itself.
       ..onResume(() => scheduleMicrotask(_restart));
     final (position: shown, :isInFront, :isChess960) = _task;
-    final position = shown?.withOtherTurn;
+    final position = (shown?.hasTooManyPieces ?? false) ? null : shown?.withOtherTurn;
     final known = ref.watch(_knownProvider(isInFront));
     if (known[position?.fen] case final move?) return Threat(move: _nodeOf(position!, move));
     if (!isInFront && !ref.watch(isReadyProvider(Download.stockfish))) return const Threat();

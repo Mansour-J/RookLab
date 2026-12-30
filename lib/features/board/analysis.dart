@@ -99,6 +99,7 @@ class AnalysisController extends Notifier<Analysis> {
 
     final task = ref.watch(_taskProvider);
     if (task == null) return const Analysis();
+    if (task.isImpossible) return Analysis(task: task);
     final isChess960 = ref.watch(
       boardControllerProvider.select((state) => state.game.start.position.castlesAsInChess960),
     );
