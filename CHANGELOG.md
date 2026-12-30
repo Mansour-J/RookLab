@@ -9,7 +9,7 @@ What has changed in each release, for the people who use RookLab. The format fol
 ### Added
 
 - "Start" on the training page goes through everything that is due today, whatever kind it is
-- A hint in puzzles and exercises: first it marks the piece, then it shows the move
+- A hint in puzzles and exercises: first it names the piece, then it shows the move
 - Adding a player asks whether that is you. Pages that need your games ask the same instead of staying empty
 - Advice about your games has a button to the exercise that helps with it
 - In settings, an index with a page for each part. In a wide window they are side by side
