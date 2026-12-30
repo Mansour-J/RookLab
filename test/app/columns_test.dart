@@ -68,18 +68,28 @@ void main() {
       expect(find.byType(AppBar), findsOneWidget);
     });
 
-    testWidgets('the name comes into the bar when the page is scrolled', (tester) async {
-      await open(tester, Screens.phone);
-      web.pages['https://lichess.org/api/games/user/bob'] = [
-        for (var i = 0; i < 12; i++)
-          lichessGame(id: 'game${1000 + i}', white: 'bob', black: 'Opponent $i'),
-      ].join('\n');
-      await tester.openAt('/games/players/lichess/bob');
-      expect(page('bob'), findsNothing);
-      await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
-      await tester.pumpAndSettle();
-      expect(page('bob').hitTestable(), findsOneWidget);
-    });
+    // The user's own page has a name too.
+    for (final isUser in [false, true]) {
+      testWidgets(
+        'the name comes into the bar when the page is scrolled${isUser ? ', the user\'s too' : ''}',
+        (tester) async {
+          await open(tester, Screens.phone);
+          tester
+              .container()
+              .read(playersProvider.notifier)
+              .setIsUser(GameSite.lichess, 'bob', isUser: isUser);
+          web.pages['https://lichess.org/api/games/user/bob'] = [
+            for (var i = 0; i < 12; i++)
+              lichessGame(id: 'game${1000 + i}', white: 'bob', black: 'Opponent $i'),
+          ].join('\n');
+          await tester.openAt('/games/players/lichess/bob');
+          expect(page('bob'), findsNothing);
+          await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
+          await tester.pumpAndSettle();
+          expect(page('bob').hitTestable(), findsOneWidget);
+        },
+      );
+    }
   });
 
   testWidgets('before a game the choices are in two columns, with “Play” below', (tester) async {

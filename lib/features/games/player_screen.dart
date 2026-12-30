@@ -246,9 +246,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
               icon: const Icon(Icons.arrow_back),
             )
           : null,
-      title: _isNameHidden
-          ? Text(ref.watch(groupNameProvider(_group)) ?? l10n.otherGames)
-          : const SizedBox(),
+      title: _isNameHidden ? Text(_nameOf(_group, l10n, ref)) : const SizedBox(),
       bottom: _chosen.isEmpty
           ? null
           : _ChosenBar(
@@ -342,6 +340,15 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
 }
 
 /// Who it is, and how strong.
+/// What the page about [group] is called. The user has a name here too, unlike in [groupNameProvider].
+String _nameOf(GameGroup group, AppLocalizations l10n, WidgetRef ref) {
+  final row = switch (group) {
+    GamesOfPlayer(:final site, :final name) => ref.watch(playersProvider).find(site, name),
+    _ => null,
+  };
+  return row?.name ?? ref.watch(groupNameProvider(group)) ?? l10n.otherGames;
+}
+
 class _Header extends ConsumerWidget {
   const _Header(
     this.group, {
@@ -419,10 +426,7 @@ class _Header extends ConsumerWidget {
                   children: [
                     Semantics(
                       header: true,
-                      child: Text(
-                        row?.name ?? ref.watch(groupNameProvider(group)) ?? l10n.otherGames,
-                        style: theme.textTheme.headlineSmall,
-                      ),
+                      child: Text(_nameOf(group, l10n, ref), style: theme.textTheme.headlineSmall),
                     ),
                     Text(
                       [
