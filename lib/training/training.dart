@@ -222,15 +222,18 @@ class Training extends Notifier<TrainingState> {
     finishReview(TrainingKind.trap, review, isSolved: isSolved);
   }
 
-  /// Returns by how much the rating changed.
-  int finishPuzzle(Puzzle puzzle, {required bool isSolved}) {
+  /// Returns by how much the rating changed. With a hint it stays as it is, because that says little about what is
+  /// too difficult.
+  int finishPuzzle(Puzzle puzzle, {required bool isSolved, bool hadHint = false}) {
     final before = state.puzzleRating;
-    final after = puzzleRatingAfter(
-      rating: before,
-      puzzleRating: puzzle.rating,
-      isSolved: isSolved,
-      puzzlesDone: state.puzzles.length,
-    );
+    final after = hadHint
+        ? before
+        : puzzleRatingAfter(
+            rating: before,
+            puzzleRating: puzzle.rating,
+            isSolved: isSolved,
+            puzzlesDone: state.puzzles.length,
+          );
     _table.addAttempt(
       (kind: TrainingKind.puzzle, item: puzzle.id, isSolved: isSolved, rating: after, doneAt: _now),
       id: newId(),

@@ -12,6 +12,7 @@ import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/engine/piece_count.dart';
 import 'package:rooklab/features/board/board_command.dart';
 import 'package:rooklab/features/board/board_controller.dart';
+import 'package:rooklab/features/board/board_controls.dart';
 import 'package:rooklab/features/board/board_threat.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/marks/threat.dart';
@@ -29,21 +30,24 @@ class BoardHeader extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final game = ref.watch(boardControllerProvider.select((state) => state.game));
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
-      child: Row(
-        children: [
-          IconButton(
-            onPressed: onBack,
-            tooltip: AppLocalizations.of(context).leaveBoard,
-            icon: const Icon(Icons.arrow_back),
-          ),
-          const SizedBox(width: 4),
-          Expanded(child: _Status(game: game)),
-          const BoardCommandButton(BoardCommand.undo),
-          const BoardCommandButton(BoardCommand.redo),
-          const _Menu(),
-        ],
+    return LayoutBuilder(
+      builder: (context, constraints) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+        child: Row(
+          children: [
+            IconButton(
+              onPressed: onBack,
+              tooltip: AppLocalizations.of(context).leaveBoard,
+              icon: const Icon(Icons.arrow_back),
+            ),
+            const SizedBox(width: 4),
+            Expanded(child: _Status(game: game)),
+            const BoardCommandButton(BoardCommand.undo),
+            const BoardCommandButton(BoardCommand.redo),
+            // The buttons for the moves are as wide as this.
+            _Menu(hasFlip: !BoardControls.hasFlip(context, constraints.maxWidth)),
+          ],
+        ),
       ),
     );
   }
@@ -191,7 +195,10 @@ class _Detail extends StatelessWidget {
 
 /// What is needed less often.
 class _Menu extends ConsumerWidget {
-  const _Menu();
+  const _Menu({required this.hasFlip});
+
+  /// Whether there is no other place for turning the board.
+  final bool hasFlip;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -213,12 +220,14 @@ class _Menu extends ConsumerWidget {
         ),
       ),
     );
+    final hasActions = !BoardControls.hasActions(context);
     final items = [
+      if (hasFlip) item(BoardCommand.flip),
       item(BoardCommand.newGame),
       item(BoardCommand.newChess960),
       item(BoardCommand.load),
       item(BoardCommand.editPosition),
-      item(BoardCommand.analyse),
+      if (hasActions) item(BoardCommand.analyse),
       item(BoardCommand.threat, isOn: ref.watch(showsThreatProvider)),
       item(BoardCommand.marks),
       item(BoardCommand.findGames),
@@ -227,9 +236,10 @@ class _Menu extends ConsumerWidget {
       item(BoardCommand.copyPosition),
       const Divider(),
       item(BoardCommand.annotate),
-      item(BoardCommand.draw, isOn: state.pen != null),
+      if (hasActions) item(BoardCommand.draw, isOn: state.pen != null),
       const Divider(),
-      item(BoardCommand.makeMainLine),
+      // Only in a variation there is something to do.
+      if (BoardCommand.makeMainLine.isPossible(state)) item(BoardCommand.makeMainLine),
       item(BoardCommand.delete),
       const Divider(),
       // With a mouse there is a keyboard, and the field for typing moves is always there.

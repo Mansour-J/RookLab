@@ -1,5 +1,6 @@
 import 'package:dartchess/dartchess.dart' show Move, Side;
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/chess/game_outcome.dart';
 import 'package:rooklab/chess/game_speed.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chessboard/mini_board.dart';
@@ -7,6 +8,7 @@ import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/chess_colors.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/notation/evaluation_bar.dart';
+import 'package:rooklab/notation/game_outcome_words.dart';
 import 'package:rooklab/notation/game_speed_words.dart';
 
 /// How a game ended on the board.
@@ -197,28 +199,6 @@ class _Player extends StatelessWidget {
       ],
     );
   }
-}
-
-/// How a game ended for one of the players.
-enum GameOutcome {
-  won,
-  lost,
-  drawn;
-
-  /// Null if the game has no result, or it is not known whose game it was.
-  static GameOutcome? of(String result, Side? side) => switch ((result, side)) {
-    (_, null) => null,
-    ('1/2-1/2', _) => drawn,
-    ('1-0', Side.white) || ('0-1', Side.black) => won,
-    ('1-0', Side.black) || ('0-1', Side.white) => lost,
-    _ => null,
-  };
-
-  String label(AppLocalizations l10n) => switch (this) {
-    won => l10n.outcomeWon,
-    lost => l10n.outcomeLost,
-    drawn => l10n.outcomeDrawn,
-  };
 }
 
 class _Outcome extends StatelessWidget {

@@ -5,6 +5,7 @@ import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/board_location.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/library/choose_games.dart';
 import 'package:rooklab/notation/load_dialog.dart';
 
 /// A button for the pages that lead to the board, with the ways to begin there. The app gives it to
@@ -19,7 +20,7 @@ class BoardMenu extends ConsumerWidget {
     BoardController controller() => ref.read(boardControllerProvider.notifier);
 
     Future<void> load() async {
-      final game = await showLoadDialog(context);
+      final game = await showLoadDialog(context, chooseFiles: ref.read(chooseGameTextsProvider));
       if (game == null || !context.mounted) return;
       controller().load(game);
       context.go(boardLocation);
@@ -51,10 +52,10 @@ class BoardMenu extends ConsumerWidget {
             ),
           ),
       ],
-      builder: (context, menu, _) => IconButton(
+      builder: (context, menu, _) => TextButton.icon(
         onPressed: () => menu.isOpen ? menu.close() : menu.open(),
-        tooltip: l10n.destinationBoard,
         icon: const Icon(Icons.grid_on_outlined),
+        label: Text(l10n.destinationBoard),
       ),
     );
   }

@@ -121,6 +121,12 @@ extension MoveWords on MoveNode {
   static final _san = RegExp(r'^([KQRBN])?([a-h]?[1-8]?)(x)?([a-h][1-8])(?:=([QRBN]))?[+#]?$');
 }
 
+/// Names the piece that makes [move], which is less than the move: "Look at your knight on f3".
+String pieceHint(AppLocalizations l10n, Position position, Move move) {
+  final from = (move as NormalMove).from;
+  return l10n.hintPiece(position.board.roleAt(from)!.name(l10n), from.name);
+}
+
 extension RoleName on Role {
   String name(AppLocalizations l10n) => switch (this) {
     Role.pawn => l10n.pawn,

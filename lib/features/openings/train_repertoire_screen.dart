@@ -74,10 +74,10 @@ class _TrainRepertoireScreenState extends ConsumerState<TrainRepertoireScreen> {
       subtitle: l10n.exerciseNumber(_index + 1, _exercises.length),
       question: l10n.repertoireQuestion,
       seenText: position == null ? l10n.puzzleSeen : null,
-      onFinished: ({required isSolved}) {
+      onFinished: (outcome) {
         // Going through everything is practice, and does not change when a position comes back.
         if (position != null) {
-          ref.read(trainingProvider.notifier).finishPosition(position, isSolved: isSolved);
+          ref.read(trainingProvider.notifier).finishPosition(position, isSolved: outcome.isSolved);
         }
       },
       nextLabel: isLast ? l10n.finish : l10n.nextOne,

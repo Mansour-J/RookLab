@@ -22,7 +22,7 @@ class OwnPuzzlesEntry extends ConsumerWidget {
     final isWaiting = puzzles.having(PuzzleStatus.ready).isNotEmpty;
     return AsButton(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        padding: const EdgeInsets.only(top: 8),
         child: Card(
           child: InkWell(
             onTap: () => context.go(ownPuzzlesLocation),

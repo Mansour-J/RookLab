@@ -40,6 +40,8 @@ class BoardView extends ConsumerStatefulWidget {
     this.premove,
     this.onPremove,
     this.onIdleTap,
+    this.onStep,
+    this.canSwipe = false,
   });
 
   final Position position;
@@ -98,6 +100,12 @@ class BoardView extends ConsumerStatefulWidget {
   /// a piece, nor let go of one, nor moved one, nor drew. Dragging is no tap.
   final VoidCallback? onIdleTap;
 
+  /// Goes one move back, with -1, or on, with 1. The wheel of a mouse does that.
+  final ValueChanged<int>? onStep;
+
+  /// Whether swiping calls [onStep] as well. Only for a board on which no piece can be moved.
+  final bool canSwipe;
+
   @override
   ConsumerState<BoardView> createState() => _BoardViewState();
 }
@@ -150,6 +158,31 @@ class _BoardViewState extends ConsumerState<BoardView> {
     } else {
       signals.give(Signal.select);
     }
+  }
+
+  /// How far the wheel was turned since the last step.
+  double _turned = 0;
+
+  /// The least that is a step. A mouse turns by more at once, and a touchpad by much less.
+  static const _oneStep = 40.0;
+
+  void _onPointerSignal(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent || widget.onStep == null) return;
+    // Otherwise the page would scroll at the same time.
+    GestureBinding.instance.pointerSignalResolver.register(event, (event) {
+      final by = (event as PointerScrollEvent).scrollDelta.dy;
+      if (by.sign != _turned.sign) _turned = 0;
+      _turned += by;
+      if (_turned.abs() < _oneStep) return;
+      widget.onStep?.call(_turned.sign.toInt());
+      _turned = 0;
+    });
+  }
+
+  /// As with the pages of a book: to the left is on.
+  void _onSwipe(DragEndDetails details) {
+    final speed = details.primaryVelocity ?? 0;
+    if (speed != 0) widget.onStep?.call(speed < 0 ? 1 : -1);
   }
 
   /// Whether no piece is chosen, and nobody is asked what a pawn becomes.
@@ -266,7 +299,7 @@ class _BoardViewState extends ConsumerState<BoardView> {
       dragTargetKind: hasMouse ? DragTargetKind.square : defaults.dragTargetKind,
     );
 
-    return Semantics(
+    final view = Semantics(
       container: true,
       label: [
         widget.semanticLabel,
@@ -343,6 +376,11 @@ class _BoardViewState extends ConsumerState<BoardView> {
           },
         ),
       ),
+    );
+    if (widget.onStep == null) return view;
+    return Listener(
+      onPointerSignal: _onPointerSignal,
+      child: widget.canSwipe ? GestureDetector(onHorizontalDragEnd: _onSwipe, child: view) : view,
     );
   }
 }

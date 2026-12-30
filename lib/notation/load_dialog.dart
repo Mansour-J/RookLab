@@ -13,7 +13,8 @@ import 'package:rooklab/notation/game_title.dart';
 /// Asks for a game or a position as text. Returns null if there is none after all.
 ///
 /// If [paste] is true, this starts with what is on the clipboard. The [title], the [explanation] and the
-/// [action] say what the game is for. If it is of no use for that, [problemIn] says why.
+/// [action] say what the game is for. If it is of no use for that, [problemIn] says why. [chooseFiles] lets the user
+/// choose files and returns what is in them.
 Future<Game?> showLoadDialog(
   BuildContext context, {
   bool paste = false,
@@ -21,6 +22,7 @@ Future<Game?> showLoadDialog(
   String? explanation,
   String? action,
   String? Function(Game game)? problemIn,
+  Future<List<String>> Function()? chooseFiles,
 }) => showDialog<Game>(
   context: context,
   builder: (context) => _LoadDialog(
@@ -29,6 +31,7 @@ Future<Game?> showLoadDialog(
     explanation: explanation,
     action: action,
     problemIn: problemIn,
+    chooseFiles: chooseFiles,
   ),
 );
 
@@ -39,6 +42,7 @@ class _LoadDialog extends StatefulWidget {
     required this.explanation,
     required this.action,
     required this.problemIn,
+    required this.chooseFiles,
   });
 
   final bool paste;
@@ -46,6 +50,7 @@ class _LoadDialog extends StatefulWidget {
   final String? explanation;
   final String? action;
   final String? Function(Game game)? problemIn;
+  final Future<List<String>> Function()? chooseFiles;
 
   @override
   State<_LoadDialog> createState() => _LoadDialogState();
@@ -86,6 +91,21 @@ class _LoadDialogState extends State<_LoadDialog> {
       _text.text = text;
       _read(text);
     }
+  }
+
+  Future<void> _chooseFiles() async {
+    final List<String> texts;
+    try {
+      texts = await widget.chooseFiles!();
+    } on Exception catch (error) {
+      if (mounted) _show(problem: '$error');
+      return;
+    }
+    if (texts.isEmpty || !mounted) return;
+    // A blank line between them, as between two games in one file.
+    final text = texts.join('\n\n');
+    _text.text = text;
+    _read(text);
   }
 
   void _read(String text) {
@@ -149,10 +169,22 @@ class _LoadDialogState extends State<_LoadDialog> {
                 decoration: InputDecoration(hintText: l10n.loadHint),
               ),
               const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: _paste,
-                icon: const Icon(Icons.content_paste),
-                label: Text(l10n.paste),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _paste,
+                    icon: const Icon(Icons.content_paste),
+                    label: Text(l10n.paste),
+                  ),
+                  if (widget.chooseFiles != null)
+                    OutlinedButton.icon(
+                      onPressed: _chooseFiles,
+                      icon: const Icon(Icons.file_open_outlined),
+                      label: Text(l10n.chooseFiles),
+                    ),
+                ],
               ),
               Semantics(
                 container: true,

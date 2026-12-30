@@ -4,15 +4,22 @@ import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/online/online_game.dart';
 
-/// Asks for a player on Lichess or Chess.com, or for a better name if [wrong] is none. Returns null if the
-/// user has changed their mind.
-Future<GamesOfPlayer?> showAddPlayerDialog(BuildContext context, {GamesOfPlayer? wrong}) =>
-    showDialog(context: context, builder: (_) => _AddPlayerDialog(wrong));
+/// Asks for a player on Lichess or Chess.com, or for a better name if [wrong] is none, and whether that is the
+/// user. [isUser] is what is chosen at first. Returns null if the user has changed their mind.
+Future<({GamesOfPlayer player, bool isUser})?> showAddPlayerDialog(
+  BuildContext context, {
+  GamesOfPlayer? wrong,
+  required bool isUser,
+}) => showDialog(
+  context: context,
+  builder: (_) => _AddPlayerDialog(wrong, isUser: isUser),
+);
 
 class _AddPlayerDialog extends StatefulWidget {
-  const _AddPlayerDialog(this.wrong);
+  const _AddPlayerDialog(this.wrong, {required this.isUser});
 
   final GamesOfPlayer? wrong;
+  final bool isUser;
 
   @override
   State<_AddPlayerDialog> createState() => _AddPlayerDialogState();
@@ -21,6 +28,7 @@ class _AddPlayerDialog extends StatefulWidget {
 class _AddPlayerDialogState extends State<_AddPlayerDialog> {
   late final _name = TextEditingController(text: widget.wrong?.name);
   late GameSite _site = widget.wrong?.site ?? GameSite.lichess;
+  late bool _isUser = widget.isUser;
   bool _isWrong = false;
 
   /// What a name can be on either site.
@@ -35,7 +43,7 @@ class _AddPlayerDialogState extends State<_AddPlayerDialog> {
   void _finish() {
     final name = _name.text.trim();
     if (_possible.hasMatch(name)) {
-      Navigator.pop(context, GamesOfPlayer(_site, name));
+      Navigator.pop(context, (player: GamesOfPlayer(_site, name), isUser: _isUser));
     } else {
       setState(() => _isWrong = true);
     }
@@ -83,7 +91,30 @@ class _AddPlayerDialogState extends State<_AddPlayerDialog> {
                 errorText: _isWrong ? l10n.notAName : null,
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
+            Text(l10n.whoseGames, style: theme.textTheme.titleSmall),
+            RadioGroup<bool>(
+              groupValue: _isUser,
+              onChanged: (isUser) {
+                setState(() => _isUser = isUser!);
+                SelectionFeedback.give(context);
+              },
+              child: Column(
+                children: [
+                  for (final (isUser, label) in [
+                    (true, l10n.gamesAreMine),
+                    (false, l10n.gamesOfOthers),
+                  ])
+                    RadioListTile(
+                      value: isUser,
+                      title: Text(label),
+                      contentPadding: EdgeInsets.zero,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
             Text(
               l10n.explainOnline,
               style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
@@ -93,7 +124,7 @@ class _AddPlayerDialogState extends State<_AddPlayerDialog> {
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
-        FilledButton(onPressed: _finish, child: Text(l10n.showPlayer)),
+        FilledButton(onPressed: _finish, child: Text(l10n.add)),
       ],
     );
   }

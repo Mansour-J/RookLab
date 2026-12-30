@@ -6,10 +6,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chessboard/open_on_board.dart';
 import 'package:rooklab/design/as_button.dart';
+import 'package:rooklab/design/page_keys.dart';
 import 'package:rooklab/features/openings/add_to_repertoire.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/find_games.dart';
 import 'package:rooklab/library/game_group.dart';
+import 'package:rooklab/notation/page_shortcuts.dart';
 import 'package:rooklab/statistics/event.dart';
 import 'package:rooklab/statistics/statistics.dart';
 import 'package:rooklab/training/openings.dart';
@@ -30,7 +32,15 @@ class OpeningBoard extends Notifier<OpeningBoardState> {
   void back() => open(state.game.back());
   void forward() => open(state.game.forward());
   void toStart() => open(state.game.toStart());
+  void toEnd() => open(state.game.toEnd());
   void flip() => open(state.game, orientation: state.orientation.opposite);
+
+  MoveSteps stepsIn(Game game) => (
+    toStart: game.isAtStart ? null : toStart,
+    back: game.isAtStart ? null : back,
+    forward: game.isAtEnd ? null : forward,
+    toEnd: game.isAtEnd ? null : toEnd,
+  );
 }
 
 void _learn(BuildContext context, WidgetRef ref, OpeningLine line, LearnWay way) {
@@ -72,11 +82,19 @@ class LearnAs extends ConsumerWidget {
   }
 }
 
-class OpeningControls extends ConsumerWidget {
-  const OpeningControls(this.state, this.controller, {super.key, this.group, this.canKeep = true});
+/// Something in the menu of an opening.
+typedef OpeningAction = ({IconData icon, String label, VoidCallback? onPressed});
 
-  final OpeningBoardState state;
-  final OpeningBoard controller;
+class OpeningControls extends ConsumerWidget {
+  const OpeningControls(
+    this.board, {
+    super.key,
+    this.group,
+    this.canKeep = true,
+    this.actions = const [],
+  });
+
+  final NotifierProvider<OpeningBoard, OpeningBoardState> board;
 
   /// Whose games "find in games" is about. Null for all that the user keeps.
   final GameGroup? group;
@@ -84,24 +102,34 @@ class OpeningControls extends ConsumerWidget {
   /// Whether the moves can be added to a repertoire here.
   final bool canKeep;
 
+  /// What else the menu has, below what is about the position.
+  final List<OpeningAction> actions;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final (:game, :orientation) = state;
-    final Game(:isAtStart, :isAtEnd) = game;
+    final (:game, :orientation) = ref.watch(board);
+    final controller = ref.read(board.notifier);
+
+    Widget item(OpeningAction action) => AsButton(
+      child: MenuItemButton(
+        onPressed: action.onPressed,
+        leadingIcon: Icon(action.icon),
+        child: Text(action.label),
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.all(4),
       child: Row(
         children: [
-          for (final (icon, label, action) in [
-            (Icons.first_page, l10n.firstPosition, isAtStart ? null : controller.toStart),
-            (Icons.chevron_left, l10n.previousMove, isAtStart ? null : controller.back),
-            (Icons.chevron_right, l10n.nextMove, isAtEnd ? null : controller.forward),
-            (Icons.swap_vert, l10n.flipBoard, controller.flip),
-          ])
-            Expanded(
-              child: IconButton(onPressed: action, tooltip: label, icon: Icon(icon)),
+          for (final button in controller.stepsIn(game).buttons(context)) Expanded(child: button),
+          Expanded(
+            child: IconButton(
+              onPressed: controller.flip,
+              tooltip: withKey(context, l10n.flipBoard, Keys.flip),
+              icon: const Icon(Icons.swap_vert),
             ),
+          ),
           Expanded(
             child: MenuAnchor(
               menuChildren: [
@@ -109,39 +137,33 @@ class OpeningControls extends ConsumerWidget {
                   (OpeningLine.of(game, Side.white), l10n.trainAsWhite),
                   (OpeningLine.of(game, Side.black), l10n.trainAsBlack),
                 ])
-                  AsButton(
-                    child: MenuItemButton(
-                      onPressed: line == null
-                          ? null
-                          : () => _learn(context, ref, line, LearnWay.menu),
-                      leadingIcon: const Icon(Icons.school_outlined),
-                      child: Text(label),
-                    ),
-                  ),
+                  item((
+                    icon: Icons.school_outlined,
+                    label: label,
+                    onPressed: line == null
+                        ? null
+                        : () => _learn(context, ref, line, LearnWay.menu),
+                  )),
                 if (canKeep)
-                  AsButton(
-                    child: MenuItemButton(
-                      onPressed: isAtStart
-                          ? null
-                          : () => unawaited(addToRepertoire(context, ref, game, orientation)),
-                      leadingIcon: const Icon(Icons.checklist),
-                      child: Text(l10n.addToRepertoire),
-                    ),
-                  ),
-                AsButton(
-                  child: MenuItemButton(
-                    onPressed: () => ref.read(openOnBoardProvider)(game, orientation),
-                    leadingIcon: const Icon(Icons.grid_on),
-                    child: Text(l10n.openOnBoard),
-                  ),
-                ),
-                AsButton(
-                  child: MenuItemButton(
-                    onPressed: () => ref.read(findGamesProvider)(game.position, group: group),
-                    leadingIcon: const Icon(Icons.manage_search),
-                    child: Text(l10n.findInGames),
-                  ),
-                ),
+                  item((
+                    icon: Icons.checklist,
+                    label: l10n.addToRepertoire,
+                    onPressed: game.isAtStart
+                        ? null
+                        : () => unawaited(addToRepertoire(context, ref, game, orientation)),
+                  )),
+                item((
+                  icon: Icons.grid_on,
+                  label: l10n.openOnBoard,
+                  onPressed: () => ref.read(openOnBoardProvider)(game, orientation),
+                )),
+                item((
+                  icon: Icons.manage_search,
+                  label: l10n.findInGames,
+                  onPressed: () => ref.read(findGamesProvider)(game.position, group: group),
+                )),
+                if (actions.isNotEmpty) const Divider(),
+                for (final action in actions) item(action),
               ],
               builder: (context, menu, _) => IconButton(
                 onPressed: () => menu.isOpen ? menu.close() : menu.open(),

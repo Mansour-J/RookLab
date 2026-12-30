@@ -177,7 +177,8 @@ class _OwnPuzzleScreenState extends ConsumerState<OwnPuzzleScreen> {
           ],
           seenText: isPublished ? null : l10n.puzzleSeen,
           // To look at it before deciding is no training.
-          onFinished: ({required isSolved}) {
+          onFinished: (outcome) {
+            final isSolved = outcome.isSolved;
             if (!isPublished) return;
             ref.read(trainingProvider.notifier).finishOwnPuzzle(puzzle.id, isSolved: isSolved);
             _count(Event.exerciseFinish(TrainingKind.ownPuzzle, isSolved: isSolved));

@@ -235,9 +235,9 @@ final class Event {
   Event.sourceAdd(GameSite? site)
     : this._(EventKind.sourceAdd, {Property.source: site == null ? 'file' : _nameOf(site)});
 
-  /// The user has said that they are a player on this [site].
-  Event.playerClaim(GameSite site)
-    : this._(EventKind.playerClaim, {Property.source: _nameOf(site)});
+  /// The user has said that they are a player on this [site], or in games from files.
+  Event.playerClaim(GameSite? site)
+    : this._(EventKind.playerClaim, {Property.source: site == null ? 'file' : _nameOf(site)});
 
   /// So many [games] have been analysed since the app was started, one of the [analysisMarks].
   Event.analysisFinish(int games) : this._(EventKind.analysisFinish, {Property.games: '$games'});

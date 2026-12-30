@@ -14,6 +14,7 @@ import 'package:rooklab/statistics/event.dart';
 import 'package:rooklab/statistics/statistics.dart';
 import 'package:rooklab/storage/report_storage_error.dart';
 import 'package:rooklab/storage/training_table.dart';
+import 'package:rooklab/training/exercise.dart';
 import 'package:rooklab/training/puzzle_source.dart';
 import 'package:rooklab/training/puzzles.dart';
 import 'package:rooklab/training/training.dart';
@@ -72,8 +73,11 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
     });
   }
 
-  void _finish({required bool isSolved}) {
-    final change = ref.read(trainingProvider.notifier).finishPuzzle(_puzzle!, isSolved: isSolved);
+  void _finish(ExerciseOutcome outcome) {
+    final isSolved = outcome.isSolved;
+    final change = ref
+        .read(trainingProvider.notifier)
+        .finishPuzzle(_puzzle!, isSolved: isSolved, hadHint: outcome == ExerciseOutcome.helped);
     ref.read(countProvider)(
       Event.exerciseFinish(TrainingKind.puzzle, isSolved: isSolved, rating: _puzzle!.rating),
     );
@@ -116,10 +120,16 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
         ],
       ),
       question: l10n.puzzleQuestion(exercise.side.name),
-      detailsOf: (_) => [
+      seenText: l10n.puzzleSeen,
+      detailsOf: (exercise) => [
         const SizedBox(height: 12),
         if (_change case final change?) ...[
-          Text(l10n.ratingChange(rating, change < 0 ? '−${-change}' : '+$change'), style: faint),
+          Text(
+            change == 0
+                ? l10n.ratingStays(rating)
+                : l10n.ratingChange(rating, change < 0 ? '−${-change}' : '+$change'),
+            style: faint,
+          ),
           // Not before, because it would help too much.
           Text(
             l10n.puzzleWas(
@@ -131,8 +141,12 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
             ),
             style: faint,
           ),
-        ] else
-          Text(l10n.ratingIs(rating), style: faint),
+        ] else if (exercise.game.moves.any((it) => it.side == exercise.side) ||
+            exercise.outcome != ExerciseOutcome.found)
+          Text(l10n.ratingIs(rating), style: faint)
+        else
+          // As long as it can still be decided what it costs.
+          Text(l10n.ratingAndRules(rating), style: faint),
       ],
       onFinished: _finish,
       nextLabel: l10n.nextPuzzle,

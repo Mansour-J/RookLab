@@ -97,10 +97,10 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
             for (final move in state.keyMoments)
               (move: move, limit: state.report!.limit, title: state.game.tags.players ?? l10n.game),
           ],
-          onFinished: (_, {required isSolved}) => ref.read(countProvider)(
+          onFinished: (_, outcome) => ref.read(countProvider)(
             Event.exerciseFinish(
               TrainingKind.mistake,
-              isSolved: isSolved,
+              isSolved: outcome.isSolved,
               place: ExercisePlace.report,
             ),
           ),

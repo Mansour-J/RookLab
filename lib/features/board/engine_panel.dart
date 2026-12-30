@@ -194,7 +194,7 @@ class _Summary extends ConsumerWidget {
                 : controller.lookFurther,
             tooltip: isThinking ? l10n.stopThinking : l10n.lookFurther,
             iconSize: 20,
-            icon: Icon(isThinking ? Icons.stop_circle_outlined : Icons.keyboard_double_arrow_right),
+            icon: Icon(isThinking ? Icons.stop_circle_outlined : Icons.more_time),
           ),
         ],
       ),

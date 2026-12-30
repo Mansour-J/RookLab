@@ -10,6 +10,7 @@ import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/board_location.dart';
 import 'package:rooklab/features/games/group_location.dart';
 import 'package:rooklab/features/games/position_games.dart';
+import 'package:rooklab/features/openings/openings_screen.dart';
 import 'package:rooklab/features/play/pairing.dart';
 import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/library/analyse_game.dart';
@@ -21,6 +22,7 @@ import 'package:rooklab/statistics/event.dart';
 import 'package:rooklab/statistics/statistics.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/storage/setting.dart';
+import 'package:rooklab/training/open_opening.dart';
 
 /// How the app and the board look.
 const _look = {
@@ -47,6 +49,12 @@ final connections = <Override>[
       // That is what these links promise, whatever the user played the last time.
       unawaited(ref.read(pairingProvider.notifier).select(Pairing.computer));
       ref.read(routerProvider).go(AppDestination.play.path);
+    },
+  ),
+  openOpeningProvider.overrideWith(
+    (ref) => (opening, side) {
+      ref.read(explorerProvider.notifier).open(opening.game, orientation: side);
+      ref.read(routerProvider).go('/training/openings');
     },
   ),
   openReportProvider.overrideWith(

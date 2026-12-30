@@ -20,42 +20,29 @@ class StreakAndStorm extends ConsumerWidget {
       (:final best?, open: _) => l10n.yourBest(best),
       _ => l10n.noRunYet,
     };
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Semantics(
-            header: true,
-            child: Text(l10n.streakAndStorm, style: Theme.of(context).textTheme.titleMedium),
+          Expanded(
+            child: _Tile(
+              icon: Icons.local_fire_department,
+              accent: Accent.brick,
+              title: l10n.streak,
+              text: l10n.streakIntro,
+              record: record(RunKind.streak),
+              path: '/training/streak',
+            ),
           ),
-          const SizedBox(height: 8),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: _Tile(
-                    icon: Icons.local_fire_department,
-                    accent: Accent.brick,
-                    title: l10n.streak,
-                    text: l10n.streakIntro,
-                    record: record(RunKind.streak),
-                    path: '/training/streak',
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _Tile(
-                    icon: Icons.bolt,
-                    accent: Accent.amber,
-                    title: l10n.storm,
-                    text: l10n.stormIntro,
-                    record: record(RunKind.storm),
-                    path: '/training/storm',
-                  ),
-                ),
-              ],
+          const SizedBox(width: 12),
+          Expanded(
+            child: _Tile(
+              icon: Icons.bolt,
+              accent: Accent.amber,
+              title: l10n.storm,
+              text: l10n.stormIntro,
+              record: record(RunKind.storm),
+              path: '/training/storm',
             ),
           ),
         ],

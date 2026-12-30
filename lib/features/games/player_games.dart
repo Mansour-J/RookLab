@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rooklab/features/games/claim_player.dart';
 import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/online/game_source.dart';
 import 'package:rooklab/online/online_game.dart';
@@ -88,6 +89,10 @@ class PlayerGamesController extends Notifier<PlayerGames> {
             .read(playersProvider.notifier)
             .see(_player.site, side == null ? _player.name : first![side].name);
         if (isNew) ref.read(countProvider)(Event.sourceAdd(_player.site));
+        // Not before, because there may be nobody of that name.
+        if (ref.read(pendingClaimsProvider.notifier).take(_player)) {
+          ref.read(claimPlayerProvider)(_player, isUser: true);
+        }
         unawaited(ref.read(loadPlayerPictureProvider)(_player.site, _player.name));
       }
     } on OnlineException catch (error) {

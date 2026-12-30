@@ -3,12 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
-import 'package:rooklab/chess/pgn_file.dart';
 import 'package:rooklab/design/motion.dart';
 import 'package:rooklab/design/notice.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/library/choose_games.dart';
 import 'package:rooklab/notation/game_text_words.dart';
-import 'package:rooklab/storage/files.dart';
 
 /// Asks for files or text with games. Returns null if there is nothing to import after all.
 Future<List<Game>?> showImportDialog(BuildContext context) =>
@@ -69,14 +68,14 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
   }
 
   Future<void> _chooseFiles() async {
-    final List<ChosenFile> files;
+    final List<String> texts;
     try {
-      files = await ref.read(choosePgnFilesProvider)();
+      texts = await ref.read(chooseGameTextsProvider)();
     } on Exception catch (error) {
       if (mounted) setState(() => _problem = '$error');
       return;
     }
-    if (files.isNotEmpty && mounted) await _read(files.map((file) => decodePgn(file.bytes)));
+    if (texts.isNotEmpty && mounted) await _read(texts);
   }
 
   /// A file can have thousands of games, so this lets the app draw a frame now and then.

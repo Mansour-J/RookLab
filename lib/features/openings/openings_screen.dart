@@ -1,20 +1,14 @@
 import 'package:dartchess/dartchess.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
-import 'package:rooklab/chess/game_status.dart';
-import 'package:rooklab/chessboard/board_layout.dart';
-import 'package:rooklab/chessboard/board_view.dart';
 import 'package:rooklab/design/messages.dart';
-import 'package:rooklab/design/window_size.dart';
 import 'package:rooklab/features/openings/book_moves.dart';
 import 'package:rooklab/features/openings/opening_board.dart';
+import 'package:rooklab/features/openings/opening_page.dart';
 import 'package:rooklab/features/openings/opening_search.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
-import 'package:rooklab/notation/game_status_text.dart';
-import 'package:rooklab/notation/position_words.dart';
 import 'package:rooklab/statistics/event.dart';
 import 'package:rooklab/statistics/statistics.dart';
 import 'package:rooklab/storage/training_table.dart';
@@ -31,64 +25,29 @@ class OpeningsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final state = ref.watch(explorerProvider);
-    final (:game, :orientation) = state;
+    final game = ref.watch(explorerProvider.select((it) => it.game));
     final controller = ref.read(explorerProvider.notifier);
     final book = ref.watch(openingBookProvider).value;
-    final Size(:width, :shortestSide) = MediaQuery.sizeOf(context);
-    final fillsWidth = WindowSize.forWidth(width) == WindowSize.compact;
 
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.arrowLeft): controller.back,
-        const SingleActivator(LogicalKeyboardKey.arrowRight): controller.forward,
-        const SingleActivator(LogicalKeyboardKey.home): controller.toStart,
-      },
-      child: Focus(
-        autofocus: true,
-        child: Scaffold(
-          body: SafeArea(
-            child: Padding(
-              padding: switch (WindowSize.forWidth(shortestSide)) {
-                _ when fillsWidth => EdgeInsets.zero,
-                WindowSize.compact => const EdgeInsets.all(8),
-                _ => const EdgeInsets.all(24),
-              },
-              child: BoardLayout(
-                header: _Header(game: game, book: book),
-                board: BoardView(
+    return OpeningPage(
+      explorerProvider,
+      header: _Header(game: game, book: book),
+      controls: OpeningControls(explorerProvider),
+      moves: book == null
+          ? const SizedBox()
+          : ListView(
+              padding: const EdgeInsets.only(bottom: 16),
+              children: [
+                LearnAs(game),
+                BookMoves(
                   position: game.position,
-                  lastMove: game.moves.lastOrNull?.onBoard,
-                  orientation: orientation,
-                  borderRadius: BorderRadius.circular(fillsWidth ? 0 : 4),
-                  semanticLabel: l10n.boardDescription(
-                    game.status.headline(l10n),
-                    game.position.board.inWords(l10n),
-                  ),
-                  onMove: game.status is GameOngoing ? controller.play : null,
+                  moves: book[game.position]?.moves ?? const [],
+                  onSelected: controller.play,
                 ),
-                controls: OpeningControls(state, controller),
-                moves: book == null
-                    ? const SizedBox()
-                    : ListView(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        children: [
-                          LearnAs(game),
-                          BookMoves(
-                            position: game.position,
-                            moves: book[game.position]?.moves ?? const [],
-                            onSelected: controller.play,
-                          ),
-                          const Divider(),
-                          _Lines(book),
-                        ],
-                      ),
-                minMovesHeight: 180,
-              ),
+                const Divider(),
+                _Lines(book),
+              ],
             ),
-          ),
-        ),
-      ),
     );
   }
 }

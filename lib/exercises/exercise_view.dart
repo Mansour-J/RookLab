@@ -44,7 +44,7 @@ class ExerciseView extends ConsumerStatefulWidget {
   /// What the user has to do.
   final String question;
 
-  /// What to say after a mistake, if the exercise does not come back.
+  /// What to say after a mistake, or after a hint, if the exercise does not come back.
   final String? seenText;
 
   /// Whether the moves are shown, for somebody who does not know them yet. This is no test, so
@@ -54,8 +54,8 @@ class ExerciseView extends ConsumerStatefulWidget {
   /// What there is to say besides, which can depend on how far the user is.
   final List<Widget> Function(Exercise exercise)? detailsOf;
 
-  /// Called once, with whether every move was right at the first attempt.
-  final void Function({required bool isSolved}) onFinished;
+  /// Called once, with how it went.
+  final ValueChanged<ExerciseOutcome> onFinished;
 
   final String nextLabel;
   final VoidCallback onNext;
@@ -98,7 +98,7 @@ class _ExerciseViewState extends ConsumerState<ExerciseView> {
     if (exercise.wrong != null && !wasWrong) signals.give(Signal.wrong);
     if (exercise.isDone && !exercise.hasFailed && !widget.isGuided) signals.give(Signal.solved);
     if (exercise.isDone) {
-      if (!widget.isGuided) widget.onFinished(isSolved: !exercise.hasFailed);
+      if (!widget.isGuided) widget.onFinished(exercise.outcome);
     } else {
       _answerSoon();
     }
@@ -108,7 +108,8 @@ class _ExerciseViewState extends ConsumerState<ExerciseView> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = Theme.of(context).colorScheme;
-    final Exercise(:shown, :wrong, :isDone, :hasFailed, :side) = _exercise;
+    final Exercise(:shown, :wrong, :isDone, :hasFailed, :hasHelp, :isHinted, :side) = _exercise;
+    final canAsk = wrong != null || _exercise.isUsersTurn;
     final last = shown.moves.lastOrNull;
     final hasMoved = _exercise.game.moves.any((move) => move.side == side);
     final (icon, color, text) = switch (null) {
@@ -119,8 +120,18 @@ class _ExerciseViewState extends ConsumerState<ExerciseView> {
         colors.primary,
         widget.seenText ?? l10n.exerciseSeen,
       ),
+      _ when isDone && hasHelp => (
+        Icons.check_circle,
+        colors.goodMove,
+        widget.seenText == null ? l10n.solvedWithHint : l10n.solvedWithHintOnce,
+      ),
       _ when isDone => (Icons.star, colors.goodMove, l10n.exerciseSolved),
       _ when widget.isGuided => (Icons.arrow_outward, colors.primary, l10n.playAlong),
+      _ when isHinted => (
+        Icons.lightbulb,
+        colors.primary,
+        pieceHint(l10n, _exercise.game.position, _exercise.solution.move),
+      ),
       _ when hasMoved => (Icons.check_circle, colors.goodMove, l10n.goOn),
       _ => (Icons.search, colors.primary, widget.question),
     };
@@ -143,12 +154,17 @@ class _ExerciseViewState extends ConsumerState<ExerciseView> {
           ),
           FilledButton(onPressed: widget.onNext, child: Text(widget.nextLabel)),
         ] else ...[
-          TextButton(
-            onPressed: wrong != null || _exercise.isUsersTurn
-                ? () => _continue(_exercise.reveal())
-                : null,
-            child: Text(l10n.showMove),
-          ),
+          // Whoever learns a line sees the move already.
+          if (isHinted || widget.isGuided)
+            TextButton(
+              onPressed: canAsk ? () => _continue(_exercise.reveal()) : null,
+              child: Text(l10n.showMove),
+            )
+          else
+            TextButton(
+              onPressed: canAsk ? () => setState(() => _exercise = _exercise.hint()) : null,
+              child: Text(l10n.hint),
+            ),
           if (wrong != null)
             FilledButton(onPressed: () => _continue(_exercise.takeBack()), child: Text(l10n.retry)),
         ],

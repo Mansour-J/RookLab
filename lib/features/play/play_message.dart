@@ -104,7 +104,7 @@ class PlayMessage extends ConsumerWidget {
       _ when state.hintStep == HintStep.piece => (
         Icons.lightbulb,
         colors.primary,
-        _pieceHint(l10n, line.position, hint!),
+        pieceHint(l10n, line.position, hint!),
         l10n.hintForMore,
       ),
       _ when hint != null => (
@@ -212,19 +212,6 @@ class PlayMessage extends ConsumerWidget {
   static MoveNode? _bestOf(ReviewedMove review) {
     final best = review.before.line.firstOrNull;
     return best == null ? null : Game(review.positionBefore).play(best).moves.single;
-  }
-
-  static String _pieceHint(AppLocalizations l10n, Position position, Move hint) {
-    final from = (hint as NormalMove).from;
-    final piece = switch (position.board.roleAt(from)!) {
-      Role.king => l10n.king,
-      Role.queen => l10n.queen,
-      Role.rook => l10n.rook,
-      Role.bishop => l10n.bishop,
-      Role.knight => l10n.knight,
-      Role.pawn => l10n.pawn,
-    };
-    return l10n.hintPiece(piece, from.name);
   }
 
   static String _result(AppLocalizations l10n, GameEnd end, Side? side) => switch (end.winner) {

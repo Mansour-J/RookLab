@@ -1,6 +1,16 @@
+import 'package:rooklab/exercises/practice_view.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/notation/game_title.dart';
 import 'package:rooklab/training/puzzles.dart';
+import 'package:rooklab/training/training.dart';
 import 'package:rooklab/training/traps.dart';
+
+/// A mistake as something to practise.
+PracticeMoment momentOf(Mistake mistake, AppLocalizations l10n) => (
+  move: mistake.move,
+  limit: mistake.report.limit,
+  title: mistake.source.game.tags.players ?? l10n.game,
+);
 
 extension PuzzleThemeWords on PuzzleTheme {
   String label(AppLocalizations l10n) => switch (this) {

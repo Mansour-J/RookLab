@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/chess/game.dart';
+import 'package:rooklab/chess/game_outcome.dart';
 import 'package:rooklab/chess/game_speed.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/insights/game_facts.dart';
@@ -215,7 +216,7 @@ enum InsightPeriod {
 
 /// Which games count.
 final class InsightFilter {
-  const InsightFilter({this.side, this.speed, this.period = InsightPeriod.all});
+  const InsightFilter({this.side, this.speed, this.period = InsightPeriod.all, this.outcome});
 
   /// Null for both.
   final Side? side;
@@ -225,18 +226,24 @@ final class InsightFilter {
 
   final InsightPeriod period;
 
-  bool get isActive => side != null || speed != null || period != InsightPeriod.all;
+  /// Null for any.
+  final GameOutcome? outcome;
 
-  /// Whether a game counts that somebody played as [side] with this [speed]. The [date] is as in PGN, and [firstDate]
-  /// is that of [firstDateAt].
+  bool get isActive =>
+      side != null || speed != null || period != InsightPeriod.all || outcome != null;
+
+  /// Whether a game counts that somebody played as [side] with this [speed] and [outcome]. The [date] is as in PGN,
+  /// and [firstDate] is that of [firstDateAt].
   bool lets({
     required Side? side,
     required GameSpeed? speed,
     required String? date,
     required String firstDate,
+    GameOutcome? outcome,
   }) =>
       (this.side == null || side == this.side) &&
       (this.speed == null || speed == this.speed) &&
+      (this.outcome == null || outcome == this.outcome) &&
       (date ?? '').compareTo(firstDate) >= 0;
 
   /// The first day that counts, as in PGN. Every date comes after an empty one.
@@ -276,6 +283,7 @@ final insightsProvider = Provider.autoDispose.family<Insights, GameGroup>((ref, 
             speed: game.speed,
             date: game.facts.playedAt,
             firstDate: firstDate,
+            outcome: GameOutcome.of(game.row.result, game.side),
           ),
         ),
   );

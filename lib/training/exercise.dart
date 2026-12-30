@@ -1,6 +1,20 @@
 import 'package:dartchess/dartchess.dart';
 import 'package:rooklab/chess/game.dart';
 
+/// How an exercise went.
+enum ExerciseOutcome {
+  /// Right at once, and without help.
+  found,
+
+  /// Without a wrong move, but with a hint.
+  helped,
+
+  /// There was a wrong move, or a move was shown.
+  missed;
+
+  bool get isSolved => this == found;
+}
+
 /// A line of moves in which the user has to find those of one side. The other side answers by itself.
 ///
 /// Puzzles, openings and traps are all of this kind. Exercises never change: every method returns
@@ -15,6 +29,8 @@ final class Exercise {
   }) : game = Game(start),
        wrong = null,
        hasFailed = false,
+       hasHelp = false,
+       isHinted = false,
        _isOver = false;
 
   Exercise._(
@@ -22,8 +38,11 @@ final class Exercise {
     required this.game,
     this.wrong,
     required this.hasFailed,
+    bool? hasHelp,
+    this.isHinted = false,
     this._isOver = false,
-  }) : line = from.line,
+  }) : hasHelp = hasHelp ?? from.hasHelp,
+       line = from.line,
        side = from.side,
        acceptsAnyMate = from.acceptsAnyMate,
        alternatives = from.alternatives;
@@ -50,7 +69,20 @@ final class Exercise {
   /// Whether there was a wrong move, or a move was shown.
   final bool hasFailed;
 
+  /// Whether there was a hint for any of the moves.
+  final bool hasHelp;
+
+  /// Whether there was a hint for the move that is to be found now.
+  final bool isHinted;
+
   final bool _isOver;
+
+  /// How it went so far.
+  ExerciseOutcome get outcome => switch (this) {
+    _ when hasFailed => ExerciseOutcome.missed,
+    _ when hasHelp => ExerciseOutcome.helped,
+    _ => ExerciseOutcome.found,
+  };
 
   /// The game that is on the board.
   Game get shown => wrong ?? game;
@@ -77,7 +109,7 @@ final class Exercise {
     if (acceptsAnyMate && isMate || _isAlternative(attempted.moves.last.move)) {
       return Exercise._(this, game: attempted, hasFailed: hasFailed, isOver: true);
     }
-    return Exercise._(this, game: game, wrong: attempted, hasFailed: true);
+    return Exercise._(this, game: game, wrong: attempted, hasFailed: true, isHinted: isHinted);
   }
 
   bool _isAlternative(Move move) => alternatives[game.moves.length]?.contains(move) ?? false;
@@ -86,7 +118,11 @@ final class Exercise {
   Exercise answer() => _advance(game.play(_next));
 
   /// Goes back to before the [wrong] move.
-  Exercise takeBack() => _advance(game);
+  Exercise takeBack() => Exercise._(this, game: game, hasFailed: hasFailed, isHinted: isHinted);
+
+  /// Tells the user which piece to look at: the one that moves in the [solution]. A wrong move is taken back.
+  Exercise hint() =>
+      Exercise._(this, game: game, hasFailed: hasFailed, hasHelp: true, isHinted: true);
 
   /// Plays the move that the user did not find.
   Exercise reveal() => Exercise._(this, game: game.play(_next), hasFailed: true);

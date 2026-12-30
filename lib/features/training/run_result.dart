@@ -82,7 +82,7 @@ class _RunResultState extends ConsumerState<RunResult> {
       seenText: l10n.puzzleSeen,
       detailsOf: (_) => [const SizedBox(height: 12), Text(l10n.ratingIs(puzzle.rating))],
       // This is only to understand them, and changes neither the score nor the rating.
-      onFinished: ({required isSolved}) {},
+      onFinished: (_) {},
       nextLabel: isLast ? l10n.backToResult : l10n.nextPuzzle,
       onNext: () => _review(isLast ? null : index + 1),
       closeLabel: l10n.backToResult,

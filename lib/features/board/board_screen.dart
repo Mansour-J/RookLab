@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +8,7 @@ import 'package:rooklab/chess/annotations.dart';
 import 'package:rooklab/chess/game_status.dart';
 import 'package:rooklab/chessboard/board_layout.dart';
 import 'package:rooklab/chessboard/board_view.dart';
+import 'package:rooklab/design/page_keys.dart';
 import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/design/window_size.dart';
 import 'package:rooklab/engine/engine_settings.dart';
@@ -61,6 +64,10 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
   }
 
   KeyEventResult _onKeyEvent(FocusNode _, KeyEvent event) {
+    if (PageKeys.asksForKeys(event)) {
+      unawaited(BoardCommand.showKeys.run(context, ref));
+      return KeyEventResult.handled;
+    }
     final platform = Theme.of(context).platform;
     // An empty field has no use for the arrow keys, so they work on the board.
     final isEditing = _typedMove.text.isNotEmpty;
@@ -135,6 +142,7 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
                 ),
                 // As on Lichess. Undo brings them back.
                 onIdleTap: controller.clearDrawings,
+                onStep: (offset) => offset < 0 ? controller.back() : controller.forward(),
                 onMove: game.status is GameOngoing
                     ? ref.read(boardControllerProvider.notifier).play
                     : null,

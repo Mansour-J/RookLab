@@ -1,18 +1,14 @@
 import 'dart:async';
 
 import 'package:dartchess/dartchess.dart' show Chess, Side;
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:rooklab/chess/game_status.dart';
 import 'package:rooklab/chess/position_key.dart';
-import 'package:rooklab/chessboard/board_layout.dart';
-import 'package:rooklab/chessboard/board_view.dart';
 import 'package:rooklab/design/notice.dart';
-import 'package:rooklab/design/window_size.dart';
 import 'package:rooklab/features/openings/book_moves.dart';
 import 'package:rooklab/features/openings/opening_board.dart';
+import 'package:rooklab/features/openings/opening_page.dart';
 import 'package:rooklab/insights/insights_provider.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/find_games.dart';
@@ -20,8 +16,6 @@ import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/library/opening_loader.dart';
 import 'package:rooklab/library/played_games.dart';
 import 'package:rooklab/library/position_index.dart';
-import 'package:rooklab/notation/game_status_text.dart';
-import 'package:rooklab/notation/position_words.dart';
 import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/repertoire.dart';
@@ -60,66 +54,31 @@ class PlayedScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final state = ref.watch(playedBoardProvider(group));
-    final (:game, :orientation) = state;
+    final game = ref.watch(playedBoardProvider(group).select((it) => it.game));
     final controller = ref.read(playedBoardProvider(group).notifier);
     final book = ref.watch(openingBookProvider).value;
-    final Size(:width, :shortestSide) = MediaQuery.sizeOf(context);
-    final fillsWidth = WindowSize.forWidth(width) == WindowSize.compact;
 
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.arrowLeft): controller.back,
-        const SingleActivator(LogicalKeyboardKey.arrowRight): controller.forward,
-        const SingleActivator(LogicalKeyboardKey.home): controller.toStart,
-      },
-      child: Focus(
-        autofocus: true,
-        child: Scaffold(
-          body: SafeArea(
-            child: Padding(
-              padding: switch (WindowSize.forWidth(shortestSide)) {
-                _ when fillsWidth => EdgeInsets.zero,
-                WindowSize.compact => const EdgeInsets.all(8),
-                _ => const EdgeInsets.all(24),
-              },
-              child: BoardLayout(
-                header: _Header(group, opening: book?.nameOf(game)?.name, parent: parent),
-                board: BoardView(
-                  position: game.position,
-                  lastMove: game.moves.lastOrNull?.onBoard,
-                  orientation: orientation,
-                  borderRadius: BorderRadius.circular(fillsWidth ? 0 : 4),
-                  semanticLabel: l10n.boardDescription(
-                    game.status.headline(l10n),
-                    game.position.board.inWords(l10n),
-                  ),
-                  onMove: game.status is GameOngoing ? controller.play : null,
-                ),
-                controls: OpeningControls(state, controller, group: group),
-                moves: ListView(
-                  padding: const EdgeInsets.only(bottom: 24),
-                  children: [
-                    _SideChoice(group),
-                    filters,
-                    _Played(group),
-                    LearnAs(game),
-                    if (book != null) ...[
-                      _Title(l10n.whatOthersPlay),
-                      BookMoves(
-                        position: game.position,
-                        moves: book[game.position]?.moves ?? const [],
-                        onSelected: controller.play,
-                      ),
-                    ],
-                    for (final account in ref.watch(accountsProvider(group))) _MoreGames(account),
-                  ],
-                ),
-                minMovesHeight: 180,
-              ),
+    return OpeningPage(
+      playedBoardProvider(group),
+      header: _Header(group, opening: book?.nameOf(game)?.name, parent: parent),
+      controls: OpeningControls(playedBoardProvider(group), group: group),
+      moves: ListView(
+        padding: const EdgeInsets.only(bottom: 24),
+        children: [
+          _SideChoice(group),
+          filters,
+          _Played(group),
+          LearnAs(game),
+          if (book != null) ...[
+            _Title(l10n.whatOthersPlay),
+            BookMoves(
+              position: game.position,
+              moves: book[game.position]?.moves ?? const [],
+              onSelected: controller.play,
             ),
-          ),
-        ),
+          ],
+          for (final account in ref.watch(accountsProvider(group))) _MoreGames(account),
+        ],
       ),
     );
   }

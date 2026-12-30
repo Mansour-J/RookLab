@@ -2,26 +2,19 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dartchess/dartchess.dart' show Side;
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
-import 'package:rooklab/chess/game_status.dart';
 import 'package:rooklab/chess/game_text.dart';
-import 'package:rooklab/chessboard/board_layout.dart';
-import 'package:rooklab/chessboard/board_view.dart';
-import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/messages.dart';
-import 'package:rooklab/design/window_size.dart';
 import 'package:rooklab/features/openings/book_moves.dart';
 import 'package:rooklab/features/openings/opening_board.dart';
+import 'package:rooklab/features/openings/opening_page.dart';
 import 'package:rooklab/features/openings/repertoires_screen.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/notation/figurines.dart';
-import 'package:rooklab/notation/game_status_text.dart';
 import 'package:rooklab/notation/move_words.dart';
-import 'package:rooklab/notation/position_words.dart';
 import 'package:rooklab/storage/files.dart';
 import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/repertoire.dart';
@@ -101,73 +94,99 @@ class RepertoireScreen extends ConsumerWidget {
         body: Center(child: Text(l10n.repertoireGone)),
       );
     }
-    final state = ref.watch(repertoireBoardProvider(id));
-    final (:game, :orientation) = state;
+    final game = ref.watch(repertoireBoardProvider(id).select((it) => it.game));
     final controller = ref.read(repertoireBoardProvider(id).notifier);
     final book = ref.watch(openingBookProvider).value;
-    final Size(:width, :shortestSide) = MediaQuery.sizeOf(context);
-    final fillsWidth = WindowSize.forWidth(width) == WindowSize.compact;
     final limit = ref.watch(repertoireLimitProvider);
     final isOwnTurn = game.position.turn == saved.repertoire.side;
 
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.arrowLeft): controller.back,
-        const SingleActivator(LogicalKeyboardKey.arrowRight): controller.forward,
-        const SingleActivator(LogicalKeyboardKey.home): controller.toStart,
-      },
-      child: Focus(
-        autofocus: true,
-        child: Scaffold(
-          body: SafeArea(
-            child: Padding(
-              padding: switch (WindowSize.forWidth(shortestSide)) {
-                _ when fillsWidth => EdgeInsets.zero,
-                WindowSize.compact => const EdgeInsets.all(8),
-                _ => const EdgeInsets.all(24),
-              },
-              child: BoardLayout(
-                header: _Header(saved, opening: book?.nameOf(game)?.name),
-                board: BoardView(
-                  position: game.position,
-                  lastMove: game.moves.lastOrNull?.onBoard,
-                  orientation: orientation,
-                  borderRadius: BorderRadius.circular(fillsWidth ? 0 : 4),
-                  semanticLabel: l10n.boardDescription(
-                    game.status.headline(l10n),
-                    game.position.board.inWords(l10n),
-                  ),
-                  onMove: game.status is GameOngoing ? controller.play : null,
-                ),
-                controls: OpeningControls(state, controller, canKeep: false),
-                moves: ListView(
-                  padding: const EdgeInsets.only(bottom: 24),
-                  children: [
-                    _Summary(saved),
-                    _Keep(saved, game),
-                    if (isOwnTurn) _Answers(saved, game),
-                    if (book != null) ...[
-                      _Title(isOwnTurn ? l10n.whatOthersPlay : l10n.whatTheyAnswer),
-                      BookMoves(
-                        position: game.position,
-                        moves: book[game.position]?.moves ?? const [],
-                        onSelected: controller.play,
-                        notes: isOwnTurn
-                            ? const {}
-                            : _notesOn(saved.repertoire, game, book, limit: limit, l10n: l10n),
-                      ),
-                    ],
-                    const _Limit(),
-                  ],
-                ),
-                minMovesHeight: 180,
-              ),
+    return OpeningPage(
+      repertoireBoardProvider(id),
+      header: _Header(saved, opening: book?.nameOf(game)?.name),
+      controls: OpeningControls(
+        repertoireBoardProvider(id),
+        canKeep: false,
+        actions: _actions(context, ref, saved),
+      ),
+      moves: ListView(
+        padding: const EdgeInsets.only(bottom: 24),
+        children: [
+          _Summary(saved),
+          _Keep(saved, game),
+          if (isOwnTurn) _Answers(saved, game),
+          if (book != null) ...[
+            _Title(isOwnTurn ? l10n.whatOthersPlay : l10n.whatTheyAnswer),
+            BookMoves(
+              position: game.position,
+              moves: book[game.position]?.moves ?? const [],
+              onSelected: controller.play,
+              notes: isOwnTurn
+                  ? const {}
+                  : _notesOn(saved.repertoire, game, book, limit: limit, l10n: l10n),
             ),
-          ),
-        ),
+          ],
+          const _Limit(),
+        ],
       ),
     );
   }
+}
+
+/// What can be done with the repertoire as a whole.
+List<OpeningAction> _actions(BuildContext context, WidgetRef ref, SavedRepertoire saved) {
+  final l10n = AppLocalizations.of(context);
+  return [
+    if (saved.repertoire.lines.isNotEmpty)
+      (
+        icon: Icons.school_outlined,
+        label: l10n.trainFromStart,
+        onPressed: () => context.go('/training/repertoire/${saved.id}/lines'),
+      ),
+    (
+      icon: Icons.save_alt,
+      label: l10n.saveGame,
+      onPressed: () => unawaited(_save(context, ref, saved)),
+    ),
+    (
+      icon: Icons.edit_outlined,
+      label: l10n.renameRepertoire,
+      onPressed: () => unawaited(_rename(context, ref, saved)),
+    ),
+    (
+      icon: Icons.delete_outline,
+      label: l10n.deleteRepertoire,
+      onPressed: () => _delete(context, ref, saved),
+    ),
+  ];
+}
+
+Future<void> _rename(BuildContext context, WidgetRef ref, SavedRepertoire saved) async {
+  final chosen = await showDialog<NameAndSide>(
+    context: context,
+    builder: (_) => RepertoireDialog(name: saved.name, side: saved.repertoire.side),
+  );
+  if (chosen != null) {
+    ref.read(savedRepertoiresProvider.notifier).rename(saved.id, chosen.name);
+  }
+}
+
+Future<void> _save(BuildContext context, WidgetRef ref, SavedRepertoire saved) async {
+  final l10n = AppLocalizations.of(context);
+  final messages = ScaffoldMessenger.of(context);
+  // Not every system allows these in the name of a file.
+  final name = saved.name.replaceAll(RegExp(r'[\\/:*?"<>|]'), ' ').trim();
+  try {
+    await ref.read(saveFileProvider)('$name.pgn', utf8.encode(writePgn(saved.repertoire.game)));
+  } on Exception {
+    messages.showSnackBar(SnackBar(content: Text(l10n.saveFailed)));
+  }
+}
+
+void _delete(BuildContext context, WidgetRef ref, SavedRepertoire saved) {
+  final l10n = AppLocalizations.of(context);
+  final restore = ref.read(savedRepertoiresProvider.notifier).delete(saved.id);
+  showWithUndo(context, l10n.repertoireDeleted, label: l10n.undo, onUndo: restore);
+  context.go('/training/repertoire');
 }
 
 class _Title extends StatelessWidget {
@@ -185,43 +204,14 @@ class _Title extends StatelessWidget {
   );
 }
 
-class _Header extends ConsumerWidget {
+class _Header extends StatelessWidget {
   const _Header(this.saved, {required this.opening});
 
   final SavedRepertoire saved;
   final String? opening;
 
-  Future<void> _rename(BuildContext context, WidgetRef ref) async {
-    final chosen = await showDialog<NameAndSide>(
-      context: context,
-      builder: (_) => RepertoireDialog(name: saved.name, side: saved.repertoire.side),
-    );
-    if (chosen != null) {
-      ref.read(savedRepertoiresProvider.notifier).rename(saved.id, chosen.name);
-    }
-  }
-
-  Future<void> _save(BuildContext context, WidgetRef ref) async {
-    final l10n = AppLocalizations.of(context);
-    final messages = ScaffoldMessenger.of(context);
-    // Not every system allows these in the name of a file.
-    final name = saved.name.replaceAll(RegExp(r'[\\/:*?"<>|]'), ' ').trim();
-    try {
-      await ref.read(saveFileProvider)('$name.pgn', utf8.encode(writePgn(saved.repertoire.game)));
-    } on Exception {
-      messages.showSnackBar(SnackBar(content: Text(l10n.saveFailed)));
-    }
-  }
-
-  void _delete(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final restore = ref.read(savedRepertoiresProvider.notifier).delete(saved.id);
-    showWithUndo(context, l10n.repertoireDeleted, label: l10n.undo, onUndo: restore);
-    context.go('/training/repertoire');
-  }
-
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     return Padding(
@@ -254,37 +244,6 @@ class _Header extends ConsumerWidget {
                   ),
                 ),
               ],
-            ),
-          ),
-          MenuAnchor(
-            menuChildren: [
-              for (final (icon, label, action) in [
-                if (saved.repertoire.lines.isNotEmpty)
-                  (
-                    Icons.school_outlined,
-                    l10n.trainFromStart,
-                    () => context.go('/training/repertoire/${saved.id}/lines'),
-                  ),
-                (Icons.save_alt, l10n.saveGame, () => unawaited(_save(context, ref))),
-                (
-                  Icons.edit_outlined,
-                  l10n.renameRepertoire,
-                  () => unawaited(_rename(context, ref)),
-                ),
-                (Icons.delete_outline, l10n.deleteRepertoire, () => _delete(context, ref)),
-              ])
-                AsButton(
-                  child: MenuItemButton(
-                    onPressed: action,
-                    leadingIcon: Icon(icon),
-                    child: Text(label),
-                  ),
-                ),
-            ],
-            builder: (context, menu, _) => IconButton(
-              onPressed: () => menu.isOpen ? menu.close() : menu.open(),
-              tooltip: '${l10n.moreActions}: ${saved.name}',
-              icon: const Icon(Icons.more_vert),
             ),
           ),
         ],

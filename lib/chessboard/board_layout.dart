@@ -136,53 +136,74 @@ class BoardLayout extends StatelessWidget {
       final isBeside = _isLargerBeside(size, controlsHeight, minMovesHeight);
 
       final line = BorderSide(color: Theme.of(context).colorScheme.outlineVariant);
-      return CustomMultiChildLayout(
-        delegate: _BoardLayoutDelegate(
-          isBeside: isBeside,
-          controlsHeight: controlsHeight,
-          minMovesHeight: minMovesHeight,
-          pixelRatio: MediaQuery.devicePixelRatioOf(context),
-        ),
-        children: [
-          if (isBeside)
-            LayoutId(
-              id: _Part.panel,
-              child: const Card(child: SizedBox.expand()),
-            ),
-          LayoutId(
-            id: _Part.header,
-            child: _Bar(child: header),
+      return BoardPlace(
+        isBeside: isBeside,
+        height: isBeside ? _boardBeside(size) : size.height,
+        child: CustomMultiChildLayout(
+          delegate: _BoardLayoutDelegate(
+            isBeside: isBeside,
+            controlsHeight: controlsHeight,
+            minMovesHeight: minMovesHeight,
+            pixelRatio: MediaQuery.devicePixelRatioOf(context),
           ),
-          LayoutId(id: _Part.board, child: board),
-          LayoutId(
-            id: _Part.controls,
-            child: _Bar(child: isBeside ? controls : controlsBelow ?? controls),
-          ),
-          if (engine case final engine? when isBeside || hasEngineBelow)
+          children: [
+            if (isBeside)
+              LayoutId(
+                id: _Part.panel,
+                child: const Card(child: SizedBox.expand()),
+              ),
             LayoutId(
-              id: _Part.engine,
-              child: _Bar(child: engine),
+              id: _Part.header,
+              child: _Bar(child: header),
             ),
-          if (evaluationBar case final bar?) LayoutId(id: _Part.evaluationBar, child: bar),
-          LayoutId(
-            id: _Part.moves,
-            child: ClipRect(
-              child: DecoratedBox(
-                position: DecorationPosition.foreground,
-                decoration: BoxDecoration(
-                  border: Border(top: line, bottom: isBeside ? line : BorderSide.none),
-                ),
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: isBeside ? moves : movesBelow ?? moves,
+            LayoutId(id: _Part.board, child: board),
+            LayoutId(
+              id: _Part.controls,
+              child: _Bar(child: isBeside ? controls : controlsBelow ?? controls),
+            ),
+            if (engine case final engine? when isBeside || hasEngineBelow)
+              LayoutId(
+                id: _Part.engine,
+                child: _Bar(child: engine),
+              ),
+            if (evaluationBar case final bar?) LayoutId(id: _Part.evaluationBar, child: bar),
+            LayoutId(
+              id: _Part.moves,
+              child: ClipRect(
+                child: DecoratedBox(
+                  position: DecorationPosition.foreground,
+                  decoration: BoxDecoration(
+                    border: Border(top: line, bottom: isBeside ? line : BorderSide.none),
+                  ),
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: isBeside ? moves : movesBelow ?? moves,
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       );
     },
   );
+}
+
+/// Tells what is around a board where it is.
+class BoardPlace extends InheritedWidget {
+  const BoardPlace({super.key, required this.isBeside, required this.height, required super.child});
+
+  /// Whether it is in a panel beside the board, and not above or below it.
+  final bool isBeside;
+
+  /// How high the panel is, or everything together.
+  final double height;
+
+  static BoardPlace? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<BoardPlace>();
+
+  @override
+  bool updateShouldNotify(BoardPlace old) => old.isBeside != isBeside || old.height != height;
 }
 
 /// Shows as much of [child] as fits.
