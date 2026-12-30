@@ -11,7 +11,8 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:chessground/chessground.dart';
-import 'package:dartchess/dartchess.dart' show NormalMove, Side, Square;
+import 'package:dartchess/dartchess.dart'
+    show Chess, Move, NormalMove, Position, Rank, Role, Setup, Side, Square;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -291,6 +292,7 @@ class _Use {
         );
       }
       await _settle();
+      await _closeTooltips();
     } on TestFailure catch (failure) {
       trail.add('(could not: ${'$failure'.split('\n').first})');
       // ignore: avoid_catching_errors
@@ -307,6 +309,16 @@ class _Use {
       _report('There is no page.');
     } else if (_buttons.evaluate().isEmpty && !await _comesLater()) {
       _report('There is no way on from here.');
+    }
+  }
+
+  /// On a page that is hidden a tooltip stays open, and hears too late that there is more or less room than before for
+  /// a check in Flutter 3.47 ('size == theater.size'). The app that people get has no such check, but here nothing works
+  /// after it.
+  Future<void> _closeTooltips() async {
+    if (!Tooltip.dismissAllToolTips()) return;
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
     }
   }
 
@@ -449,14 +461,7 @@ class _Use {
   Future<void> _answer() async {
     if (!engine.isSearching) return _tap();
     trail.add('the engine answers');
-    final fen = RegExp(r'position fen (.*?)(?: moves|$)').firstMatch(engine.position)?[1];
-    if (fen == null || !engine.position.endsWith(fen)) return engine.finish('0000');
-    final board = find.byType(Chessboard).evaluate().lastOrNull?.widget as Chessboard?;
-    final moves = [
-      if (board != null)
-        for (final MapEntry(key: from, value: targets) in board.controller.game.validMoves.entries)
-          for (final to in targets) '${from.name}${to.name}',
-    ];
+    final moves = _movesIn(engine.position);
     if (moves.isEmpty) return engine.finish('0000');
     final move = _any(moves);
     engine
@@ -464,9 +469,29 @@ class _Use {
       ..finish(move);
   }
 
-  /// Not while a menu or a tooltip is open, even on a page that is hidden: it hears of the new size too
-  /// late for a check in Flutter 3.47 ('size == theater.size'). The app that people get has no such
-  /// check, but here nothing works after it.
+  /// What can be played in the position that an engine was asked about with this [command]. It is not always the one on
+  /// the board: what the other side threatens is a question of its own.
+  static List<String> _movesIn(String command) {
+    final match = RegExp(r'^position (?:startpos|fen (.*?))(?: moves (.*))?$').firstMatch(command)!;
+    Position position = switch (match[1]) {
+      null => Chess.initial,
+      final fen => Chess.fromSetup(Setup.parseFen(fen), ignoreImpossibleCheck: true),
+    };
+    for (final move in match[2]?.split(' ') ?? const <String>[]) {
+      position = position.play(position.normalizeMove(Move.parse(move)!));
+    }
+    return [
+      for (final MapEntry(key: from, value: targets) in position.legalMoves.entries)
+        for (final to in targets.squares)
+          if (position.board.roleAt(from) == Role.pawn &&
+              (to.rank == Rank.first || to.rank == Rank.eighth))
+            '${from.name}${to.name}q'
+          else
+            '${from.name}${to.name}',
+    ];
+  }
+
+  /// Not while a menu is open, for the same reason as with tooltips.
   Future<void> _resize() async {
     final overlays = tester.widgetList<OverlayPortal>(
       find.byType(OverlayPortal, skipOffstage: false),
