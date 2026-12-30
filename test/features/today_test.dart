@@ -1,0 +1,279 @@
+// One training for all that is due today.
+import 'package:dartchess/dartchess.dart' show NormalMove, Side;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rooklab/chess/game_text.dart';
+import 'package:rooklab/exercises/exercise_view.dart';
+import 'package:rooklab/exercises/practice_view.dart';
+import 'package:rooklab/features/training/training_screen.dart';
+import 'package:rooklab/storage/training_table.dart';
+import 'package:rooklab/training/due.dart';
+import 'package:rooklab/training/openings.dart';
+import 'package:rooklab/training/puzzles.dart';
+import 'package:rooklab/training/repertoire.dart';
+import 'package:rooklab/training/saved_repertoires.dart';
+import 'package:rooklab/training/training.dart';
+import 'package:rooklab/training/traps.dart';
+
+import '../support/app.dart';
+import '../support/exercises.dart';
+import '../support/games.dart';
+import '../support/own_puzzles.dart';
+
+extension on WidgetTester {
+  Training get training => container().read(trainingProvider.notifier);
+  List<Due> get due => container().read(dueProvider);
+
+  /// The user has seen each of its positions once, and should repeat them now.
+  String addRepertoire(String name, String moves) {
+    final repertoire = Repertoire(Side.white, readGame(moves).game);
+    final id = container().read(savedRepertoiresProvider.notifier).add(name, repertoire);
+    for (final position in repertoire.positions) {
+      training.finishPosition(position, isSolved: true);
+    }
+    repeatAll();
+    return id;
+  }
+
+  /// Lets some days pass.
+  void repeatAll() {
+    database.execute('UPDATE reviews SET due_at = 1');
+    training.refresh();
+  }
+
+  /// Two mistakes, an opening, a position and a trap.
+  void addSomeOfEach() {
+    library.setSide(addOperaGame(), Side.black);
+    training
+      ..addOpening(const OpeningLine(Side.white, 'e4 e5 Nf3'))
+      ..finishTrap(Trap.legal, isSolved: true);
+    addRepertoire('Queen’s pawn', '1. d4 *');
+  }
+
+  /// Gives up on what is on the page.
+  Future<void> giveUp() async {
+    await tapAndSettle(find.text('Hint'));
+    await tapAndSettle(find.textContaining(RegExp('^Show the (move|answer)')));
+    await letOtherSideMove();
+  }
+}
+
+void main() {
+  testWidgets('goes through everything, whatever kind it is', (tester) async {
+    await tester.startApp(screen: Screens.desktop, onBoard: false);
+    tester.addSomeOfEach();
+    await tester.pumpAndSettle();
+    expect(find.text('2 mistakes, 1 opening, 1 position, 1 trap'), findsOneWidget);
+    expect(find.text('5 to repeat today'), findsOneWidget);
+    await tester.tapAndSettle(find.text('Start'));
+
+    expect(find.text('1 of 5 · Your mistakes'), findsOneWidget);
+    await tester.tapMoves(['d8f6']);
+    await tester.tapAndSettle(find.text('Next'));
+    expect(find.text('2 of 5 · Your mistakes'), findsOneWidget);
+    await tester.giveUp();
+    await tester.tapAndSettle(find.text('Next'));
+
+    // An opening that is new is shown first. That is one of the five and not two.
+    expect(find.text('3 of 5 · Openings'), findsOneWidget);
+    if (find.text('Play the moves that the arrow shows').evaluate().isNotEmpty) {
+      await tester.solve();
+      await tester.tapAndSettle(find.text('Now without help'));
+      expect(find.text('3 of 5 · Openings'), findsOneWidget);
+    }
+    await tester.solve();
+    await tester.tapAndSettle(find.text('Next'));
+
+    expect(find.text('4 of 5 · Your repertoire'), findsOneWidget);
+    await tester.tapMoves(['d2d4']);
+    await tester.tapAndSettle(find.text('Next'));
+
+    expect(find.text('5 of 5 · Opening traps'), findsOneWidget);
+    await tester.letOtherSideMove();
+    await tester.solve();
+    await tester.tapAndSettle(find.text('Finish'));
+    expect(find.textContaining('You knew 4 of 5 at once.'), findsOneWidget);
+    expect(tester.due, isEmpty);
+    await tester.tapAndSettle(find.text('Finish'));
+    expect(find.byType(TrainingScreen), findsOneWidget);
+    expect(find.text('Solve puzzles'), findsOneWidget);
+  });
+
+  testWidgets('with nothing to do, there are puzzles', (tester) async {
+    await tester.startApp(onBoard: false);
+    expect(find.text('Start'), findsNothing);
+    await tester.tapAndSettle(find.text('Solve puzzles'));
+    expect(find.byType(ExerciseView), findsOneWidget);
+    await tester.openAt('/training/today');
+    expect(find.text('Nothing to repeat today. Well done!'), findsOneWidget);
+    await tester.tapAndSettle(find.text('Solve puzzles'));
+    expect(find.byType(ExerciseView), findsOneWidget);
+  });
+
+  testWidgets('stops after twenty, and asks whether to go on', (tester) async {
+    await tester.startApp(screen: Screens.desktop, onBoard: false);
+    tester.addManyGames(13);
+    await tester.pumpAndSettle();
+    expect(find.text('26 to repeat today'), findsWidgets);
+    await tester.tapAndSettle(find.text('Start'));
+    for (var i = 1; i <= 20; i++) {
+      expect(find.text('$i of 20 · Your mistakes'), findsOneWidget);
+      await tester.giveUp();
+      await tester.tapAndSettle(find.text(i == 20 ? 'Finish' : 'Next'));
+    }
+    expect(find.text('You knew 0 of 20 at once.'), findsOneWidget);
+    expect(find.text('Enough for today'), findsOneWidget);
+    await tester.tapAndSettle(find.text('6 more'));
+    expect(find.text('1 of 6 · Your mistakes'), findsOneWidget);
+  });
+
+  testWidgets('the mistakes alone also go on after twenty', (tester) async {
+    await tester.startApp(screen: Screens.desktop, onBoard: false);
+    tester.addManyGames(11);
+    await tester.openAt('/training/mistakes');
+    for (var i = 1; i <= 20; i++) {
+      expect(find.textContaining('Mistake $i of 20'), findsOneWidget);
+      await tester.giveUp();
+      await tester.tapAndSettle(find.text(i == 20 ? '2 more' : 'Next'));
+    }
+    expect(find.text('Mistake 1 of 2'), findsOneWidget);
+  });
+
+  testWidgets('can be left at any time, and the rest stays', (tester) async {
+    await tester.startApp(screen: Screens.desktop, onBoard: false);
+    tester.addSomeOfEach();
+    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.text('Start'));
+    await tester.tapMoves(['d8f6']);
+    await tester.tapAndSettle(find.byTooltip('Stop practising'));
+    expect(find.text('4 to repeat today'), findsOneWidget);
+    await tester.tapAndSettle(find.text('Start'));
+    expect(find.text('1 of 4 · Your mistakes'), findsOneWidget);
+  });
+
+  testWidgets('what is gone in the meantime is left out', (tester) async {
+    await tester.startApp(screen: Screens.desktop, onBoard: false);
+    tester.addSomeOfEach();
+    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.text('Start'));
+    await tester.tapMoves(['d8f6']);
+    // The game with the second mistake.
+    tester.library.delete(tester.library.state.single.id);
+    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.text('Next'));
+    expect(find.byType(PracticeView), findsNothing);
+    expect(find.text('2 of 4 · Openings'), findsOneWidget);
+  });
+
+  testWidgets('a position in two repertoires is there once, and gone with them', (tester) async {
+    await tester.startApp(onBoard: false);
+    final first = tester.addRepertoire('Queen’s pawn', '1. d4 *');
+    final second = tester.addRepertoire('Slow', '1. d4 d5 2. Nf3 *');
+    await tester.pumpAndSettle();
+    expect(tester.due, hasLength(2));
+    expect(find.text('2 positions'), findsOneWidget);
+    final repertoires = tester.container().read(savedRepertoiresProvider.notifier)..delete(first);
+    await tester.pumpAndSettle();
+    expect(tester.due, hasLength(2));
+    repertoires.delete(second);
+    await tester.pumpAndSettle();
+    expect(tester.due, isEmpty);
+    expect(find.text('Nothing to repeat today'), findsWidgets);
+    expect(find.textContaining(RegExp(r'^\d+ to repeat today')), findsNothing);
+  });
+
+  testWidgets('traps that are due are on the page before theirs', (tester) async {
+    await tester.startApp(onBoard: false);
+    tester.training.finishTrap(Trap.legal, isSolved: true);
+    await tester.pumpAndSettle();
+    expect(find.text('1 of 22 learnt'), findsOneWidget);
+    tester.repeatAll();
+    await tester.pumpAndSettle();
+    expect(find.text('1 trap'), findsOneWidget);
+    expect(find.text('1 to repeat today'), findsNWidgets(2));
+  });
+
+  group('a hint', () {
+    testWidgets('names the piece, and then shows the move', (tester) async {
+      await tester.startApp(screen: Screens.desktop, onBoard: false);
+      TrainingState state() => tester.container().read(trainingProvider);
+      tester.training.addOpening(const OpeningLine(Side.white, 'e4 e5 Nf3 Nc6 Bb5 a6 O-O'));
+      // They have seen it before, and knew it.
+      final before = state().reviews(TrainingKind.opening).single;
+      tester.training.finishReview(TrainingKind.opening, before, isSolved: true);
+      tester.repeatAll();
+      await tester.openAt('/training/openings/repeat');
+      await tester.tapMoves(['e2e4']);
+      await tester.letOtherSideMove();
+      // At a later move, and only for that one.
+      await tester.tapAndSettle(find.text('Hint'));
+      expect(find.textContaining('knight on g1'), findsOneWidget);
+      expect(find.text('Show the move'), findsOneWidget);
+      await tester.tapMoves(['g1f3']);
+      await tester.letOtherSideMove();
+      expect(find.text('Hint'), findsOneWidget);
+      await tester.tapMoves(['f1b5']);
+      await tester.letOtherSideMove();
+      // Castling is a move of the king.
+      await tester.tapAndSettle(find.text('Hint'));
+      expect(find.textContaining('king on e1'), findsOneWidget);
+      await tester.tapMoves(['e1g1']);
+      expect(find.text('Found, with a hint. It comes back tomorrow.'), findsOneWidget);
+
+      final review = state().reviews(TrainingKind.opening).single;
+      expect(review.level, 0);
+      final days = review.dueAt!.difference(DateTime.now());
+      expect(days, lessThan(const Duration(days: 1)));
+      expect(tester.due, isEmpty);
+    });
+
+    testWidgets('leaves the rating as it is, and seeing the move does not', (tester) async {
+      await tester.startApp(screen: Screens.desktop, onBoard: false);
+      await tester.openAt('/training/puzzles');
+      await tester.letOtherSideMove();
+      expect(find.textContaining('A hint leaves it as it is.'), findsOneWidget);
+      await tester.tapAndSettle(find.text('Hint'));
+      await tester.solve();
+      expect(find.text('Found, with a hint.'), findsOneWidget);
+      TrainingState state() => tester.container().read(trainingProvider);
+      expect(state().puzzleRating, initialPuzzleRating);
+      expect(state().puzzles.single.isSolved, isFalse);
+
+      await tester.tapAndSettle(find.text('Next puzzle'));
+      await tester.letOtherSideMove();
+      while (find.text('Next puzzle').evaluate().isEmpty) {
+        await tester.giveUp();
+      }
+      expect(state().puzzleRating, lessThan(initialPuzzleRating));
+      // It is not offered again, so nothing says that it comes back.
+      expect(find.text('That is how it goes.'), findsOneWidget);
+    });
+
+    testWidgets('after a wrong move takes that back', (tester) async {
+      await tester.startApp(screen: Screens.desktop, onBoard: false);
+      await tester.addOwnPuzzles(1);
+      await tester.openAt('/training/own/other/puzzle?id=0');
+      final exercise = tester.exercise;
+      final wrong = [
+        for (final MapEntry(key: from, value: targets) in exercise.game.position.legalMoves.entries)
+          for (final to in targets.squares)
+            if (exercise.attempt(NormalMove(from: from, to: to)).wrong != null)
+              if (!exercise.game.position.board.pawns.has(from)) NormalMove(from: from, to: to),
+      ].first;
+      await tester.tapMoves([wrong.uci]);
+      expect(find.textContaining('That is not the move here.'), findsOneWidget);
+      await tester.tapAndSettle(find.text('Hint'));
+      expect(find.textContaining('That is not the move here.'), findsNothing);
+      expect(find.textContaining('Look at'), findsOneWidget);
+    });
+
+    testWidgets('is not there in Streak and Storm', (tester) async {
+      await tester.startApp(screen: Screens.desktop, onBoard: false);
+      for (final kind in ['streak', 'storm']) {
+        await tester.openAt('/training/$kind');
+        await tester.letOtherSideMove();
+        expect(find.text('Hint'), findsNothing, reason: kind);
+      }
+    });
+  });
+}

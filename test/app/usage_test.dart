@@ -34,10 +34,8 @@ import 'package:rooklab/features/training/streak_controller.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/report_kind.dart';
 import 'package:rooklab/online/online_game.dart';
-import 'package:rooklab/own_puzzles/own_puzzles.dart';
 import 'package:rooklab/signals/signals.dart';
 import 'package:rooklab/statistics/event.dart';
-import 'package:rooklab/storage/own_puzzle_table.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/puzzle_source.dart';
@@ -133,20 +131,6 @@ extension on WidgetTester {
     _seen.addAll([for (final event in _postHog.events) event['event']! as String]);
     _postHog.clear();
     return told;
-  }
-
-  /// Has [count] puzzles from a game of the user that they have not decided about, `0` to begin with.
-  Future<void> addOwnPuzzles(int count) async {
-    final game = missedMateGame();
-    final [(:id, isNew: _)] = library.add([game]);
-    library
-      ..setSide(id, Side.white)
-      ..setAnalysis(id, game, missedMateAnalysis());
-    OwnPuzzleTable(database).setFound(id, 'white', [
-      for (var i = 0; i < count; i++) ownPuzzle('$i', quality: 90.0 - i),
-    ], now: DateTime(2026));
-    container().read(ownPuzzlesProvider.notifier).refresh();
-    await pumpAndSettle();
   }
 
   PlayController get play => container().read(playProvider.notifier);
