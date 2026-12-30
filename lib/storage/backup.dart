@@ -269,6 +269,14 @@ const _merges = [
     ON CONFLICT (site, name) DO UPDATE SET person = excluded.person, changed_at = excluded.changed_at
       WHERE excluded.changed_at > changed_at
   ''',
+  // Two versions of the moves cannot be joined without asking, so the later one is kept.
+  '''
+  INSERT INTO main.repertoires (id, name, side, pgn, added_at, changed_at)
+    SELECT id, name, side, pgn, added_at, changed_at FROM backup.repertoires WHERE true ORDER BY rowid
+    ON CONFLICT (id) DO UPDATE SET name = excluded.name, side = excluded.side, pgn = excluded.pgn,
+      changed_at = excluded.changed_at
+      WHERE excluded.changed_at > changed_at
+  ''',
   // The games of a book do not change, only how far the user is.
   '''
   INSERT OR IGNORE INTO main.book_games (book_id, number, white, black, event, date, result, path,

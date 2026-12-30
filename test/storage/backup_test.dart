@@ -11,6 +11,7 @@ import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/own_puzzle_table.dart';
 import 'package:rooklab/storage/people_table.dart';
 import 'package:rooklab/storage/preferences.dart';
+import 'package:rooklab/storage/repertoire_table.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:sqlite3/sqlite3.dart';
@@ -379,6 +380,41 @@ void main() {
       (site: 'lichess', name: 'Bob', person: 'one'),
       (site: 'lichess', name: 'Cleo', person: 'two'),
     ]);
+  });
+
+  test('keeps the later version of a repertoire, and what was deleted later', () async {
+    final here = await _Device.make();
+    final there = await _Device.make();
+    void save(_Device device, String id, String pgn, int time) => RepertoireTable(device.database)
+        .save((
+          id: id,
+          name: id,
+          side: 'white',
+          pgn: pgn,
+        ), now: DateTime.fromMillisecondsSinceEpoch(time));
+    void delete(_Device device, String id, int time) =>
+        RepertoireTable(device.database).delete(id, now: DateTime.fromMillisecondsSinceEpoch(time));
+    save(here, 'older here', '1. e4 *', 1);
+    save(there, 'older here', '1. d4 *', 2);
+    save(here, 'newer here', '1. e4 *', 2);
+    save(there, 'newer here', '1. d4 *', 1);
+    save(here, 'deleted there', '1. e4 *', 1);
+    save(there, 'deleted there', '1. e4 *', 1);
+    delete(there, 'deleted there', 2);
+    save(here, 'deleted here', '1. e4 *', 1);
+    save(there, 'deleted here', '1. e4 *', 1);
+    delete(here, 'deleted here', 2);
+    save(there, 'only there', '1. c4 *', 1);
+
+    const all = {'older here': '1. d4 *', 'newer here': '1. e4 *', 'only there': '1. c4 *'};
+    Map<String, String> readAll(_Device device) => {
+      for (final row in RepertoireTable(device.database).readAll()) row.id: row.pgn,
+    };
+    final fromHere = here.backup.make();
+    await here.backup.restore(there.backup.make());
+    expect(readAll(here), all);
+    await there.backup.restore(fromHere);
+    expect(readAll(there), all);
   });
 
   test('counts each game against a bot once', () async {
