@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:chessground/chessground.dart' show ChessboardEditor;
 import 'package:dartchess/dartchess.dart' show NormalMove, Square;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/bots/bot.dart';
@@ -17,8 +18,10 @@ import 'package:rooklab/features/games/evaluation_chart.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/openings/book_moves.dart';
 import 'package:rooklab/features/play/game_setup.dart';
+import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/training/storm_controller.dart';
 import 'package:rooklab/features/training/streak_controller.dart';
+import 'package:rooklab/marks/mark_settings.dart';
 import 'package:rooklab/own_puzzles/puzzle_finder.dart';
 import 'package:rooklab/storage/preferences.dart';
 
@@ -440,6 +443,97 @@ void main() {
     camera.mark('engine');
     await camera.tap(find.text('Engine'));
     await camera.roll(6);
+  });
+
+  // What the hero plays as White, from the games that are in the app.
+  take('played', screen: Screens.tabletSideways, (tester, camera) async {
+    tester.keep(filmGames);
+    await tester.openAt('/games/players/lichess/$hero/plays');
+    await camera.wait(1);
+    await camera.roll(0.6);
+    for (final move in ['e4', 'e5', 'Nf3', 'Nc6']) {
+      camera.mark(move);
+      final row = find.descendant(
+        of: find.byType(BookMoves).first,
+        matching: find.textContaining(figurine(move), findRichText: true),
+      );
+      await camera.tap(row.first);
+      await camera.roll(0.45);
+    }
+    await camera.roll(1.5);
+  });
+
+  // A knight that looks for f7, and is not covered any more.
+  take('coach', preferences: withCoach, (tester, camera) async {
+    await prepareBlunder(tester, camera);
+    await camera.roll(0.5);
+    camera.mark('blunder');
+    await camera.move(NormalMove.fromUci(blunder), pause: 0.25);
+    for (var tries = 0; tries < 600 && !tester.app.read(playProvider)!.isPaused; tries++) {
+      await camera.roll(1 / Camera.rate);
+    }
+    expect(tester.app.read(playProvider)!.isPaused, isTrue);
+    camera.mark('pause');
+    await camera.roll(2.5);
+    camera.mark('back');
+    maia.moves.add('g8f6');
+    await camera.tap(find.byTooltip('Take back'));
+    await camera.settle();
+    await camera.roll(0.4);
+    camera.mark('better');
+    await camera.move(NormalMove.fromUci('c2c3'), pause: 0.25);
+    await camera.roll(2.5);
+  });
+
+  take(
+    'people',
+    preferences: {
+      ...asWhite,
+      PreferenceKey.playPairing: 'people',
+      PreferenceKey.playWhiteName: 'Ada',
+      PreferenceKey.playBlackName: 'Charles',
+      PreferenceKey.playTurning: 'board',
+    },
+    (tester, camera) async {
+      await tester.openAt('/play');
+      await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+      await camera.wait(0.5);
+      await camera.roll(0.4);
+      for (final (index, move) in ['e2e4', 'c7c5', 'g1f3', 'd7d6', 'd2d4', 'c5d4'].indexed) {
+        camera.mark('move${index + 1}');
+        await camera.move(NormalMove.fromUci(move), pause: 0.15);
+        await camera.settle();
+        await camera.roll(0.3);
+      }
+      await camera.roll(1);
+    },
+  );
+
+  take('match', preferences: twoBots, (tester, camera) async {
+    await startMatch(tester);
+    await waitForMoves(tester, camera, 13);
+    camera.mark('start');
+    await waitForMoves(tester, camera, 21, films: true);
+    camera.mark('mate');
+    await camera.roll(2);
+  });
+
+  take('marks', screen: window, (tester, camera) async {
+    await tester.openAt(boardLocation);
+    final game = readGame(operaGame).game.toEnd();
+    await tester.show(game.goTo(game.moves[22]));
+    await camera.roll(0.5);
+    camera.mark('signs');
+    for (final kind in shownMarks) {
+      await tester.app.read(markSettingsProvider.notifier).turnOnAt(MarkPlace.analysing, kind);
+      await camera.roll(0.4);
+    }
+    camera.mark('next');
+    for (var moves = 0; moves < 3; moves++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await camera.roll(0.8);
+    }
+    await camera.roll(1);
   });
 
   // One picture of what the app starts with, and then one of each board, every time with other pieces.

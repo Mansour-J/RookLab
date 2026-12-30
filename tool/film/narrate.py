@@ -33,6 +33,8 @@ TRIES = 3
 BATCH = 7
 # What Whisper and DNSMOS listen to.
 RATE = 16000
+# A graphics card with 11 GB is enough for a batch.
+DEVICE = 'cuda' if torch.cuda.is_available() else 'cpu'
 
 
 def spoken(line):
@@ -46,7 +48,7 @@ def plain(word):
 
 def speak(model, sample, lines):
     """Says every line TRIES times: pairs of the line and its sound."""
-    prompt = Qwen3TTSModel.from_pretrained(model, device_map='cpu', dtype=torch.float32)
+    prompt = Qwen3TTSModel.from_pretrained(model, device_map=DEVICE, dtype=torch.float32)
     voice = prompt.create_voice_clone_prompt(ref_audio=str(VOICE / 'sample.opus'), ref_text=sample)
     # Lines of about the same length together, because the longest decides how long a batch takes.
     lines = sorted(lines, key=lambda line: len(spoken(line)))
@@ -124,10 +126,12 @@ def main():
     voice = json.loads(known.read_text()) if known.exists() else {}
     for line in lines:
         _, sound, rate, heard = best[line['id']]
-        with tempfile.NamedTemporaryFile(suffix='.wav') as file:
-            soundfile.write(file.name, sound, rate)
+        # Not one temporary file, because Windows lets nobody else read that while it is open.
+        with tempfile.TemporaryDirectory() as folder:
+            sound_file = pathlib.Path(folder) / 'line.wav'
+            soundfile.write(sound_file, sound, rate)
             subprocess.run(
-                ['ffmpeg', '-y', '-loglevel', 'error', '-i', file.name, '-c:a', 'libopus', '-b:a', '64k']
+                ['ffmpeg', '-y', '-loglevel', 'error', '-i', sound_file, '-c:a', 'libopus', '-b:a', '64k']
                 + [VOICE / f'{line["id"]}.opus'],
                 check=True,
             )
@@ -138,6 +142,11 @@ def main():
             'text': line['text'],
             'words': timed(line, heard),
         }
+
+    # A line can begin at another time and still sound the same.
+    for line in narration['lines']:
+        if line['id'] in voice:
+            voice[line['id']]['at'] = line['at']
 
     # In the order of the film, and with one line for each value.
     order = [line['id'] for line in narration['lines'] if line['id'] in voice]

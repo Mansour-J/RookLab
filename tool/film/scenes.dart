@@ -12,6 +12,7 @@ import 'package:rooklab/exercises/exercise_view.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/training/puzzle_screen.dart' show puzzleRandomProvider;
+import 'package:rooklab/marks/mark.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/storage/run_table.dart';
 import 'package:rooklab/storage/training_table.dart';
@@ -40,12 +41,66 @@ const operaGame = '''
 /// A window on a computer. It is small, because the film has to be readable on a phone.
 const window = Size(1400, 760);
 
-const asWhite = <PreferenceKey, Object>{
+/// A game that waits when the hero blunders, as it does after the installation.
+const withCoach = <PreferenceKey, Object>{
   PreferenceKey.playSide: 'white',
   PreferenceKey.playTime: '10+0',
+};
+
+const asWhite = <PreferenceKey, Object>{
+  ...withCoach,
   // The games go as they are written, also where the hero goes wrong.
   PreferenceKey.playPauseAtBlunders: 'off',
 };
+
+/// A knight looks at f7, and forgets that the queen looks at it.
+const blunder = 'f3g5';
+
+/// Plays until the [blunder] is possible.
+Future<void> prepareBlunder(WidgetTester tester, Camera camera) async {
+  camera.engineer.speed = 6;
+  await startAgainst(tester, const MaiaOpponent(1300));
+  await playAgainst(tester, camera, 'e2e4 e7e5 g1f3 b8c6 f1c4 f8c5', films: false);
+  // The engine looks at the position before the move too.
+  await camera.wait(3);
+}
+
+const twoBots = <PreferenceKey, Object>{
+  ...asWhite,
+  PreferenceKey.playPairing: 'bots',
+  PreferenceKey.playSpeed: 'fast',
+  PreferenceKey.playWhiteOpponent: 'bots',
+  PreferenceKey.playWhiteBot: 'comet',
+  PreferenceKey.playWhiteBotRating: 1500,
+  PreferenceKey.playBlackOpponent: 'bots',
+  PreferenceKey.playBlackBot: 'spark',
+  PreferenceKey.playBlackBotRating: 1500,
+};
+
+/// Lets [twoBots] play. The real Comet and the real Spark have played this with tool/bot_match.dart.
+Future<void> startMatch(WidgetTester tester) async {
+  maia.moves.addAll(
+    'e2e4 e7e5 f1c4 g8f6 d1f3 f8c5 d2d3 e8h8 c2c3 h7h6 b2b4 c5b6 a2a4 c7c6 f3g3 b6c7 c1h6 g7g6 g3g6 g8h8 g6g7'
+        .split(' '),
+  );
+  await tester.openAt('/play');
+  await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+}
+
+/// Until [count] moves of the game are played.
+Future<void> waitForMoves(
+  WidgetTester tester,
+  Camera camera,
+  int count, {
+  bool films = false,
+}) async {
+  while (tester.app.read(playProvider)!.line.moves.length < count) {
+    await (films ? camera.roll : camera.wait)(1 / Camera.rate);
+  }
+}
+
+/// The signs that the film shows.
+const shownMarks = [MarkKind.pin, MarkKind.trapped, MarkKind.undefended];
 
 /// How the app writes a move.
 String figurine(String san) => san.replaceFirst('N', '♞').replaceFirst('B', '♝');
