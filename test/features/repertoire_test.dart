@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/features/games/report_controller.dart';
+import 'package:rooklab/features/openings/repertoire_screen.dart';
 import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/online/players.dart';
 import 'package:rooklab/storage/files.dart';
@@ -247,5 +249,50 @@ void main() {
     expect(find.text('Your repertoire has no answer to 2… d6.'), findsOneWidget);
     await tester.tapAndSettle(find.byTooltip('Open the repertoire'));
     expect(location(tester), '/training/repertoire/$id');
+  });
+
+  testWidgets('says when it could not be saved', (tester) async {
+    await tester.startApp(
+      screen: Screens.desktop,
+      overrides: [
+        saveFileProvider.overrideWithValue((_, _) async => throw const FileSystemException('full')),
+      ],
+    );
+    await open(tester, '1. e4 *');
+    await tester.tapAndSettle(find.byTooltip('More: My openings'));
+    await tester.tapAndSettle(find.widgetWithText(MenuItemButton, 'Save as a file'));
+    expect(find.text('The file could not be saved.'), findsOneWidget);
+  });
+
+  testWidgets('for Black has a name without being given one', (tester) async {
+    await tester.startApp(screen: Screens.desktop);
+    await tester.openAt('/training/repertoire');
+    await tester.tapAndSettle(find.text('New repertoire'));
+    await tester.tapAndSettle(find.text('Cancel'));
+    expect(all(tester), isEmpty);
+    await tester.tapAndSettle(find.text('New repertoire'));
+    await tester.tapAndSettle(find.text('As Black'));
+    await tester.tapAndSettle(find.text('Create'));
+    expect(all(tester).single.name, 'Black repertoire');
+    expect(tester.orientation, Side.black);
+
+    await tester.tapMoves(['e2e4', 'e7e5']);
+    await tester.tapAndSettle(find.text('Keep these 2 moves'));
+    await tester.tapAndSettle(find.text('Undo'));
+    expect(all(tester).single.repertoire.positions, isEmpty);
+    await tester.tapAndSettle(find.byTooltip('Back to your repertoires'));
+    expect(find.text('Black repertoire · No moves yet'), findsOneWidget);
+    await tester.tapAndSettle(find.byTooltip('Back to the training'));
+    expect(location(tester), '/training');
+  });
+
+  testWidgets('leads to a move that is tapped, and back from one that is gone', (tester) async {
+    await tester.startApp(screen: Screens.desktop);
+    final id = await open(tester, '1. e4 *');
+    await tester.tapAndSettle(find.widgetWithText(ListTile, 'e4'));
+    expect(tester.container().read(repertoireBoardProvider(id)).game.moves.single.san, 'e4');
+    await tester.openAt('/training/repertoire/gone');
+    await tester.tapAndSettle(find.byTooltip('Back to your repertoires'));
+    expect(location(tester), '/training/repertoire');
   });
 }
