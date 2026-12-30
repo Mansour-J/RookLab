@@ -339,14 +339,7 @@ void main() {
           ..see(GameSite.chessCom, 'quiet_knight')
           ..see(GameSite.lichess, 'OpenFile')
           ..see(GameSite.lichess, 'rookie');
-        await tester.openScreen('Games');
-        await _save(tester, '$prefix-games');
-        await tester.tapAndSettle(find.text('Board'));
-        await _save(tester, '$prefix-games-board-menu');
-        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-        await tester.pumpAndSettle();
-        // The next pictures are about the first visit.
-        container.read(playersProvider).forEach(players.delete);
+        // In a wide window, the first player is open at once.
         web.pages['https://lichess.org/api/games/user/'] = [
           for (final (index, (white, black, winner, time, moves)) in _onlineGames.indexed)
             lichessGame(
@@ -359,13 +352,22 @@ void main() {
               moves: moves,
             ),
         ].join('\n');
+        await tester.openScreen('Games');
+        await _save(tester, '$prefix-games');
+        await tester.tapAndSettle(find.text('Board'));
+        await _save(tester, '$prefix-games-board-menu');
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pumpAndSettle();
+        // The next pictures are about the first visit.
+        container.read(playersProvider).forEach(players.delete);
         final router = container.read(routerProvider)..go('/games/players/lichess/rookie');
         await tester.pumpAndSettle();
         await tester.pumpAndSettle();
         // On a small screen they are not there before somebody scrolls.
         Future<void> scrollTo(Finder finder) async {
           final list = find.byType(CustomScrollView);
-          while (finder.evaluate().isEmpty) {
+          for (var i = 0; finder.evaluate().isEmpty; i++) {
+            if (i == 100) fail('There is no ${finder.describeMatch(Plurality.one)}.');
             await tester.drag(list, const Offset(0, -100));
             await tester.pumpAndSettle();
           }
@@ -569,7 +571,13 @@ void main() {
       await tester.tapAndSettle(find.text('Reading settings'));
       await _save(tester, '$prefix-settings');
       await tester.tapAndSettle(find.text('Close'));
-      await tester.tapAndSettle(find.byTooltip('Mark this game'));
+      final star = find.byTooltip('Mark this game');
+      // On a narrow phone it is in the menu.
+      if (star.evaluate().isEmpty) {
+        await tester.chooseFromMenu('Mark this game');
+      } else {
+        await tester.tapAndSettle(star);
+      }
       await tester.openAt('/books/$id');
       await _save(tester, '$prefix-contents');
       await tester.openAt('/books');
