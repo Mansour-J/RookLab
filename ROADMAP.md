@@ -41,11 +41,12 @@ screens.
 | 23. Electronic boards | not decided | planned |
 | 24. Your openings | 1.10.0 | done |
 | 25. Your repertoire | 1.11.0 | done |
-| 26. Endgames and better reports | 1.13.0 | planned |
-| 27. More engines and boards | 1.14.0 | planned |
-| 28. Languages | 1.15.0 | planned |
-| 29. Reference games | 1.16.0 | planned |
+| 26. Endgames and better reports | 1.14.0 | planned |
+| 27. More engines and boards | 1.15.0 | planned |
+| 28. Languages | 1.16.0 | planned |
+| 29. Reference games | 1.17.0 | planned |
 | 30. Finding your way | 1.12.0 | done |
+| 31. Woodpecker | 1.13.0 | planned |
 
 ## Release 7: What your games tell you
 
@@ -194,6 +195,13 @@ Left out on purpose: looking up endgames in a tablebase for the puzzles, because
 - Names in the bar of a phone, settings with an index, and pages that use the width of a tablet or a desktop
 
 [docs/ux-plan.md](docs/ux-plan.md) has the details.
+
+## Release 31: Woodpecker
+
+- Sets of puzzles that the user makes from the puzzles of the app or from downloaded ones, mixed or about one theme
+- The same set again and again, each cycle faster than the one before, with everything that shows whether it works
+
+[docs/woodpecker-plan.md](docs/woodpecker-plan.md) has the details.
 
 ## Later
 
