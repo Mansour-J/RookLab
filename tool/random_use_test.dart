@@ -291,6 +291,7 @@ class _Use {
         );
       }
       await _settle();
+      await _closeTooltips();
     } on TestFailure catch (failure) {
       trail.add('(could not: ${'$failure'.split('\n').first})');
       // ignore: avoid_catching_errors
@@ -307,6 +308,16 @@ class _Use {
       _report('There is no page.');
     } else if (_buttons.evaluate().isEmpty && !await _comesLater()) {
       _report('There is no way on from here.');
+    }
+  }
+
+  /// On a page that is hidden a tooltip stays open, and hears too late that there is more or less room than before for
+  /// a check in Flutter 3.47 ('size == theater.size'). The app that people get has no such check, but here nothing works
+  /// after it.
+  Future<void> _closeTooltips() async {
+    if (!Tooltip.dismissAllToolTips()) return;
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
     }
   }
 
@@ -464,9 +475,7 @@ class _Use {
       ..finish(move);
   }
 
-  /// Not while a menu or a tooltip is open, even on a page that is hidden: it hears of the new size too
-  /// late for a check in Flutter 3.47 ('size == theater.size'). The app that people get has no such
-  /// check, but here nothing works after it.
+  /// Not while a menu is open, for the same reason as with tooltips.
   Future<void> _resize() async {
     final overlays = tester.widgetList<OverlayPortal>(
       find.byType(OverlayPortal, skipOffstage: false),
