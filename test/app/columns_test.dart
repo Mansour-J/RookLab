@@ -10,6 +10,7 @@ import 'package:rooklab/online/players.dart';
 
 import '../support/app.dart';
 import '../support/games.dart';
+import '../support/web.dart';
 
 void main() {
   const wide = Size(1100, 800);
@@ -68,12 +69,16 @@ void main() {
     });
 
     testWidgets('the name comes into the bar when the page is scrolled', (tester) async {
-      await open(tester, const Size(390, 420));
-      await tester.openAt('/games/players/chessCom/ada');
-      expect(page('ada'), findsNothing);
+      await open(tester, Screens.phone);
+      web.pages['https://lichess.org/api/games/user/bob'] = [
+        for (var i = 0; i < 12; i++)
+          lichessGame(id: 'game${1000 + i}', white: 'bob', black: 'Opponent $i'),
+      ].join('\n');
+      await tester.openAt('/games/players/lichess/bob');
+      expect(page('bob'), findsNothing);
       await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
       await tester.pumpAndSettle();
-      expect(page('ada').hitTestable(), findsOneWidget);
+      expect(page('bob').hitTestable(), findsOneWidget);
     });
   });
 
