@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/as_button.dart';
+import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/features/books/book_shelf.dart';
 import 'package:rooklab/features/books/books_screen.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -56,43 +57,36 @@ class _BookScreenState extends ConsumerState<BookScreen> {
     );
     final games = book == null ? const <BookGameRow>[] : ref.watch(bookGamesProvider(widget.id));
     final shown = _matching(games);
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          onPressed: () => context.go('/books'),
-          tooltip: l10n.backToBooks,
-          icon: const Icon(Icons.arrow_back),
-        ),
-        title: Text(book?.title ?? l10n.destinationBooks),
+    return PageFrame(
+      width: PageWidth.text,
+      leading: IconButton(
+        onPressed: () => context.go('/books'),
+        tooltip: l10n.backToBooks,
+        icon: const Icon(Icons.arrow_back),
       ),
+      title: Text(book?.title ?? l10n.destinationBooks),
       body: book == null
           ? Center(child: Text(l10n.bookGone))
-          : Align(
-              alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 720),
-                child: CustomScrollView(
-                  slivers: [
-                    SliverToBoxAdapter(child: _top(l10n, book)),
-                    if (shown.isEmpty)
-                      SliverToBoxAdapter(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Text(_onlyMarked ? l10n.noMarkedGames : l10n.nothingFound),
-                        ),
-                      ),
-                    SliverList.builder(
-                      itemCount: shown.length,
-                      itemBuilder: (context, index) => _GameTile(
-                        shown[index],
-                        isCurrent: shown[index].number == book.place,
-                        onTap: () => context.go(bookLocation(widget.id, shown[index].number)),
-                      ),
+          : CustomScrollView(
+              slivers: [
+                SliverToBoxAdapter(child: _top(l10n, book)),
+                if (shown.isEmpty)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text(_onlyMarked ? l10n.noMarkedGames : l10n.nothingFound),
                     ),
-                    const SliverPadding(padding: EdgeInsets.only(bottom: 24)),
-                  ],
+                  ),
+                SliverList.builder(
+                  itemCount: shown.length,
+                  itemBuilder: (context, index) => _GameTile(
+                    shown[index],
+                    isCurrent: shown[index].number == book.place,
+                    onTap: () => context.go(bookLocation(widget.id, shown[index].number)),
+                  ),
                 ),
-              ),
+                const SliverPadding(padding: EdgeInsets.only(bottom: 24)),
+              ],
             ),
     );
   }

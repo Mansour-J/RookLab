@@ -254,7 +254,7 @@ void main() {
       await tester.startGame(fen: _pin);
       expect(tester.marks, BoardMarks.none);
 
-      await tester.openAt('/settings/marks');
+      await tester.openAt('/settings/board/marks');
       await tester.tapAndSettle(find.text('While you play'));
       await tester.openScreen('Play');
       expect(tester.marked, {'f6'});
@@ -597,7 +597,7 @@ void main() {
         'puzzle',
         'storm',
         'streak',
-        'a puzzle to decide about',
+        'a puzzle from a game',
         'an opening',
         'repeat an opening',
         'trap',
@@ -614,7 +614,7 @@ void main() {
   group('the settings', () {
     testWidgets('are there after a restart, and are off at first', (tester) async {
       await tester.startApp();
-      await tester.openAt('/settings');
+      await tester.openAt('/settings/board');
       await tester.follow('Threats and key elements');
       for (final label in ['While you play', 'On the analysis board', 'When you retry a mistake']) {
         expect(tester.isOn(label), isFalse);
@@ -624,7 +624,7 @@ void main() {
       await tester.turn('Trapped piece');
 
       await tester.startApp();
-      await tester.openAt('/settings/marks');
+      await tester.openAt('/settings/board/marks');
       expect(tester.isOn('While you play'), isFalse);
       expect(tester.isOn('On the analysis board'), isFalse);
       expect(tester.isOn('When you retry a mistake'), isTrue);
@@ -634,7 +634,7 @@ void main() {
 
     testWidgets('are reached from more than one page, and lead back there', (tester) async {
       await tester.startApp();
-      for (final page in ['/settings', '/settings/play', '/play/options']) {
+      for (final page in ['/settings/board', '/settings/play', '/play/options']) {
         await tester.openAt(page);
         await tester.follow('Threats and key elements');
         final marks = tester.location;
@@ -651,7 +651,7 @@ void main() {
     testWidgets('the best move asks for the engine', (tester) async {
       final downloads = FakeDownloads();
       await tester.startApp(downloads: downloads);
-      await tester.openAt('/settings/marks');
+      await tester.openAt('/settings/board/marks');
       const note = 'This needs Stockfish, which is not downloaded yet.';
       await tester.turn('Best move of the other side');
       await tester.tapAndSettle(find.text('Not now'));
@@ -685,7 +685,7 @@ void main() {
     ]) {
       testWidgets('to $page shows an example of each', (tester) async {
         await tester.startApp();
-        await tester.openAt('/settings/marks/$page');
+        await tester.openAt('/settings/board/marks/$page');
         for (final (index, kind) in kinds.indexed) {
           expect(find.text('${index + 1} of ${kinds.length}'), findsOneWidget);
           expect(find.text(kind.title(l10n)), findsOneWidget);
@@ -721,13 +721,13 @@ void main() {
         await tester.pump(const Duration(milliseconds: 50));
         await tester.tap(find.text('Finish'), warnIfMissed: false);
         await tester.pumpAndSettle();
-        expect(tester.location, '/settings/marks');
+        expect(tester.location, '/settings/board/marks');
       });
     }
 
     testWidgets('can go back, and turn on what it is about', (tester) async {
       await tester.startApp();
-      await tester.openAt('/settings/marks/key-elements');
+      await tester.openAt('/settings/board/marks/key-elements');
       expect(tester.widget<TextButton>(find.widgetWithText(TextButton, 'Back')).enabled, isFalse);
       await tester.tapAndSettle(find.text('Next'));
       await tester.tapAndSettle(find.text('Next'));

@@ -36,10 +36,9 @@ import 'package:rooklab/features/play/play_setup.dart';
 import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/features/play/player_names.dart';
 import 'package:rooklab/features/play/turning.dart';
+import 'package:rooklab/features/settings/board_gallery.dart';
 import 'package:rooklab/features/settings/engine_options.dart';
-import 'package:rooklab/features/settings/settings_screen.dart';
-import 'package:rooklab/features/settings/statistics_section.dart';
-import 'package:rooklab/features/settings/update_section.dart';
+import 'package:rooklab/features/settings/settings_part.dart';
 import 'package:rooklab/features/training/storm_controller.dart';
 import 'package:rooklab/features/training/streak_controller.dart';
 import 'package:rooklab/library/find_games.dart';
@@ -96,6 +95,11 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   final isDesktop = defaultTargetPlatform == TargetPlatform.windows;
   Future<void> showKeyboard() => showKeyboardOn(tester);
   Future<void> hideKeyboard() => hideKeyboardOn(tester);
+
+  Future<void> goToGames([String path = '']) async {
+    tester.container().read(routerProvider).go('/games$path');
+    await tester.pumpAndSettle();
+  }
 
   final clipboard = FakeClipboard(tester.binding.defaultBinaryMessenger);
   await check('new game');
@@ -166,8 +170,7 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await _watchTwoBots(tester, check);
   await tester.openBoard();
 
-  final hasLabel = find.text('Engine').evaluate().isNotEmpty;
-  await tester.tapAndSettle(hasLabel ? find.text('Engine') : find.byIcon(Icons.memory));
+  await tester.tapAndSettle(find.text('Engine'));
   await tester.show(gameFrom('r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1'));
   await check('engine, thinking');
   const line = 'pv a1a8 e8d7 a8h8 d7e6 h1h6 e6d5 h8d8 d5c4 d8d1 c4c3 h6h3 c3c2';
@@ -190,13 +193,13 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await tester.tapAndSettle(find.byTooltip('Back to where you were'));
   await tester.openScreen('Games');
   await check('no games');
-  await tester.tapAndSettle(find.byTooltip('Board'));
+  await tester.tapAndSettle(find.text('Board'));
   await check('ways to the board');
   await tester.sendKeyEvent(LogicalKeyboardKey.escape);
   await tester.pumpAndSettle();
-  await tester.tapAndSettle(find.byTooltip('Other games'));
+  await goToGames('/other');
   await check('no other games');
-  await tester.tapAndSettle(find.byTooltip('Back to the players'));
+  await tester.tapAndSettle(find.byTooltip('Back to Games'));
   await tester.ensureVisible(find.text('Import games'));
   await tester.pumpAndSettle();
   await tester.tapAndSettle(find.text('Import games'));
@@ -215,14 +218,11 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await tester.pumpAndSettle();
   await check('games');
 
-  Future<void> goToGames([String path = '']) async {
-    tester.container().read(routerProvider).go('/games$path');
-    await tester.pumpAndSettle();
-  }
-
-  await tester.tapAndSettle(find.byTooltip('Add a player'));
+  await tester.ensureVisible(find.text('Add a player'));
+  await tester.pumpAndSettle();
+  await tester.tapAndSettle(find.text('Add a player'));
   await tester.enterText(find.byType(TextField), 'not/a/name');
-  await tester.tapAndSettle(find.text('Show the player'));
+  await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Add'));
   await showKeyboard();
   await check('add a player');
   await hideKeyboard();
@@ -243,6 +243,8 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await tester.pumpAndSettle();
   await check('games of a player');
   await tester.drag(find.byType(CustomScrollView), const Offset(0, 500));
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(find.text('Any speed'));
   await tester.pumpAndSettle();
   await tester.tapAndSettle(find.text('Any speed'));
   await check('filter');
@@ -278,6 +280,8 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
     ..startPractice();
   await tester.pumpAndSettle();
   await check('practice');
+  await tester.tapAndSettle(find.text('Hint'));
+  await check('practice, with a hint');
   await tester.tapAndSettle(find.text('Show the answer'));
   await check('practice, with the answer');
   report.stopPractice();
@@ -305,7 +309,7 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await check('insights');
   await tester.tapAndSettle(find.widgetWithText(Tab, 'Mistakes'));
   await check('insights, mistakes');
-  await tester.tapAndSettle(find.widgetWithText(Tab, 'Progress'));
+  await tester.tapAndSettle(find.widgetWithText(Tab, 'Over time'));
   await check('insights, progress');
   await goToInsights('/cause-tactic');
   await check('games of a topic');
@@ -339,16 +343,16 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   }
   await go('puzzles');
   await check('puzzle');
-  while (find.text('Show the move').evaluate().isNotEmpty) {
-    await tester.tapAndSettle(find.text('Show the move'));
+  await tester.tapAndSettle(find.text('Hint'));
+  await check('puzzle, with a hint');
+  Finder help() => find.textContaining(RegExp(r'^(Hint|Show the move)$'));
+  while (help().evaluate().isNotEmpty) {
+    await tester.tapAndSettle(help());
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
   }
   await check('puzzle, done');
-  await tester.tapAndSettle(find.byTooltip('Where the puzzles come from'));
-  await check('collections of puzzles');
-  await tester.tapAndSettle(find.text('Close'));
-  await tester.tapAndSettle(find.byTooltip('Choose a theme'));
+  await tester.tapAndSettle(find.text('All themes'));
   await check('themes');
   await tester.tapAndSettle(find.text('Mate in 1'));
 
@@ -411,6 +415,8 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
 
   await go('mistakes');
   await check('mistakes');
+  await go('today');
+  await check('all that is due today');
   await _ownPuzzles(tester, go, check);
   await go('openings');
   await check('openings');
@@ -463,15 +469,15 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
 
   await tester.openScreen('Settings');
   await check('settings');
-  await tester.drag(find.byType(Scrollable).last, const Offset(0, -700));
-  await tester.pumpAndSettle();
-  await check('settings, further down');
+  for (final part in SettingsPart.values) {
+    await tester.openAt(part.location);
+    await check('settings, ${part.name}');
+  }
   await tester.openAt(EngineOptions.path);
   await check('settings, engine');
   await tester.drag(find.byType(Scrollable).last, const Offset(0, -700));
   await tester.pumpAndSettle();
   await check('settings, engine, further down');
-  await tester.openAt('/settings');
   await tester.openFeedback();
   await showKeyboard();
   await check('feedback');
@@ -488,9 +494,9 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   web.problem = null;
   await hideKeyboard();
   await tester.tapAndSettle(find.text('Cancel'));
-  await tester.openAt('/settings/board');
+  await tester.openAt(BoardGallery.path);
   await check('boards');
-  await tester.openAt('/settings/board?show=pieces');
+  await tester.openAt(BoardGallery.piecesPath);
   await check('pieces');
   await _marks(tester, check);
 }
@@ -584,7 +590,7 @@ Future<void> _openingsAndRatings(
 
 Future<void> _marks(WidgetTester tester, Future<void> Function(String name) check) async {
   final settings = tester.container().read(markSettingsProvider.notifier);
-  await tester.openAt('/settings/marks');
+  await tester.openAt('/settings/board/marks');
   await check('marks');
   await tester.drag(find.byType(Scrollable).last, const Offset(0, -900));
   await tester.pumpAndSettle();
@@ -593,7 +599,7 @@ Future<void> _marks(WidgetTester tester, Future<void> Function(String name) chec
     ('threats', MarkKind.threats),
     ('key-elements', MarkKind.keyElements),
   ]) {
-    await tester.openAt('/settings/marks/$page');
+    await tester.openAt('/settings/board/marks/$page');
     for (final kind in kinds) {
       await check('marks, an example of ${kind.name}');
       await tester.tapAndSettle(find.byType(FilledButton));
@@ -713,7 +719,7 @@ Future<void> _ownPuzzles(
     ..setAnalysis(theirs.id, missedMateGame(), missedMateAnalysis());
   await go('own');
   await check('players with puzzles, not searched');
-  await go('own/other?show=review');
+  await go('own/other');
   await check('puzzles of a player, not searched');
 
   container.read(puzzleFinderProvider.notifier).start();
@@ -734,29 +740,28 @@ Future<void> _ownPuzzles(
     ..finishOwnPuzzle('1', isSolved: false);
   await go('own');
   await check('players with puzzles');
-  for (final lane in ['review', 'published', 'blocked']) {
+  for (final lane in ['training', 'leftOut']) {
     await go('own/other?show=$lane');
     await check('puzzles of a player, $lane');
   }
-  await go('own/other/puzzle?show=review&id=5');
-  await check('a puzzle to decide about');
+  await go('own/other/puzzle?id=5');
+  await check('a puzzle from a game');
+  await tester.tapAndSettle(find.text('Hint'));
   await tester.tapAndSettle(find.text('Show the move'));
-  await check('a puzzle to decide about, done');
-  // With large text, the buttons are further down.
+  await check('a puzzle from a game, done');
+  // With large text, the button is further down.
   await tester.scrollUntilVisible(
-    find.text('Keep'),
+    find.text('Leave out'),
     50,
     scrollable: find
         .descendant(of: find.byType(ExerciseView), matching: find.byType(Scrollable))
         .last,
   );
   await tester.pumpAndSettle();
-  await tester.tapAndSettle(find.text('Keep'));
-  await check('the next puzzle');
-  await go('own/other/puzzle?show=published&id=1');
-  await tester.tapAndSettle(find.byTooltip('Decide about this puzzle'));
-  await check('a puzzle that was kept');
   await tester.tapAndSettle(find.text('Leave out'));
+  await check('the next puzzle');
+  await go('own/other/puzzle?show=leftOut&id=8');
+  await check('a puzzle that is left out');
   await go('own/other/puzzle?id=gone');
   await check('no such puzzle');
 }
@@ -1113,19 +1118,11 @@ Future<void> onEveryDownload(
   await tester.openAt('/play/options');
   await check('download, while you play');
 
-  await tester.openScreen('Settings');
+  await tester.openAt(SettingsPart.downloads.location);
   controller.start(Download.maia);
   downloads.finish(Download.maia);
   controller.start(Download.stockfish);
   downloads.receive(Download.stockfish, FakeDownloads.size ~/ 3);
-  await tester.pumpAndSettle();
-  await tester.scrollUntilVisible(
-    find.text('Downloads'),
-    200,
-    scrollable: find
-        .descendant(of: find.byType(SettingsScreen), matching: find.byType(Scrollable))
-        .first,
-  );
   await tester.pumpAndSettle();
   await check('download, settings');
 }
@@ -1150,11 +1147,10 @@ Future<void> onEveryUpdate(
     await letStreamsEnd();
     // Some of the bars never stop moving.
     await tester.pump(const Duration(milliseconds: 500));
-    await tester.scrollToUpdates();
     await check('update, $name');
   }
 
-  await tester.openScreen('Settings');
+  await tester.openAt(SettingsPart.updates.location);
   await show('not checked');
   web.pages.addAll(releasePages('1.0.0'));
   await updates.check('1.0.0');
@@ -1236,30 +1232,8 @@ Future<void> onStatistics(
   Future<void> Function(String name) check,
 ) async {
   await tester.startApp(screen: screen, onBoard: false, postHog: FakePostHog());
-  await tester.openScreen('Settings');
-  await tester.scrollToSection(StatisticsSection);
+  await tester.openAt(SettingsPart.statistics.location);
   await check('statistics, on');
   await tester.tapAndSettle(find.text('Count what I use'));
-  await tester.scrollToSection(StatisticsSection);
   await check('statistics, off');
-}
-
-extension SettingsTester on WidgetTester {
-  Future<void> scrollToUpdates() => scrollToSection(UpdateSection);
-
-  /// Has a section of the settings in sight.
-  Future<void> scrollToSection(Type section) async {
-    final anywhere = find.byType(section, skipOffstage: false);
-    if (anywhere.evaluate().isEmpty) {
-      await scrollUntilVisible(
-        find.byType(section),
-        200,
-        scrollable: find
-            .descendant(of: find.byType(SettingsScreen), matching: find.byType(Scrollable))
-            .first,
-      );
-    }
-    await ensureVisible(anywhere);
-    await pump();
-  }
 }

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/chess960.dart';
 import 'package:rooklab/design/choice_bar.dart';
+import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/pairing_bar.dart';
 import 'package:rooklab/features/play/pasted_start.dart';
@@ -23,63 +24,53 @@ class SetupPage extends ConsumerWidget {
   final VoidCallback? onStart;
   final List<Widget> children;
 
-  static const _maxContentWidth = 560.0;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final position = ref.watch(playStartProvider)?.position;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(position == null ? l10n.destinationPlay : l10n.playFromPosition),
-        actions: [
-          if (position != null)
-            IconButton(
-              onPressed: ref.read(playStartProvider.notifier).clear,
-              tooltip: l10n.cancel,
-              icon: const Icon(Icons.close),
-            ),
-          const SizedBox(width: 4),
-        ],
-      ),
-      body: SafeArea(
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: _maxContentWidth),
-            child: Column(
-              children: [
-                Expanded(
-                  child: ListView(
-                    // The position is at the top, and what leads to it is at the bottom.
-                    key: ValueKey(position == null),
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    children: [
-                      const PairingBar(),
-                      if (position != null)
-                        StartPreview((
-                          position: position,
-                          side: Side.white,
-                        ), text: position.turn == Side.white ? l10n.whiteToMove : l10n.blackToMove),
-                      ...children,
-                      if (position == null) const PastedStart(),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: onStart,
-                      icon: const Icon(Icons.play_arrow),
-                      label: Text(l10n.startGame),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+    return PageFrame(
+      width: PageWidth.choices,
+      title: Text(position == null ? l10n.destinationPlay : l10n.playFromPosition),
+      actions: [
+        if (position != null)
+          IconButton(
+            onPressed: ref.read(playStartProvider.notifier).clear,
+            tooltip: l10n.cancel,
+            icon: const Icon(Icons.close),
           ),
+      ],
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                // The position is at the top, and what leads to it is at the bottom.
+                key: ValueKey(position == null),
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                children: [
+                  const PairingBar(),
+                  if (position != null)
+                    StartPreview((
+                      position: position,
+                      side: Side.white,
+                    ), text: position.turn == Side.white ? l10n.whiteToMove : l10n.blackToMove),
+                  ...children,
+                  if (position == null) const PastedStart(),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: onStart,
+                  icon: const Icon(Icons.play_arrow),
+                  label: Text(l10n.startGame),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/design/window_size.dart';
 import 'package:rooklab/features/board/board_menu.dart';
 import 'package:rooklab/features/books/book_reader_screen.dart';
 import 'package:rooklab/features/books/book_screen.dart';
@@ -10,6 +11,7 @@ import 'package:rooklab/features/games/player_icon.dart';
 import 'package:rooklab/features/games/player_screen.dart';
 import 'package:rooklab/features/games/ratings_screen.dart';
 import 'package:rooklab/features/games/report_screen.dart';
+import 'package:rooklab/features/games/who_are_you.dart';
 import 'package:rooklab/features/insights/insight_filters.dart';
 import 'package:rooklab/features/insights/insight_summary.dart';
 import 'package:rooklab/features/insights/insights_screen.dart';
@@ -25,6 +27,7 @@ import 'package:rooklab/features/settings/board_gallery.dart';
 import 'package:rooklab/features/settings/engine_options.dart';
 import 'package:rooklab/features/settings/marks_introduction.dart';
 import 'package:rooklab/features/settings/marks_screen.dart';
+import 'package:rooklab/features/settings/settings_part.dart';
 import 'package:rooklab/features/settings/settings_screen.dart';
 import 'package:rooklab/features/training/mistakes_screen.dart';
 import 'package:rooklab/features/training/own_puzzle_list.dart';
@@ -35,6 +38,7 @@ import 'package:rooklab/features/training/puzzle_screen.dart';
 import 'package:rooklab/features/training/repeat_openings_screen.dart';
 import 'package:rooklab/features/training/storm_screen.dart';
 import 'package:rooklab/features/training/streak_screen.dart';
+import 'package:rooklab/features/training/today_screen.dart';
 import 'package:rooklab/features/training/training_screen.dart';
 import 'package:rooklab/features/training/traps_screen.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -51,7 +55,7 @@ import 'package:rooklab/online/online_game.dart';
 enum AppDestination {
   training(path: '/training', icon: Icons.school_outlined, selectedIcon: Icons.school),
   play(path: '/play', icon: Icons.play_circle_outline, selectedIcon: Icons.play_circle),
-  games(path: '/games', icon: Icons.query_stats_outlined, selectedIcon: Icons.query_stats),
+  games(path: '/games', icon: Icons.list_alt, selectedIcon: Icons.list_alt),
   books(path: '/books', icon: Icons.menu_book_outlined, selectedIcon: Icons.menu_book),
   settings(path: '/settings', icon: Icons.settings_outlined, selectedIcon: Icons.settings);
 
@@ -71,10 +75,10 @@ enum AppDestination {
 
   Widget get screen => switch (this) {
     play => const PlayScreen(),
-    games => const GamesScreen(boardMenu: BoardMenu()),
+    games => _games(null),
     training => const TrainingScreen(boardMenu: BoardMenu()),
     books => const BooksScreen(boardMenu: BoardMenu()),
-    settings => const SettingsScreen(),
+    settings => _settings(null),
   };
 
   /// What is pointed out on boards. It is below every page that leads there, so that going back leads to
@@ -99,11 +103,58 @@ enum AppDestination {
     ),
   );
 
-  static PlayerScreen _pageAbout(GameGroup group) => PlayerScreen(
-    group,
-    insights: ({required count, required onAnalyse}) =>
-        InsightSummary(group, path: groupLocation(group), count: count, onAnalyse: onAnalyse),
+  /// The players, with the page about [group].
+  static GamesScreen _games(GameGroup? group) => GamesScreen(
+    group: group,
+    boardMenu: const BoardMenu(),
+    pageOf: (group, {required hasBack, required isChosen}) => PlayerScreen(
+      group,
+      hasBack: hasBack,
+      isChosen: isChosen,
+      insights: ({required count, required onAnalyse}) =>
+          InsightSummary(group, path: groupLocation(group), count: count, onAnalyse: onAnalyse),
+    ),
   );
+
+  /// A page that leads on from a list. If they are side by side, only one of them changes, so that nothing moves.
+  static Page<void> _besideList(BuildContext context, GoRouterState state, Widget child) =>
+      WindowSize.of(context) == WindowSize.compact
+      ? MaterialPage(key: state.pageKey, child: child)
+      : NoTransitionPage(key: state.pageKey, child: child);
+
+  static SettingsScreen _settings(SettingsPart? part) => SettingsScreen(
+    part: part,
+    playOptions: ({required hasBack}) => PlayOptions(hasBack: hasBack),
+  );
+
+  /// The page about a group, below that with the players.
+  static GoRoute _pageAbout({
+    required String path,
+    required GameGroup Function(GoRouterState state) groupOf,
+  }) => GoRoute(
+    path: path,
+    pageBuilder: (context, state) => _besideList(context, state, _games(groupOf(state))),
+    routes: _pagesAbout(groupOf),
+  );
+
+  /// All games of the user, wherever they were played. They are below every page that leads there, so that going back
+  /// leads to where the user was.
+  static GoRoute _insightsBelow(AppDestination destination) {
+    final path = '${destination.path}/insights';
+    return GoRoute(
+      path: 'insights',
+      builder: (_, _) => InsightsScreen(
+        const UserGames(),
+        path: path,
+        parent: destination.path,
+        whoAreYou: const WhoAreYou(),
+      ),
+      routes: [
+        ..._historyOf((_) => const UserGames(), at: (_) => path),
+        _topic((_) => const UserGames(), path: ':topic', at: (_) => path, parent: (_) => path),
+      ],
+    );
+  }
 
   /// The page about a topic at [path], and the games that it leads to.
   static GoRoute _topic(
@@ -128,7 +179,7 @@ enum AppDestination {
   /// The pages below the one about a player. What is most important is on that page itself, and leads
   /// to the topics as `about`.
   static List<RouteBase> _pagesAbout(GameGroup Function(GoRouterState state) groupOf) => [
-    ..._historyOf(groupOf),
+    ..._historyOf(groupOf, at: groupLocation),
     _topic(
       groupOf,
       path: 'about/:topic',
@@ -154,16 +205,19 @@ enum AppDestination {
     _report('game/:id'),
   ];
 
-  /// The pages with the openings and the ratings of a group. They are below the one that [groupLocation] names.
-  static List<RouteBase> _historyOf(GameGroup Function(GoRouterState state) groupOf) => [
+  /// The pages with the openings and the ratings of a group. They are below the one [at] an address.
+  static List<RouteBase> _historyOf(
+    GameGroup Function(GoRouterState state) groupOf, {
+    required String Function(GameGroup group) at,
+  }) => [
     GoRoute(
       path: 'plays',
       builder: (_, state) {
         final group = groupOf(state);
         return PlayedScreen(
           group,
-          parent: groupLocation(group),
-          filters: InsightFilters(group, hasSide: false),
+          parent: at(group),
+          filters: InsightFilters(group, hasSide: false, hasOutcome: false),
         );
       },
     ),
@@ -171,7 +225,7 @@ enum AppDestination {
       path: 'ratings',
       builder: (_, state) {
         final group = groupOf(state);
-        return RatingsScreen(group, parent: groupLocation(group));
+        return RatingsScreen(group, parent: at(group));
       },
     ),
   ];
@@ -185,12 +239,14 @@ enum AppDestination {
         null => const OtherGames(),
       };
 
+  static PuzzleLane _laneIn(GoRouterState state) =>
+      PuzzleLane.of(state.uri.queryParameters['show']) ?? PuzzleLane.training;
+
   /// The puzzles from the games of somebody.
   static GoRoute _ownPuzzles(String path, GameGroup Function(GoRouterState state) groupOf) =>
       GoRoute(
         path: path,
-        builder: (_, state) =>
-            OwnPuzzleList(groupOf(state), shown: PuzzleLane.of(state.uri.queryParameters['show'])),
+        builder: (_, state) => OwnPuzzleList(groupOf(state), lane: _laneIn(state)),
         routes: [
           GoRoute(
             path: 'puzzle',
@@ -199,7 +255,7 @@ enum AppDestination {
               // Another address is another puzzle, even while one is open.
               key: ValueKey(state.uri),
               id: state.uri.queryParameters['id'] ?? '',
-              lane: PuzzleLane.of(state.uri.queryParameters['show']) ?? PuzzleLane.published,
+              lane: _laneIn(state),
             ),
           ),
         ],
@@ -208,39 +264,10 @@ enum AppDestination {
   /// The pages that the [screen] leads to.
   List<RouteBase> get pages => switch (this) {
     games => [
-      GoRoute(
-        path: 'players/:site/:name',
-        builder: (_, state) => _pageAbout(_playerIn(state)),
-        routes: _pagesAbout(_playerIn),
-      ),
-      GoRoute(
-        path: 'people/:person',
-        builder: (_, state) => _pageAbout(_personIn(state)),
-        routes: _pagesAbout(_personIn),
-      ),
-      GoRoute(
-        path: 'other',
-        builder: (_, _) => _pageAbout(const OtherGames()),
-        routes: _pagesAbout((_) => const OtherGames()),
-      ),
-      // All games of the user, wherever they were played.
-      GoRoute(
-        path: 'insights',
-        builder: (_, _) => InsightsScreen(
-          const UserGames(),
-          path: groupLocation(const UserGames()),
-          parent: games.path,
-        ),
-        routes: [
-          ..._historyOf((_) => const UserGames()),
-          _topic(
-            (_) => const UserGames(),
-            path: ':topic',
-            at: groupLocation,
-            parent: groupLocation,
-          ),
-        ],
-      ),
+      _pageAbout(path: 'players/:site/:name', groupOf: _playerIn),
+      _pageAbout(path: 'people/:person', groupOf: _personIn),
+      _pageAbout(path: 'other', groupOf: (_) => const OtherGames()),
+      _insightsBelow(games),
       _report(),
     ],
     training => [
@@ -257,7 +284,11 @@ enum AppDestination {
           _ownPuzzles('players/:site/:name', _playerIn),
         ],
       ),
-      GoRoute(path: 'mistakes', builder: (_, _) => const MistakesScreen()),
+      GoRoute(path: 'today', builder: (_, _) => const TodayScreen()),
+      GoRoute(
+        path: 'mistakes',
+        builder: (_, _) => const MistakesScreen(whoAreYou: WhoAreYou()),
+      ),
       GoRoute(
         path: 'openings',
         builder: (_, _) => const OpeningsScreen(),
@@ -292,6 +323,7 @@ enum AppDestination {
         ],
       ),
       GoRoute(path: 'progress', builder: (_, _) => const ProgressScreen()),
+      _insightsBelow(training),
     ],
     books => [
       GoRoute(
@@ -309,15 +341,27 @@ enum AppDestination {
       ),
     ],
     settings => [
-      GoRoute(
-        path: 'board',
-        builder: (_, state) =>
-            BoardGallery(showsPieces: state.uri.queryParameters['show'] == 'pieces'),
-      ),
-      // The same page as below Play, so that going back leads to the settings.
-      GoRoute(path: 'play', builder: (_, _) => const PlayOptions(), routes: [marks]),
-      GoRoute(path: 'engine', builder: (_, _) => const EngineOptions()),
-      marks,
+      for (final part in SettingsPart.values)
+        GoRoute(
+          path: part.name,
+          pageBuilder: (context, state) => _besideList(context, state, _settings(part)),
+          routes: switch (part) {
+            SettingsPart.board => [
+              GoRoute(
+                path: 'designs',
+                builder: (_, state) =>
+                    BoardGallery(showsPieces: state.uri.queryParameters['show'] == 'pieces'),
+              ),
+              marks,
+            ],
+            // The same page as below Play, so that going back leads to the settings.
+            SettingsPart.play => [marks],
+            SettingsPart.engine => [
+              GoRoute(path: 'advanced', builder: (_, _) => const EngineOptions()),
+            ],
+            _ => const [],
+          },
+        ),
     ],
     play => [
       GoRoute(path: 'options', builder: (_, _) => const PlayOptions(), routes: [marks]),

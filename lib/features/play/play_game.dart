@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:dartchess/dartchess.dart' show Board, Chess, Move, Side;
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,6 +13,7 @@ import 'package:rooklab/chessboard/board_view.dart';
 import 'package:rooklab/chessboard/open_on_board.dart';
 import 'package:rooklab/chessboard/side_tile.dart';
 import 'package:rooklab/design/as_button.dart';
+import 'package:rooklab/design/page_keys.dart';
 import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/design/window_size.dart';
 import 'package:rooklab/features/play/coach.dart';
@@ -43,6 +43,7 @@ import 'package:rooklab/notation/game_status_text.dart';
 import 'package:rooklab/notation/material_balance.dart';
 import 'package:rooklab/notation/move_field.dart';
 import 'package:rooklab/notation/move_list.dart';
+import 'package:rooklab/notation/page_shortcuts.dart';
 import 'package:rooklab/notation/position_words.dart';
 
 /// The game: the opponent above the board and the user below it, as at a table. If nobody in particular is
@@ -108,22 +109,29 @@ class _PlayGameState extends ConsumerState<PlayGame> {
     });
   }
 
+  /// Looking at earlier positions changes nothing about the game.
+  MoveSteps _stepsIn(Game game) {
+    VoidCallback? look(Game Function(Game game) go, {required bool isPossible}) =>
+        isPossible ? () => _controller.look(go) : null;
+    return (
+      toStart: look((game) => game.toStart(), isPossible: !game.isAtStart),
+      back: look((game) => game.back(), isPossible: !game.isAtStart),
+      forward: look((game) => game.forward(), isPossible: !game.isAtEnd),
+      toEnd: look((game) => game.toEnd(), isPossible: !game.isAtEnd),
+    );
+  }
+
   KeyEventResult _onKeyEvent(FocusNode _, KeyEvent event) {
-    // The keys work on the text if there is any.
-    if (event is KeyUpEvent || _typedMove.text.isNotEmpty) return KeyEventResult.ignored;
-    switch (event.logicalKey) {
-      case LogicalKeyboardKey.arrowLeft:
-        _controller.look((game) => game.back());
-      case LogicalKeyboardKey.arrowRight:
-        _controller.look((game) => game.forward());
-      case LogicalKeyboardKey.home:
-        _controller.look((game) => game.toStart());
-      case LogicalKeyboardKey.end:
-        _controller.look((game) => game.toEnd());
-      case _:
-        return KeyEventResult.ignored;
+    final game = ref.read(playProvider)?.game;
+    if (game == null) return KeyEventResult.ignored;
+    final keys = _stepsIn(game).keys(AppLocalizations.of(context));
+    if (PageKeys.asksForKeys(event)) {
+      unawaited(showPageKeys(context, keys));
+      return KeyEventResult.handled;
     }
-    return KeyEventResult.handled;
+    // The keys work on the text if there is any.
+    if (_typedMove.text.isNotEmpty) return KeyEventResult.ignored;
+    return PageKey.press(keys, event) ? KeyEventResult.handled : KeyEventResult.ignored;
   }
 
   /// Plays [move] in the earlier position that the user looks at, if they are sure.
@@ -245,6 +253,7 @@ class _PlayGameState extends ConsumerState<PlayGame> {
                     : null,
                 premove: state.premove,
                 onPremove: canPremove && game.isAtEnd ? _controller.premove : null,
+                onStep: _stepsIn(game).step,
               ),
               controls: Column(children: [...user, actions]),
               controlsBelow: Column(children: user),
@@ -596,13 +605,21 @@ class _Action extends StatelessWidget {
     this.icon,
     this.label, {
     required this.onPressed,
+    this.tooltip,
     this.isExpanded = true,
+    this.isMain = false,
     this.width = 1,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback? onPressed;
+
+  /// Says more than the [label], for which there is little room.
+  final String? tooltip;
+
+  /// Whether it is what most people want next.
+  final bool isMain;
 
   /// Whether it is directly in the row, and takes its part of that.
   final bool isExpanded;
@@ -612,16 +629,18 @@ class _Action extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final button = MergeSemantics(
       child: Tooltip(
         // Also what screen readers say.
-        message: label,
+        message: tooltip ?? label,
         child: TextButton(
           onPressed: onPressed,
           style: TextButton.styleFrom(
             minimumSize: const Size(48, 56),
             padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
-            foregroundColor: Theme.of(context).colorScheme.onSurface,
+            foregroundColor: isMain ? colors.onPrimaryContainer : colors.onSurface,
+            backgroundColor: isMain ? colors.primaryContainer : null,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -650,46 +669,48 @@ class _AfterGame extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final PlayState(:line, :setup) = ref.watch(playProvider)!;
+    final PlayState(:game, :line, :setup) = ref.watch(playProvider)!;
     final controller = ref.read(playProvider.notifier);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(4, 0, 12, 8),
+      padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
       child: Row(
         children: [
-          IconButton(
-            onPressed: controller.close,
-            tooltip: l10n.newGame,
-            icon: const Icon(Icons.add),
+          // Where they were during the game, because now is when somebody wants to go through it.
+          _Action(
+            Icons.chevron_left,
+            l10n.back,
+            onPressed: game.isAtStart ? null : () => controller.look((game) => game.back()),
+          ),
+          _Action(
+            Icons.chevron_right,
+            l10n.forward,
+            onPressed: game.isAtEnd ? null : () => controller.look((game) => game.forward()),
+          ),
+          _Action(Icons.add, l10n.newGame, onPressed: controller.close),
+          _Action(
+            Icons.replay,
+            l10n.rematch,
+            onPressed: () => controller.start(
+              setup.rematch,
+              userName: l10n.you,
+              // Two people, or two bots, change sides and play the same again.
+              from: setup.side == null ? line.start.position : Chess.initial,
+            ),
           ),
           if (line.moves.isNotEmpty)
-            IconButton(
-              onPressed: () => ref.read(openOnBoardProvider)(line, setup.below),
+            _Action(
+              Icons.grid_on_outlined,
+              l10n.destinationBoard,
               tooltip: l10n.openOnBoard,
-              icon: const Icon(Icons.grid_on_outlined),
+              onPressed: () => ref.read(openOnBoardProvider)(line, setup.below),
             ),
-          Expanded(
-            child: OverflowBar(
-              alignment: MainAxisAlignment.end,
-              overflowAlignment: OverflowBarAlignment.end,
-              spacing: 8,
-              children: [
-                TextButton(
-                  onPressed: () => controller.start(
-                    setup.rematch,
-                    userName: l10n.you,
-                    // Two people, or two bots, change sides and play the same again.
-                    from: setup.side == null ? line.start.position : Chess.initial,
-                  ),
-                  child: Text(l10n.rematch),
-                ),
-                if (line.moves.length >= PlayController.minMovesToKeep)
-                  FilledButton(
-                    onPressed: () => ref.read(analyseGameProvider)(line.toStart()),
-                    child: Text(l10n.analyse),
-                  ),
-              ],
+          if (line.moves.length >= PlayController.minMovesToKeep)
+            _Action(
+              Icons.query_stats,
+              l10n.analyse,
+              isMain: true,
+              onPressed: () => ref.read(analyseGameProvider)(line.toStart()),
             ),
-          ),
         ],
       ),
     );

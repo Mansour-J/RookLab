@@ -143,6 +143,20 @@ class GameLibrary extends Notifier<List<GameRow>> {
     state = _table.readAll();
   }
 
+  /// The user is not [name] after all, in the same games as in [setUser].
+  void clearUser(String name, {required String linkStart}) {
+    _table.clearUser(name, linkStart: linkStart);
+    // A game without a link can also be from the other site, where they still have this name.
+    final sites = GameSite.values.asNameMap();
+    for (final player in ref.read(playersProvider)) {
+      if ((sites[player.site], player.isUser) case (final site?, true)
+          when player.name.toLowerCase() == name.toLowerCase()) {
+        _table.setUser(player.name, linkStart: site.address);
+      }
+    }
+    state = _table.readAll();
+  }
+
   /// Remembers which side the user played, or that it was neither.
   void setSide(String id, Side? side) {
     _table.setSide(id, side?.name);

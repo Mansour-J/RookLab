@@ -1,13 +1,19 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:dartchess/dartchess.dart' show Side;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/library/game_analysis.dart';
+import 'package:rooklab/own_puzzles/own_puzzles.dart';
 import 'package:rooklab/storage/own_puzzle_table.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+import 'app.dart';
 import 'engine.dart';
+import 'games.dart';
 
 /// A puzzle from a game that has nothing but a name.
 ({OwnPuzzleRow puzzle, int ply, String played}) ownPuzzle(
@@ -115,5 +121,21 @@ extension AnsweringEngine on FakeEngine {
               : []),
     );
     finish('a1a8');
+  }
+}
+
+extension OwnPuzzleTester on WidgetTester {
+  /// Has [count] puzzles from a game of the user that they have not decided about, `0` to begin with.
+  Future<void> addOwnPuzzles(int count) async {
+    final game = missedMateGame();
+    final [(:id, isNew: _)] = library.add([game]);
+    library
+      ..setSide(id, Side.white)
+      ..setAnalysis(id, game, missedMateAnalysis());
+    OwnPuzzleTable(database).setFound(id, 'white', [
+      for (var i = 0; i < count; i++) ownPuzzle('$i', quality: 90.0 - i),
+    ], now: DateTime(2026));
+    container().read(ownPuzzlesProvider.notifier).refresh();
+    await pumpAndSettle();
   }
 }

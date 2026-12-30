@@ -136,7 +136,7 @@ void main() {
 
   testWidgets('sounds can be changed and turned off', (tester) async {
     await tester.startApp(screen: Screens.tablet);
-    await tester.openScreen('Settings');
+    await tester.openAt('/settings/sounds');
     await tester.scrollUntilVisible(
       find.text('Vibrate'),
       200,
@@ -188,6 +188,7 @@ void main() {
     final vibrations = _Vibrations(tester);
     await tester.openScreen('Settings');
     expect(vibrations.take(), ['selectionClick']);
+    await tester.tapAndSettle(find.text('Appearance'));
     await tester.tapAndSettle(find.text('Light'));
     expect(vibrations.take(), ['selectionClick']);
 
@@ -203,7 +204,7 @@ void main() {
     final vibrations = _Vibrations(tester);
     await tester.tapMoves(['e2e4']);
     expect(vibrations.take(), isEmpty);
-    await tester.openScreen('Settings');
+    await tester.openAt('/settings/sounds');
     await tester.scrollUntilVisible(
       find.text('Play sounds'),
       200,

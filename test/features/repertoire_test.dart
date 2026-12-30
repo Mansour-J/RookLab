@@ -100,7 +100,7 @@ void main() {
   testWidgets('everything can be played from the first move', (tester) async {
     await tester.startApp(screen: Screens.desktop);
     await open(tester, '1. e4 e5 2. Nf3 *');
-    await tester.tapAndSettle(find.byTooltip('More: My openings'));
+    await tester.tapAndSettle(find.byTooltip('More'));
     await tester.tapAndSettle(find.text('Train everything from the first move'));
     expect(find.text('1 of 1'), findsOneWidget);
     await tester.solve();
@@ -113,7 +113,7 @@ void main() {
     await tester.startApp(screen: Screens.desktop);
     await open(tester, '1. e4 e5 2. Nf3 *');
     Future<void> choose(String label) async {
-      await tester.tapAndSettle(find.byTooltip(RegExp('^More: ')));
+      await tester.tapAndSettle(find.byTooltip('More'));
       await tester.tapAndSettle(find.widgetWithText(MenuItemButton, label));
     }
 
@@ -158,7 +158,7 @@ void main() {
     expect(all(tester).single.repertoire.lines, hasLength(2));
     expect(find.textContaining('Read 2 games. One game could not be read'), findsOneWidget);
 
-    await tester.tapAndSettle(find.byTooltip('More: Attack'));
+    await tester.tapAndSettle(find.byTooltip('More'));
     await tester.tapAndSettle(find.widgetWithText(MenuItemButton, 'Save as a file'));
     expect(saved.keys, ['Attack.pgn']);
     expect(readGame(saved.values.single).game.start.children.single.children, hasLength(2));
@@ -259,7 +259,7 @@ void main() {
       ],
     );
     await open(tester, '1. e4 *');
-    await tester.tapAndSettle(find.byTooltip('More: My openings'));
+    await tester.tapAndSettle(find.byTooltip('More'));
     await tester.tapAndSettle(find.widgetWithText(MenuItemButton, 'Save as a file'));
     expect(find.text('The file could not be saved.'), findsOneWidget);
   });

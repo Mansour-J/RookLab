@@ -54,7 +54,7 @@ analysed game, to an opened report, and to trying a mistake again? Where do they
 | Event | When | What it says |
 | --- | --- | --- |
 | `games:source_add` | The first games of a player have come from a site, or new ones from a file | `source` |
-| `games:player_claim` | "This is me" on the page of a player | `source` |
+| `games:player_claim` | Somebody has said which player they are: when adding one, on their page, in their menu, or where a page needs their games. `file`: a name from their files | `source` |
 | `games:analysis_finish` | The first, tenth or hundredth game since the app was started has been analysed | `games` |
 | `games:report_open` | The report on an analysed game is open | `is_own` |
 | `games:practice_start` | Somebody begins to practise the mistakes of a game in its report | |
@@ -126,7 +126,7 @@ These are all the values that there are.
 | --- | --- | --- |
 | `area` | `board`, `engine`, `games`, `insights`, `puzzles`, `streak`, `storm`, `mistakes`, `openings`, `traps`, `own_puzzles`, `play`, `books`, `look` | A page that is open. `engine`: it has looked at a position on the board. `play`: there is a game against the computer. `look`: a colour, a board or pieces were chosen |
 | `days_of_use` | `0`, `1-6`, `7-29`, `30+` | How many days ago they first opened the app. If it was there before it counted anything: how many days ago it kept the first game, book or result |
-| `decision` | `keep`, `leave_out`, `review` | `review`: they took back an earlier decision |
+| `decision` | `keep`, `leave_out`, `review` | `review`: they took back an earlier decision. `keep` was sent until version 1.11.1 |
 | `download` | `stockfish`, `maia`, `puzzles100k`, `puzzles1m`, `puzzles_all` | |
 | `end` | `time_up`, `mistake`, `out_of_puzzles`, `stopped` | Why a run is over |
 | `games` | `1`, `10`, `100` | How many were analysed since the app was started |

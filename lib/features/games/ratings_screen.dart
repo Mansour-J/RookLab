@@ -6,6 +6,7 @@ import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/line_chart.dart';
 import 'package:rooklab/design/notice.dart';
+import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/library/played_games.dart';
@@ -30,39 +31,32 @@ class RatingsScreen extends ConsumerWidget {
     final inGames = ref.watch(ratingsInGamesProvider(group));
     final hasOthers = accounts.length > 1;
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          onPressed: () => context.go(parent),
-          tooltip: l10n.back,
-          icon: const Icon(Icons.arrow_back),
-        ),
-        title: Text(name == null ? l10n.yourRatings : l10n.ratingsOf(name)),
+    return PageFrame(
+      width: PageWidth.text,
+      leading: IconButton(
+        onPressed: () => context.go(parent),
+        tooltip: l10n.back,
+        icon: const Icon(Icons.arrow_back),
       ),
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-            children: [
-              if (accounts.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 24),
-                  child: Text(l10n.ratingsNeedAccount),
-                ),
-              for (final account in accounts)
-                _Account(
-                  account,
-                  showsName: hasOthers,
-                  inGames: [
-                    for (final line in inGames)
-                      if (line.account == account) line,
-                  ],
-                ),
-            ],
-          ),
-        ),
+      title: Text(name == null ? l10n.yourRatings : l10n.ratingsOf(name)),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        children: [
+          if (accounts.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: Text(l10n.ratingsNeedAccount),
+            ),
+          for (final account in accounts)
+            _Account(
+              account,
+              showsName: hasOthers,
+              inGames: [
+                for (final line in inGames)
+                  if (line.account == account) line,
+              ],
+            ),
+        ],
       ),
     );
   }

@@ -23,8 +23,8 @@ class UsageWatcher extends ConsumerStatefulWidget {
   /// the computer, which is not always there.
   static Area? areaAt(String location) => switch (Uri.parse(location).pathSegments) {
     ['board', ...] => Area.board,
-    ['games', 'insights', 'plays' || 'ratings', ...] => Area.games,
-    ['games', 'insights', ...] ||
+    ['games' || 'training', 'insights', 'plays' || 'ratings', ...] => Area.games,
+    ['games' || 'training', 'insights', ...] ||
     ['games', 'other', 'insights' || 'about', ...] ||
     ['games', 'people', _, 'insights' || 'about', ...] ||
     ['games', 'players', _, _, 'insights' || 'about', ...] => Area.insights,

@@ -12,6 +12,7 @@ import 'package:rooklab/chessboard/editor_board.dart';
 import 'package:rooklab/chessboard/play_from.dart';
 import 'package:rooklab/design/choice_bar.dart';
 import 'package:rooklab/design/notice.dart';
+import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/design/selection_feedback.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/board_location.dart';
@@ -114,23 +115,20 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
           : () => ref.read(playFromProvider)(position!, position.turn),
     );
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          onPressed: () => context.go(boardLocation),
-          tooltip: l10n.backToBoard,
-          icon: const Icon(Icons.arrow_back),
-        ),
-        title: Text(l10n.editPosition),
-        actions: [
-          IconButton(
-            onPressed: () => setState(() => _orientation = _orientation.opposite),
-            tooltip: l10n.flipBoard,
-            icon: const Icon(Icons.swap_vert),
-          ),
-          const SizedBox(width: 4),
-        ],
+    return PageFrame(
+      leading: IconButton(
+        onPressed: () => context.go(boardLocation),
+        tooltip: l10n.backToBoard,
+        icon: const Icon(Icons.arrow_back),
       ),
+      title: Text(l10n.editPosition),
+      actions: [
+        IconButton(
+          onPressed: () => setState(() => _orientation = _orientation.opposite),
+          tooltip: l10n.flipBoard,
+          icon: const Icon(Icons.swap_vert),
+        ),
+      ],
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -162,7 +160,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
                 Expanded(
                   child: SingleChildScrollView(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 560),
+                      constraints: BoxConstraints(maxWidth: PageWidth.choices.pixels),
                       // What the tools paint on would otherwise not end where this does.
                       child: Material(type: MaterialType.transparency, child: panel),
                     ),

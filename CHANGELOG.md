@@ -4,6 +4,39 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.12.0] - 2026-12-31
+
+### Added
+
+- "Start" on the training page goes through everything that is due today, whatever kind it is
+- A hint in puzzles and exercises: first it names the piece, then it shows the move
+- Adding a player asks whether that is you. Pages that need your games ask the same instead of staying empty
+- Advice about your games has a button to the exercise that helps with it
+- In settings, an index with a page for each part. In a wide window they are side by side
+- On a phone, the moves of a game in one line below the board while you play
+- In books, buttons to the previous and next game, and moves with the wheel of the mouse
+- Where you choose the theme of the puzzles, a switch to go on by itself after a solved one
+- F1 or ? lists the keys of the page that you are on
+
+### Changed
+
+- Buttons have their names on them, also in the bar at the bottom of a phone
+- Puzzles from your own games can be solved as soon as they are found. You leave out those that you do not like, instead
+  of approving each of them first
+- Pages use the width of a tablet or a desktop: lists in columns, and the players beside their games
+- The navigation is narrower on desktops, and gives way to the board on tablets and in small windows
+
+### Fixed
+
+- "This is me" can be taken back: the mistakes from the games of that player are no longer yours to repeat
+- Positions of a repertoire that you have deleted no longer count as due
+- With more than 20 mistakes to repeat, the training goes on after the first 20
+- A puzzle that you missed no longer says that it comes back
+- The training page says how many opening traps are due
+- An exercise that still waited for the engine could keep it from answering in a game for as long as both were open, so
+  that hints did not come and Stockfish did not move
+- With large text, what the page says during a game has enough room, and so have the boards on a phone held sideways
+
 ## [1.11.1] - 2026-12-30
 
 ### Changed

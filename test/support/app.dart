@@ -216,26 +216,35 @@ extension AppTester on WidgetTester {
     await pumpAndSettle();
   }
 
-  /// Opens the screen that the navigation calls [destination].
-  Future<void> openScreen(String destination) {
-    // The bar only shows the name of the one that is open.
+  /// Opens the screen that the navigation calls [destination]. A page without the navigation is left first.
+  Future<void> openScreen(String destination) async {
+    for (var i = 0; i < 5 && _navigation.evaluate().isEmpty; i++) {
+      await binding.handlePopRoute();
+      await pumpAndSettle();
+    }
+    // The bar of a low phone has no names in sight.
     final inBar = find.byWidgetPredicate(
       (widget) => widget is NavigationDestination && widget.label == destination,
     );
-    return tapAndSettle(
+    await tapAndSettle(
       inBar.evaluate().isNotEmpty
           ? inBar
           : find.descendant(of: find.byType(NavigationRail), matching: find.text(destination)),
     );
   }
 
-  /// Opens the list of licences from the end of the settings.
-  Future<void> openLicences() => _openFromSettings('Open-source licences');
+  static final _navigation = find.byWidgetPredicate(
+    (widget) => widget is NavigationRail || widget is NavigationBar,
+  );
 
-  /// Opens the dialog to send feedback from the end of the settings.
-  Future<void> openFeedback() => _openFromSettings('Send feedback');
+  /// Opens the list of licences from the last page of the settings.
+  Future<void> openLicences() => _openFromAbout('Open-source licences');
 
-  Future<void> _openFromSettings(String label) async {
+  /// Opens the dialog to send feedback from the last page of the settings.
+  Future<void> openFeedback() => _openFromAbout('Send feedback');
+
+  Future<void> _openFromAbout(String label) async {
+    await openAt('/settings/about');
     final entry = find.text(label);
     await scrollUntilVisible(entry, 200, scrollable: find.byType(Scrollable).last);
     await pumpAndSettle();
@@ -281,7 +290,10 @@ final desktops = TargetPlatformVariant.desktop();
 final windows = TargetPlatformVariant.only(TargetPlatform.windows);
 
 extension BoardTester on WidgetTester {
+  /// With room for it, some of what is in the menu is a button too, and is not in the menu then.
   Future<void> chooseFromMenu(String label) async {
+    final button = find.widgetWithText(TextButton, label).hitTestable();
+    if (button.evaluate().isNotEmpty) return tapAndSettle(button);
     await tapAndSettle(find.byTooltip('More'));
     final item = find.widgetWithText(MenuItemButton, label);
     // In a small window the menu scrolls.

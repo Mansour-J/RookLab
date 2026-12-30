@@ -10,7 +10,7 @@ import 'package:rooklab/features/training/training_page.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/own_puzzles/own_puzzles.dart';
-import 'package:rooklab/storage/own_puzzle_table.dart';
+import 'package:rooklab/training/training.dart';
 
 /// Everyone with analysed games, whose puzzles can be opened.
 class OwnPuzzlesScreen extends ConsumerWidget {
@@ -52,19 +52,20 @@ class OwnPuzzlesScreen extends ConsumerWidget {
   }
 }
 
-class _Player extends StatelessWidget {
+class _Player extends ConsumerWidget {
   const _Player(this.player, {required this.icon});
 
   final PuzzlePlayer player;
   final Widget icon;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final (:group, :games, :puzzles) = player;
-    final isWaiting = puzzles.having(PuzzleStatus.ready).isNotEmpty;
+    final results = ref.watch(trainingProvider.select((state) => state.ownPuzzles));
+    final isWaiting = puzzles.unsolved(results) > 0;
     return AsButton(
       child: Material(
         type: MaterialType.transparency,
@@ -93,7 +94,7 @@ class _Player extends StatelessWidget {
                       if (puzzles.isNotEmpty) ...[
                         const SizedBox(height: 2),
                         Text(
-                          puzzles.statusInWords(l10n),
+                          puzzles.statusInWords(l10n, results),
                           style: theme.textTheme.labelLarge?.copyWith(
                             color: isWaiting ? colors.primary : colors.onSurfaceVariant,
                             fontWeight: isWaiting ? FontWeight.w700 : null,

@@ -14,10 +14,7 @@ import 'package:rooklab/updates/updates.dart';
 
 /// Says whether there is a new version, and installs it where the system allows that.
 class UpdateSection extends ConsumerWidget {
-  const UpdateSection({super.key, this.nextStepKey});
-
-  /// For the button that gets the new version, while there is one.
-  final Key? nextStepKey;
+  const UpdateSection({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -49,7 +46,7 @@ class UpdateSection extends ConsumerWidget {
         UpdateByHand(:final release, :final reason) => [
           _Status(l10n.updateAvailable('${release.version}'), details: reason.inWords(l10n)),
           _Notes(release.notes),
-          _Actions([_NextStep(key: nextStepKey, child: _PageButton(release))]),
+          _Actions([_NextStep(child: _PageButton(release))]),
         ],
         UpdateAvailable(:final release, :final package) => [
           _Status(
@@ -59,7 +56,6 @@ class UpdateSection extends ConsumerWidget {
           _Notes(release.notes),
           _Actions([
             _NextStep(
-              key: nextStepKey,
               child: FilledButton.icon(
                 onPressed: () {
                   ref.read(updateHintProvider.notifier).hide();
@@ -204,7 +200,7 @@ class _Actions extends StatelessWidget {
 
 /// The button that gets the new version. It blinks for those who have come here to press it.
 class _NextStep extends ConsumerWidget {
-  const _NextStep({super.key, required this.child});
+  const _NextStep({required this.child});
 
   final Widget child;
 

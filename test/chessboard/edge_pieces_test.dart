@@ -79,10 +79,14 @@ void main() {
 
   testWidgets('are only those near an edge', variant: _android, (tester) async {
     _useGestures(tester);
-    // On the left is the navigation, and on the right a margin of 24 pixels.
+    // There is a margin of 24 pixels on both sides.
     storePreferences({PreferenceKey.boardBorder.storageKey: 'hidden'});
     await tester.startApp(screen: Screens.tablet);
-    expect(_excluded(tester), {Square.h1, Square.h2});
+    expect(_excluded(tester), {Square.a1, Square.a2, Square.h1, Square.h2});
+
+    // On its side, a phone has the navigation on the left, and the moves on the right.
+    await tester.startApp(screen: Screens.phoneSideways);
+    expect(_excluded(tester), isEmpty);
   });
 
   testWidgets('follow the board when it moves', variant: _android, (tester) async {

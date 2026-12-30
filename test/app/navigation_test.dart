@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/app.dart';
 import 'package:rooklab/app/router.dart';
+import 'package:rooklab/chessboard/board_view.dart';
 import 'package:rooklab/features/board/board_screen.dart';
 import 'package:rooklab/features/board/editor_screen.dart';
 import 'package:rooklab/features/games/games_screen.dart';
@@ -38,18 +39,98 @@ void main() {
     expect(find.byType(NavigationRail), findsNothing);
   });
 
-  for (final (name, screen, isExtended) in [
-    ('a phone held sideways has', Screens.phoneSideways, false),
-    ('tablets have', Screens.tablet, false),
-    ('desktops have a wide', Screens.desktop, true),
+  for (final (name, screen) in [
+    ('a phone held sideways has', Screens.phoneSideways),
+    ('tablets have', Screens.tablet),
+    ('desktops have', Screens.desktop),
   ]) {
-    testWidgets('$name a rail at the side', (tester) async {
-      await tester.startApp(screen: screen);
+    testWidgets('$name a narrow rail at the side, with names', (tester) async {
+      await tester.startApp(screen: screen, onBoard: false);
       expect(find.byType(NavigationBar), findsNothing);
-      expect(tester.widget<NavigationRail>(find.byType(NavigationRail)).extended, isExtended);
-      expect(find.text('RookLab'), isExtended ? findsOneWidget : findsNothing);
+      expect(tester.getSize(find.byType(NavigationRail)).width, 80);
+      expect(
+        find.descendant(of: find.byType(NavigationRail), matching: find.text('Settings')),
+        findsOneWidget,
+      );
+      expect(find.text('RookLab'), findsNothing);
     });
   }
+
+  group('a page with a board and a way back', () {
+    const withBoard = [
+      '/board',
+      '/board/editor',
+      '/training/puzzles',
+      '/training/streak',
+      '/training/storm',
+      '/training/openings',
+      '/training/traps/acceptedGambit',
+      '/games/insights/plays',
+    ];
+    const others = ['/training', '/training/traps', '/training/repertoire', '/games', '/play'];
+
+    for (final (name, screen, hasRail) in [
+      ('a phone held sideways', Screens.phoneSideways, true),
+      ('a tablet', Screens.tablet, false),
+      ('a tablet held sideways', Screens.tabletSideways, false),
+      ('a small window', Size(1000, 700), false),
+      ('a laptop', Size(1366, 768), true),
+      ('a desktop', Screens.desktop, true),
+    ]) {
+      testWidgets('has ${hasRail ? 'a' : 'no'} rail on $name', (tester) async {
+        await tester.startApp(screen: screen, onBoard: false);
+        for (final path in withBoard) {
+          await tester.openAt(path);
+          expect(
+            find.byType(NavigationRail),
+            hasRail ? findsOneWidget : findsNothing,
+            reason: path,
+          );
+          // Whoever is there without it can still leave.
+          expect(
+            find.byWidgetPredicate((it) => it is Icon && _back.contains(it.icon)).hitTestable(),
+            findsWidgets,
+            reason: path,
+          );
+        }
+        for (final path in others) {
+          await tester.openAt(path);
+          expect(find.byType(NavigationRail), findsOneWidget, reason: path);
+        }
+      });
+    }
+
+    testWidgets('stays as it is when a tablet is turned', (tester) async {
+      await tester.startApp(screen: Screens.tablet);
+      await tester.tapMoves(['e2e4']);
+      for (final screen in [Screens.phoneSideways, Screens.tabletSideways, Screens.tablet]) {
+        tester.resizeTo(screen);
+        await tester.pumpAndSettle();
+        expect(tester.currentMove, 'e4', reason: '$screen');
+      }
+    });
+
+    testWidgets('has more room for the board and what is beside it', (tester) async {
+      for (final (screen, board, panel) in [
+        (Screens.desktop, 852.0, 420.0),
+        (const Size(1366, 768), 720.0, 420.0),
+        (Screens.tabletSideways, 772.0, 320.0),
+        (const Size(1000, 700), 608.0, 320.0),
+      ]) {
+        await tester.startApp(screen: screen);
+        expect(
+          tester.getSize(find.byType(BoardView)).width,
+          greaterThanOrEqualTo(board),
+          reason: '$screen',
+        );
+        expect(
+          tester.getSize(find.byType(MoveList)).width,
+          greaterThanOrEqualTo(panel - 32),
+          reason: '$screen',
+        );
+      }
+    });
+  });
 
   for (final MapEntry(key: name, value: screen) in Screens.all.entries) {
     testWidgets('leads to every destination and back on a $name', (tester) async {
@@ -71,7 +152,7 @@ void main() {
 
   testWidgets('can be used with the keyboard', (tester) async {
     await tester.startApp(screen: Screens.desktop);
-    for (var i = 0; i < 10 && find.byType(SettingsScreen).evaluate().isEmpty; i++) {
+    for (var i = 0; i < 20 && find.byType(SettingsScreen).evaluate().isEmpty; i++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
       final focused = FocusManager.instance.primaryFocus!.context!;
@@ -140,6 +221,9 @@ void main() {
     }
 
     await goBack();
+    expect(find.text('About'), findsOneWidget);
+    // From a part of the settings to all of them.
+    await goBack();
     expect(find.byType(SettingsScreen), findsOneWidget);
     await goBack();
     expect(find.byType(TrainingScreen), findsOneWidget);
@@ -205,7 +289,7 @@ void main() {
       await tester.tapMoves(['e2e4']);
       await tester.startApp(onBoard: false);
       expect(find.byType(TrainingScreen), findsOneWidget);
-      await tester.tapAndSettle(find.byTooltip('Board'));
+      await tester.tapAndSettle(find.text('Board'));
       await tester.tapAndSettle(find.text('Go on with the last game'));
       expect(tester.currentMove, 'e4');
       await tester.tapAndSettle(_leave);
@@ -217,12 +301,12 @@ void main() {
         await tester.startApp(onBoard: false);
         Future<void> choose(String item) async {
           await tester.openScreen(page);
-          await tester.tapAndSettle(find.byTooltip('Board'));
+          await tester.tapAndSettle(find.text('Board'));
           await tester.tapAndSettle(find.text(item));
         }
 
         await tester.openScreen(page);
-        await tester.tapAndSettle(find.byTooltip('Board'));
+        await tester.tapAndSettle(find.text('Board'));
         expect(find.text('Go on with the last game'), findsNothing);
         await tester.tapAndSettle(find.text('New board'));
         await tester.tapMoves(['e2e4']);
@@ -248,8 +332,23 @@ void main() {
     }
   });
 
-  testWidgets('the bar of a phone has only icons, which still have names', (tester) async {
-    await tester.startApp();
+  testWidgets('the bar of a phone has names', (tester) async {
+    await tester.startApp(onBoard: false);
+    for (final name in ['Play', 'Games', 'Training', 'Books', 'Settings']) {
+      expect(
+        find.descendant(of: find.byType(NavigationBar), matching: find.text(name)).hitTestable(),
+        findsOneWidget,
+      );
+    }
+    final bar = tester.getSize(find.byType(NavigationBar)).height;
+    // Not by the room that is left while there is a keyboard.
+    tester.view.viewInsets = const FakeViewPadding(bottom: 600);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(NavigationBar)).height, bar);
+  });
+
+  testWidgets('the bar of a low phone has only signs, which still have names', (tester) async {
+    await tester.startApp(screen: Screens.smallPhone);
     expect(find.text('Training').hitTestable(), findsNothing);
     expect(find.text('Settings').hitTestable(), findsNothing);
     final labels = find.text('Settings').evaluate().length;
@@ -276,6 +375,8 @@ void main() {
 }
 
 final _settingsLabel = find.text('Settings');
+
+final _back = [Icons.arrow_back, Icons.close];
 
 final _leave = find.byTooltip('Back to where you were');
 

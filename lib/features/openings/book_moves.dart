@@ -45,7 +45,7 @@ class BookMoves extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 4),
+        if (total > 0) const _Headings() else const SizedBox(height: 4),
         for (final move in moves)
           _MoveRow(
             move,
@@ -64,6 +64,39 @@ class BookMoves extends StatelessWidget {
   }
 }
 
+/// What the numbers below mean. Each row says it to screen readers.
+class _Headings extends StatelessWidget {
+  const _Headings();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return ExcludeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 2),
+        child: DefaultTextStyle.merge(
+          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          child: Row(
+            children: [
+              // As wide as the first two columns.
+              SizedBox(
+                width: MediaQuery.textScalerOf(context).scale(_MoveRow.moveWidth),
+                child: Text(l10n.moveHeading),
+              ),
+              SizedBox(
+                width: MediaQuery.textScalerOf(context).scale(_MoveRow.shareWidth),
+                child: Text(l10n.playedHeading, maxLines: 1),
+              ),
+              Expanded(child: Text(l10n.resultsHeading)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _MoveRow extends StatelessWidget {
   const _MoveRow(
     this.move, {
@@ -72,6 +105,9 @@ class _MoveRow extends StatelessWidget {
     required this.note,
     required this.onTap,
   });
+
+  static const moveWidth = 60.0;
+  static const shareWidth = 48.0;
 
   final PlayedMove move;
   final MoveNode node;
@@ -121,11 +157,11 @@ class _MoveRow extends StatelessWidget {
             child: Row(
               children: [
                 SizedBox(
-                  width: scaler.scale(60),
+                  width: scaler.scale(moveWidth),
                   child: Text(node.figurine, style: theme.textTheme.titleMedium),
                 ),
                 SizedBox(
-                  width: scaler.scale(44),
+                  width: scaler.scale(shareWidth),
                   child: Text(
                     games == 0 ? '' : (share < 0.01 ? '<1%' : '${(share * 100).round()}%'),
                     style: faint,

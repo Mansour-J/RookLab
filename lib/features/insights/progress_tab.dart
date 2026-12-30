@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game_speed.dart';
 import 'package:rooklab/design/line_chart.dart';
+import 'package:rooklab/design/two_columns.dart';
 import 'package:rooklab/features/insights/insight_rows.dart';
 import 'package:rooklab/features/insights/insights_scope.dart';
 import 'package:rooklab/features/insights/topic_words.dart';
@@ -41,9 +42,8 @@ class ProgressTab extends ConsumerWidget {
     final opponents = insights.opponents.entries.where((it) => it.value.length >= _minOfAKind);
     final ratings = _ratings(insights.games);
     final Insights(:timed, :times, :parts, :weakPart) = insights;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
+    return TwoColumns(
+      left: [
         for (final (title, description, values) in [
           (l10n.accuracyByMonth, l10n.accuracyChartDescription, accuracies),
           (l10n.scoreByMonth, l10n.scoreChartDescription, scores),
@@ -72,6 +72,8 @@ class ProgressTab extends ConsumerWidget {
                     _back,
                   ),
           ),
+      ],
+      right: [
         SectionTitle(l10n.pawnsLostPerMove),
         for (final MapEntry(key: part, value: totals) in parts.entries)
           if (totals.averageLoss case final loss?)

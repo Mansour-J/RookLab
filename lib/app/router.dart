@@ -24,7 +24,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             child: DownloadPrompt(
               child: EngineNotice(
                 location: state.uri.path,
-                child: AppShell(shell: shell),
+                child: AppShell(location: state.uri.path, shell: shell),
               ),
             ),
           ),

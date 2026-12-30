@@ -35,6 +35,13 @@ themes, to `build/screenshots`:
 flutter test tool/screenshots_test.dart
 ```
 
+After a large change, let somebody use the app who has no plan. This taps, plays, types and goes back at random, with
+another window, theme and size of the text for each seed, and says which steps led to an error:
+
+```sh
+SEEDS=1-20 STEPS=300 flutter test tool/random_use_test.dart
+```
+
 ## Conventions
 
 - Test behaviour through the app, with the helpers in `test/support`. Test the rules of chess directly.

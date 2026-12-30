@@ -5,6 +5,7 @@ import 'dart:convert';
 
 import 'package:clock/clock.dart';
 import 'package:dartchess/dartchess.dart' show Side;
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -33,10 +34,8 @@ import 'package:rooklab/features/training/streak_controller.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/report_kind.dart';
 import 'package:rooklab/online/online_game.dart';
-import 'package:rooklab/own_puzzles/own_puzzles.dart';
 import 'package:rooklab/signals/signals.dart';
 import 'package:rooklab/statistics/event.dart';
-import 'package:rooklab/storage/own_puzzle_table.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/puzzle_source.dart';
@@ -132,20 +131,6 @@ extension on WidgetTester {
     _seen.addAll([for (final event in _postHog.events) event['event']! as String]);
     _postHog.clear();
     return told;
-  }
-
-  /// Has [count] puzzles from a game of the user that they have not decided about, `0` to begin with.
-  Future<void> addOwnPuzzles(int count) async {
-    final game = missedMateGame();
-    final [(:id, isNew: _)] = library.add([game]);
-    library
-      ..setSide(id, Side.white)
-      ..setAnalysis(id, game, missedMateAnalysis());
-    OwnPuzzleTable(database).setFound(id, 'white', [
-      for (var i = 0; i < count; i++) ownPuzzle('$i', quality: 90.0 - i),
-    ], now: DateTime(2026));
-    container().read(ownPuzzlesProvider.notifier).refresh();
-    await pumpAndSettle();
   }
 
   PlayController get play => container().read(playProvider.notifier);
@@ -367,7 +352,7 @@ void main() {
     web.problem = OnlineProblem.tooManyRequests;
     // The second time says nothing new.
     for (var i = 0; i < 2; i++) {
-      await tester.tapAndSettle(find.byTooltip('Look for new games'));
+      await tester.tapAndSettle(find.text('Look for new games'));
     }
     expect(await tester.takeTold(), [
       'app:area_use {area: games}',
@@ -378,7 +363,6 @@ void main() {
     await tester.container().read(updatesProvider.notifier).check('1.0.0');
     expect(await tester.takeTold(), ['app:action_fail {part: update, problem: site_failed}']);
 
-    await tester.openAt('/settings');
     await tester.openFeedback();
     await tester.enterText(find.byType(TextField).first, 'Nobody gets this.');
     await tester.pump();
@@ -484,7 +468,7 @@ void main() {
     FakeClipboard(tester.binding.defaultBinaryMessenger).text =
         '[White "Secret"]\n\n1. e4 *\n\n[White "Name"]\n\n1. d4 *';
     for (var i = 0; i < 2; i++) {
-      await tester.tapAndSettle(find.byTooltip('Import games'));
+      await tester.tapAndSettle(find.text('Import games'));
       await tester.tapAndSettle(find.text('Paste'));
       await tester.tapAndSettle(find.text('Import 2 games'));
       await tester.openAt('/games');
@@ -618,6 +602,7 @@ void main() {
     expect(await tester.takeTold(), ['games:practice_start']);
     await tester.tapMoves(['d8f6']);
     await tester.tapAndSettle(find.text('Next'));
+    await tester.tapAndSettle(find.text('Hint'));
     await tester.tapAndSettle(find.text('Show the answer'));
     expect(await tester.takeTold(), [
       'training:exercise_finish {kind: mistake, is_solved: true, place: report}',
@@ -644,7 +629,8 @@ void main() {
     await undo('game');
 
     await tester.openAt('/games');
-    await tester.tapAndSettle(find.byTooltip('Remove Ada'));
+    await tester.tapAndSettle(find.byTooltip('More: Ada').first);
+    await tester.tapAndSettle(find.text('Remove Ada'));
     await undo('player');
 
     tester
@@ -666,33 +652,35 @@ void main() {
   _testEvent(EventKind.changeUndo, 'is also counted for a decision about a puzzle', (tester) async {
     await tester.startCounted(screen: Screens.desktop);
     await tester.addOwnPuzzles(2);
-    await tester.openAt('/training/own/other/puzzle?show=review&id=0');
+    await tester.openAt('/training/own/other/puzzle?id=0');
     await tester.takeTold();
-    await tester.tapAndSettle(find.text('Keep'));
+    await tester.pressKey(LogicalKeyboardKey.keyL);
     await tester.tapAndSettle(find.byTooltip('Undo'));
     expect(await tester.takeTold(), [
-      'training:puzzle_decide {decision: keep}',
+      'training:puzzle_decide {decision: leave_out}',
       'app:change_undo {item: own_puzzle}',
     ]);
     // After the last of them, the list has the button.
-    await tester.tapAndSettle(find.text('Keep'));
-    await tester.tapAndSettle(find.text('Keep'));
+    await tester.pressKey(LogicalKeyboardKey.keyL);
+    await tester.pressKey(LogicalKeyboardKey.keyL);
     await tester.tapAndSettle(find.text('Undo'));
     expect(await tester.takeTold(), [
-      'training:puzzle_decide {decision: keep}',
-      'training:puzzle_decide {decision: keep}',
+      'training:puzzle_decide {decision: leave_out}',
+      'training:puzzle_decide {decision: leave_out}',
       'app:change_undo {item: own_puzzle}',
     ]);
   });
 
-  _testEvent(EventKind.puzzleDecide, 'has the words of the buttons', (tester) async {
+  _testEvent(EventKind.puzzleDecide, 'says whether a puzzle was left out or brought back', (
+    tester,
+  ) async {
     await tester.startCounted(screen: Screens.desktop);
     await tester.addOwnPuzzles(2);
-    await tester.openAt('/training/own/other/puzzle?show=review&id=0');
+    await tester.openAt('/training/own/other/puzzle?id=0');
     await tester.takeTold();
-    await tester.tapAndSettle(find.text('Leave out'));
-    await tester.openAt('/training/own/other/puzzle?show=blocked&id=0');
-    await tester.tapAndSettle(find.widgetWithText(TextButton, 'Back to “New”').last);
+    await tester.pressKey(LogicalKeyboardKey.keyL);
+    await tester.openAt('/training/own/other/puzzle?show=leftOut&id=0');
+    await tester.pressKey(LogicalKeyboardKey.keyL);
     expect(await tester.takeTold(), [
       'training:puzzle_decide {decision: leave_out}',
       'training:puzzle_decide {decision: review}',
@@ -848,6 +836,7 @@ void main() {
 
     tester.library.setSide(tester.addOperaGame(), Side.black);
     await open('mistakes');
+    await tester.tapAndSettle(find.text('Hint'));
     await tester.tapAndSettle(find.text('Show the answer'));
     expect(await tester.takeTold(), [
       'training:exercise_finish {kind: mistake, is_solved: false, place: training}',
@@ -878,12 +867,8 @@ void main() {
     ]);
 
     await tester.addOwnPuzzles(1);
-    await open('own/other/puzzle?show=review&id=0');
-    // To look at it before deciding is no training.
-    await tester.tapAndSettle(find.text('Show the move'));
-    expect(await tester.takeTold(), isEmpty);
-    await tester.tapAndSettle(find.text('Keep'));
-    await open('own/other/puzzle?show=published&id=0');
+    await open('own/other/puzzle?id=0');
+    await tester.tapAndSettle(find.text('Hint'));
     await tester.tapAndSettle(find.text('Show the move'));
     expect(await tester.takeTold(), [
       'training:exercise_finish {kind: own_puzzle, is_solved: false, place: training}',
@@ -945,7 +930,6 @@ void main() {
 
   _testEvent(EventKind.feedbackOpen, 'is followed by whether something was sent', (tester) async {
     await tester.startCounted();
-    await tester.openAt('/settings');
     await tester.openFeedback();
     expect(await tester.takeTold(), ['settings:feedback_open']);
     await tester.enterText(find.byType(TextField).first, 'This is only for the maker.');
@@ -958,7 +942,6 @@ void main() {
 
   _testEvent(EventKind.feedbackSend, 'does not need the dialog any more', (tester) async {
     await tester.startCounted();
-    await tester.openAt('/settings');
     await tester.openFeedback();
     web.sending = Completer();
     await tester.enterText(find.byType(TextField).first, 'This takes a while.');
@@ -984,7 +967,7 @@ void main() {
       ('/books/1/2', Area.books),
       ('/settings', null),
       ('/settings/board', null),
-      ('/settings/engine', null),
+      ('/settings/engine/advanced', null),
       ('/board', Area.board),
       ('/board/editor', Area.board),
       ('/games/other', Area.games),

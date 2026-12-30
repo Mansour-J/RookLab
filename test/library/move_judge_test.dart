@@ -222,9 +222,30 @@ void main() {
         )
         .listen(null);
     await pumpEventQueue();
+    // Whatever it was, it gets its answer first.
+    expect(fake!.position, isNot(contains('moves')));
+    await answer(20);
     expect(fake!.position, endsWith('moves d2d4'));
     await answer(-20);
     await judged;
+  });
+
+  test('two that wait at the same time both get an answer', () async {
+    await open();
+    int asked() => fake!.commands.where((it) => it.startsWith('go')).length;
+    final first = expectLater(judge('d2d4'), completion(Verdict.good));
+    final second = expectLater(judge('g2g4'), completion(Verdict.wrong));
+    for (var i = 0; i < 10; i++) {
+      await pumpEventQueue();
+    }
+    expect(fake!.position, endsWith('moves g2g4'));
+    expect(asked(), 2, reason: 'they do not interrupt each other again and again');
+    await answer(400);
+    await second;
+    expect(fake!.position, endsWith('moves d2d4'));
+    await answer(-20);
+    await first;
+    expect(asked(), 3);
   });
 
   test('says nothing once nobody waits for it', () async {

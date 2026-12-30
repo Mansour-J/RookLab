@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/chess_colors.dart';
+import 'package:rooklab/design/page_frame.dart';
+import 'package:rooklab/design/two_columns.dart';
 import 'package:rooklab/features/insights/insight_filters.dart';
 import 'package:rooklab/features/insights/insight_rows.dart';
 import 'package:rooklab/features/insights/insights_overview.dart';
@@ -20,13 +22,22 @@ import 'package:rooklab/library/game_library.dart';
 
 /// What the games of a group have in common: what costs points, and what goes well.
 class InsightsScreen extends ConsumerWidget {
-  const InsightsScreen(this.group, {super.key, required this.path, required this.parent});
+  const InsightsScreen(
+    this.group, {
+    super.key,
+    required this.path,
+    required this.parent,
+    this.whoAreYou,
+  });
 
   final GameGroup group;
 
   /// Where this page is, and where going back leads.
   final String path;
   final String parent;
+
+  /// Finds out whose games those of the user are, if this is about them. Another feature has the players.
+  final Widget? whoAreYou;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -40,38 +51,22 @@ class InsightsScreen extends ConsumerWidget {
       path: path,
       child: DefaultTabController(
         length: 3,
-        child: Scaffold(
-          appBar: AppBar(
-            leading: IconButton(
-              onPressed: () => context.go(parent),
-              tooltip: l10n.back,
-              icon: const Icon(Icons.arrow_back),
-            ),
-            title: Text(group.titleIn(l10n, ref)),
-            actions: [
-              // A player has a page of their own that leads there.
-              if (group is UserGames)
-                for (final (page, label, icon) in [
-                  ('plays', l10n.openingsPlayed, Icons.account_tree_outlined),
-                  ('ratings', l10n.ratings, Icons.show_chart),
-                ])
-                  IconButton(
-                    onPressed: () => context.go('$path/$page'),
-                    tooltip: label,
-                    icon: Icon(icon),
-                  ),
-              const SizedBox(width: 4),
-            ],
-            bottom: isComplete && hasEnough
-                ? TabBar(
-                    tabs: [
-                      Tab(text: l10n.overviewTab),
-                      Tab(text: l10n.mistakes),
-                      Tab(text: l10n.progressTitle),
-                    ],
-                  )
-                : null,
+        child: PageFrame(
+          leading: IconButton(
+            onPressed: () => context.go(parent),
+            tooltip: l10n.back,
+            icon: const Icon(Icons.arrow_back),
           ),
+          title: Text(group.titleIn(l10n, ref)),
+          top: isComplete && hasEnough
+              ? TabBar(
+                  tabs: [
+                    Tab(text: l10n.overviewTab),
+                    Tab(text: l10n.mistakes),
+                    Tab(text: l10n.overTimeTab),
+                  ],
+                )
+              : null,
           body: !isComplete
               ? _Message(
                   icon: Icons.hourglass_top,
@@ -81,12 +76,12 @@ class InsightsScreen extends ConsumerWidget {
               : hasEnough
               ? const TabBarView(
                   children: [
-                    _Page(child: InsightsOverview()),
+                    _Page(isFirst: true, child: InsightsOverview()),
                     _Page(child: _Mistakes()),
                     _Page(child: ProgressTab()),
                   ],
                 )
-              : const _TooFew(),
+              : _TooFew(whoAreYou: whoAreYou),
         ),
       ),
     );
@@ -95,23 +90,46 @@ class InsightsScreen extends ConsumerWidget {
 
 /// A scrolling column that is not wider than is good to read, with the filter on top.
 class _Page extends ConsumerWidget {
-  const _Page({required this.child});
+  const _Page({this.isFirst = false, required this.child});
+
+  final bool isFirst;
 
   final Widget child;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final group = InsightsScope.of(context).group;
+    final InsightsScope(:group, :path) = InsightsScope.of(context);
     final hasEnough = ref.watch(insightsProvider(group).select((insights) => insights.hasEnough));
     final count = ref.watch(insightsProvider(group).select((insights) => insights.games.length));
     return SingleChildScrollView(
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
+          // As a paragraph would be too wide without columns.
+          constraints: BoxConstraints(maxWidth: PageWidth.full.pixels),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // A player has a page of their own that leads there.
+              if (isFirst && group is UserGames)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final (page, label, icon) in [
+                        ('plays', l10n.openingsPlayed, Icons.account_tree_outlined),
+                        ('ratings', l10n.ratings, Icons.show_chart),
+                      ])
+                        OutlinedButton.icon(
+                          onPressed: () => context.go('$path/$page'),
+                          icon: Icon(icon),
+                          label: Text(label),
+                        ),
+                    ],
+                  ),
+                ),
               InsightFilters(group),
               if (hasEnough)
                 child
@@ -131,7 +149,9 @@ class _Page extends ConsumerWidget {
 
 /// Says why there is nothing to see yet, and offers to do something about it.
 class _TooFew extends ConsumerWidget {
-  const _TooFew();
+  const _TooFew({required this.whoAreYou});
+
+  final Widget? whoAreYou;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -160,11 +180,12 @@ class _TooFew extends ConsumerWidget {
               icon: const Icon(Icons.query_stats),
               label: Text(l10n.analyseSomeGames(next.length)),
             )
-          : OutlinedButton.icon(
-              onPressed: () => context.go('/games'),
-              icon: const Icon(Icons.person_search_outlined),
-              label: Text(l10n.findPlayer),
-            ),
+          : whoAreYou ??
+                OutlinedButton.icon(
+                  onPressed: () => context.go('/games'),
+                  icon: const Icon(Icons.person_search_outlined),
+                  label: Text(l10n.findPlayer),
+                ),
     );
   }
 }
@@ -234,11 +255,17 @@ class _Mistakes extends ConsumerWidget {
       children: [
         if (insights.mistakes == 0)
           Padding(padding: const EdgeInsets.all(16), child: Text(l10n.noMistakesFound)),
-        ...rows(l10n.whyMistakes, MistakeCause.values, (cause) => cause.label(l10n)),
-        ...rows(l10n.whereItHit, Blow.values, (blow) => blow.label(l10n)),
-        ...rows(l10n.whatYouMissed, ChanceKind.values, (kind) => kind.label(l10n)),
-        if (ideas.isNotEmpty) SectionTitle(l10n.ideasTitle, explanation: l10n.explainIdeas),
-        for (final idea in ideas) _IdeaRow(idea, insights),
+        TwoColumns(
+          left: [
+            ...rows(l10n.whyMistakes, MistakeCause.values, (cause) => cause.label(l10n)),
+            ...rows(l10n.whereItHit, Blow.values, (blow) => blow.label(l10n)),
+          ],
+          right: [
+            ...rows(l10n.whatYouMissed, ChanceKind.values, (kind) => kind.label(l10n)),
+            if (ideas.isNotEmpty) SectionTitle(l10n.ideasTitle, explanation: l10n.explainIdeas),
+            for (final idea in ideas) _IdeaRow(idea, insights),
+          ],
+        ),
       ],
     );
   }

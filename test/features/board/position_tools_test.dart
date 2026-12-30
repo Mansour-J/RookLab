@@ -70,7 +70,7 @@ void main() {
     testWidgets('comes before the best move, and both are shown', (tester) async {
       await tester.startApp();
       await tester.container().read(threatIsShownProvider.notifier).select(true);
-      await tester.tapAndSettle(find.byIcon(Icons.memory));
+      await tester.tapAndSettle(find.widgetWithText(OutlinedButton, 'Engine'));
       expect(engine.go, startsWith('go depth 14'));
       await tester.finishSearch('e7e5');
       expect(engine.go, 'go depth 20');

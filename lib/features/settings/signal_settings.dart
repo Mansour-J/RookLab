@@ -38,11 +38,7 @@ class SignalSettings extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: ChoiceBar(
               choices: [
-                (value: SoundSet.wood, label: l10n.soundsWood, icon: null),
-                (value: SoundSet.sfx, label: l10n.soundsSfx, icon: null),
-                (value: SoundSet.piano, label: l10n.soundsPiano, icon: null),
-                (value: SoundSet.nes, label: l10n.soundsNes, icon: null),
-                (value: SoundSet.futuristic, label: l10n.soundsFuturistic, icon: null),
+                for (final set in SoundSet.values) (value: set, label: set.label(l10n), icon: null),
               ],
               selected: ref.watch(soundSetProvider),
               onSelected: (set) =>
@@ -60,4 +56,14 @@ class SignalSettings extends ConsumerWidget {
       ],
     );
   }
+}
+
+extension SoundSetWords on SoundSet {
+  String label(AppLocalizations l10n) => switch (this) {
+    SoundSet.wood => l10n.soundsWood,
+    SoundSet.sfx => l10n.soundsSfx,
+    SoundSet.piano => l10n.soundsPiano,
+    SoundSet.nes => l10n.soundsNes,
+    SoundSet.futuristic => l10n.soundsFuturistic,
+  };
 }

@@ -696,7 +696,9 @@ class PlayController extends Notifier<PlayState?> {
         ),
       );
       if (move != null) return move;
-      // Something came in between. This lets a new engine take the place of the old one.
+      // Something came in between.
+      await engine.whenFree();
+      // This lets a new engine take the place of the old one.
       await Future<void>.delayed(Duration.zero);
     }
     return null;
@@ -845,14 +847,11 @@ class PlayController extends Notifier<PlayState?> {
     while (isNeeded()) {
       final engine = await ref.read(engineProvider.future);
       if (!isNeeded()) return null;
-      Evaluation? evaluation;
-      final task = _taskFor(game, depth: _helpDepth, time: _helpTime);
-      await for (final result in engine.analyse(task)) {
-        evaluation = result;
-      }
+      final evaluation = await engine.evaluate(_taskFor(game, depth: _helpDepth, time: _helpTime));
       if (evaluation != null) {
         return AnalysedPosition(evaluation.best.score, evaluation.best.moves);
       }
+      await engine.whenFree();
       await Future<void>.delayed(Duration.zero);
     }
     return null;

@@ -889,14 +889,13 @@
   "puzzleRatingLabel": "Your puzzle rating",
   "yourMistakes": "Your mistakes",
   "mistakesIntro": "Moments from your own games, until you know better",
-  "noMistakesYet": "Under Games, add yourself as a player and press “This is me”, or import your games and say which side you played. Once they are analysed, your mistakes wait here for a second try.",
+  "noMistakesYet": "Your mistakes come from your own games. Once some of them are analysed, the mistakes wait here until you know better.",
   "nothingDue": "Nothing to repeat today. Well done!",
   "openingsTitle": "Openings",
   "openingsIntro": "See what people play, and learn your lines",
   "trapsTitle": "Opening traps",
   "trapsIntro": "Lines in which a natural move loses at once",
   "progressTitle": "Progress",
-  "progressIntro": "What you have done, and how it went",
   "allThemes": "All themes",
   "chooseTheme": "Choose a theme",
   "noPuzzles": "The puzzles could not be read.",
@@ -1455,7 +1454,7 @@
       }
     }
   },
-  "backToPlayers": "Back to the players",
+  "backToPlayers": "Back to Games",
   "refresh": "Look for new games",
   "chooseNone": "Choose none",
   "chooseGame": "Choose this game",
@@ -1878,7 +1877,7 @@
       }
     }
   },
-  "insightsNeedSide": "RookLab has to know which side you played. Choose it in the report on a game, or find yourself among the players online.",
+  "insightsNeedSide": "RookLab has to know which side you played. Say who you are, or choose it in the report on a game.",
   "insightsNothingLeft": "There are too few games like that to say anything.",
   "analyseSomeGames": "{count, plural, one{Analyse 1 game} other{Analyse {count} games}}",
   "@analyseSomeGames": {
@@ -2294,9 +2293,7 @@
       }
     }
   },
-  "players": "Players",
   "addPlayer": "Add a player",
-  "showPlayer": "Show the player",
   "otherGames": "Other games",
   "aboutOtherGames": "From files, and played here",
   "analysedCount": "{count} analysed",
@@ -2407,7 +2404,6 @@
   "continueOnBoard": "Go on with the last game",
   "newBoard": "New board",
   "noOtherGames": "Games from files, and those that you play here, will appear on this page.",
-  "streakAndStorm": "Puzzle Streak & Storm",
   "streak": "Streak",
   "streakIntro": "One mistake ends it",
   "storm": "Storm",
@@ -2552,7 +2548,6 @@
       }
     }
   },
-  "puzzleSeen": "That is how it goes.",
   "backToResult": "Back to the result",
   "playAgain": "Play again",
   "newStreak": "New streak",
@@ -2716,17 +2711,6 @@
   "aboutCollections": "Train with the puzzles that come with the app, or download more. The download is optional, and works without the internet afterwards.",
   "ownPuzzles": "Puzzles from your analysed games",
   "ownPuzzlesIntro": "The chances that were missed, to find them now",
-  "ownPuzzlesStatus": "{review} new · {published} kept",
-  "@ownPuzzlesStatus": {
-    "placeholders": {
-      "review": {
-        "type": "int"
-      },
-      "published": {
-        "type": "int"
-      }
-    }
-  },
   "analysedGamesOf": "{count, plural, =1{1 analysed game} other{{count} analysed games}}",
   "@analysedGamesOf": {
     "placeholders": {
@@ -2759,8 +2743,6 @@
   "searchFailed": "The engine stopped, so the search for puzzles did too.",
   "findPuzzles": "Look for puzzles",
   "stopSearching": "Stop",
-  "moderateTab": "New",
-  "publishedTab": "Kept",
   "tabWithCount": "{label} ({count})",
   "@tabWithCount": {
     "placeholders": {
@@ -2772,11 +2754,7 @@
       }
     }
   },
-  "aboutModerating": "New puzzles wait here. Keep those that you want to train, and leave out the others: what you leave out does not come back by itself.",
-  "nothingToModerate": "Nothing is waiting for a decision. New puzzles appear here after a game is analysed.",
   "noPuzzlesFound": "No chance was missed in these games that makes a good puzzle. Analyse more games, and new ones appear here.",
-  "notSearchedYet": "These games have not been searched for puzzles yet.",
-  "nothingPublished": "You have not kept any yet. Keep a puzzle under “New”, and you can train it here.",
   "nothingBlocked": "Nothing is left out.",
   "publishedSolved": "{solved} of {count} solved",
   "@publishedSolved": {
@@ -2809,25 +2787,9 @@
   },
   "puzzleSolvedLast": "solved",
   "puzzleFailedLast": "not solved the last time",
-  "publishPuzzle": "Keep",
   "blockPuzzle": "Leave out",
-  "backToReview": "Back to “New”",
-  "withKey": "{action} ({key})",
-  "@withKey": {
-    "placeholders": {
-      "action": {
-        "type": "String"
-      },
-      "key": {
-        "type": "String"
-      }
-    }
-  },
-  "aboutPublish": "Adds the puzzle to those that you train",
   "aboutBlock": "Hides the puzzle until you restore it",
-  "puzzlePublished": "Kept",
   "puzzleBlocked": "Left out",
-  "puzzleBackInReview": "Back under “New”",
   "playedInstead": "Played in the game: {move}",
   "@playedInstead": {
     "placeholders": {
@@ -2846,32 +2808,11 @@
   },
   "onlyWinningMoves": "Nothing else wins.",
   "openInReport": "Show it in the game",
-  "decidePuzzle": "Decide about this puzzle",
-  "puzzleNumber": "{number} of {count}",
-  "@puzzleNumber": {
-    "placeholders": {
-      "number": {
-        "type": "int"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "backToPuzzles": "Back to the puzzles",
   "againstOpponent": "against {name}",
   "@againstOpponent": {
     "placeholders": {
       "name": {
         "type": "String"
-      }
-    }
-  },
-  "showBlocked": "Show what is left out ({count})",
-  "@showBlocked": {
-    "placeholders": {
-      "count": {
-        "type": "int"
       }
     }
   },
@@ -3058,7 +2999,7 @@
       }
     }
   },
-  "openingsPlayed": "Openings",
+  "openingsPlayed": "Openings played",
   "ratings": "Ratings",
   "whatYouPlay": "What you play",
   "whatSomebodyPlays": "What {name} plays",
@@ -3319,5 +3260,208 @@
         "type": "String"
       }
     }
-  }
+  },
+  "add": "Add",
+  "whoseGames": "Whose games are these?",
+  "gamesAreMine": "Mine",
+  "gamesOfOthers": "Somebody else’s",
+  "whichIsYou": "Which of these is you?",
+  "addYourself": "Add yourself",
+  "noneOfThese": "Somebody else",
+  "gamesOf": "The games of {name}",
+  "@gamesOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "today": "Today",
+  "solvePuzzles": "Solve puzzles",
+  "enoughForToday": "Enough for today",
+  "goOnWith": "{count, plural, other{{count} more}}",
+  "@goOnWith": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "knownToday": "You knew {solved} of {count} at once.",
+  "@knownToday": {
+    "placeholders": {
+      "solved": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "numberOfKind": "{number} of {count} · {kind}",
+  "@numberOfKind": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      },
+      "kind": {
+        "type": "String"
+      }
+    }
+  },
+  "mistakeNumberAndLater": "Mistake {number} of {count} · {later} more later",
+  "@mistakeNumberAndLater": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      },
+      "later": {
+        "type": "int"
+      }
+    }
+  },
+  "solvedWithHint": "Found, with a hint. It comes back tomorrow.",
+  "solvedWithHintOnce": "Found, with a hint.",
+  "ratingAndRules": "Your rating: {rating}. A hint leaves it as it is. A wrong move or seeing the move lowers it.",
+  "@ratingAndRules": {
+    "placeholders": {
+      "rating": {
+        "type": "int"
+      }
+    }
+  },
+  "ratingStays": "Rating {rating} (stays the same)",
+  "@ratingStays": {
+    "placeholders": {
+      "rating": {
+        "type": "int"
+      }
+    }
+  },
+  "dueMistakes": "{count, plural, one{1 mistake} other{{count} mistakes}}",
+  "@dueMistakes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dueOpenings": "{count, plural, one{1 opening} other{{count} openings}}",
+  "@dueOpenings": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "duePositions": "{count, plural, one{1 position} other{{count} positions}}",
+  "@duePositions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dueTraps": "{count, plural, one{1 trap} other{{count} traps}}",
+  "@dueTraps": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "daysInARowCount": "{count, plural, one{1 day in a row} other{{count} days in a row}}",
+  "@daysInARowCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "groupYourGames": "Your games",
+  "startTraining": "Start",
+  "openThisOpening": "Open this opening",
+  "playOneOn": "Play one of them on",
+  "overTimeTab": "Over time",
+  "nextButton": "Next button",
+  "mistakesToSee": "{count, plural, =1{One mistake} other{{count} mistakes}}. Go through the moves, or tap the chart.",
+  "@mistakesToSee": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mistakeNumberOf": "Mistake {number} of {count}",
+  "@mistakeNumberOf": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "mistakesInGame": "{count, plural, =1{One mistake} other{{count} mistakes}}",
+  "@mistakesInGame": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "goOnByItself": "Go on by itself after a solved puzzle",
+  "moveHeading": "Move",
+  "playedHeading": "Played",
+  "resultsHeading": "White won, drawn, Black won",
+  "ownPuzzlesStatus": "{count, plural, =1{One puzzle} other{{count} puzzles}}, {open, plural, =0{all solved} other{{open} to solve}}",
+  "@ownPuzzlesStatus": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "open": {
+        "type": "int"
+      }
+    }
+  },
+  "everythingLeftOut": "You have left out all of these puzzles.",
+  "restorePuzzle": "Restore",
+  "puzzleRestored": "Back among your puzzles",
+  "aboutWhilePlaying": "What helps you during a game, and what it shows",
+  "noSounds": "No sounds",
+  "vibrates": "vibration",
+  "unlimitedDepth": "No limit to the depth",
+  "numberOfLines": "{count, plural, =1{one line} other{{count} lines}}",
+  "@numberOfLines": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadedOf": "{count} of {total} on this device",
+  "@downloadedOf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "aboutBackupInShort": "Save everything in a file, or restore it",
+  "isOn": "On",
+  "isOff": "Off",
+  "gotIt": "Got it",
+  "backToPuzzlePlayers": "Back to the players",
+  "getGames": "Get the games"
 }

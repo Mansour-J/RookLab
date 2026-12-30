@@ -249,7 +249,8 @@ void main() {
     testWidgets('offers only what can be done', (tester) async {
       await tester.startApp();
       await tester.tapAndSettle(find.byTooltip('More'));
-      for (final label in ['New game', 'Make this the main line', 'Delete from this move on']) {
+      expect(find.text('Make this the main line'), findsNothing);
+      for (final label in ['New game', 'Delete from this move on']) {
         final item = tester.widget<MenuItemButton>(find.widgetWithText(MenuItemButton, label));
         expect(item.enabled, isFalse, reason: label);
       }

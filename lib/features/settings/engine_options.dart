@@ -1,10 +1,10 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/choice_bar.dart';
 import 'package:rooklab/design/notice.dart';
+import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/design/selection_feedback.dart';
 import 'package:rooklab/engine/engine_device.dart';
 import 'package:rooklab/engine/engine_limit.dart';
@@ -22,48 +22,43 @@ import 'package:rooklab/notation/limit_words.dart';
 class EngineOptions extends ConsumerWidget {
   const EngineOptions({super.key});
 
-  static const path = '/settings/engine';
-
-  static const _maxContentWidth = 560.0;
+  static const path = '/settings/engine/advanced';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final EngineDevice(:isPhone, :isUnrestricted) = ref.watch(engineDeviceProvider);
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.advanced)),
+    return PageFrame(
+      width: PageWidth.choices,
+      leading: const BackButton(),
+      title: Text(l10n.advanced),
       body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) => ListView(
-            padding: EdgeInsets.symmetric(
-              horizontal: math.max(16, (constraints.maxWidth - _maxContentWidth) / 2),
-              vertical: 8,
+        child: ListView(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          children: [
+            _Section(
+              title: l10n.reportKind,
+              explanation: l10n.explainReportLimits,
+              children: [for (final kind in ReportKind.values) _ReportLimit(kind)],
             ),
-            children: [
+            _Section(
+              title: l10n.positionOnBoard,
+              children: [const _NodeLimit(), if (!isPhone) const _HiddenWindow()],
+            ),
+            _Section(title: l10n.processorAndMemory, children: const [_Threads(), _Memory()]),
+            if (isUnrestricted) ...[
               _Section(
-                title: l10n.reportKind,
-                explanation: l10n.explainReportLimits,
-                children: [for (final kind in ReportKind.values) _ReportLimit(kind)],
+                title: l10n.tablebases,
+                explanation: l10n.explainTablebases,
+                children: const [TablebaseSetting()],
               ),
               _Section(
-                title: l10n.positionOnBoard,
-                children: [const _NodeLimit(), if (!isPhone) const _HiddenWindow()],
+                title: l10n.ownEngine,
+                explanation: l10n.explainOwnEngine,
+                children: const [OwnEngineSetting()],
               ),
-              _Section(title: l10n.processorAndMemory, children: const [_Threads(), _Memory()]),
-              if (isUnrestricted) ...[
-                _Section(
-                  title: l10n.tablebases,
-                  explanation: l10n.explainTablebases,
-                  children: const [TablebaseSetting()],
-                ),
-                _Section(
-                  title: l10n.ownEngine,
-                  explanation: l10n.explainOwnEngine,
-                  children: const [OwnEngineSetting()],
-                ),
-              ],
             ],
-          ),
+          ],
         ),
       ),
     );

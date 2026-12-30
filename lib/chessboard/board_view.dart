@@ -8,6 +8,7 @@ import 'package:rooklab/chessboard/board_background.dart';
 import 'package:rooklab/chessboard/board_marks.dart';
 import 'package:rooklab/chessboard/drawing_layer.dart';
 import 'package:rooklab/chessboard/edge_pieces.dart';
+import 'package:rooklab/chessboard/wheel_steps.dart';
 import 'package:rooklab/design/device_pixels.dart';
 import 'package:rooklab/design/motion.dart';
 import 'package:rooklab/design/pointer.dart';
@@ -40,6 +41,8 @@ class BoardView extends ConsumerStatefulWidget {
     this.premove,
     this.onPremove,
     this.onIdleTap,
+    this.onStep,
+    this.canSwipe = false,
   });
 
   final Position position;
@@ -98,6 +101,12 @@ class BoardView extends ConsumerStatefulWidget {
   /// a piece, nor let go of one, nor moved one, nor drew. Dragging is no tap.
   final VoidCallback? onIdleTap;
 
+  /// Goes one move back, with -1, or on, with 1. The wheel of a mouse does that.
+  final ValueChanged<int>? onStep;
+
+  /// Whether swiping calls [onStep] as well. Only for a board on which no piece can be moved.
+  final bool canSwipe;
+
   @override
   ConsumerState<BoardView> createState() => _BoardViewState();
 }
@@ -150,6 +159,12 @@ class _BoardViewState extends ConsumerState<BoardView> {
     } else {
       signals.give(Signal.select);
     }
+  }
+
+  /// As with the pages of a book: to the left is on.
+  void _onSwipe(DragEndDetails details) {
+    final speed = details.primaryVelocity ?? 0;
+    if (speed != 0) widget.onStep?.call(speed < 0 ? 1 : -1);
   }
 
   /// Whether no piece is chosen, and nobody is asked what a pawn becomes.
@@ -274,73 +289,80 @@ class _BoardViewState extends ConsumerState<BoardView> {
       ].join('. '),
       child: AspectRatio(
         aspectRatio: 1,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final width = constraints.maxWidth;
-            final rim = hasRim ? BoardRim.widthFor(width) : 0.0;
-            final size = context.wholePixels((width - 2 * rim) / 8) * 8;
-            final margin = context.wholePixels((width - size) / 2);
-            final board = Container(
-              alignment: Alignment.topLeft,
-              padding: EdgeInsets.only(left: margin, top: margin),
-              child: EdgePieces(
-                pieces: switch (_side) {
-                  null => SquareSet.empty,
-                  final side => widget.position.board.bySide(side),
-                },
-                orientation: widget.orientation,
-                child: DrawingLayer(
-                  size: size,
-                  orientation: widget.orientation,
-                  isOn: widget.isDrawing,
-                  onDraw: widget.onDraw,
-                  child: Listener(
-                    onPointerDown: _onPointerDown,
-                    onPointerMove: _onPointerMove,
-                    onPointerUp: _onPointerEnd,
-                    onPointerCancel: _onPointerEnd,
-                    child: Chessboard(
+        child: WheelSteps(
+          onStep: widget.onStep,
+          child: GestureDetector(
+            excludeFromSemantics: true,
+            onHorizontalDragEnd: widget.canSwipe ? _onSwipe : null,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final width = constraints.maxWidth;
+                final rim = hasRim ? BoardRim.widthFor(width) : 0.0;
+                final size = context.wholePixels((width - 2 * rim) / 8) * 8;
+                final margin = context.wholePixels((width - size) / 2);
+                final board = Container(
+                  alignment: Alignment.topLeft,
+                  padding: EdgeInsets.only(left: margin, top: margin),
+                  child: EdgePieces(
+                    pieces: switch (_side) {
+                      null => SquareSet.empty,
+                      final side => widget.position.board.bySide(side),
+                    },
+                    orientation: widget.orientation,
+                    child: DrawingLayer(
                       size: size,
-                      controller: _controller,
                       orientation: widget.orientation,
-                      onTouchedSquare: _onTouched,
-                      onMove: (move, {viaDragAndDrop}) => widget.onMove?.call(move),
-                      settings: settings,
-                      shapes: {
-                        ...widget.marks.linesOn(widget.orientation),
-                        for (final drawing in widget.drawings) drawing.onBoard,
-                        for (final (move, color) in [
-                          (widget.warning, _warningColor),
-                          (widget.arrow, _arrowColor),
-                        ])
-                          // A king that castles can end up where it was, in Chess960.
-                          if (move case NormalMove(:final from, :final to) when from != to)
-                            Arrow(color: color, orig: from, dest: to),
-                        ...widget.marks.movesAndSignsOn(widget.orientation),
-                      },
+                      isOn: widget.isDrawing,
+                      onDraw: widget.onDraw,
+                      child: Listener(
+                        onPointerDown: _onPointerDown,
+                        onPointerMove: _onPointerMove,
+                        onPointerUp: _onPointerEnd,
+                        onPointerCancel: _onPointerEnd,
+                        child: Chessboard(
+                          size: size,
+                          controller: _controller,
+                          orientation: widget.orientation,
+                          onTouchedSquare: _onTouched,
+                          onMove: (move, {viaDragAndDrop}) => widget.onMove?.call(move),
+                          settings: settings,
+                          shapes: {
+                            ...widget.marks.linesOn(widget.orientation),
+                            for (final drawing in widget.drawings) drawing.onBoard,
+                            for (final (move, color) in [
+                              (widget.warning, _warningColor),
+                              (widget.arrow, _arrowColor),
+                            ])
+                              // A king that castles can end up where it was, in Chess960.
+                              if (move case NormalMove(:final from, :final to) when from != to)
+                                Arrow(color: color, orig: from, dest: to),
+                            ...widget.marks.movesAndSignsOn(widget.orientation),
+                          },
+                        ),
+                      ),
                     ),
                   ),
-                ),
-              ),
-            );
-            if (!hasRim) return board;
-            return Stack(
-              children: [
-                Positioned.fill(
-                  child: ClipRRect(
-                    borderRadius: widget.borderRadius,
-                    child: BoardRim(
-                      design,
-                      width: margin,
-                      coordinates: hasCoordinates,
-                      orientation: widget.orientation,
+                );
+                if (!hasRim) return board;
+                return Stack(
+                  children: [
+                    Positioned.fill(
+                      child: ClipRRect(
+                        borderRadius: widget.borderRadius,
+                        child: BoardRim(
+                          design,
+                          width: margin,
+                          coordinates: hasCoordinates,
+                          orientation: widget.orientation,
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                board,
-              ],
-            );
-          },
+                    board,
+                  ],
+                );
+              },
+            ),
+          ),
         ),
       ),
     );

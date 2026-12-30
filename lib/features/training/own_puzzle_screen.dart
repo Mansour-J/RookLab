@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/messages.dart';
+import 'package:rooklab/design/page_keys.dart';
 import 'package:rooklab/exercises/exercise_view.dart';
 import 'package:rooklab/features/training/own_puzzle_words.dart';
 import 'package:rooklab/features/training/training_page.dart';
@@ -22,7 +23,7 @@ import 'package:rooklab/storage/training_table.dart';
 import 'package:rooklab/training/puzzles.dart';
 import 'package:rooklab/training/training.dart';
 
-/// A puzzle from an analysed game: to solve it, and to decide what becomes of it.
+/// A puzzle from an analysed game: to solve it, and to leave it out if it is no good.
 class OwnPuzzleScreen extends ConsumerStatefulWidget {
   const OwnPuzzleScreen(this.group, {super.key, required this.id, required this.lane});
 
@@ -40,18 +41,7 @@ class OwnPuzzleScreen extends ConsumerStatefulWidget {
 
 class _OwnPuzzleScreenState extends ConsumerState<OwnPuzzleScreen> {
   /// What is in the lane when the page opens. The order does not change while the user works on it.
-  late final List<String> _ids = () {
-    final results = ref.read(trainingProvider).ownPuzzles;
-    final puzzles = _ofGroup().having(widget.lane.status);
-    bool isLast(OwnPuzzle puzzle) =>
-        widget.lane == PuzzleLane.published && (results[puzzle.id] ?? false);
-    return [
-      for (final puzzle in puzzles)
-        if (!isLast(puzzle)) puzzle.id,
-      for (final puzzle in puzzles)
-        if (isLast(puzzle)) puzzle.id,
-    ];
-  }();
+  late final List<String> _ids;
 
   late String _id = widget.id;
 
@@ -72,11 +62,24 @@ class _OwnPuzzleScreenState extends ConsumerState<OwnPuzzleScreen> {
           ?.puzzles ??
       const [];
 
+  @override
+  void initState() {
+    super.initState();
+    // Now, because what is solved first would be the last one later.
+    _ids = [
+      for (final puzzle
+          in widget.lane == PuzzleLane.training
+              ? _ofGroup().toTrain(ref.read(trainingProvider).ownPuzzles)
+              : _ofGroup().inLane(widget.lane))
+        puzzle.id,
+    ];
+  }
+
   void _close() => context.go(widget.group.laneLocation(widget.lane));
 
   /// Goes on with the next puzzle of the lane that is still in it, or back if there is none.
   void _next() {
-    final open = {for (final puzzle in _ofGroup().having(widget.lane.status)) puzzle.id};
+    final open = {for (final puzzle in _ofGroup().inLane(widget.lane)) puzzle.id};
     final next = _ids.skip(_ids.indexOf(_id) + 1).where(open.contains).firstOrNull;
     if (next == null) {
       if (_decided case final before? when before.id == _id) _tell(before);
@@ -114,11 +117,7 @@ class _OwnPuzzleScreenState extends ConsumerState<OwnPuzzleScreen> {
     if (now == null) return;
     showWithUndo(
       context,
-      switch (now.status) {
-        PuzzleStatus.ready => l10n.puzzleBackInReview,
-        PuzzleStatus.published => l10n.puzzlePublished,
-        PuzzleStatus.blocked => l10n.puzzleBlocked,
-      },
+      now.status == PuzzleStatus.blocked ? l10n.puzzleBlocked : l10n.puzzleRestored,
       label: l10n.undo,
       onUndo: () {
         puzzles.decide(before, before.status);
@@ -137,148 +136,59 @@ class _OwnPuzzleScreenState extends ConsumerState<OwnPuzzleScreen> {
         child: TrainingMessage(l10n.puzzleGone, icon: Icons.error_outline),
       );
     }
-    final isPublished = puzzle.status == PuzzleStatus.published;
-    final decisions = [
-      for (final status in PuzzleStatus.values)
-        if (status != puzzle.status) status,
-    ];
-    return CallbackShortcuts(
-      bindings: {
-        for (final status in decisions)
-          if (_keys[status] case final key?) SingleActivator(key): () => _decide(puzzle, status),
-      },
-      child: Focus(
-        autofocus: true,
-        child: ExerciseView(
-          key: ValueKey(_round),
-          exercise: puzzle.start(),
-          title: widget.group.title(l10n),
-          subtitle: puzzle.gameIn(ref.watch(gameLibraryProvider), l10n),
-          action: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // A message at the bottom would be in front of the buttons for the next puzzle.
-              if (_decided case final decided?)
-                IconButton(
-                  onPressed: () => _undo(decided),
-                  tooltip: l10n.undo,
-                  icon: const Icon(Icons.undo),
-                ),
-              if (isPublished) _Menu(decisions, onDecided: (status) => _decide(puzzle, status)),
-            ],
-          ),
-          question: l10n.puzzleQuestion(puzzle.side.name),
-          detailsOf: (exercise) => [
-            if (!isPublished) ...[
-              const SizedBox(height: 8),
-              _Buttons(decisions, onDecided: (status) => _decide(puzzle, status)),
-            ],
-            if (exercise.isDone) _Answer(puzzle),
-          ],
-          seenText: isPublished ? null : l10n.puzzleSeen,
-          // To look at it before deciding is no training.
-          onFinished: ({required isSolved}) {
-            if (!isPublished) return;
-            ref.read(trainingProvider.notifier).finishOwnPuzzle(puzzle.id, isSolved: isSolved);
-            _count(Event.exerciseFinish(TrainingKind.ownPuzzle, isSolved: isSolved));
-          },
-          nextLabel: l10n.nextPuzzle,
-          onNext: _next,
-          onClose: _close,
+    // To look at one that is left out is no training.
+    final isTraining = widget.lane == PuzzleLane.training;
+    void decide() => _decide(puzzle, isTraining ? PuzzleStatus.blocked : PuzzleStatus.ready);
+    final label = isTraining ? l10n.blockPuzzle : l10n.restorePuzzle;
+    return ExerciseView(
+      key: ValueKey(_round),
+      exercise: puzzle.start(),
+      title: widget.group.title(l10n),
+      subtitle: puzzle.gameIn(ref.watch(gameLibraryProvider), l10n),
+      // A message at the bottom would be in front of the buttons for the next puzzle.
+      action: switch (_decided) {
+        final decided? => IconButton(
+          onPressed: () => _undo(decided),
+          tooltip: l10n.undo,
+          icon: const Icon(Icons.undo),
         ),
-      ),
-    );
-  }
-}
-
-const _keys = {
-  PuzzleStatus.published: LogicalKeyboardKey.keyK,
-  PuzzleStatus.blocked: LogicalKeyboardKey.keyL,
-};
-
-extension on PuzzleStatus {
-  /// What the user does to get a puzzle there.
-  String action(AppLocalizations l10n) => switch (this) {
-    PuzzleStatus.ready => l10n.backToReview,
-    PuzzleStatus.published => l10n.publishPuzzle,
-    PuzzleStatus.blocked => l10n.blockPuzzle,
-  };
-
-  IconData get icon => switch (this) {
-    PuzzleStatus.ready => Icons.inbox_outlined,
-    PuzzleStatus.published => Icons.check,
-    PuzzleStatus.blocked => Icons.block,
-  };
-
-  /// Says what comes of it, and which key does it too.
-  String? tooltip(AppLocalizations l10n) {
-    final about = switch (this) {
-      PuzzleStatus.ready => null,
-      PuzzleStatus.published => l10n.aboutPublish,
-      PuzzleStatus.blocked => l10n.aboutBlock,
-    };
-    final key = _keys[this]?.keyLabel;
-    return about == null || key == null ? null : l10n.withKey(about, key);
-  }
-}
-
-class _Buttons extends StatelessWidget {
-  const _Buttons(this.decisions, {required this.onDecided});
-
-  final List<PuzzleStatus> decisions;
-  final ValueChanged<PuzzleStatus> onDecided;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return Wrap(
-      spacing: 8,
-      children: [
-        for (final status in decisions)
-          Tooltip(
-            message: status.tooltip(l10n) ?? '',
-            child: status == PuzzleStatus.published
-                ? FilledButton.tonalIcon(
-                    onPressed: () => onDecided(status),
-                    icon: Icon(status.icon),
-                    label: Text(status.action(l10n)),
-                  )
-                : TextButton.icon(
-                    onPressed: () => onDecided(status),
-                    icon: Icon(status.icon),
-                    label: Text(status.action(l10n)),
-                  ),
-          ),
-      ],
-    );
-  }
-}
-
-/// What can be done with a puzzle that is published. That is rare, so it does not take room.
-class _Menu extends StatelessWidget {
-  const _Menu(this.decisions, {required this.onDecided});
-
-  final List<PuzzleStatus> decisions;
-  final ValueChanged<PuzzleStatus> onDecided;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return PopupMenuButton<PuzzleStatus>(
-      tooltip: l10n.decidePuzzle,
-      onSelected: onDecided,
-      itemBuilder: (context) => [
-        for (final status in decisions)
-          PopupMenuItem(
-            value: status,
-            child: Row(
-              children: [Icon(status.icon), const SizedBox(width: 12), Text(status.action(l10n))],
+        null => null,
+      },
+      question: l10n.puzzleQuestion(puzzle.side.name),
+      detailsOf: (exercise) => [
+        if (exercise.isDone) _Answer(puzzle),
+        // Before that, nobody knows whether it is any good.
+        if (exercise.isDone || !isTraining)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Tooltip(
+              message: withKey(context, isTraining ? l10n.aboutBlock : label, _leaveOut),
+              child: TextButton.icon(
+                onPressed: decide,
+                icon: Icon(isTraining ? Icons.block : Icons.settings_backup_restore),
+                label: Text(label),
+              ),
             ),
           ),
       ],
+      seenText: isTraining ? null : l10n.puzzleSeen,
+      onFinished: (outcome) {
+        final isSolved = outcome.isSolved;
+        if (!isTraining) return;
+        ref.read(trainingProvider.notifier).finishOwnPuzzle(puzzle.id, isSolved: isSolved);
+        _count(Event.exerciseFinish(TrainingKind.ownPuzzle, isSolved: isSolved));
+      },
+      nextLabel: l10n.nextPuzzle,
+      onNext: _next,
+      onClose: _close,
+      keys: [
+        PageKey(const [_leaveOut], label, decide),
+      ],
     );
   }
 }
+
+const _leaveOut = SingleActivator(LogicalKeyboardKey.keyL, includeRepeats: false);
 
 /// What was played in the game, what would have been better, and what the puzzle is about.
 class _Answer extends ConsumerWidget {

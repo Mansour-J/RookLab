@@ -89,6 +89,20 @@ final class OpeningBook {
     return null;
   }
 
+  /// The shortest way into the opening with this [name], which may be without that of a variation. Null if there is
+  /// none.
+  Opening? named(String name) {
+    final found = [
+      for (final opening in openings)
+        if (opening.name == name || opening.name.startsWith('$name:')) opening,
+    ];
+    if (found.isEmpty) return null;
+    final exact = found.where((it) => it.name == name);
+    return (exact.isEmpty ? found : exact).reduce(
+      (a, b) => b.moves.length < a.moves.length ? b : a,
+    );
+  }
+
   /// The openings whose name or code has all the words of [text], those with the shortest names first.
   List<Opening> search(String text) {
     final words = text.toLowerCase().split(RegExp(r'\s+')).where((it) => it.isNotEmpty).toList();

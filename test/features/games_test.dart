@@ -12,6 +12,7 @@ import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/board_screen.dart';
 import 'package:rooklab/features/games/evaluation_chart.dart';
+import 'package:rooklab/features/games/explain_panel.dart';
 import 'package:rooklab/features/games/games_screen.dart';
 import 'package:rooklab/features/games/player_screen.dart';
 import 'package:rooklab/features/games/report_screen.dart';
@@ -20,7 +21,6 @@ import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_analysis.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/library/report_kind.dart';
-import 'package:rooklab/notation/move_list.dart';
 import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/online/players.dart';
 import 'package:rooklab/storage/files.dart';
@@ -50,13 +50,13 @@ void main() {
     clipboard = FakeClipboard(tester.binding.defaultBinaryMessenger)..text = text;
     await tester.openScreen('Games');
     final button = find.text('Import games');
-    await tester.tapAndSettle(button.evaluate().isEmpty ? find.byTooltip('Import games') : button);
+    await tester.tapAndSettle(button);
     await tester.tapAndSettle(find.text('Paste'));
   }
 
   Future<void> openOtherGames(WidgetTester tester) async {
     await tester.openScreen('Games');
-    await tester.tapAndSettle(find.byTooltip('Other games'));
+    await tester.tapAndSettle(find.textContaining('Other games').first);
   }
 
   Future<void> openReport(WidgetTester tester, {Size screen = Screens.phone, Side? side}) async {
@@ -96,7 +96,7 @@ void main() {
       expect(find.text('B'), findsOneWidget);
       expect(find.text('Not analysed yet'), findsNWidgets(2));
 
-      await tester.tapAndSettle(find.byTooltip('Back to the players'));
+      await tester.tapAndSettle(find.byTooltip('Back to Games'));
       await paste(tester, '$games\n\n[White "C"]\n\n1. c4 *');
       await tester.tapAndSettle(find.text('Import 3 games'));
       expect(find.text('1 game imported. 2 were there already'), findsOneWidget);
@@ -287,28 +287,39 @@ void main() {
       expect(tester.currentMove, '♞f6?');
     });
 
-    testWidgets('on a phone, it says what is wrong in the list of moves', (tester) async {
+    testWidgets('on a phone, a line on every tab says what is wrong', (tester) async {
       await openReport(tester, side: Side.black);
-      expect(find.text('Go through the moves, or tap the chart.'), findsNothing);
-      await tester.tapAndSettle(find.text('Moves'));
+      final line = find.byType(ReviewLine);
+      expect(find.text('2 mistakes. Go through the moves, or tap the chart.'), findsOneWidget);
+      final place = tester.getRect(line);
+      expect(place.height, 48);
+      expect(find.descendant(of: line, matching: find.byTooltip('Next mistake')), findsOneWidget);
       await tester.tapAndSettle(find.byTooltip('Next mistake'));
-      final headline = find.text('6… ♞f6 is a mistake');
-      final move = find.text('♞f6?', findRichText: true);
-      expect(headline, findsOneWidget);
-      expect(tester.getTopLeft(headline).dy, greaterThan(tester.getBottomLeft(move).dy));
-      // All of it can be seen, wherever the move is in the list.
-      for (final tip in ['Next mistake', 'To the end', 'Previous move', 'Previous mistake']) {
-        await tester.tapAndSettle(find.byTooltip(tip));
-        final about = tester.getRect(find.byType(ReviewPanel));
-        final list = tester.getRect(find.byType(MoveList));
-        expect(about.top, greaterThanOrEqualTo(list.top), reason: tip);
-        expect(about.bottom, lessThanOrEqualTo(list.bottom), reason: tip);
+      for (final tab in ['Report', 'Moves', 'Why?']) {
+        await tester.chooseTab(tab);
+        expect(
+          find.descendant(of: line, matching: find.textContaining('6… ♞f6 is a mistake')),
+          findsOneWidget,
+          reason: tab,
+        );
+        expect(
+          find.descendant(of: line, matching: find.text('Mistake 1 of 2')),
+          findsOneWidget,
+          reason: tab,
+        );
+        expect(tester.getRect(line), place, reason: 'nothing moves');
       }
-      await tester.tapAndSettle(find.byTooltip('To the start'));
-      expect(find.textContaining('is a'), findsNothing);
+      await tester.chooseTab('Report');
+      // Nor for any other move.
+      for (final tip in ['To the end', 'Previous move', 'Previous mistake', 'To the start']) {
+        await tester.tapAndSettle(find.byTooltip(tip));
+        expect(tester.getRect(line), place, reason: tip);
+      }
       await tester.tapAndSettle(find.byTooltip('Next mistake'));
-      await tester.tapAndSettle(find.textContaining('Best: '));
-      expect(find.byType(ReviewPanel).hitTestable(), findsNothing);
+      await tester.tapAndSettle(
+        find.descendant(of: line, matching: find.textContaining('6… ♞f6 is a mistake')),
+      );
+      expect(find.byType(ExplainPanel), findsOneWidget);
     });
 
     testWidgets('has keys for going through the game', (tester) async {
@@ -541,6 +552,7 @@ void main() {
       expect(find.text('Mistake 1 of 2'), findsOneWidget);
       expect(find.text('6… ♛f6: That is the best move!'), findsOneWidget);
       await tester.tapAndSettle(find.text('Next'));
+      await tester.tapAndSettle(find.text('Hint'));
       await tester.tapAndSettle(find.text('Show the answer'));
       await tester.tapAndSettle(find.text('Finish'));
       expect(find.text('No mistakes here. Well played!'), findsOneWidget);
@@ -587,6 +599,7 @@ void main() {
 
       await tester.tapAndSettle(find.text('Next'));
       expect(find.text('Mistake 2 of 2'), findsOneWidget);
+      await tester.tapAndSettle(find.text('Hint'));
       await tester.tapAndSettle(find.text('Show the answer'));
       expect(find.text('Best: 9… ♚d8'), findsOneWidget);
       expect(find.text('You found 1 of 2.'), findsOneWidget);

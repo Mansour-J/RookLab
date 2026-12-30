@@ -124,6 +124,7 @@ class MoveJudge {
           verdict = await judgeMove(game, before: before, limit: limit, engine: null);
         }
         if (verdict != null) return verdict;
+        await engine?.whenFree();
         // Lets a new engine take the place of the old one.
         await Future<void>.delayed(Duration.zero);
       }

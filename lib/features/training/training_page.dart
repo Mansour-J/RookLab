@@ -1,12 +1,20 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 
 /// A page that is reached from the Training screen, with a way back.
 class TrainingPage extends StatelessWidget {
-  const TrainingPage({super.key, required this.title, this.onBack, required this.child});
+  const TrainingPage({
+    super.key,
+    required this.title,
+    this.width = PageWidth.text,
+    this.onBack,
+    required this.child,
+  });
 
   final String title;
+  final PageWidth width;
 
   /// For a page that has something to do before it is left.
   final VoidCallback? onBack;
@@ -14,19 +22,15 @@ class TrainingPage extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      leading: IconButton(
-        onPressed: onBack ?? () => context.go('/training'),
-        tooltip: AppLocalizations.of(context).backToTraining,
-        icon: const Icon(Icons.arrow_back),
-      ),
-      title: Text(title),
+  Widget build(BuildContext context) => PageFrame(
+    width: width,
+    leading: IconButton(
+      onPressed: onBack ?? () => context.go('/training'),
+      tooltip: AppLocalizations.of(context).backToTraining,
+      icon: const Icon(Icons.arrow_back),
     ),
-    body: Align(
-      alignment: Alignment.topCenter,
-      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: child),
-    ),
+    title: Text(title),
+    body: child,
   );
 }
 

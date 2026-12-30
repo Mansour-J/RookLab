@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chessboard/mini_board.dart';
 import 'package:rooklab/design/chess_colors.dart';
+import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/features/training/own_puzzle_words.dart';
 import 'package:rooklab/features/training/puzzle_search.dart';
 import 'package:rooklab/features/training/training_page.dart';
@@ -18,14 +19,13 @@ import 'package:rooklab/training/training.dart';
 
 export 'package:rooklab/features/training/own_puzzle_words.dart' show PuzzleLane;
 
-/// The puzzles from the games of one player: those that wait for a decision, and those to train.
+/// The puzzles from the games of one player: those to train, and those that are left out.
 class OwnPuzzleList extends ConsumerWidget {
-  const OwnPuzzleList(this.group, {super.key, this.shown});
+  const OwnPuzzleList(this.group, {super.key, this.lane = PuzzleLane.training});
 
   final GameGroup group;
 
-  /// Null for whatever there is something to do in.
-  final PuzzleLane? shown;
+  final PuzzleLane lane;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -35,75 +35,45 @@ class OwnPuzzleList extends ConsumerWidget {
         .where((player) => player.group == group)
         .firstOrNull;
     final puzzles = player?.puzzles ?? const <OwnPuzzle>[];
-    List<OwnPuzzle> inLane(PuzzleLane lane) => puzzles.having(lane.status);
-    final lane =
-        shown ??
-        (inLane(PuzzleLane.review).isEmpty && inLane(PuzzleLane.published).isNotEmpty
-            ? PuzzleLane.published
-            : PuzzleLane.review);
 
     return DefaultTabController(
       // Another lane comes with another address.
-      key: ValueKey(lane == PuzzleLane.published),
-      length: 2,
-      initialIndex: lane == PuzzleLane.published ? 1 : 0,
-      child: Scaffold(
-        appBar: AppBar(
-          leading: IconButton(
-            onPressed: () => context.go(ownPuzzlesLocation),
-            tooltip: l10n.backToPlayers,
-            icon: const Icon(Icons.arrow_back),
-          ),
-          title: Text(group.title(l10n)),
-          bottom: TabBar(
-            onTap: (index) => context.go(
-              group.laneLocation(index == 0 ? PuzzleLane.review : PuzzleLane.published),
-            ),
-            tabs: [
-              for (final (label, lane) in [
-                (l10n.moderateTab, PuzzleLane.review),
-                (l10n.publishedTab, PuzzleLane.published),
-              ])
-                Tab(text: l10n.tabWithCount(label, inLane(lane).length)),
-            ],
-          ),
+      key: ValueKey(lane),
+      length: PuzzleLane.values.length,
+      initialIndex: lane.index,
+      child: PageFrame(
+        leading: IconButton(
+          onPressed: () => context.go(ownPuzzlesLocation),
+          tooltip: l10n.backToPuzzlePlayers,
+          icon: const Icon(Icons.arrow_back),
         ),
-        body: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1040),
-            child: _Lane(
-              group,
-              lane,
-              puzzles: inLane(lane),
-              blocked: inLane(PuzzleLane.blocked).length,
-              hasPuzzles: puzzles.isNotEmpty,
-            ),
-          ),
+        title: Text(group.title(l10n)),
+        top: TabBar(
+          onTap: (index) => context.go(group.laneLocation(PuzzleLane.values[index])),
+          tabs: [
+            for (final lane in PuzzleLane.values)
+              Tab(
+                text: l10n.tabWithCount(switch (lane) {
+                  PuzzleLane.training => l10n.puzzles,
+                  PuzzleLane.leftOut => l10n.puzzleBlocked,
+                }, puzzles.inLane(lane).length),
+              ),
+          ],
         ),
+        body: _Lane(group, lane, puzzles: puzzles),
       ),
     );
   }
 }
 
 class _Lane extends ConsumerWidget {
-  const _Lane(
-    this.group,
-    this.lane, {
-    required this.puzzles,
-    required this.blocked,
-    required this.hasPuzzles,
-  });
+  const _Lane(this.group, this.lane, {required this.puzzles});
 
   final GameGroup group;
   final PuzzleLane lane;
+
+  /// In both lanes.
   final List<OwnPuzzle> puzzles;
-
-  /// How many are blocked.
-  final int blocked;
-
-  /// Whether there are any in one of the lanes.
-  final bool hasPuzzles;
 
   static const _minTileWidth = 150.0;
   static const _gap = 12.0;
@@ -112,28 +82,12 @@ class _Lane extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final results = ref.watch(trainingProvider.select((state) => state.ownPuzzles));
-    final solved = puzzles.where((puzzle) => results[puzzle.id] ?? false).length;
-    // What was solved goes to the end, but otherwise the best stay at the front.
-    final sorted = lane == PuzzleLane.published
-        ? [
-            ...puzzles.where((puzzle) => !(results[puzzle.id] ?? false)),
-            ...puzzles.where((puzzle) => results[puzzle.id] ?? false),
-          ]
-        : puzzles;
+    final sorted = switch (lane) {
+      PuzzleLane.training => puzzles.toTrain(results),
+      PuzzleLane.leftOut => puzzles.inLane(lane),
+    };
     final faint = Theme.of(context).textTheme.bodyMedium
         ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
-
-    final link = switch (lane) {
-      PuzzleLane.review when blocked > 0 => TextButton(
-        onPressed: () => context.go(group.laneLocation(PuzzleLane.blocked)),
-        child: Text(l10n.showBlocked(blocked)),
-      ),
-      PuzzleLane.blocked => TextButton(
-        onPressed: () => context.go(group.laneLocation(PuzzleLane.review)),
-        child: Text(l10n.backToReview),
-      ),
-      _ => null,
-    };
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -146,7 +100,7 @@ class _Lane extends ConsumerWidget {
             if (sorted.isEmpty)
               SliverFillRemaining(
                 hasScrollBody: false,
-                child: _Nothing(lane, hasPuzzles: hasPuzzles, link: link),
+                child: _Nothing(lane, hasPuzzles: puzzles.isNotEmpty),
               )
             else ...[
               SliverToBoxAdapter(
@@ -159,16 +113,17 @@ class _Lane extends ConsumerWidget {
                     runSpacing: 4,
                     children: [
                       Text(switch (lane) {
-                        PuzzleLane.review => l10n.aboutModerating,
-                        PuzzleLane.published => l10n.publishedSolved(solved, sorted.length),
-                        PuzzleLane.blocked => l10n.aboutBlocked,
+                        PuzzleLane.training => l10n.publishedSolved(
+                          sorted.length - puzzles.unsolved(results),
+                          sorted.length,
+                        ),
+                        PuzzleLane.leftOut => l10n.aboutBlocked,
                       }, style: faint),
-                      if (lane == PuzzleLane.published)
+                      if (lane == PuzzleLane.training)
                         FilledButton(
                           onPressed: () => context.go(group.locationOf(sorted.first, lane)),
                           child: Text(l10n.trainPublished),
                         ),
-                      ?link,
                     ],
                   ),
                 ),
@@ -205,27 +160,23 @@ class _Lane extends ConsumerWidget {
 
 /// Says why there is no puzzle, and what to do about it.
 class _Nothing extends ConsumerWidget {
-  const _Nothing(this.lane, {required this.hasPuzzles, required this.link});
+  const _Nothing(this.lane, {required this.hasPuzzles});
 
   final PuzzleLane lane;
+
+  /// Whether there are any in the other lane.
   final bool hasPuzzles;
-  final Widget? link;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    // Until the games were searched, that is said above, next to the button that does it.
     final isSearched = ref.watch(puzzleFinderProvider).open.isEmpty;
     return switch (lane) {
-      PuzzleLane.published => TrainingMessage(
-        l10n.nothingPublished,
-        icon: Icons.extension_outlined,
-      ),
-      PuzzleLane.blocked => TrainingMessage(l10n.nothingBlocked, action: link),
-      PuzzleLane.review when hasPuzzles => TrainingMessage(l10n.nothingToModerate, action: link),
-      PuzzleLane.review => TrainingMessage(
-        isSearched ? l10n.noPuzzlesFound : l10n.notSearchedYet,
-        icon: Icons.lightbulb_outline,
-      ),
+      PuzzleLane.leftOut => TrainingMessage(l10n.nothingBlocked),
+      _ when hasPuzzles => TrainingMessage(l10n.everythingLeftOut),
+      _ when isSearched => TrainingMessage(l10n.noPuzzlesFound, icon: Icons.lightbulb_outline),
+      _ => const SizedBox(),
     };
   }
 }

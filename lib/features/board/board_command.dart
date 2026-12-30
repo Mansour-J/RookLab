@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -8,21 +9,23 @@ import 'package:rooklab/chess/annotations.dart';
 import 'package:rooklab/chess/chess960.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
-import 'package:rooklab/design/pointer.dart';
+import 'package:rooklab/design/hold_button.dart';
+import 'package:rooklab/design/page_keys.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/features/board/analysis.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/board_location.dart';
 import 'package:rooklab/features/board/board_threat.dart';
 import 'package:rooklab/features/board/note_dialog.dart';
-import 'package:rooklab/features/board/shortcuts_dialog.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/analyse_game.dart';
+import 'package:rooklab/library/choose_games.dart';
 import 'package:rooklab/library/find_games.dart';
 import 'package:rooklab/marks/mark.dart';
 import 'package:rooklab/marks/mark_settings.dart';
 import 'package:rooklab/notation/copy_text.dart';
 import 'package:rooklab/notation/load_dialog.dart';
+import 'package:rooklab/notation/page_shortcuts.dart';
 
 /// Everything that can be done on the Board screen, besides moving pieces. The buttons, the menu and
 /// the keyboard all go through here.
@@ -116,7 +119,7 @@ enum BoardCommand {
     analyse => Icons.query_stats,
     undo => Icons.undo,
     redo => Icons.redo,
-    newGame => Icons.restart_alt,
+    newGame => Icons.add,
     load => Icons.file_open_outlined,
     copyGame || copyPosition => Icons.copy,
     annotate => Icons.edit_note,
@@ -161,27 +164,11 @@ enum BoardCommand {
   };
 
   /// The label, with the keys behind it where there is a keyboard.
-  String tooltip(BuildContext context) {
-    final name = label(AppLocalizations.of(context));
-    final keys = context.hasMouse ? keyNames(Theme.of(context).platform) : null;
-    return keys == null ? name : '$name ($keys)';
-  }
-
-  /// The name of the first of the [keysOn] a platform, such as `Ctrl+Z`.
-  String? keyNames(TargetPlatform platform) {
-    final key = keysOn(platform).firstOrNull;
-    if (key == null) return null;
-    final name = switch (key.trigger) {
-      LogicalKeyboardKey.arrowLeft => '←',
-      LogicalKeyboardKey.arrowRight => '→',
-      LogicalKeyboardKey.arrowUp => '↑',
-      LogicalKeyboardKey.arrowDown => '↓',
-      final other => other.keyLabel,
-    };
-    return platform == TargetPlatform.macOS
-        ? '${key.shift ? '⇧' : ''}${key.meta ? '⌘' : ''}$name'
-        : '${key.control ? 'Ctrl+' : ''}${key.shift ? 'Shift+' : ''}$name';
-  }
+  String tooltip(BuildContext context) => withKey(
+    context,
+    label(AppLocalizations.of(context)),
+    keysOn(Theme.of(context).platform).firstOrNull,
+  );
 
   /// Whether this would change anything.
   bool isPossible(BoardState state) => switch (this) {
@@ -240,7 +227,11 @@ enum BoardCommand {
       case newGame:
         controller.newGame();
       case load || paste:
-        final game = await showLoadDialog(context, paste: this == paste);
+        final game = await showLoadDialog(
+          context,
+          paste: this == paste,
+          chooseFiles: ref.read(chooseGameTextsProvider),
+        );
         if (game != null) controller.load(game);
       case copyGame:
         await copyText(context, writePgn(ref.read(boardControllerProvider).game), l10n.gameCopied);
@@ -264,7 +255,12 @@ enum BoardCommand {
       case typeMove:
         controller.showMoveField();
       case showKeys:
-        await showShortcutsDialog(context);
+        final platform = Theme.of(context).platform;
+        await showShortcuts(context, [
+          for (final command in values)
+            if (command.keysOn(platform).firstOrNull case final key? when command != showKeys)
+              (label: command.label(l10n), keys: keyName(key, platform)),
+        ]);
     }
   }
 }
@@ -276,11 +272,17 @@ class BoardCommandButton extends ConsumerWidget {
   final BoardCommand command;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => IconButton(
-    onPressed: ref.watch(boardControllerProvider.select(command.isPossible))
-        ? () => command.run(context, ref)
-        : null,
-    tooltip: command.tooltip(context),
-    icon: Icon(command.icon),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final onPressed = ref.watch(boardControllerProvider.select(command.isPossible))
+        ? () => unawaited(command.run(context, ref))
+        : null;
+    if (command == BoardCommand.back || command == BoardCommand.forward) {
+      return HoldButton(icon: command.icon!, label: command.tooltip(context), onPressed: onPressed);
+    }
+    return IconButton(
+      onPressed: onPressed,
+      tooltip: command.tooltip(context),
+      icon: Icon(command.icon),
+    );
+  }
 }

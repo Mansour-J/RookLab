@@ -4,6 +4,7 @@ import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/features/play/coach_message.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/notation/flowing_moves.dart';
 import 'package:rooklab/notation/move_list.dart';
 
 /// What is below the board on a phone: how the game stands with the buttons, and the moves on a tab of their own.
@@ -26,6 +27,10 @@ class PlayTabs extends StatelessWidget {
 
   /// Lower than usual, to leave the room to what is on them. Swiping works too.
   static const _tabHeight = 36.0;
+
+  /// What the messages and the buttons need. Only what is left after that is for the moves.
+  static double _heightWithoutMoves(BuildContext context) =>
+      64 + MediaQuery.textScalerOf(context).scale(104);
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +56,15 @@ class PlayTabs extends StatelessWidget {
                   LayoutBuilder(
                     builder: (context, constraints) => Column(
                       children: [
+                        // While the game waits, the explanation needs all of it.
+                        if (!isPaused &&
+                            game.toEnd().moves.isNotEmpty &&
+                            constraints.maxHeight >=
+                                FlowingMoves.lineHeight + _heightWithoutMoves(context))
+                          SizedBox(
+                            height: FlowingMoves.lineHeight,
+                            child: FlowingMoves.inOneLine(game: game, onOpen: onOpen),
+                          ),
                         const Expanded(child: SingleChildScrollView(child: PlayMessages())),
                         ConstrainedBox(
                           constraints: BoxConstraints(maxHeight: constraints.maxHeight),

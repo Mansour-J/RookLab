@@ -18,6 +18,7 @@ import 'package:rooklab/features/openings/openings_screen.dart';
 import 'package:rooklab/features/openings/played_screen.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
+import 'package:rooklab/features/settings/board_gallery.dart';
 import 'package:rooklab/features/training/storm_controller.dart';
 import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/marks/mark_settings.dart';
@@ -60,7 +61,7 @@ void main() {
 
   _picture('phone-insights', (tester, camera) => _openInsights(tester));
 
-  _picture('phone-progress', (tester, camera) => _openInsights(tester, tab: 'Progress'));
+  _picture('phone-progress', (tester, camera) => _openInsights(tester, tab: 'Over time'));
 
   _picture('phone-training', (tester, camera) async {
     tester.keep(filmGames.take(5));
@@ -195,7 +196,7 @@ void main() {
   _picture(
     'desktop-progress',
     screen: window,
-    (tester, camera) => _openInsights(tester, tab: 'Progress'),
+    (tester, camera) => _openInsights(tester, tab: 'Over time'),
   );
 
   // The only one in colours that somebody has chosen. Its caption says so.
@@ -320,7 +321,7 @@ Future<void> _openBook(WidgetTester tester, Camera camera) async {
 }
 
 Future<void> _openGallery(WidgetTester tester) async {
-  await tester.openAt('/settings/board');
+  await tester.openAt(BoardGallery.path);
   // Decoding takes real time, and a page asks for more pictures once it is there.
   for (var tries = 0; tries < 6; tries++) {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));

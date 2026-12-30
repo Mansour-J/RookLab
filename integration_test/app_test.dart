@@ -34,6 +34,7 @@ import 'package:rooklab/engine/engine_limit.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/features/board/saved_board.dart';
+import 'package:rooklab/features/settings/settings_part.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/library/game_report.dart';
@@ -121,7 +122,7 @@ void main() {
     await tester.dragMove('g1f3');
     expect(tester.currentMove, '♞f3');
 
-    await tester.openScreen('Settings');
+    await tester.openAt(SettingsPart.appearance.location);
     // Not the dark one first. The app may be dark already, and then there is nothing to store.
     for (final (label, brightness) in [('Light', Brightness.light), ('Dark', Brightness.dark)]) {
       await tester.tap(find.text(label));

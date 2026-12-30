@@ -3,9 +3,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/chess_colors.dart';
 import 'package:rooklab/design/theme.dart';
+import 'package:rooklab/design/two_columns.dart';
 import 'package:rooklab/features/insights/insight_rows.dart';
 import 'package:rooklab/features/insights/insights_scope.dart';
 import 'package:rooklab/features/insights/topic_words.dart';
+import 'package:rooklab/features/insights/topic_work.dart';
 import 'package:rooklab/insights/insights.dart';
 import 'package:rooklab/insights/insights_provider.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -39,27 +41,33 @@ class InsightsOverview extends ConsumerWidget {
             style: theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
           ),
         ),
-        if (mainFinding != null) _MainFinding(mainFinding, insights),
-        if (findings.isEmpty)
-          Padding(padding: const EdgeInsets.all(16), child: Text(l10n.noFindings)),
-        if (others.isNotEmpty) SectionTitle(l10n.alsoWorthALook),
-        for (final finding in others)
-          FindingRow(
-            icon: finding.icon,
-            color: colors.mistake,
-            title: finding.titleIn(l10n, insights),
-            text: finding.aboutIn(l10n, insights),
-            topic: finding,
-          ),
-        if (strengths.isNotEmpty) SectionTitle(l10n.whatYouDoWell),
-        for (final strength in _some(strengths))
-          FindingRow(
-            icon: strength.icon,
-            color: colors.goodMove,
-            title: strength.label(l10n),
-            text: strength.aboutIn(l10n, insights),
-            topic: strength,
-          ),
+        TwoColumns(
+          left: [
+            if (mainFinding != null) _MainFinding(mainFinding, insights),
+            if (findings.isEmpty)
+              Padding(padding: const EdgeInsets.all(16), child: Text(l10n.noFindings)),
+          ],
+          right: [
+            if (others.isNotEmpty) SectionTitle(l10n.alsoWorthALook),
+            for (final finding in others)
+              FindingRow(
+                icon: finding.icon,
+                color: colors.mistake,
+                title: finding.titleIn(l10n, insights),
+                text: finding.aboutIn(l10n, insights),
+                topic: finding,
+              ),
+            if (strengths.isNotEmpty) SectionTitle(l10n.whatYouDoWell),
+            for (final strength in _some(strengths))
+              FindingRow(
+                icon: strength.icon,
+                color: colors.goodMove,
+                title: strength.label(l10n),
+                text: strength.aboutIn(l10n, insights),
+                topic: strength,
+              ),
+          ],
+        ),
       ],
     );
   }
@@ -68,15 +76,18 @@ class InsightsOverview extends ConsumerWidget {
 }
 
 /// What costs the user the most, and what to do about it.
-class _MainFinding extends StatelessWidget {
+class _MainFinding extends ConsumerWidget {
   const _MainFinding(this.finding, this.insights);
 
   final Finding finding;
   final Insights insights;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final scope = InsightsScope.of(context);
+    final work = workOn(context, ref, group: scope.group, finding: finding);
+    void seeGames() => context.go(scope.locationOf(finding));
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final onCard = colors.onPrimaryContainer;
@@ -128,9 +139,20 @@ class _MainFinding extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 14),
-              FilledButton(
-                onPressed: () => context.go(InsightsScope.of(context).locationOf(finding)),
-                child: Text(l10n.seeGames),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (work case (:final icon, :final label, :final start)?) ...[
+                    FilledButton.icon(onPressed: start, icon: Icon(icon), label: Text(label)),
+                    TextButton(
+                      onPressed: seeGames,
+                      style: TextButton.styleFrom(foregroundColor: onCard),
+                      child: Text(l10n.seeGames),
+                    ),
+                  ] else
+                    FilledButton(onPressed: seeGames, child: Text(l10n.seeGames)),
+                ],
               ),
             ],
           ),

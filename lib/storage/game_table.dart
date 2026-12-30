@@ -104,6 +104,16 @@ class GameTable {
     [name, linkStart, _now],
   );
 
+  /// Takes back what [setUser] has said with the same arguments. It does not know whether the user has said it for
+  /// one of these games themselves, but both said the same.
+  void clearUser(String name, {required String linkStart}) => _database.execute(
+    'UPDATE games SET side = NULL, mistakes_taken = 0, facts = NULL, changed_at = ?3 '
+    'WHERE (link IS NULL OR substr(link, 1, length(?2)) = ?2) '
+    "AND (side = 'white' AND white = ?1 COLLATE NOCASE "
+    "OR side = 'black' AND black = ?1 COLLATE NOCASE)",
+    [name, linkStart, _now],
+  );
+
   void setAnalysis(
     String id,
     String analysis, {

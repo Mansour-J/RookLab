@@ -8,6 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/chess960.dart';
 import 'package:rooklab/chessboard/mini_board.dart';
 import 'package:rooklab/design/choice_bar.dart';
+import 'package:rooklab/design/page_frame.dart';
+import 'package:rooklab/design/two_columns.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/download_prompt.dart';
 import 'package:rooklab/engine/piece_count.dart';
@@ -29,6 +31,9 @@ import 'package:rooklab/storage/setting.dart';
 /// Lets the user choose an opponent, a side and a clock.
 class PlaySetup extends ConsumerWidget {
   const PlaySetup({super.key});
+
+  /// What each half of the choices needs. A phone held sideways has room for both.
+  static const _minColumn = 360.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -64,8 +69,11 @@ class PlaySetup extends ConsumerWidget {
       ref.read(playStartProvider.notifier).clear();
     }
 
-    return Scaffold(
-      appBar: AppBar(
+    return LayoutBuilder(
+      builder: (context, constraints) => PageFrame(
+        width: columnsIn(context, constraints.maxWidth, minWidth: _minColumn) > 1
+            ? PageWidth.full
+            : PageWidth.choices,
         title: Text(from == null ? l10n.destinationPlay : l10n.playFromPosition),
         actions: [
           if (from != null)
@@ -74,109 +82,117 @@ class PlaySetup extends ConsumerWidget {
               tooltip: l10n.cancel,
               icon: const Icon(Icons.close),
             ),
-          const SizedBox(width: 4),
         ],
-      ),
-      body: SafeArea(
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: Column(
-              children: [
-                Expanded(
-                  child: ListView(
-                    // The position is at the top, and what leads to it may be further down.
-                    key: ValueKey(from == null),
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    children: [
-                      const PairingBar(),
-                      if (from case (:final position, :final side)) ...[
-                        StartPreview(
-                          from,
-                          text: position.turn == side ? l10n.youMoveFirst : l10n.computerMovesFirst,
-                        ),
-                        ImpossibleStartNotice(position: position),
-                        Chess960Notice(position: position, opponent: opponent),
-                      ],
-                      _Section(
-                        title: l10n.opponent,
-                        children: [OpponentPicker(opponentChoices, hasRecord: true)],
+        body: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: ListView(
+                  // The position is at the top, and what leads to it may be further down.
+                  key: ValueKey(from == null),
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  children: [
+                    const PairingBar(),
+                    if (from case (:final position, :final side)) ...[
+                      StartPreview(
+                        from,
+                        text: position.turn == side ? l10n.youMoveFirst : l10n.computerMovesFirst,
                       ),
-                      // Maia has only learnt from ordinary games, and the old programs know no others.
-                      if (from == null && opponent is StockfishOpponent)
+                      ImpossibleStartNotice(position: position),
+                      Chess960Notice(position: position, opponent: opponent),
+                    ],
+                    TwoColumns(
+                      minWidth: _minColumn,
+                      gap: 0,
+                      left: [
                         _Section(
-                          title: l10n.startPosition,
+                          title: l10n.opponent,
+                          children: [OpponentPicker(opponentChoices, hasRecord: true)],
+                        ),
+                      ],
+                      right: [
+                        _Section(
+                          title: l10n.yourSide,
                           children: [
-                            ChoiceBar<StartKind>(
-                              choices: [
-                                (value: StartKind.ordinary, label: l10n.ordinaryStart, icon: null),
-                                (value: StartKind.chess960, label: 'Chess960', icon: null),
-                              ],
-                              selected: ref.watch(startKindProvider),
-                              onSelected: (kind) =>
-                                  unawaited(ref.read(startKindProvider.notifier).select(kind)),
-                            ),
-                            const SizedBox(height: 8),
+                            if (from case (:final position, :final side))
+                              ChoiceBar<Side>(
+                                choices: [
+                                  (value: Side.white, label: l10n.white, icon: null),
+                                  (value: Side.black, label: l10n.black, icon: null),
+                                ],
+                                selected: side,
+                                onSelected: (side) =>
+                                    ref.read(playStartProvider.notifier).select(position, side),
+                              )
+                            else
+                              ChoiceBar<SideChoice>(
+                                choices: [
+                                  (value: SideChoice.white, label: l10n.white, icon: null),
+                                  (value: SideChoice.random, label: l10n.randomSide, icon: null),
+                                  (value: SideChoice.black, label: l10n.black, icon: null),
+                                ],
+                                selected: ref.watch(sideChoiceProvider),
+                                onSelected: (side) =>
+                                    unawaited(ref.read(sideChoiceProvider.notifier).select(side)),
+                              ),
+                          ],
+                        ),
+                        _Section(
+                          title: l10n.clock,
+                          children: [
                             Text(
-                              l10n.aboutChess960,
+                              l10n.explainClock,
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 color: theme.colorScheme.onSurfaceVariant,
                               ),
                             ),
+                            const SizedBox(height: 8),
+                            const ClockPicker(),
                           ],
                         ),
-                      _Section(
-                        title: l10n.yourSide,
-                        children: [
-                          if (from case (:final position, :final side))
-                            ChoiceBar<Side>(
-                              choices: [
-                                (value: Side.white, label: l10n.white, icon: null),
-                                (value: Side.black, label: l10n.black, icon: null),
-                              ],
-                              selected: side,
-                              onSelected: (side) =>
-                                  ref.read(playStartProvider.notifier).select(position, side),
-                            )
-                          else
-                            ChoiceBar<SideChoice>(
-                              choices: [
-                                (value: SideChoice.white, label: l10n.white, icon: null),
-                                (value: SideChoice.random, label: l10n.randomSide, icon: null),
-                                (value: SideChoice.black, label: l10n.black, icon: null),
-                              ],
-                              selected: ref.watch(sideChoiceProvider),
-                              onSelected: (side) =>
-                                  unawaited(ref.read(sideChoiceProvider.notifier).select(side)),
-                            ),
-                        ],
-                      ),
-                      _Section(
-                        title: l10n.clock,
-                        children: [
-                          Text(
-                            l10n.explainClock,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
+                        // Maia has only learnt from ordinary games, and the old programs know no others.
+                        if (from == null && opponent is StockfishOpponent)
+                          _Section(
+                            title: l10n.startPosition,
+                            children: [
+                              ChoiceBar<StartKind>(
+                                choices: [
+                                  (
+                                    value: StartKind.ordinary,
+                                    label: l10n.ordinaryStart,
+                                    icon: null,
+                                  ),
+                                  (value: StartKind.chess960, label: 'Chess960', icon: null),
+                                ],
+                                selected: ref.watch(startKindProvider),
+                                onSelected: (kind) =>
+                                    unawaited(ref.read(startKindProvider.notifier).select(kind)),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                l10n.aboutChess960,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 8),
-                          const ClockPicker(),
-                        ],
-                      ),
-                      if (from == null) const PastedStart(),
-                      const HelpChoice(),
-                      ListTile(
-                        title: Text(l10n.whilePlaying),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () => context.go(PlayOptions.path),
-                      ),
-                    ],
-                  ),
+                        if (from == null) const PastedStart(),
+                        const HelpChoice(),
+                        ListTile(
+                          title: Text(l10n.whilePlaying),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => context.go(PlayOptions.path),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-                Padding(
-                  padding: const EdgeInsets.all(16),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: PageWidth.choices.pixels),
                   child: SizedBox(
                     width: double.infinity,
                     child: FilledButton.icon(
@@ -186,8 +202,8 @@ class PlaySetup extends ConsumerWidget {
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

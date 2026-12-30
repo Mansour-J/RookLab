@@ -119,6 +119,8 @@ void main() {
         'bookPace': 'books.pace',
         'bookPlaysVariations': 'books.playsVariations',
         'bookGuesses': 'books.guesses',
+        'bookTurningExplained': 'books.turningExplained',
+        'nextPuzzleByItself': 'training.nextPuzzleByItself',
         'countsUse': 'statistics.countsUse',
       },
     );

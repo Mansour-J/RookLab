@@ -11,6 +11,7 @@ import 'package:rooklab/engine/piece_count.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/library/choose_games.dart';
 import 'package:rooklab/notation/load_dialog.dart';
 
 /// Lets a game begin in a position that the user has as text, or where another game stopped.
@@ -28,6 +29,7 @@ class PastedStart extends ConsumerWidget {
         title: l10n.playFromPosition,
         explanation: l10n.startsAtLastMove,
         action: l10n.useStart,
+        chooseFiles: ref.read(chooseGameTextsProvider),
         problemIn: (game) => switch (Game(game.toEnd().position).status) {
           // How the game got there is of no interest to the next one.
           GameOver(:final ending) => l10n.startIsOver(ending.name),

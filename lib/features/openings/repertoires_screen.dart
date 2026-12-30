@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
+import 'package:rooklab/chessboard/side_tile.dart';
+import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/storage/files.dart';
 import 'package:rooklab/storage/training_table.dart';
@@ -107,57 +109,50 @@ class RepertoiresScreen extends ConsumerWidget {
         OpeningLine.parse(review.item),
     ];
     final all = ref.watch(savedRepertoiresProvider);
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          onPressed: () => context.go('/training'),
-          tooltip: l10n.backToTraining,
-          icon: const Icon(Icons.arrow_back),
-        ),
-        title: Text(l10n.repertoires),
+    return PageFrame(
+      width: PageWidth.text,
+      leading: IconButton(
+        onPressed: () => context.go('/training'),
+        tooltip: l10n.backToTraining,
+        icon: const Icon(Icons.arrow_back),
       ),
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: ListView(
-            padding: const EdgeInsets.only(bottom: 24),
-            children: [
-              if (all.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(l10n.noRepertoiresYet, style: Theme.of(context).textTheme.bodyLarge),
+      title: Text(l10n.repertoires),
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: 24),
+        children: [
+          if (all.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(l10n.noRepertoiresYet, style: Theme.of(context).textTheme.bodyLarge),
+            ),
+          for (final saved in all) _Entry(saved),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  onPressed: () => unawaited(_create(context, ref)),
+                  icon: const Icon(Icons.add),
+                  label: Text(l10n.newRepertoire),
                 ),
-              for (final saved in all) _Entry(saved),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    FilledButton.icon(
-                      onPressed: () => unawaited(_create(context, ref)),
-                      icon: const Icon(Icons.add),
-                      label: Text(l10n.newRepertoire),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () => unawaited(_import(context, ref)),
-                      icon: const Icon(Icons.file_open_outlined),
-                      label: Text(l10n.repertoireFromFile),
-                    ),
-                    // Offered to begin with. Later it would only make the same ones again.
-                    if (all.isEmpty && lines.isNotEmpty)
-                      OutlinedButton.icon(
-                        onPressed: () => _takeLines(context, ref, lines),
-                        icon: const Icon(Icons.account_tree_outlined),
-                        label: Text(l10n.repertoireFromLines),
-                      ),
-                  ],
+                OutlinedButton.icon(
+                  onPressed: () => unawaited(_import(context, ref)),
+                  icon: const Icon(Icons.file_open_outlined),
+                  label: Text(l10n.repertoireFromFile),
                 ),
-              ),
-            ],
+                // Offered to begin with. Later it would only make the same ones again.
+                if (all.isEmpty && lines.isNotEmpty)
+                  OutlinedButton.icon(
+                    onPressed: () => _takeLines(context, ref, lines),
+                    icon: const Icon(Icons.account_tree_outlined),
+                    label: Text(l10n.repertoireFromLines),
+                  ),
+              ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -175,7 +170,7 @@ class _Entry extends ConsumerWidget {
     final coverage = ref.watch(coverageProvider(id));
     final due = ref.watch(trainingProvider).positionsIn(repertoire).due.length;
     return ListTile(
-      leading: Icon(repertoire.side == Side.white ? Icons.circle_outlined : Icons.circle),
+      leading: SideTile(side: repertoire.side),
       title: Text(name),
       subtitle: Text(
         [

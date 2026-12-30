@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_status.dart';
 import 'package:rooklab/design/chess_colors.dart';
+import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/engine/piece_count.dart';
@@ -104,7 +105,7 @@ class PlayMessage extends ConsumerWidget {
       _ when state.hintStep == HintStep.piece => (
         Icons.lightbulb,
         colors.primary,
-        _pieceHint(l10n, line.position, hint!),
+        pieceHint(l10n, line.position, hint!),
         l10n.hintForMore,
       ),
       _ when hint != null => (
@@ -153,57 +154,73 @@ class PlayMessage extends ConsumerWidget {
       ),
     };
 
+    final message = ExerciseMessage(
+      icon: icon,
+      color: color,
+      text: text,
+      detail: detail,
+      semanticLabel: [
+        // A game can be followed without looking.
+        if (state.game.isAtEnd)
+          ?line.moves.lastOrNull?.inWords(l10n)
+        else if (state.canPlayOn)
+          l10n.lookingBack,
+        if (end == null && review != null && identical(text, headline))
+          review.spokenHeadline(l10n)
+        else if (planned != null && identical(text, plan))
+          l10n.spokenPremove(
+            line.position.board.roleAt(planned.from)!.name(l10n),
+            planned.from.name,
+            planned.to.name,
+          )
+        // One move of a bot follows the other, and there is no time for more than that.
+        else if (!state.isBetweenBots || line.isAtStart || !identical(text, turn))
+          text,
+        ?detail,
+      ].join('. '),
+    );
+    final (String, VoidCallback)? action = switch (null) {
+      _ when end != null || state.hasFailed && isImpossible => null,
+      _ when state.hasFailed => (isMissing ? l10n.download : l10n.tryAgain, controller.tryAgain),
+      _ when !state.game.isAtEnd => (
+        l10n.backToGame,
+        () => controller.look((game) => game.toEnd()),
+      ),
+      _ when planned != null => (l10n.cancel, () => controller.premove(null)),
+      _ when state.draw == DrawTalk.offered && state.hintStep == null => (
+        l10n.acceptDraw,
+        controller.acceptDraw,
+      ),
+      _ => null,
+    };
+    final button = switch (action) {
+      (final label, final onPressed) => TextButton(onPressed: onPressed, child: Text(label)),
+      null => null,
+    };
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
       child: ConstrainedBox(
         // As high as with a second line, so that nothing moves when there is one.
         constraints: const BoxConstraints(minHeight: 48),
-        child: Row(
-          children: [
-            Expanded(
-              child: ExerciseMessage(
-                icon: icon,
-                color: color,
-                text: text,
-                detail: detail,
-                semanticLabel: [
-                  // A game can be followed without looking.
-                  if (state.game.isAtEnd)
-                    ?line.moves.lastOrNull?.inWords(l10n)
-                  else if (state.canPlayOn)
-                    l10n.lookingBack,
-                  if (end == null && review != null && identical(text, headline))
-                    review.spokenHeadline(l10n)
-                  else if (planned != null && identical(text, plan))
-                    l10n.spokenPremove(
-                      line.position.board.roleAt(planned.from)!.name(l10n),
-                      planned.from.name,
-                      planned.to.name,
-                    )
-                  // One move of a bot follows the other, and there is no time for more than that.
-                  else if (!state.isBetweenBots || line.isAtStart || !identical(text, turn))
-                    text,
-                  ?detail,
-                ].join('. '),
-              ),
-            ),
-            if (end != null || state.hasFailed && isImpossible)
-              const SizedBox()
-            else if (state.hasFailed)
-              TextButton(
-                onPressed: controller.tryAgain,
-                child: Text(isMissing ? l10n.download : l10n.tryAgain),
-              )
-            else if (!state.game.isAtEnd)
-              TextButton(
-                onPressed: () => controller.look((game) => game.toEnd()),
-                child: Text(l10n.backToGame),
-              )
-            else if (planned != null)
-              TextButton(onPressed: () => controller.premove(null), child: Text(l10n.cancel))
-            else if (state.draw == DrawTalk.offered && state.hintStep == null)
-              TextButton(onPressed: controller.acceptDraw, child: Text(l10n.acceptDraw)),
-          ],
+        child: LayoutBuilder(
+          builder: (context, constraints) =>
+              // With large text, the button would leave too little room for what there is to say.
+              columnsIn(context, constraints.maxWidth, minWidth: 160) > 1
+              ? Row(
+                  children: [
+                    Expanded(child: message),
+                    ?button,
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    message,
+                    if (button != null)
+                      Align(alignment: AlignmentDirectional.centerEnd, child: button),
+                  ],
+                ),
         ),
       ),
     );
@@ -212,19 +229,6 @@ class PlayMessage extends ConsumerWidget {
   static MoveNode? _bestOf(ReviewedMove review) {
     final best = review.before.line.firstOrNull;
     return best == null ? null : Game(review.positionBefore).play(best).moves.single;
-  }
-
-  static String _pieceHint(AppLocalizations l10n, Position position, Move hint) {
-    final from = (hint as NormalMove).from;
-    final piece = switch (position.board.roleAt(from)!) {
-      Role.king => l10n.king,
-      Role.queen => l10n.queen,
-      Role.rook => l10n.rook,
-      Role.bishop => l10n.bishop,
-      Role.knight => l10n.knight,
-      Role.pawn => l10n.pawn,
-    };
-    return l10n.hintPiece(piece, from.name);
   }
 
   static String _result(AppLocalizations l10n, GameEnd end, Side? side) => switch (end.winner) {

@@ -9,7 +9,6 @@ import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
-import 'package:rooklab/features/settings/settings_screen.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/training/puzzle_source.dart';
@@ -256,12 +255,12 @@ void main() {
   testWidgets('the settings download, cancel and delete', (tester) async {
     final downloads = FakeDownloads();
     await tester.startApp(downloads: downloads);
-    await tester.openScreen('Settings');
+    await tester.openAt('/settings/downloads');
     Future<void> tapOn(String tooltip) async {
       await tester.scrollUntilVisible(
         find.byTooltip(tooltip),
         200,
-        scrollable: find.byType(Scrollable).first,
+        scrollable: find.byType(Scrollable).last,
       );
       await tester.pumpAndSettle();
       await tester.tapAndSettle(find.byTooltip(tooltip));
@@ -299,14 +298,8 @@ void main() {
 
   testWidgets('an engine that is a part of the app is no download', (tester) async {
     await tester.startApp(screen: Screens.desktop);
-    await tester.openScreen('Settings');
-    await tester.scrollUntilVisible(
-      find.text('Puzzle databases'),
-      200,
-      scrollable: find
-          .descendant(of: find.byType(SettingsScreen), matching: find.byType(Scrollable))
-          .first,
-    );
+    await tester.openAt('/settings/downloads');
+    expect(find.text('Puzzle databases'), findsOneWidget);
     expect(find.text('Engine and bots'), findsNothing);
   });
 
@@ -315,11 +308,12 @@ void main() {
       final downloads = FakeDownloads(existing);
       await tester.startApp(screen: Screens.desktop, downloads: downloads);
       await tester.openScreen('Training');
-      await tester.tapAndSettle(find.text('Puzzles'));
+      await tester.tapAndSettle(find.text('Puzzles').last);
       await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();
       expect(downloads.running, isEmpty);
-      await tester.tapAndSettle(find.byTooltip('Where the puzzles come from'));
+      await tester.tapAndSettle(find.text('All themes'));
+      await tester.tapAndSettle(find.text('Where the puzzles come from'));
       return downloads;
     }
 

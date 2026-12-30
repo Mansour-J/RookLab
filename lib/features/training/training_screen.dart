@@ -3,14 +3,16 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/accents.dart';
 import 'package:rooklab/design/as_button.dart';
+import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/design/theme.dart';
-import 'package:rooklab/design/window_size.dart';
 import 'package:rooklab/features/training/own_puzzle_words.dart';
 import 'package:rooklab/features/training/own_puzzles_entry.dart';
 import 'package:rooklab/features/training/streak_and_storm.dart';
+import 'package:rooklab/features/training/today_card.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/own_puzzles/own_puzzles.dart';
 import 'package:rooklab/storage/training_table.dart';
+import 'package:rooklab/training/due.dart';
 import 'package:rooklab/training/training.dart';
 import 'package:rooklab/training/traps.dart';
 
@@ -47,127 +49,164 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final state = ref.watch(trainingProvider);
-    final hasRoom = WindowSize.of(context) != WindowSize.compact;
+    final due = ref.watch(dueProvider);
     // Before a game is analysed there are no puzzles from it, so until then they come last.
     final hasAnalysedGames = ref.watch(puzzlePlayersProvider.select((it) => it.isNotEmpty));
-    String due(TrainingKind kind) => l10n.dueCount(state.due(kind).length);
 
-    final entries = [
-      _Entry(
-        icon: Icons.extension_outlined,
-        title: l10n.puzzles,
-        text: l10n.puzzlesIntro,
-        status: l10n.ratingIs(state.puzzleRating),
-        accent: Accent.blue,
-        path: '/training/puzzles',
-      ),
-      _Entry(
-        icon: Icons.replay,
-        title: l10n.yourMistakes,
-        text: l10n.mistakesIntro,
-        status: state.reviews(TrainingKind.mistake).isEmpty ? null : due(TrainingKind.mistake),
-        isDue: state.due(TrainingKind.mistake).isNotEmpty,
-        accent: Accent.brick,
-        path: '/training/mistakes',
-      ),
-      _Entry(
-        icon: Icons.account_tree_outlined,
-        title: l10n.openingsTitle,
-        text: l10n.openingsIntro,
-        status: state.reviews(TrainingKind.opening).isEmpty ? null : due(TrainingKind.opening),
-        isDue: state.due(TrainingKind.opening).isNotEmpty,
-        accent: Accent.green,
-        path: '/training/openings',
-      ),
-      _Entry(
-        icon: Icons.checklist,
-        title: l10n.repertoires,
-        text: l10n.repertoiresIntro,
-        status: state.reviews(TrainingKind.repertoire).isEmpty
-            ? null
-            : due(TrainingKind.repertoire),
-        isDue: state.due(TrainingKind.repertoire).isNotEmpty,
-        accent: Accent.petrol,
-        path: '/training/repertoire',
-      ),
-      _Entry(
-        icon: Icons.warning_amber,
-        title: l10n.trapsTitle,
-        text: l10n.trapsIntro,
-        status: l10n.trapsKnown(
-          state.reviews(TrainingKind.trap).where((it) => it.level > 0).length,
-          Trap.values.length,
+    Widget entry(
+      TrainingKind kind, {
+      required IconData icon,
+      required Accent accent,
+      required String title,
+      required String text,
+      required String path,
+    }) {
+      final count = switch (kind) {
+        TrainingKind.mistake => due.whereType<DueMistake>().length,
+        TrainingKind.opening => due.whereType<DueOpening>().length,
+        TrainingKind.repertoire => due.whereType<DuePosition>().length,
+        TrainingKind.trap => due.whereType<DueTrap>().length,
+        TrainingKind.puzzle || TrainingKind.ownPuzzle => 0,
+      };
+      final reviews = state.reviews(kind);
+      return _Entry(
+        icon: icon,
+        accent: accent,
+        title: title,
+        text: text,
+        status: switch (kind) {
+          _ when count > 0 => l10n.dueCount(count),
+          TrainingKind.puzzle => l10n.ratingIs(state.puzzleRating),
+          TrainingKind.trap => l10n.trapsKnown(
+            reviews.where((it) => it.level > 0).length,
+            Trap.values.length,
+          ),
+          _ when reviews.isEmpty => null,
+          _ => l10n.dueCount(0),
+        },
+        isDue: count > 0,
+        path: path,
+      );
+    }
+
+    final groups = [
+      _Group(l10n.puzzles, [
+        entry(
+          TrainingKind.puzzle,
+          icon: Icons.extension_outlined,
+          accent: Accent.blue,
+          title: l10n.puzzles,
+          text: l10n.puzzlesIntro,
+          path: '/training/puzzles',
         ),
-        accent: Accent.amber,
-        path: '/training/traps',
-      ),
-      _Entry(
-        icon: Icons.show_chart,
-        title: l10n.progressTitle,
-        text: l10n.progressIntro,
-        status: null,
-        accent: Accent.plum,
-        path: '/training/progress',
-      ),
-      _Entry(
-        icon: Icons.insights,
-        title: l10n.insightsTitle,
-        text: l10n.insightsIntro,
-        status: null,
-        accent: Accent.blue,
-        path: '/games/insights',
-      ),
-      if (!hasAnalysedGames)
+        const StreakAndStorm(),
+        if (hasAnalysedGames)
+          const OwnPuzzlesEntry()
+        else
+          _Entry(
+            icon: Icons.lightbulb_outline,
+            accent: Accent.petrol,
+            title: l10n.ownPuzzles,
+            text: l10n.ownPuzzlesIntro,
+            path: ownPuzzlesLocation,
+          ),
+      ]),
+      _Group(l10n.groupYourGames, [
+        entry(
+          TrainingKind.mistake,
+          icon: Icons.replay,
+          accent: Accent.brick,
+          title: l10n.yourMistakes,
+          text: l10n.mistakesIntro,
+          path: '/training/mistakes',
+        ),
         _Entry(
-          icon: Icons.lightbulb_outline,
-          title: l10n.ownPuzzles,
-          text: l10n.ownPuzzlesIntro,
-          status: null,
-          accent: Accent.petrol,
-          path: ownPuzzlesLocation,
+          icon: Icons.insights,
+          accent: Accent.blue,
+          title: l10n.insightsTitle,
+          text: l10n.insightsIntro,
+          path: '/training/insights',
         ),
+      ]),
+      _Group(l10n.openingsTitle, [
+        entry(
+          TrainingKind.opening,
+          icon: Icons.account_tree_outlined,
+          accent: Accent.green,
+          title: l10n.explorer,
+          text: l10n.openingsIntro,
+          path: '/training/openings',
+        ),
+        entry(
+          TrainingKind.repertoire,
+          icon: Icons.checklist,
+          accent: Accent.petrol,
+          title: l10n.repertoires,
+          text: l10n.repertoiresIntro,
+          path: '/training/repertoire',
+        ),
+        entry(
+          TrainingKind.trap,
+          icon: Icons.warning_amber,
+          accent: Accent.amber,
+          title: l10n.trapsTitle,
+          text: l10n.trapsIntro,
+          path: '/training/traps',
+        ),
+      ]),
     ];
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.destinationTraining),
-        actions: [widget.boardMenu, const SizedBox(width: 4)],
-      ),
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 960),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(4, 4, 4, 24),
+    return PageFrame(
+      title: Text(l10n.destinationTraining),
+      actions: [widget.boardMenu],
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final columns = columnsIn(context, constraints.maxWidth, minWidth: 300, max: 3);
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
             children: [
-              const StreakAndStorm(),
-              if (hasAnalysedGames) const OwnPuzzlesEntry(),
-              if (hasRoom)
-                for (var i = 0; i < entries.length; i += 2)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
-                    child: IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(child: entries[i]),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: i + 1 < entries.length ? entries[i + 1] : const SizedBox(),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
+              const TodayCard(),
+              if (columns == 3)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final (index, group) in groups.indexed) ...[
+                      if (index > 0) const SizedBox(width: 16),
+                      Expanded(child: group),
+                    ],
+                  ],
+                )
               else
-                for (final entry in entries)
-                  Padding(padding: const EdgeInsets.only(bottom: 4), child: entry),
+                ...groups,
             ],
-          ),
-        ),
+          );
+        },
       ),
     );
   }
+}
+
+/// Some entries that belong together, below each other.
+class _Group extends StatelessWidget {
+  const _Group(this.title, this.children);
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 20, 4, 4),
+        child: Semantics(
+          header: true,
+          child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+        ),
+      ),
+      for (final child in children) Padding(padding: const EdgeInsets.only(top: 4), child: child),
+    ],
+  );
 }
 
 class _Entry extends StatelessWidget {
@@ -176,7 +215,7 @@ class _Entry extends StatelessWidget {
     required this.accent,
     required this.title,
     required this.text,
-    required this.status,
+    this.status,
     this.isDue = false,
     required this.path,
   });
@@ -203,7 +242,7 @@ class _Entry extends StatelessWidget {
           borderRadius: AppTheme.cardRadius,
           onTap: () => context.go(path),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
             child: Row(
               children: [
                 AccentIcon(icon, accent: accent),

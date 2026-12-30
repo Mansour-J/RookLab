@@ -1,18 +1,17 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/annotations.dart';
-import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chessboard/board_layout.dart';
 import 'package:rooklab/chessboard/board_view.dart';
 import 'package:rooklab/chessboard/open_on_board.dart';
 import 'package:rooklab/chessboard/play_from.dart';
 import 'package:rooklab/design/as_button.dart';
+import 'package:rooklab/design/page_keys.dart';
 import 'package:rooklab/design/window_size.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/exercises/practice_view.dart';
@@ -32,6 +31,7 @@ import 'package:rooklab/notation/evaluation_bar.dart';
 import 'package:rooklab/notation/game_status_text.dart';
 import 'package:rooklab/notation/game_title.dart';
 import 'package:rooklab/notation/move_list.dart';
+import 'package:rooklab/notation/page_shortcuts.dart';
 import 'package:rooklab/notation/position_words.dart';
 import 'package:rooklab/statistics/event.dart';
 import 'package:rooklab/statistics/statistics.dart';
@@ -97,10 +97,10 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
             for (final move in state.keyMoments)
               (move: move, limit: state.report!.limit, title: state.game.tags.players ?? l10n.game),
           ],
-          onFinished: (_, {required isSolved}) => ref.read(countProvider)(
+          onFinished: (_, outcome) => ref.read(countProvider)(
             Event.exerciseFinish(
               TrainingKind.mistake,
-              isSolved: isSolved,
+              isSolved: outcome.isSolved,
               place: ExercisePlace.report,
             ),
           ),
@@ -110,6 +110,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
     }
 
     final game = state.game;
+    final steps = controller.stepsIn(game);
     final Size(:width, :shortestSide) = MediaQuery.sizeOf(context);
     final fillsWidth = WindowSize.forWidth(width) == WindowSize.compact;
 
@@ -127,11 +128,13 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
                 ? null
                 : EvaluationBar(score: _scoreOf(state), orientation: state.orientation),
             engine: state.report == null ? null : ReviewPanel(id),
-            // On a phone, what it says is in the move list.
+            // On a phone, the most important of it is on a line above the tabs.
             hasEngineBelow: !fillsWidth,
             board: BoardView(
               position: game.position,
               lastMove: game.moves.lastOrNull?.onBoard,
+              onStep: steps.step,
+              canSwipe: true,
               arrow: state.arrows.best,
               warning: state.arrows.bad,
               marks: marksOn(context, ref, game, MarkPlace.analysing),
@@ -146,23 +149,23 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
             controls: _Controls(id, state),
             moves: _Tabs(id, state, startsWithWhy: widget.ply != null),
             movesBelow: fillsWidth
-                ? _Tabs(id, state, startsWithWhy: widget.ply != null, hasReviewInMoves: true)
+                ? _Tabs(id, state, startsWithWhy: widget.ply != null, hasLine: true)
                 : null,
             minMovesHeight: _minReportHeight,
           ),
         ),
       ),
     );
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.arrowLeft): controller.back,
-        const SingleActivator(LogicalKeyboardKey.arrowRight): controller.forward,
-        const SingleActivator(LogicalKeyboardKey.home): controller.toStart,
-        const SingleActivator(LogicalKeyboardKey.end): controller.toEnd,
-        const SingleActivator(LogicalKeyboardKey.arrowUp): () => controller.toKeyMoment(-1),
-        const SingleActivator(LogicalKeyboardKey.arrowDown): () => controller.toKeyMoment(1),
-      },
-      child: Focus(autofocus: true, child: screen),
+    return PageShortcuts(
+      keys: [
+        ...steps.keys(l10n),
+        if (state.keyMoments.isNotEmpty) ...[
+          PageKey(const [Keys.up], l10n.previousMistake, controller.toMomentFrom(state, -1)),
+          PageKey(const [Keys.down], l10n.nextMistake, controller.toMomentFrom(state, 1)),
+        ],
+        PageKey(const [Keys.flip], l10n.flipBoard, controller.flip),
+      ],
+      child: screen,
     );
   }
 }
@@ -338,34 +341,19 @@ class _Controls extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final controller = ref.read(reportProvider(id).notifier);
-    final Game(:isAtStart, :isAtEnd) = state.game;
-    bool has(int offset) => controller.keyMomentFrom(state, offset) != null;
     return Padding(
       padding: const EdgeInsets.all(4),
       child: Row(
         children: [
-          for (final (icon, label, action) in [
-            (Icons.first_page, l10n.firstPosition, isAtStart ? null : controller.toStart),
-            (Icons.chevron_left, l10n.previousMove, isAtStart ? null : controller.back),
-            (Icons.chevron_right, l10n.nextMove, isAtEnd ? null : controller.forward),
-            (Icons.last_page, l10n.lastPosition, isAtEnd ? null : controller.toEnd),
-            if (state.report != null) ...[
-              (
-                Icons.keyboard_double_arrow_left,
-                l10n.previousMistake,
-                has(-1) ? () => controller.toKeyMoment(-1) : null,
-              ),
-              (
-                Icons.keyboard_double_arrow_right,
-                l10n.nextMistake,
-                has(1) ? () => controller.toKeyMoment(1) : null,
-              ),
-            ],
-            (Icons.swap_vert, l10n.flipBoard, controller.flip),
-          ])
-            Expanded(
-              child: IconButton(onPressed: action, tooltip: label, icon: Icon(icon)),
+          for (final button in [
+            ...controller.stepsIn(state.game).buttons(context),
+            IconButton(
+              onPressed: controller.flip,
+              tooltip: withKey(context, l10n.flipBoard, Keys.flip),
+              icon: const Icon(Icons.swap_vert),
             ),
+          ])
+            Expanded(child: button),
         ],
       ),
     );
@@ -375,7 +363,7 @@ class _Controls extends ConsumerWidget {
 /// The report, what there is to say about the last move, and all moves. There is not room for everything
 /// on a phone.
 class _Tabs extends ConsumerWidget {
-  const _Tabs(this.id, this.state, {required this.startsWithWhy, this.hasReviewInMoves = false});
+  const _Tabs(this.id, this.state, {required this.startsWithWhy, this.hasLine = false});
 
   final String id;
   final ReportState state;
@@ -383,8 +371,8 @@ class _Tabs extends ConsumerWidget {
   /// Whether the user came here to look at a mistake.
   final bool startsWithWhy;
 
-  /// Whether what there is to say about the last move has no other place.
-  final bool hasReviewInMoves;
+  /// Whether how the last move was has no other place.
+  final bool hasLine;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -399,6 +387,12 @@ class _Tabs extends ConsumerWidget {
         builder: (context, constraints) => Column(
           children: [
             // In a very small window, what is on the tab matters more.
+            if (hasLine &&
+                hasReport &&
+                constraints.maxHeight >= ReviewLine.heightOf(context) + 2 * kTextTabBarHeight) ...[
+              ReviewLine(id, onWhy: () => DefaultTabController.of(context).animateTo(1)),
+              const Divider(height: 1),
+            ],
             if (constraints.maxHeight >= 2 * kTextTabBarHeight)
               TabBar(
                 tabs: [
@@ -412,13 +406,7 @@ class _Tabs extends ConsumerWidget {
                 children: [
                   ReportSummary(id, onMoment: () => DefaultTabController.of(context).animateTo(1)),
                   if (hasReport) ExplainPanel(id),
-                  MoveList(
-                    game: state.game,
-                    onOpen: ref.read(reportProvider(id).notifier).goTo,
-                    aboutCurrentMove: hasReport && hasReviewInMoves
-                        ? ReviewPanel.inMoves(id)
-                        : null,
-                  ),
+                  MoveList(game: state.game, onOpen: ref.read(reportProvider(id).notifier).goTo),
                 ],
               ),
             ),

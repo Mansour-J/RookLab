@@ -41,11 +41,11 @@ screens.
 | 23. Electronic boards | not decided | planned |
 | 24. Your openings | 1.10.0 | done |
 | 25. Your repertoire | 1.11.0 | done |
-| 26. Endgames and better reports | 1.12.0 | planned |
-| 27. More engines and boards | 1.13.0 | planned |
-| 28. Languages | 1.14.0 | planned |
-| 29. Reference games | 1.15.0 | planned |
-| 30. Finding your way | not decided | planned |
+| 26. Endgames and better reports | 1.13.0 | planned |
+| 27. More engines and boards | 1.14.0 | planned |
+| 28. Languages | 1.15.0 | planned |
+| 29. Reference games | 1.16.0 | planned |
+| 30. Finding your way | 1.12.0 | done |
 
 ## Release 7: What your games tell you
 
@@ -193,7 +193,7 @@ Left out on purpose: looking up endgames in a tablebase for the puzzles, because
 - Advice that leads to the exercise, hints in puzzles, and puzzles from your games without deciding about them first
 - Names in the bar of a phone, settings with an index, and pages that use the width of a tablet or a desktop
 
-[docs/ux-plan.md](docs/ux-plan.md) has the details. Its steps are small, and can go into any version before this one.
+[docs/ux-plan.md](docs/ux-plan.md) has the details.
 
 ## Later
 
