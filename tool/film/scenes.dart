@@ -71,10 +71,10 @@ const twoBots = <PreferenceKey, Object>{
   PreferenceKey.playSpeed: 'fast',
   PreferenceKey.playWhiteOpponent: 'bots',
   PreferenceKey.playWhiteBot: 'comet',
-  PreferenceKey.playWhiteBotRating: 1500,
+  PreferenceKey.playWhiteBotRating: '1500',
   PreferenceKey.playBlackOpponent: 'bots',
   PreferenceKey.playBlackBot: 'spark',
-  PreferenceKey.playBlackBotRating: 1500,
+  PreferenceKey.playBlackBotRating: '1500',
 };
 
 /// Lets [twoBots] play. The real Comet and the real Spark have played this with tool/bot_match.dart.

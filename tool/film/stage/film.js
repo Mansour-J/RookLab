@@ -355,7 +355,7 @@ scene('maia', bar[19], bar[21], 'night', (stage) => {
       opacity: [[slip + 0.5, 0], [slip + 0.8, 1], [pick, 1], [pick + 0.2, 0]],
       y: [[slip + 0.5, 50], [slip + 1.1, 0, 'swift']],
     }),
-    rise(clip('maia', {left: 130, top: 480, crop: [0, 208, 412, 84], scale: 1.98, times: [[pick + 0.4, 0.6], [pick + 2.1, 2.4]]}), pick, {by: 80}),
+    rise(clip('maia', {left: 130, top: 480, crop: [0, 276, 412, 84], scale: 1.98, times: [[pick + 0.4, 0.6], [pick + 2.1, 2.4]]}), pick, {by: 80}),
     rise(make('p', {left: 134, top: 720}, 'With a clock, or without'), pick + 1.2, {by: 40}),
   );
 });
@@ -383,7 +383,7 @@ scene('coach', bar[21], bar[23], 'mist', (stage) => {
       y: [[from, 60], [from + 0.7, 0, 'swift']],
     });
   stage.append(
-    move(words('h2', 'The game waits\nwhen you blunder', at + 0.4, {left: 130, top: 230, fontSize: 112}), {opacity: [[back, 1], [back + 0.2, 0]]}),
+    move(words('h2', 'You blunder,\nthe game waits', at + 0.4, {left: 130, top: 230, fontSize: 112}), {opacity: [[back, 1], [back + 0.2, 0]]}),
     words('h2', 'Take it back,\nthink again', back + 0.2, {left: 130, top: 230, fontSize: 112}),
     says(why, back),
     says(again + 1.2, bar[23] + 2),
@@ -396,20 +396,20 @@ scene('coach', bar[21], bar[23], 'mist', (stage) => {
 // 13. The bots.
 scene('bots', bar[23], bar[24], 'blue', (stage) => {
   const at = bar[23];
-  const copies = said('bots', 'copies') - 0.45;
+  const copies = said('bots', 'one') - 0.35;
   stage.append(
     move(
       make(
         'div.group',
         {inset: 0},
         words('h2', 'Eight bots, eight characters', at + 0.2, {left: 160, top: 110}),
-        rise(clip('bots', {left: 160, top: 320, crop: [6, 158, 400, 182], scale: 4, touch: false, times: [[at + 0.4, 1.3], [copies, 4.9]]}), at + 0.3, {by: 200}),
+        rise(clip('bots', {left: 160, top: 320, crop: [6, 226, 400, 182], scale: 4, touch: false, times: [[at + 0.4, 1.3], [copies, 4.9]]}), at + 0.3, {by: 200}),
       ),
       {y: [[copies, 0], [copies + 0.6, -1100, 'in']]},
     ),
-    words('h2', 'Echo copies\nyour every\nmove', copies + 0.35, {left: 130, top: 330}),
+    words('h2', 'Echo copies\nyour every\nmove', copies + 0.55, {left: 130, top: 330}),
     move(clip('echo', {left: 1000, top: 110, crop: phoneBoard, scale: 2.09, sound: 0.4, times: [[copies + 0.3, 1.4], [bar[24] + 1, 9.4]]}), {
-      y: [[copies + 0.1, 1100], [copies + 0.9, 0, 'swift']],
+      y: [[copies + 0.3, 1100], [copies + 1.1, 0, 'swift']],
     }),
   );
 });
@@ -424,7 +424,7 @@ scene('classics', bar[24], bar[26], 'paper', (stage) => {
         'div.group',
         {inset: 0},
         words('h1', '1948', at + 0.4, {left: 122, top: 110, fontSize: 440}),
-        rise(clip('bots', {left: 134, top: 620, crop: [8, 462, 390, 76], scale: 2.36, touch: false, times: [[0, 7.5]]}), said('classics', 'turing') - 0.3, {by: 80}),
+        rise(clip('bots', {left: 134, top: 620, crop: [8, 526, 390, 70], scale: 2.36, touch: false, times: [[0, 7.5]]}), said('classics', 'turing') - 0.3, {by: 80}),
         move(clip('turochamp', {left: 1130, top: 170, crop: phoneBoard, scale: 1.8, sound: 0.35, times: [[at + 0.6, 0.6], [strong + 0.5, 8.6]]}), {
           x: [[at + 0.4, 900], [at + 1.4, 0, 'swift']],
         }),
@@ -432,7 +432,7 @@ scene('classics', bar[24], bar[26], 'paper', (stage) => {
       {x: [[strong, 0], [strong + 0.6, -2000, 'in']]},
     ),
     words('h1', 'Or Stockfish itself', strong + 0.4, {left: 130, top: 190, fontSize: 190}),
-    rise(clip('bots', {left: 130, top: 500, crop: [8, 226, 396, 84], scale: 4.2, times: [[strong + 0.9, 9.4], [strong + 2.3, 11.2]]}), strong + 0.35, {by: 200}),
+    rise(clip('bots', {left: 130, top: 500, crop: [8, 294, 396, 84], scale: 4.2, times: [[strong + 0.9, 9.4], [strong + 2.3, 11.2]]}), strong + 0.35, {by: 200}),
   );
 }, {wave: 'middle'});
 
@@ -446,7 +446,7 @@ scene('pairs', bar[26], bar[27], 'mist', (stage) => {
         'div.group',
         {left, top: 0, width: 800, height: 1080},
         make('h2.d', {left: 0, top: 48, fontSize: 96}, title),
-        clip(take, {left: 0, top: 200, crop: [0, 0, 412, 424], scale: 1.94, sound: 0.4, times}),
+        clip(take, {left: 0, top: 200, crop: [0, 0, 412, 474], scale: 1.77, sound: 0.4, times}),
       ),
       {y: [[start, 1100], [start + 0.8, 0, 'swift']]},
     );
@@ -497,7 +497,7 @@ scene('board', bar[28], bar[31], 'night', (stage) => {
     title('Try an idea', idea - 0.35, editor),
     title('Set up any position', editor + 0.05, engine),
     title('Ask Stockfish', engine + 0.05, signs),
-    title('See what is pinned or trapped', signs + 0.05, end),
+    title('See what is pinned or undefended', signs + 0.05, end),
     move(clip('engine', {left: 900, top: 690, crop: [968, 508, 404, 142], scale: 2.35, touch: false, times: [[engine + 0.5, 0.35], [engine + 0.8, 0.6], [signs + 1, 5.6]]}), {
       opacity: [[engine + 1.1, 0], [engine + 1.4, 1], [signs - 0.05, 1], [signs + 0.1, 0]],
       y: [[engine + 1.1, 80], [engine + 1.8, 0, 'swift']],
