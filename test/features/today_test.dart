@@ -53,9 +53,17 @@ extension on WidgetTester {
 
   /// Gives up on what is on the page.
   Future<void> giveUp() async {
-    await tapAndSettle(find.text('Hint'));
-    await tapAndSettle(find.textContaining(RegExp('^Show the (move|answer)')));
+    await pressButton('Hint');
+    await pressButton(
+      find.text('Show the answer').evaluate().isEmpty ? 'Show the move' : 'Show the answer',
+    );
     await letOtherSideMove();
+  }
+
+  /// Checks where the user is, and what the exercise is about.
+  void expectAt(String number, String kind) {
+    expect(find.text(number), findsOneWidget);
+    expect(find.text(kind), findsOneWidget);
   }
 }
 
@@ -68,28 +76,31 @@ void main() {
     expect(find.text('5 to repeat today'), findsOneWidget);
     await tester.tapAndSettle(find.text('Start'));
 
-    expect(find.text('1 of 5 · Your mistakes'), findsOneWidget);
+    tester.expectAt('1 of 5', 'Your mistakes');
+    expect(find.text('Today'), findsOneWidget);
     await tester.tapMoves(['d8f6']);
     await tester.tapAndSettle(find.text('Next'));
-    expect(find.text('2 of 5 · Your mistakes'), findsOneWidget);
+    tester.expectAt('2 of 5', 'Your mistakes');
+    expect(find.text('1 found'), findsOneWidget);
     await tester.giveUp();
     await tester.tapAndSettle(find.text('Next'));
 
     // An opening that is new is shown first. That is one of the five and not two.
-    expect(find.text('3 of 5 · Openings'), findsOneWidget);
+    tester.expectAt('3 of 5', 'Openings');
     if (find.text('Play the moves that the arrow shows').evaluate().isNotEmpty) {
       await tester.solve();
       await tester.tapAndSettle(find.text('Now without help'));
-      expect(find.text('3 of 5 · Openings'), findsOneWidget);
+      tester.expectAt('3 of 5', 'Openings');
     }
     await tester.solve();
     await tester.tapAndSettle(find.text('Next'));
 
-    expect(find.text('4 of 5 · Your repertoire'), findsOneWidget);
+    tester.expectAt('4 of 5', 'Your repertoire');
     await tester.tapMoves(['d2d4']);
     await tester.tapAndSettle(find.text('Next'));
 
-    expect(find.text('5 of 5 · Opening traps'), findsOneWidget);
+    tester.expectAt('5 of 5', 'Opening traps');
+    expect(find.text('3 found, 1 missed'), findsOneWidget);
     await tester.letOtherSideMove();
     await tester.solve();
     await tester.tapAndSettle(find.text('Finish'));
@@ -121,7 +132,7 @@ void main() {
     expect(find.text('26 to repeat today'), findsWidgets);
     await tester.tapAndSettle(find.text('Start'));
     for (var i = 1; i <= 20; i++) {
-      expect(find.text('$i of 20 · Your mistakes'), findsOneWidget);
+      tester.expectAt('$i of 20', 'Your mistakes');
       await tester.giveUp();
       await tester.tapAndSettle(find.text(i == 20 ? 'Finish' : 'Next'));
     }
@@ -129,7 +140,7 @@ void main() {
     expect(find.text('You knew 0 of 20 at once. 20 come back tomorrow.'), findsOneWidget);
     expect(find.text('Enough for today'), findsOneWidget);
     await tester.tapAndSettle(find.text('6 more'));
-    expect(find.text('1 of 6 · Your mistakes'), findsOneWidget);
+    tester.expectAt('1 of 6', 'Your mistakes');
   });
 
   testWidgets('the mistakes alone also go on after twenty', (tester) async {
@@ -137,11 +148,13 @@ void main() {
     tester.addManyGames(11);
     await tester.openAt('/training/mistakes');
     for (var i = 1; i <= 20; i++) {
-      expect(find.textContaining('Mistake $i of 20'), findsOneWidget);
+      expect(find.text('$i of 20'), findsOneWidget);
+      expect(find.textContaining('2 more later'), findsOneWidget);
       await tester.giveUp();
       await tester.tapAndSettle(find.text(i == 20 ? '2 more' : 'Next'));
     }
-    expect(find.text('Mistake 1 of 2'), findsOneWidget);
+    expect(find.text('1 of 2'), findsOneWidget);
+    expect(find.textContaining('more later'), findsNothing);
   });
 
   testWidgets('can be left at any time, and the rest stays', (tester) async {
@@ -153,7 +166,7 @@ void main() {
     await tester.tapAndSettle(find.byTooltip('Stop practising'));
     expect(find.text('4 to repeat today'), findsOneWidget);
     await tester.tapAndSettle(find.text('Start'));
-    expect(find.text('1 of 4 · Your mistakes'), findsOneWidget);
+    tester.expectAt('1 of 4', 'Your mistakes');
   });
 
   testWidgets('what is gone in the meantime is left out', (tester) async {
@@ -167,7 +180,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tapAndSettle(find.text('Next'));
     expect(find.byType(PracticeView), findsNothing);
-    expect(find.text('2 of 4 · Openings'), findsOneWidget);
+    tester.expectAt('2 of 4', 'Openings');
   });
 
   testWidgets('a position in two repertoires is there once, and gone with them', (tester) async {

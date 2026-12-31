@@ -230,13 +230,13 @@ void main() {
     expect(find.text('2 to repeat today'), findsNWidgets(2));
     expect(find.text('2 mistakes'), findsOneWidget);
     await tester.openTraining('Your mistakes');
-    expect(find.text('Mistake 1 of 2'), findsOneWidget);
+    expect(find.text('1 of 2'), findsOneWidget);
     await tester.tapMoves(['d8f6']);
     expect(find.text('6… ♛f6: That is the best move!'), findsOneWidget);
-    await tester.tapAndSettle(find.text('Next'));
-    await tester.tapAndSettle(find.text('Hint'));
-    await tester.tapAndSettle(find.text('Show the answer'));
-    await tester.tapAndSettle(find.text('Finish'));
+    await tester.pressButton('Next');
+    await tester.pressButton('Hint');
+    await tester.pressButton('Show the answer');
+    await tester.pressButton('Finish');
     expect(find.byType(TrainingScreen), findsOneWidget);
 
     expect(tester.training.due(TrainingKind.mistake), isEmpty);

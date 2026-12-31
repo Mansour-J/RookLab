@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/page_frame.dart';
+import 'package:rooklab/exercises/exercise_progress.dart';
 import 'package:rooklab/exercises/exercise_view.dart';
 import 'package:rooklab/exercises/practice_view.dart';
 import 'package:rooklab/features/training/opening_exercise.dart';
@@ -49,7 +50,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
   late bool _areNew;
 
   final _done = <Due>[];
-  int _solved = 0;
+
+  /// Whether each of those was right at once.
+  final _results = <bool>[];
 
   /// How many there are, with those that are done.
   int _count = 0;
@@ -76,7 +79,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     _waiting = tasks;
     _areNew = areNew;
     _done.clear();
-    _solved = 0;
+    _results.clear();
     _goOn();
   }
 
@@ -113,7 +116,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
 
   void _add({required bool isSolved}) {
     _done.add(_task!.due);
-    if (isSolved) _solved++;
+    setState(() => _results.add(isSolved));
   }
 
   @override
@@ -125,13 +128,19 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final number = _count - _waiting.length;
     final key = ValueKey(task.due);
     final nextLabel = _waiting.isEmpty ? l10n.finish : l10n.nextOne;
-    String subtitle(String kind) => l10n.numberOfKind(number, _count, kind);
+    final progress = ExerciseProgress(
+      title: widget.part == DuePart.mistakes ? l10n.inThisTraining : l10n.today,
+      number: number,
+      count: _count,
+      results: [..._results],
+    );
     final training = ref.read(trainingProvider.notifier);
     return switch (task.due) {
       DueMistake(:final review) => PracticeView(
         key: key,
+        title: l10n.yourMistakes,
         moments: [momentOf(task.mistake!, l10n)],
-        subtitleOf: (_) => subtitle(l10n.yourMistakes),
+        progress: progress,
         lastLabel: nextLabel,
         onThrough: _next,
         onFinished: (_, outcome) {
@@ -146,7 +155,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       DueOpening(:final review) => OpeningExercise(
         key: key,
         review: review,
-        subtitle: subtitle(l10n.openingsTitle),
+        subtitle: l10n.openingsTitle,
+        progress: progress,
         onFinished: _finish,
         nextLabel: nextLabel,
         onNext: _next,
@@ -156,7 +166,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         key: key,
         exercise: position.start(),
         title: saved.name,
-        subtitle: subtitle(l10n.repertoires),
+        subtitle: l10n.repertoires,
+        progress: progress,
         question: l10n.repertoireQuestion,
         onFinished: (outcome) {
           training.finishPosition(position, isSolved: outcome.isSolved);
@@ -169,7 +180,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       DueTrap(:final trap) => TrapExercise(
         key: key,
         trap: trap,
-        subtitle: subtitle(l10n.trapsTitle),
+        subtitle: l10n.trapsTitle,
+        progress: progress,
         onFinished: _finish,
         nextLabel: nextLabel,
         onNext: _next,
@@ -179,8 +191,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         key: key,
         set: set,
         puzzle: puzzle,
-        subtitle: subtitle(_areNew ? l10n.newPuzzle : l10n.spaced),
-        onFinished: (after) => _add(isSolved: after.last!.event.isSolved),
+        subtitle: l10n.spaced,
+        progress: progress,
+        onFinished: (_, {required isKnown}) => _add(isSolved: isKnown),
         nextLabel: nextLabel,
         onNext: _next,
         onClose: _close,
@@ -196,6 +209,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
     final more = hasDone ? math.min(ref.watch(duePartProvider(widget.part)).length, maxAtOnce) : 0;
     final waiting = more == 0 ? ref.watch(waitingProvider(widget.part)) : nothing;
     final hasMore = waiting.fresh != null || waiting.cycle != null;
+    final solved = _results.where((it) => it).length;
     final tomorrow = ref.watch(dueTomorrowProvider).where(_done.contains).length;
     return TrainingPage(
       title: widget.part == DuePart.mistakes ? l10n.yourMistakes : l10n.today,
@@ -212,8 +226,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
               text: [
                 if (hasDone)
                   _areNew
-                      ? l10n.solvedToday(_solved, _done.length)
-                      : l10n.knownToday(_solved, _done.length),
+                      ? l10n.solvedToday(solved, _done.length)
+                      : l10n.knownToday(solved, _done.length),
                 if (tomorrow > 0) '${l10n.comesBackCount(tomorrow, l10n.inDays(1))}.',
               ].join(' '),
               goOn: more == 0

@@ -94,7 +94,7 @@ class _StreakScreenState extends ConsumerState<StreakScreen> {
       _ when wrong != null => (Icons.cancel, colors.blunder, l10n.streakOver(run.score)),
       _ when exercise.isDone => (Icons.star, colors.goodMove, l10n.exerciseSolved),
       _ when hasMoved => (Icons.check_circle, colors.goodMove, l10n.goOn),
-      _ => (Icons.search, colors.primary, l10n.puzzleQuestion(exercise.side.name)),
+      _ => (null, null, l10n.puzzleQuestion(exercise.side.name)),
     };
     String? explain(String Function(MoveNode move) write) =>
         wrong == null ? null : l10n.wrongMoveInRun(write(wrong), write(solution!));
@@ -115,18 +115,18 @@ class _StreakScreenState extends ConsumerState<StreakScreen> {
         game: exercise.shown,
         orientation: exercise.side,
         onMove: exercise.isUsersTurn ? (Move move) => _controller.attempt(move) : null,
-        buttons: [
-          if (run.end == null)
-            TextButton.icon(
-              onPressed: run.canSkip ? () => _controller.skip() : null,
-              icon: const Icon(Icons.skip_next),
-              label: Text(run.hasSkipped ? l10n.skipUsed : l10n.skipMove),
-            ),
-        ],
+        helpButton: run.end == null
+            ? HelpButton(
+                run.hasSkipped ? l10n.skipUsed : l10n.skipMove,
+                icon: Icons.skip_next,
+                onPressed: run.canSkip ? () => _controller.skip() : null,
+                isPaused: !run.canSkip && !run.hasSkipped,
+              )
+            : null,
         mainButton: run.end == null
             ? null
             : (label: l10n.seeResult, onPressed: () => setState(() => _showsResult = true)),
-        children: [
+        question: [
           ExerciseMessage(
             icon: icon,
             color: color,
@@ -134,7 +134,7 @@ class _StreakScreenState extends ConsumerState<StreakScreen> {
             detail: explain((move) => move.numberedFigurine),
             semanticLabel: wrong == null ? null : '$text. ${explain((move) => move.inWords(l10n))}',
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 4),
           Text(
             [l10n.ratingIs(run.puzzle.rating), if (best != null) l10n.yourBest(best)].join(' · '),
             style: theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),

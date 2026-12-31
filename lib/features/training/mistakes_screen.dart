@@ -61,10 +61,9 @@ class _MistakesScreenState extends ConsumerState<MistakesScreen> {
     final more = math.min(later, maxAtOnce);
     return PracticeView(
       key: ValueKey(_round),
+      title: l10n.yourMistakes,
       moments: [for (final mistake in _mistakes) momentOf(mistake, l10n)],
-      subtitleOf: later == 0
-          ? null
-          : (number) => l10n.mistakeNumberAndLater(number, _mistakes.length, later),
+      later: later,
       onFinished: (index, outcome) {
         ref
             .read(trainingProvider.notifier)

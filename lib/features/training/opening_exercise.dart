@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/exercises/exercise_progress.dart';
 import 'package:rooklab/exercises/exercise_view.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/statistics/event.dart';
@@ -16,7 +17,8 @@ class OpeningExercise extends ConsumerStatefulWidget {
   const OpeningExercise({
     super.key,
     required this.review,
-    required this.subtitle,
+    required this.progress,
+    this.subtitle,
     this.onFinished,
     required this.nextLabel,
     required this.onNext,
@@ -24,7 +26,8 @@ class OpeningExercise extends ConsumerStatefulWidget {
   });
 
   final ReviewRow review;
-  final String subtitle;
+  final ExerciseProgress progress;
+  final String? subtitle;
 
   /// Called when the result is stored.
   final ValueChanged<ExerciseOutcome>? onFinished;
@@ -55,6 +58,7 @@ class _OpeningExerciseState extends ConsumerState<OpeningExercise> {
       exercise: line.start(),
       title: book?.nameOf(Opening.gameOf(line.moves))?.name ?? l10n.openingsTitle,
       subtitle: subtitle,
+      progress: widget.progress,
       question: l10n.openingQuestion,
       onFinished: (outcome) {
         ref

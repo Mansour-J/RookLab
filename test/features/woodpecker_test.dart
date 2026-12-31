@@ -129,13 +129,13 @@ void main() {
     expect(tester.sets.single.name, 'Mixed puzzles');
     // That leads straight into it.
     await tester.letOtherSideMove();
-    expect(find.text('Cycle 1 · 1 of 3'), findsOneWidget);
-    expect(find.text('A wrong move or a hint counts as missed.'), findsOneWidget);
+    expect(find.text('1 of 3 · Cycle 1'), findsOneWidget);
+    expect(find.text('counts as missed'), findsOneWidget);
     await tester.think(4);
     await tester.solve();
     // The next one comes by itself.
     await tester.goOn();
-    expect(find.text('Cycle 1 · 2 of 3'), findsOneWidget);
+    expect(find.text('2 of 3 · Cycle 1'), findsOneWidget);
     await tester.solve();
     await tester.goOn();
     await tester.solve();
@@ -397,13 +397,16 @@ void main() {
     final id = await tester.openSet([], isTraining: true);
     await tester.tapMoves(['d1d7']);
     expect(tester.sets.single.open!.missed, 1);
-    expect(find.text('0 solved, 1 missed'), findsOneWidget);
-    // What comes after it changes nothing.
-    await tester.tapAndSettle(find.text('Try again'));
+    expect(find.text('It comes back in the next cycle.'), findsOneWidget);
+    // It is missed already, whatever comes after it. It was not the hint.
+    expect(find.text('counts as missed'), findsNothing);
+    expect(find.text('Missed, because of the hint'), findsNothing);
+    await tester.pressButton('Try again');
     await tester.solve();
-    expect(find.text('That is how it goes. It comes back in the next cycle.'), findsOneWidget);
+    expect(find.text('That is how it goes.'), findsOneWidget);
+    expect(find.text('It comes back in the next cycle.'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
-    expect(find.text('Cycle 1 · 1 of 3'), findsOneWidget);
+    expect(find.text('1 of 3 · Cycle 1'), findsOneWidget);
     expect(tester.sets.single.open!.done, 1);
 
     // Closed, and opened again.
@@ -411,17 +414,21 @@ void main() {
     expect(find.text('1 of 3 done'), findsOneWidget);
     await tester.tapAndSettle(tester.button('Go on'));
     await tester.letOtherSideMove();
-    expect(find.text('Cycle 1 · 2 of 3'), findsOneWidget);
+    expect(find.text('2 of 3 · Cycle 1'), findsOneWidget);
 
-    await tester.tapAndSettle(find.text('Hint'));
+    await tester.pressButton('Hint');
     expect(tester.sets.single.open!.missed, 2);
+    expect(find.text('Missed, because of the hint'), findsOneWidget);
     await tester.solve();
-    expect(find.text('Found, but with a hint, so it counts as missed.'), findsOneWidget);
-    await tester.tapAndSettle(find.text('Next puzzle'));
+    expect(find.text('Found, with a hint.'), findsOneWidget);
+    expect(find.text('Missed, because of the hint'), findsOneWidget);
+    expect(find.text('It comes back in the next cycle.'), findsOneWidget);
+    await tester.pressButton('Next puzzle');
     await tester.letOtherSideMove();
-    await tester.tapAndSettle(find.text('Hint'));
-    await tester.tapAndSettle(find.text('Show the move'));
-    await tester.tapAndSettle(find.text('See the cycle'));
+    await tester.pressButton('Hint');
+    await tester.pressButton('Show the move');
+    expect(find.text('3 missed'), findsOneWidget);
+    await tester.pressButton('See the cycle');
     expect(find.text('Cycle 1 is done'), findsOneWidget);
     expect(tester.sets.single.finished.single.accuracy, 0);
     expect(tester.sets.single.id, id);
@@ -433,9 +440,9 @@ void main() {
     await tester.openSet([], isTraining: true);
     await tester.solve();
     await tester.pump(const Duration(seconds: 5));
-    expect(find.text('Cycle 1 · 1 of 3'), findsOneWidget);
+    expect(find.text('1 of 3 · Cycle 1'), findsOneWidget);
     await tester.tapAndSettle(find.text('Next puzzle'));
-    expect(find.text('Cycle 1 · 2 of 3'), findsOneWidget);
+    expect(find.text('2 of 3 · Cycle 1'), findsOneWidget);
     await tester.letOtherSideMove();
   });
 

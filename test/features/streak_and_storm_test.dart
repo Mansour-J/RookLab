@@ -313,6 +313,8 @@ void main() {
       await tester.startWith(_puzzles(60));
       await tester.open('Streak');
       await tester.play(_solution);
+      // The other side begins the next puzzle.
+      await tester.wait();
       await tester.tapAndSettle(find.text('Skip this move'));
       await tester.wait();
       await tester.goBack();

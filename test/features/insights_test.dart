@@ -552,7 +552,7 @@ void main() {
       final cause = MistakeCause.values.firstWhere((cause) => insights.of(cause).isNotEmpty);
       await tester.goTo('/games/insights/${cause.id}');
       await tester.tapAndSettle(find.text('Practise'));
-      expect(find.text('Mistake 1 of 10'), findsOneWidget);
+      expect(find.text('1 of 10'), findsOneWidget);
       await tester.tapAndSettle(find.byTooltip('Stop practising'));
       expect(find.text('Practise'), findsOneWidget);
     });

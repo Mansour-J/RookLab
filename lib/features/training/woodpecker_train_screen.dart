@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/in_front.dart';
+import 'package:rooklab/exercises/exercise_progress.dart';
 import 'package:rooklab/exercises/exercise_view.dart';
 import 'package:rooklab/features/training/set_parts.dart';
 import 'package:rooklab/features/training/thinking_time.dart';
@@ -30,7 +31,7 @@ class WoodpeckerTrainScreen extends ConsumerStatefulWidget {
 }
 
 /// How the current puzzle went. What comes next does not follow from this, so the board stays as it is.
-typedef _Result = ({bool isSolved, Duration time});
+typedef _Result = ({bool isSolved, bool isMissedByHint, Duration time});
 
 class _WoodpeckerTrainScreenState extends ConsumerState<WoodpeckerTrainScreen> with ThinkingTime {
   late final int _cycle;
@@ -40,8 +41,8 @@ class _WoodpeckerTrainScreenState extends ConsumerState<WoodpeckerTrainScreen> w
   /// What is left of the cycle, with the current puzzle at the front.
   late List<Puzzle> _left;
 
-  late int _solved;
-  late int _missed;
+  /// Whether each puzzle of the cycle that is done was solved.
+  late final List<bool> _results;
 
   /// Null until it is solved or missed.
   _Result? _result;
@@ -60,8 +61,10 @@ class _WoodpeckerTrainScreenState extends ConsumerState<WoodpeckerTrainScreen> w
     _cycle = set?.currentNumber ?? 1;
     _startedAt = ref.read(clockProvider)();
     _left = _history.left(_cycle, order: set?.plan.order ?? CycleOrder.same, id: widget.id);
-    _solved = set?.open?.solved ?? 0;
-    _missed = set?.open?.missed ?? 0;
+    _results = [
+      for (final attempt in _history.attempts)
+        if (attempt.cycle == _cycle) attempt.isSolved,
+    ];
   }
 
   @override
@@ -72,12 +75,14 @@ class _WoodpeckerTrainScreenState extends ConsumerState<WoodpeckerTrainScreen> w
 
   void _onChanged(Exercise exercise) {
     // It counts now, and not when the user goes on: whoever leaves here has missed it all the same.
-    if (exercise.hasFailed || exercise.hasHelp) _finish(isSolved: false);
+    if (exercise.hasFailed || exercise.hasHelp) {
+      _finish(isSolved: false, isMissedByHint: !exercise.hasFailed);
+    }
     // Not while the other side moves.
     think(isThinking: exercise.isUsersTurn && _result == null);
   }
 
-  void _finish({required bool isSolved}) {
+  void _finish({required bool isSolved, bool isMissedByHint = false}) {
     if (_result != null) return;
     think(isThinking: false);
     final puzzle = _left.first;
@@ -96,8 +101,8 @@ class _WoodpeckerTrainScreenState extends ConsumerState<WoodpeckerTrainScreen> w
     count(Event.woodpeckerPuzzle(isSolved: isSolved, rating: puzzle.rating));
     if (_left.length == 1) count(Event.cycleFinish(_cycle));
     setState(() {
-      _result = (isSolved: isSolved, time: time);
-      isSolved ? _solved++ : _missed++;
+      _result = (isSolved: isSolved, isMissedByHint: isMissedByHint, time: time);
+      _results.add(isSolved);
     });
   }
 
@@ -139,25 +144,36 @@ class _WoodpeckerTrainScreenState extends ConsumerState<WoodpeckerTrainScreen> w
       key: ObjectKey(puzzle),
       exercise: exercise,
       title: set.name,
-      subtitle: l10n.cycleAndPuzzle(_cycle, set.size - _left.length + 1, set.size),
+      subtitle: l10n.cycleNumber(_cycle),
+      progress: ExerciseProgress(
+        title: l10n.inThisCycle,
+        number: set.size - _left.length + 1,
+        count: set.size,
+        results: [..._results],
+      ),
       action: showsTime ? PuzzleClock(watch) : null,
       question: l10n.puzzleQuestion(exercise.side.name),
-      seenText: l10n.missedInCycle,
-      helpedText: l10n.hintInCycle,
-      detailsOf: (exercise) => [
-        const SizedBox(height: 12),
-        if (showsTime && result != null)
-          Text(_comparison(l10n, result, before), style: theme.textTheme.titleSmall)
-        else if (showsTime && before != null)
+      seenText: l10n.puzzleSeen,
+      helpedText: l10n.solvedWithHintOnce,
+      hintCost: l10n.countsAsMissed,
+      aboutOf: (exercise) => [
+        if (result != null) ...[
+          if (result.isMissedByHint)
+            Text(
+              l10n.missedByHint,
+              style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.primary),
+            ),
+          if (!result.isSolved && _cycle < set.plan.cycles) Text(l10n.comesNextCycle),
+          if (showsTime) Text(_comparison(l10n, result, before)),
+        ] else if (showsTime && before != null)
           Text(
             before.isSolved
                 ? l10n.lastTimeWas(before.time.inWords(l10n))
                 : l10n.lastTimeMissed(before.time.inWords(l10n)),
             style: faint,
-          )
-        else if (_solved + _missed == 0)
-          Text(l10n.woodpeckerRules, style: faint),
-        if (_solved + _missed > 0) Text(l10n.solvedAndMissed(_solved, _missed), style: faint),
+          ),
+      ],
+      detailsOf: (exercise) => [
         // Not before, because it would help too much.
         if (exercise.isDone)
           Text(

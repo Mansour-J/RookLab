@@ -1,5 +1,6 @@
 import 'package:rooklab/exercises/practice_view.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/notation/game_title.dart';
 import 'package:rooklab/training/puzzles.dart';
 import 'package:rooklab/training/training.dart';
@@ -9,7 +10,10 @@ import 'package:rooklab/training/traps.dart';
 PracticeMoment momentOf(Mistake mistake, AppLocalizations l10n) => (
   move: mistake.move,
   limit: mistake.report.limit,
+  gameId: mistake.review.gameId!,
   title: mistake.source.game.tags.players ?? l10n.game,
+  ply: int.parse(mistake.review.item) + 1,
+  user: mistake.source.row.userSide,
 );
 
 extension PuzzleThemeWords on PuzzleTheme {

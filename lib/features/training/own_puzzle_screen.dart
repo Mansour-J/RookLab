@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/messages.dart';
 import 'package:rooklab/design/page_keys.dart';
+import 'package:rooklab/exercises/exercise_layout.dart';
 import 'package:rooklab/exercises/exercise_view.dart';
 import 'package:rooklab/features/training/own_puzzle_words.dart';
 import 'package:rooklab/features/training/training_page.dart';
@@ -159,16 +160,11 @@ class _OwnPuzzleScreenState extends ConsumerState<OwnPuzzleScreen> {
         if (exercise.isDone) _Answer(puzzle),
         // Before that, nobody knows whether it is any good.
         if (exercise.isDone || !isTraining)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Tooltip(
-              message: withKey(context, isTraining ? l10n.aboutBlock : label, _leaveOut),
-              child: TextButton.icon(
-                onPressed: decide,
-                icon: Icon(isTraining ? Icons.block : Icons.settings_backup_restore),
-                label: Text(label),
-              ),
-            ),
+          ExerciseLink(
+            label,
+            icon: isTraining ? Icons.block : Icons.settings_backup_restore,
+            tooltip: withKey(context, isTraining ? l10n.aboutBlock : label, _leaveOut),
+            onPressed: decide,
           ),
       ],
       seenText: isTraining ? null : l10n.puzzleSeen,
@@ -205,7 +201,6 @@ class _Answer extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(height: 12),
         for (final (text, move) in [(l10n.playedInstead, played), (l10n.bestInPuzzle, best)])
           Text(text(move.numberedFigurine), semanticsLabel: text(move.inWords(l10n))),
         const SizedBox(height: 4),
@@ -218,10 +213,10 @@ class _Answer extends ConsumerWidget {
           style: faint,
         ),
         if (puzzle.isOnlyMove) Text(l10n.onlyWinningMoves, style: faint),
-        TextButton(
+        ExerciseLink(
+          l10n.openInReport,
           // The report opens at the move that was played.
           onPressed: () => ref.read(openReportProvider)(origin.gameId, ply: origin.ply + 1),
-          child: Text(l10n.openInReport),
         ),
       ],
     );

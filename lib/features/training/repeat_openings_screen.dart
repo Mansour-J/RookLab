@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/exercises/exercise_progress.dart';
 import 'package:rooklab/features/training/opening_exercise.dart';
 import 'package:rooklab/features/training/training_page.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -20,6 +21,9 @@ class _RepeatOpeningsScreenState extends ConsumerState<RepeatOpeningsScreen> {
 
   int _index = 0;
 
+  /// How it went with those that are done.
+  final _results = <bool>[];
+
   void _close() => context.go('/training/openings');
 
   @override
@@ -32,7 +36,13 @@ class _RepeatOpeningsScreenState extends ConsumerState<RepeatOpeningsScreen> {
     return OpeningExercise(
       key: ValueKey(_index),
       review: _due[_index].review,
-      subtitle: l10n.exerciseNumber(_index + 1, _due.length),
+      progress: ExerciseProgress(
+        title: l10n.inThisTraining,
+        number: _index + 1,
+        count: _due.length,
+        results: [..._results],
+      ),
+      onFinished: (outcome) => setState(() => _results.add(outcome.isSolved)),
       nextLabel: isLast ? l10n.finish : l10n.nextOne,
       onNext: isLast ? _close : () => setState(() => _index++),
       onClose: _close,

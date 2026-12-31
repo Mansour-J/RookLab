@@ -20,7 +20,10 @@ typedef Moment = ({
   /// The move that is meant. Null at the start of a game.
   ReviewedMove? move,
   EngineLimit limit,
+
+  /// That of the player whose games these are, and that of the user if they played it.
   Side side,
+  Side? user,
   String? players,
 
   /// As in PGN.
@@ -41,6 +44,7 @@ final momentProvider = Provider.autoDispose.family<Moment?, (Occurrence, Side)>(
     move: move,
     limit: report.limit,
     side: side,
+    user: game.row.userSide,
     players: game.game.tags.players,
     date: game.row.date,
     position: move?.node.position ?? game.game.start.position,
@@ -117,9 +121,24 @@ void practise(
   for (final occurrence in insights.of(topic)) {
     if (moments.length == _maxPractice) break;
     if (ref.read(momentProvider((occurrence, sides[occurrence.game]!)))
-        case (move: final move?, :final limit, :final players, side: _, date: _, position: _)
+        case (
+          move: final move?,
+          :final limit,
+          :final players,
+          :final user,
+          side: _,
+          date: _,
+          position: _,
+        )
         when move.judgement != null) {
-      moments.add((move: move, limit: limit, title: players ?? l10n.game));
+      moments.add((
+        move: move,
+        limit: limit,
+        gameId: occurrence.game,
+        title: players ?? l10n.game,
+        ply: occurrence.ply,
+        user: user,
+      ));
     }
   }
   if (moments.isEmpty) {

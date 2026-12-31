@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/exercises/exercise_progress.dart';
 import 'package:rooklab/features/training/set_parts.dart';
 import 'package:rooklab/features/training/spaced_exercise.dart';
 import 'package:rooklab/features/training/spaced_words.dart';
@@ -30,6 +31,12 @@ class _SpacedTrainScreenState extends ConsumerState<SpacedTrainScreen> {
   /// What is left, with the current puzzle at the front. What was missed comes once more at the end.
   late List<({SpacedPuzzle puzzle, bool isOnceMore})> _left;
 
+  /// How many there are, without those that come once more.
+  late int _count;
+
+  /// How it went with those that are done, also with those that came once more.
+  late List<bool> _answers;
+
   /// How many are done, also those that came once more.
   int _done = 0;
 
@@ -48,12 +55,19 @@ class _SpacedTrainScreenState extends ConsumerState<SpacedTrainScreen> {
       for (final puzzle in set == null ? const <SpacedPuzzle>[] : _trainingOf(set))
         (puzzle: puzzle, isOnceMore: false),
     ];
+    _count = _left.length;
+    _answers = [];
     _done = 0;
     _results = {};
   }
 
   List<SpacedPuzzle> _trainingOf(SpacedSet set) =>
       set.trainingOn(dayOf(ref.read(clockProvider)()), more: widget.wantsMore);
+
+  void _finish(SpacedPuzzle after, {required bool isKnown}) {
+    _answers.add(isKnown);
+    _remember(after);
+  }
 
   /// After the answer, and again if the user leaves it out then. In that case, it does not come once more.
   void _remember(SpacedPuzzle after) => setState(() {
@@ -101,23 +115,22 @@ class _SpacedTrainScreenState extends ConsumerState<SpacedTrainScreen> {
       );
     }
     final (:puzzle, :isOnceMore) = current;
+    final doneAgain = math.max(0, _done - _count);
     return SpacedExercise(
       key: ValueKey(_done),
       set: set,
       puzzle: puzzle,
       isOnceMore: isOnceMore,
       comesOnceMore: true,
-      subtitle: l10n.numberOfKind(
-        _done + 1,
-        _done + _left.length,
-        isOnceMore
-            ? l10n.onceMore
-            : puzzle.last == null
-            ? l10n.newPuzzle
-            : l10n.timesSeen(puzzle.answers),
+      progress: ExerciseProgress(
+        title: l10n.inThisTraining,
+        number: math.min(_done + 1, _count),
+        count: _count,
+        results: [..._answers],
+        again: doneAgain + _left.where((it) => it.isOnceMore).length,
+        numberAgain: isOnceMore ? doneAgain + 1 : null,
       ),
-      hint: _done == 0 ? l10n.woodpeckerRules : null,
-      onFinished: _remember,
+      onFinished: _finish,
       onLeftOut: _remember,
       nextLabel: _left.length == 1 ? l10n.finish : l10n.nextPuzzle,
       onNext: _next,

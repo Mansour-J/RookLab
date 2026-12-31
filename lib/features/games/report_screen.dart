@@ -95,7 +95,14 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
         child: PracticeView(
           moments: [
             for (final move in state.keyMoments)
-              (move: move, limit: state.report!.limit, title: state.game.tags.players ?? l10n.game),
+              (
+                move: move,
+                limit: state.report!.limit,
+                gameId: id,
+                title: state.game.tags.players ?? l10n.game,
+                ply: state.report!.moves.indexOf(move) + 1,
+                user: state.side,
+              ),
           ],
           onFinished: (_, outcome) => ref.read(countProvider)(
             Event.exerciseFinish(
@@ -104,6 +111,9 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
               place: ExercisePlace.report,
             ),
           ),
+          onShowInGame: (moment) => controller
+            ..goToMove(moment.ply)
+            ..stopPractice(),
           onClose: controller.stopPractice,
         ),
       );
