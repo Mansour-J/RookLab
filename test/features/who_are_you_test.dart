@@ -56,10 +56,7 @@ void main() {
       expect(find.text('Whose games are these?'), findsOneWidget);
       await tester.answer('ada');
       expect(tester.player('ada')!.isUser, isTrue);
-      expect(
-        tester.widget<FilterChip>(find.widgetWithText(FilterChip, 'This is me')).selected,
-        isTrue,
-      );
+      expect(find.text('You · Lichess · Blitz 1512'), findsOneWidget);
 
       // Once that is known, another one is probably somebody else.
       addSite('bob');
@@ -132,9 +129,9 @@ void main() {
     expect(tester.mistakes, before);
   });
 
-  for (final (page, path) in [
-    ('Your mistakes', '/training/mistakes'),
-    ('What your games say', '/training/insights'),
+  for (final (page, path, analyse) in [
+    ('Your mistakes', '/training/mistakes', (int count) => 'Analyse $count games'),
+    ('What your games say', '/training/insights', (int count) => '$count games not analysed'),
   ]) {
     group('the page “$page”', () {
       testWidgets('lists the players that the user could be', (tester) async {
@@ -177,7 +174,7 @@ void main() {
           Side.white,
         ]);
         // They are not analysed yet, so that is what comes next.
-        expect(find.text('Analyse 3 games'), findsOneWidget);
+        expect(find.text(analyse(3)), findsOneWidget);
       });
 
       testWidgets('asks for a player if there is nobody', (tester) async {
@@ -191,7 +188,7 @@ void main() {
 
         // Its games were loaded already, so they can be analysed from there.
         await tester.openAt(path);
-        await tester.tap(find.text('Analyse 2 games'));
+        await tester.tap(find.textContaining('Analyse'));
         await tester.pump(const Duration(seconds: 1));
         await tester.pump(const Duration(seconds: 1));
         expect(find.textContaining('Analysing. '), findsOneWidget);

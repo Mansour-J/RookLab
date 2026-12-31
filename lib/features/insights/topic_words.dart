@@ -87,6 +87,12 @@ extension FindingWords on Finding {
     Finding.weakPart => l10n.adviseWeakPart,
   };
 
+  /// Whether the button of `workOn` does what the [advice] says, so that nobody has to read it too.
+  bool get isAdviceOnButton => switch (this) {
+    Finding.unconverted || Finding.opening || Finding.resigned || Finding.weakPart => true,
+    Finding.oneMistake || Finding.missedMates || Finding.hurry => false,
+  };
+
   IconData get icon => switch (this) {
     Finding.oneMistake => Icons.trending_down,
     Finding.unconverted => Icons.flag_outlined,

@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/features/books/book_shelf.dart';
 import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/online/players.dart';
@@ -26,23 +27,21 @@ void main() {
     }
 
     /// The name at the top of a page about a player.
-    Finder page(String name) => find.widgetWithText(AppBar, name);
+    Finder page(String name) => find.widgetWithText(NavigationToolbar, name);
+
+    /// What it says about them there.
+    final isUser = find.textContaining('You · ');
 
     testWidgets('are side by side, and begin with the user', (tester) async {
       await open(tester, wide);
       expect(page('Games'), findsOneWidget);
       expect(find.text('Chess.com · You'), findsOneWidget);
-      expect(find.widgetWithText(FilterChip, 'This is me'), findsOneWidget);
-      expect(
-        tester.widget<FilterChip>(find.widgetWithText(FilterChip, 'This is me')).selected,
-        isTrue,
-      );
+      expect(page('ada'), findsOneWidget);
+      expect(isUser, findsOneWidget);
       expect(find.byTooltip('Back to Games'), findsNothing);
       await tester.tapAndSettle(find.text('bob').first);
-      expect(
-        tester.widget<FilterChip>(find.widgetWithText(FilterChip, 'This is me')).selected,
-        isFalse,
-      );
+      expect(page('bob'), findsOneWidget);
+      expect(isUser, findsNothing);
       expect(page('Games'), findsOneWidget);
     });
 
@@ -61,7 +60,7 @@ void main() {
       await tester.tapAndSettle(find.text('bob').first);
       expect(web.asked, isNotEmpty);
       expect(web.asked.where((it) => '$it'.contains('ada')), isEmpty);
-      expect(find.text('Eve'), findsOneWidget);
+      expect(gamesOf('Eve'), findsOneWidget);
 
       // They stay, and nobody is asked again, when the page is there by itself.
       tester
@@ -74,7 +73,7 @@ void main() {
       expect(web.asked, isEmpty);
     });
 
-    for (final button in ['Get the games', 'Look for new games']) {
+    for (final button in ['Get the games', 'New games']) {
       testWidgets('have a button to ask: “$button”', (tester) async {
         await tester.startApp(onBoard: false, screen: wide);
         web.pages['https://lichess.org/api/games/user/bob'] = lichessGame(
@@ -87,7 +86,7 @@ void main() {
         await tester.tapAndSettle(find.text(button));
         expect(web.asked.where((it) => '$it'.contains('/games/user/bob')), hasLength(1));
         expect(find.text('Get the games'), findsNothing);
-        expect(find.text('1 game'), findsOneWidget);
+        expect(gamesOf('bob'), findsOneWidget);
       });
     }
 
@@ -113,28 +112,48 @@ void main() {
       expect(find.byType(AppBar), findsOneWidget);
     });
 
-    // The user's own page has a name too.
-    for (final isUser in [false, true]) {
-      testWidgets(
-        'the name comes into the bar when the page is scrolled${isUser ? ', the user\'s too' : ''}',
-        (tester) async {
-          await open(tester, Screens.phone);
-          tester
-              .container()
-              .read(playersProvider.notifier)
-              .setIsUser(GameSite.lichess, 'bob', isUser: isUser);
-          web.pages['https://lichess.org/api/games/user/bob'] = [
-            for (var i = 0; i < 12; i++)
-              lichessGame(id: 'game${1000 + i}', white: 'bob', black: 'Opponent $i'),
-          ].join('\n');
-          await tester.openAt('/games/players/lichess/bob');
-          expect(page('bob'), findsNothing);
-          await tester.drag(find.byType(CustomScrollView), const Offset(0, -300));
-          await tester.pumpAndSettle();
-          expect(page('bob').hitTestable(), findsOneWidget);
-        },
+    testWidgets('the name stays in the bar, whatever is below it', (tester) async {
+      await open(tester, Screens.phone);
+      web.pages['https://lichess.org/api/games/user/bob'] = [
+        for (var i = 0; i < 12; i++)
+          lichessGame(id: 'game${1000 + i}', white: 'bob', black: 'Opponent $i'),
+      ].join('\n');
+      await tester.openAt('/games/players/lichess/bob');
+      expect(page('bob'), findsOneWidget);
+      await tester.drag(find.byKey(const PageStorageKey('games')), const Offset(0, -300));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: page('bob'), matching: find.text('bob')).hitTestable(),
+        findsOneWidget,
       );
-    }
+    });
+
+    testWidgets('keep the place in a tab that is opened from beside the players', (tester) async {
+      await tester.startApp(onBoard: false, screen: wide);
+      web.pages['https://lichess.org/api/games/user/bob'] = '';
+      tester.container().read(playersProvider.notifier).see(GameSite.lichess, 'bob');
+      tester.library.add([
+        for (var i = 10; i < 30; i++)
+          readGame(
+            '[Site "https://lichess.org/aaaaaa$i"]\n[Date "2025.11.$i"]\n[White "bob"]\n'
+            '[Black "Eve"]\n\n1. e4 *',
+          ).game,
+      ]);
+      await tester.openScreen('Games');
+      await tester.enterText(find.byType(TextField), 'eve');
+      await tester.pumpAndSettle();
+      await tester.drag(find.byKey(const PageStorageKey('games')), const Offset(0, -400));
+      await tester.pumpAndSettle();
+      final day = tester.getTopLeft(find.text('24 November 2025'));
+
+      // The page at the address of the player takes over from the one that was there by itself.
+      await tester.tapAndSettle(find.widgetWithText(Tab, 'Insights'));
+      await tester.tapAndSettle(find.widgetWithText(Tab, 'Games'));
+      expect(tester.getTopLeft(find.text('24 November 2025')), day);
+      await tester.drag(find.byKey(const PageStorageKey('games')), const Offset(0, 1000));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'eve');
+    });
   });
 
   testWidgets('before a game the choices are in two columns, with “Play” below', (tester) async {

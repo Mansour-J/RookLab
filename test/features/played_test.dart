@@ -9,7 +9,7 @@ import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/design/line_chart.dart';
 import 'package:rooklab/features/games/report_screen.dart';
 import 'package:rooklab/features/openings/book_moves.dart';
-import 'package:rooklab/features/openings/played_screen.dart';
+import 'package:rooklab/features/openings/played_tab.dart';
 import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/library/opening_loader.dart';
 import 'package:rooklab/online/online_game.dart';
@@ -57,8 +57,8 @@ void main() {
     await tester.startApp(screen: Screens.desktop, onBoard: false);
     addGames(tester);
     await tester.openAt('/games/players/lichess/Ada');
-    await tester.tapAndSettle(find.text('Openings played'));
-    expect(find.text('What Ada plays'), findsOneWidget);
+    await tester.tapAndSettle(find.widgetWithText(Tab, 'Openings'));
+    expect(find.text('Starting position'), findsOneWidget);
     expect(find.text('What Ada played here'), findsOneWidget);
     expect(find.text('1 won, 1 drawn, 1 lost. So few games say little'), findsOneWidget);
     expect(inOwnTable('67%'), findsOneWidget);
@@ -76,19 +76,26 @@ void main() {
     expect(find.text('1 won, 0 drawn, 0 lost. So few games say little'), findsOneWidget);
     expect(inOwnTable('100%'), findsWidgets);
 
-    await tester.tapAndSettle(find.byTooltip('Back'));
+    // What is on the board stays while another tab is open.
+    await tester.tapAndSettle(find.widgetWithText(Tab, 'Games'));
     expect(location(tester), '/games/players/lichess/Ada');
+    await tester.tapAndSettle(find.widgetWithText(Tab, 'Openings'));
+    expect(tester.orientation, Side.black);
   });
 
   testWidgets('the filter counts, also for the list of the games', (tester) async {
     await tester.startApp(screen: Screens.desktop, onBoard: false);
     addGames(tester);
     await tester.openAt('/games/players/lichess/Ada/plays');
-    await tester.tapAndSettle(find.text('Any speed'));
-    await tester.tapAndSettle(find.widgetWithText(MenuItemButton, 'Rapid'));
+    await tester.filterBy('Rapid');
     expect(find.text('This position is in none of these games.'), findsOneWidget);
-    await tester.tapAndSettle(find.text('Rapid').first);
-    await tester.tapAndSettle(find.widgetWithText(MenuItemButton, 'Blitz'));
+    // The side is chosen elsewhere on the page, and the results are what it is about.
+    await tester.tapAndSettle(find.text('Filter (1)'));
+    expect(find.text('Speed'), findsOneWidget);
+    expect(find.text('Side'), findsNothing);
+    expect(find.text('Result'), findsNothing);
+    await tester.tapAndSettle(find.text('Close'));
+    await tester.filterBy('Blitz');
     await tester.tapAndSettle(find.text('Show the 3 games'));
     expect(find.text('Games with this position'), findsOneWidget);
     expect(find.text('3 games'), findsOneWidget);
@@ -135,7 +142,7 @@ void main() {
     await tester.tapAndSettle(inOwnTable('e4'));
     await tester.pumpAndSettle();
     await tester.tapAndSettle(find.text('Show the game'));
-    await tester.tap(find.text('Bob'));
+    await tester.tap(gamesOf('Bob'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(ReportScreen), findsOneWidget);
@@ -153,10 +160,9 @@ void main() {
       ..setIsUser(GameSite.lichess, 'Ada', isUser: true);
     await container.read(openingLoaderProvider(_ada).notifier).load();
     await tester.openAt('/games/insights/plays');
-    expect(find.text('What you play'), findsOneWidget);
     expect(find.text('What you played here'), findsOneWidget);
     await tester.tapAndSettle(find.text('Show the game'));
-    await tester.tap(find.text('Bob'));
+    await tester.tap(gamesOf('Bob'));
     await tester.pump(const Duration(seconds: 1));
     await tester.pump(const Duration(seconds: 1));
     expect(tester.library.state.single.side, 'white');
@@ -191,9 +197,7 @@ void main() {
       await tester.chooseFromMenu(menu);
       expect(find.text('Games with this position'), findsOneWidget);
       expect(find.textContaining('after 1 move'), findsOneWidget);
-      await tester.tapAndSettle(
-        find.descendant(of: find.byType(Dialog), matching: find.text('Bob')),
-      );
+      await tester.tapAndSettle(find.descendant(of: find.byType(Dialog), matching: gamesOf('Bob')));
       expect(find.byType(Dialog), findsNothing);
       expect(location(tester), '/games/players/lichess/Ada/game/$id');
       expect(tester.currentMove ?? '', isNot(contains('Nf3')));
@@ -228,14 +232,12 @@ void main() {
       },
     ]);
     await tester.openAt('/games/players/lichess/Ada');
-    await tester.tapAndSettle(find.text('Ratings'));
-    expect(find.text('The ratings of Ada'), findsOneWidget);
-    expect(find.text('2024-01-31'), findsOneWidget);
-    expect(find.text('2025-12-01'), findsOneWidget);
+    await tester.tapAndSettle(find.widgetWithText(Tab, 'Ratings'));
+    expect(find.text('31 January 2024'), findsOneWidget);
+    expect(find.textContaining('1 December'), findsOneWidget);
     expect(find.text('Highest: 1580'), findsOneWidget);
     expect(find.byType(LineChart), findsOneWidget);
-    await tester.tapAndSettle(find.byTooltip('Back'));
-    expect(location(tester), '/games/players/lichess/Ada');
+    expect(location(tester), '/games/players/lichess/Ada/ratings');
   });
 
   testWidgets('takes the ratings from the games if a site does not tell', (tester) async {
@@ -251,6 +253,16 @@ void main() {
     expect(find.textContaining('From the games that are loaded'), findsOneWidget);
     expect(find.text('Highest: 950'), findsOneWidget);
     expect(web.asked.where((it) => it.path.contains('stats')), isEmpty);
+
+    // Games that are only on the site count too.
+    const archive = 'https://api.chess.com/pub/player/ada/games/2025/12';
+    web.pages['https://api.chess.com/pub/player/ada/games/archives'] = '{"archives": ["$archive"]}';
+    web.pages[archive] = jsonEncode({
+      'games': [chessComGame(id: 3)],
+    });
+    await tester.tapAndSettle(find.text('New games'));
+    expect(find.text('Highest: 950'), findsOneWidget);
+    expect(find.text('900'), findsOneWidget);
 
     // An answer that makes no sense counts as none.
     web.pages['https://lichess.org/api/user/bob/rating-history'] =
@@ -276,35 +288,34 @@ void main() {
     final container = tester.container();
     container.read(playersProvider.notifier).see(GameSite.chessCom, 'adele');
     await tester.openAt('/games/players/lichess/Ada');
+    await tester.tapAndSettle(find.byTooltip('More').hitTestable());
     await tester.tapAndSettle(find.text('Add another account'));
     await tester.tapAndSettle(find.widgetWithText(ListTile, 'adele'));
     expect(location(tester), startsWith('/games/people/'));
     // Games of both accounts. That of Zoe has no date, so it is the last one.
-    expect(find.text('Cleo'), findsOneWidget);
+    expect(gamesOf('Cleo'), findsOneWidget);
+    final zoe = gamesOf('Zoe');
     final list = find.byType(Scrollable).last;
-    await tester.scrollUntilVisible(find.text('Zoe'), 100, scrollable: list);
-    await tester.drag(list, const Offset(0, 5000));
-    await tester.pumpAndSettle();
-    await tester.tapAndSettle(find.text('Openings played'));
+    await tester.scrollUntilVisible(zoe, 100, scrollable: list);
+    expect(find.text('Day not known'), findsOneWidget);
+    await tester.tapAndSettle(find.widgetWithText(Tab, 'Openings'));
     expect(find.text('Show the 4 games'), findsOneWidget);
 
     await tester.openAt('/games');
     expect(find.textContaining('Chess.com · Lichess\n5 games'), findsOneWidget);
     expect(find.byTooltip('Forget Ada'), findsNothing);
     await tester.tapAndSettle(find.textContaining(' / ').first);
-    await tester.scrollUntilVisible(
-      find.text('Zoe'),
-      100,
-      scrollable: find.byType(Scrollable).last,
-    );
+    await tester.scrollUntilVisible(zoe, 100, scrollable: find.byType(Scrollable).last);
     await tester.pumpAndSettle();
-    await tester.tapAndSettle(find.text('Zoe'));
+    await tester.tapAndSettle(zoe);
     expect(find.byType(ReportScreen), findsOneWidget);
 
     // Each account still has its page, which leads back.
     await tester.openAt('/games/players/lichess/Ada');
-    expect(find.text('Zoe'), findsNothing);
+    expect(zoe, findsNothing);
+    await tester.tapAndSettle(find.byTooltip('More').hitTestable());
     await tester.tapAndSettle(find.text('Show all accounts together'));
+    await tester.tapAndSettle(find.byTooltip('More').hitTestable());
     await tester.tapAndSettle(find.text('Separate the accounts'));
     expect(location(tester), '/games');
     // In the list, and one of them also beside it.

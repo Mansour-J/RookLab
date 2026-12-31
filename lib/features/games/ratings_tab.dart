@@ -1,63 +1,45 @@
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/line_chart.dart';
 import 'package:rooklab/design/notice.dart';
-import 'package:rooklab/design/page_frame.dart';
+import 'package:rooklab/design/two_columns.dart';
+import 'package:rooklab/features/games/player_entries.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/library/played_games.dart';
+import 'package:rooklab/notation/date_words.dart';
 import 'package:rooklab/notation/game_speed_words.dart';
 import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/online/rating_history.dart';
+import 'package:rooklab/training/training.dart' show clockProvider;
 
 /// How the ratings of a player changed over time, for each account and each speed.
-class RatingsScreen extends ConsumerWidget {
-  const RatingsScreen(this.group, {super.key, required this.parent});
+class RatingsTab extends ConsumerWidget {
+  const RatingsTab(this.group, {super.key});
 
   final GameGroup group;
 
-  /// Where going back leads.
-  final String parent;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final name = ref.watch(groupNameProvider(group));
     final accounts = ref.watch(accountsProvider(group));
-    final inGames = ref.watch(ratingsInGamesProvider(group));
-    final hasOthers = accounts.length > 1;
-
-    return PageFrame(
-      width: PageWidth.text,
-      leading: IconButton(
-        onPressed: () => context.go(parent),
-        tooltip: l10n.back,
-        icon: const Icon(Icons.arrow_back),
-      ),
-      title: Text(name == null ? l10n.yourRatings : l10n.ratingsOf(name)),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-        children: [
-          if (accounts.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 24),
-              child: Text(l10n.ratingsNeedAccount),
-            ),
-          for (final account in accounts)
-            _Account(
-              account,
-              showsName: hasOthers,
-              inGames: [
-                for (final line in inGames)
-                  if (line.account == account) line,
-              ],
-            ),
-        ],
-      ),
+    final inGames = ref.watch(knownRatingsProvider(group));
+    return ListView(
+      key: const PageStorageKey('ratings'),
+      // The cards have the rest of the margin around them.
+      padding: const EdgeInsets.fromLTRB(10, 0, 10, 24),
+      children: [
+        for (final account in accounts)
+          _Account(
+            account,
+            showsName: accounts.length > 1,
+            inGames: [
+              for (final line in inGames)
+                if (line.account == account) line,
+            ],
+          ),
+      ],
     );
   }
 }
@@ -90,7 +72,7 @@ class _Account extends ConsumerWidget {
       children: [
         if (showsName)
           Padding(
-            padding: const EdgeInsets.only(top: 24),
+            padding: const EdgeInsets.fromLTRB(6, 24, 6, 0),
             child: Semantics(
               header: true,
               child: Text('$name · ${site.title}', style: theme.textTheme.titleLarge),
@@ -98,47 +80,65 @@ class _Account extends ConsumerWidget {
           ),
         if (history?.isLoading ?? false)
           Padding(
-            padding: const EdgeInsets.only(top: 16),
+            padding: const EdgeInsets.fromLTRB(6, 16, 6, 0),
             child: Text(l10n.loadingGames(site.title), style: faint),
           ),
         if (history?.hasError ?? false)
           Padding(
-            padding: const EdgeInsets.only(top: 16),
+            padding: const EdgeInsets.fromLTRB(6, 16, 6, 0),
             child: Notice.warning(l10n.ratingsNotLoaded(site.title)),
           ),
         if (lines.isEmpty)
-          Padding(padding: const EdgeInsets.symmetric(vertical: 24), child: Text(l10n.noRatings))
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 24),
+            child: Text(l10n.noRatings),
+          )
         else if (all == null || all.isEmpty)
           Padding(
-            padding: const EdgeInsets.only(top: 16),
+            padding: const EdgeInsets.fromLTRB(6, 16, 6, 0),
             child: Text(l10n.ratingsFromGames, style: faint),
           ),
-        for (final (:speed, :points, account: _) in lines) _Line(speed.label(l10n), points: points),
+        InColumns(
+          minWidth: 360,
+          max: 2,
+          children: [
+            for (final (:speed, :points, account: _) in lines)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(6, 12, 6, 0),
+                child: Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: _Line(speed.label(l10n), points: points),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ],
     );
   }
 }
 
-class _Line extends StatelessWidget {
+class _Line extends ConsumerWidget {
   const _Line(this.title, {required this.points});
 
   final String title;
   final List<RatingPoint> points;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final faint = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     final RatingPoint(day: first) = points.first;
     final (day: last, rating: now) = points.last;
     final best = points.map((it) => it.rating).reduce(math.max);
-    final date = DateFormat('yyyy-MM-dd');
+    final today = ref.read(clockProvider)();
+    String inWords(DateTime day) => day.inWords(l10n, now: today);
     final time = last.difference(first).inDays;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 24),
         MergeSemantics(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -161,12 +161,12 @@ class _Line extends StatelessWidget {
           const SizedBox(height: 4),
           Row(
             children: [
-              Expanded(child: Text(date.format(first), style: faint)),
-              Text(date.format(last), style: faint),
+              Expanded(child: Text(inWords(first), style: faint)),
+              Text(inWords(last), style: faint),
             ],
           ),
         ] else
-          Text(date.format(first), style: faint),
+          Text(inWords(first), style: faint),
       ],
     );
   }

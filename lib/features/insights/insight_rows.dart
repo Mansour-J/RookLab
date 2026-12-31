@@ -2,7 +2,6 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/pointer.dart';
-import 'package:rooklab/design/theme.dart';
 import 'package:rooklab/features/insights/insights_scope.dart';
 import 'package:rooklab/insights/topic.dart';
 
@@ -16,7 +15,7 @@ class SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 24, 16, 6),
+      padding: const EdgeInsets.only(top: 24, bottom: 6),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -65,7 +64,7 @@ class CountRow extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(label, style: theme.textTheme.bodyLarge),
+                      Text(label, style: theme.textTheme.bodyMedium),
                       const SizedBox(height: 4),
                       ExcludeSemantics(
                         child: ClipRRect(
@@ -99,8 +98,8 @@ class CountRow extends StatelessWidget {
 }
 
 /// Something that is worth knowing, in words. Leads to the games.
-class FindingRow extends StatelessWidget {
-  const FindingRow({
+class FindingCard extends StatelessWidget {
+  const FindingCard({
     super.key,
     required this.icon,
     required this.color,
@@ -119,37 +118,53 @@ class FindingRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    return AsButton(
-      child: InkWell(
-        borderRadius: AppTheme.cardRadius,
-        onTap: () => context.go(InsightsScope.of(context).locationOf(topic)),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          child: Row(
-            children: [
-              Icon(icon, color: color),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: theme.textTheme.titleSmall),
-                    const SizedBox(height: 2),
-                    Text(
-                      text,
-                      style: theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
-                    ),
-                  ],
+    return Card(
+      child: AsButton(
+        child: InkWell(
+          onTap: () => context.go(InsightsScope.of(context).locationOf(topic)),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+            child: Row(
+              children: [
+                Icon(icon, color: color),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: theme.textTheme.titleSmall),
+                      const SizedBox(height: 2),
+                      Text(
+                        text,
+                        style: theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Icon(Icons.chevron_right, color: colors.onSurfaceVariant),
-            ],
+                const SizedBox(width: 8),
+                Icon(Icons.chevron_right, color: colors.onSurfaceVariant),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+/// The rows of a section, below its title.
+class SectionCard extends StatelessWidget {
+  const SectionCard(this.children, {super.key});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Card(
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+    ),
+  );
 }
 
 /// A fact with one or two numbers.

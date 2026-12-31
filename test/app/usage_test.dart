@@ -357,7 +357,7 @@ void main() {
     web.problem = OnlineProblem.tooManyRequests;
     // The second time says nothing new.
     for (var i = 0; i < 2; i++) {
-      await tester.tapAndSettle(find.text('Look for new games'));
+      await tester.tapAndSettle(find.text('New games'));
     }
     expect(await tester.takeTold(), [
       'app:area_use {area: games}',
@@ -486,7 +486,7 @@ void main() {
     web.pages['https://lichess.org/api/games/user/ada'] = lichessGame(id: 'aaaaaaaa');
     await tester.openAt('/games/players/lichess/ada');
     await tester.takeTold();
-    await tester.tapAndSettle(find.text('This is me'));
+    await tester.pressThisIsMe();
     expect(await tester.takeTold(), ['games:player_claim {source: lichess}']);
   });
 
@@ -496,7 +496,8 @@ void main() {
       for (var i = 0; i < 11; i++) readGame('[White "Player $i"]\n\n1. e4 *').game,
     ]);
     await tester.openAt('/games/other');
-    await tester.tap(find.text('Analyse 11 games'));
+    expect(find.text('11 games not analysed'), findsOneWidget);
+    await tester.tap(find.text('Analyse'));
     await tester.pump();
     await tester.pump();
     await tester.analyseEverything();
@@ -630,7 +631,9 @@ void main() {
     await tester.openAt('/games/players/lichess/ada');
     await tester.openAt('/games/other');
     await tester.takeTold();
-    await tester.chooseFromMenu('Delete');
+    await tester.longPress(gamesOf('Paul Morphy'));
+    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.text('Delete'));
     await undo('game');
 
     await tester.openAt('/games');
@@ -1039,11 +1042,16 @@ void main() {
       ('/games/game/1', Area.games),
       ('/games/players/lichess/ada', Area.games),
       ('/games/players/lichess/ada/insights', Area.insights),
-      ('/games/players/lichess/ada/about/cause-tactic', Area.insights),
+      ('/games/players/lichess/ada/plays', Area.games),
+      ('/games/players/lichess/ada/insights/cause-tactic', Area.insights),
       ('/games/other/insights', Area.insights),
-      ('/games/other/about/cause-tactic', Area.insights),
+      ('/games/other/insights/cause-tactic', Area.insights),
       ('/games/insights', Area.insights),
       ('/games/insights/cause-tactic', Area.insights),
+      ('/games/insights/games', Area.games),
+      ('/games/insights/games/game/1', Area.games),
+      ('/training/insights/plays', Area.games),
+      ('/training/insights/ratings', Area.games),
       ('/training/openings/repeat', Area.openings),
       ('/training/traps/legal', Area.traps),
       ('/training/own/other/puzzle', Area.ownPuzzles),

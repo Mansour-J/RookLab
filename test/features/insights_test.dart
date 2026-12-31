@@ -12,7 +12,8 @@ import 'package:rooklab/exercises/explanation_words.dart';
 import 'package:rooklab/features/games/games_screen.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/insights/insight_rows.dart';
-import 'package:rooklab/features/insights/insights_overview.dart';
+import 'package:rooklab/features/insights/insights_tab.dart';
+import 'package:rooklab/features/insights/main_finding.dart';
 import 'package:rooklab/features/insights/topic_words.dart';
 import 'package:rooklab/features/insights/topic_work.dart';
 import 'package:rooklab/features/openings/openings_screen.dart';
@@ -89,9 +90,9 @@ extension on WidgetTester {
     }
   }
 
-  /// What the overview says about each thing, from top to bottom.
+  /// What is said about each thing, from top to bottom.
   List<(String, String)> get rows => [
-    for (final FindingRow(:title, :text) in widgetList<FindingRow>(find.byType(FindingRow)))
+    for (final FindingCard(:title, :text) in widgetList<FindingCard>(find.byType(FindingCard)))
       (title, text),
   ];
 
@@ -146,26 +147,39 @@ void main() {
   group('the page', () {
     testWidgets('explains that it needs more games, and offers to analyse some', (tester) async {
       await tester.openInsights(9);
-      expect(find.textContaining('Only 9 of your games are analysed so far.'), findsOneWidget);
+      expect(find.textContaining('9 of 10 games analysed.'), findsOneWidget);
       // They are from files, so only a name can say which are the user's.
-      expect(find.text('Games'), findsWidgets);
+      expect(find.widgetWithText(FilledButton, 'Games'), findsOneWidget);
     });
 
     testWidgets('says what the games have in common', (tester) async {
       await tester.openInsights(12);
       expect(find.textContaining('12 games · 0% of the points'), findsOneWidget);
-      await tester.tapAndSettle(find.widgetWithText(Tab, 'Mistakes'));
       expect(find.text('Why your moves were mistakes'), findsOneWidget);
       expect(find.byType(CountRow), findsWidgets);
-      await tester.tapAndSettle(find.widgetWithText(Tab, 'Over time'));
       expect(find.text('Accuracy by month'), findsOneWidget);
+      // All of it is on one page, the most important first.
+      final places = [
+        for (final text in [
+          'No single habit stands out.',
+          'Why your moves were mistakes',
+          '12 games · 0% of the points · 78% accuracy',
+          'Over time',
+          'Pawns given away per move',
+        ])
+          tester.getTopLeft(find.text(text)).dy,
+      ];
+      expect(places, [...places]..sort());
     });
 
     testWidgets('shows only some of the games', (tester) async {
       await tester.openInsights(12);
-      await tester.tapAndSettle(find.text('Either side'));
-      await tester.tapAndSettle(find.widgetWithText(MenuItemButton, 'White'));
+      await tester.ensureVisible(find.text('Filter'));
+      await tester.pumpAndSettle();
+      await tester.filterBy('White');
       expect(find.textContaining('too few games like that'), findsOneWidget);
+      await tester.tapAndSettle(find.byTooltip('Remove this filter'));
+      expect(find.text('No single habit stands out.'), findsOneWidget);
     });
 
     testWidgets('names what costs the most, why, and what to do about it', (tester) async {
@@ -181,10 +195,12 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(find.textContaining('Look up its usual moves'), findsOneWidget);
+      // The button says so already.
+      expect(find.textContaining('Look up its usual moves'), findsNothing);
       expect(find.widgetWithText(FilledButton, 'Open this opening'), findsOneWidget);
 
       await tester.tapAndSettle(find.text('See the games'));
+      expect(find.textContaining('Look up its usual moves'), findsOneWidget);
       expect(find.widgetWithText(AppBar, 'One opening costs you points'), findsOneWidget);
       expect(find.text('Ada – Opponent 9'), findsOneWidget);
       expect(find.textContaining('Ada – Opponent 10'), findsNothing);
@@ -205,7 +221,7 @@ void main() {
         (Finding.resigned, 'Play one of them on', () => find.byType(PlayScreen)),
       ]) {
         await tester.goTo('/games/insights');
-        final page = tester.element(find.byType(InsightsOverview));
+        final page = tester.element(find.byType(InsightsTab));
         // On a page of its own, because only one of them is the first.
         final route = MaterialPageRoute<void>(
           builder: (_) => Consumer(
@@ -228,6 +244,37 @@ void main() {
       }
     });
 
+    testWidgets('has its advice as a card that can stand on any page', (tester) async {
+      await tester.startApp();
+      Future<void> pumpCard() async {
+        final page = tester.element(find.byType(Scaffold).first);
+        unawaited(
+          Navigator.push(
+            page,
+            MaterialPageRoute<void>(
+              builder: (_) => const Scaffold(
+                body: SingleChildScrollView(
+                  child: MainFinding(UserGames(), path: '/training/insights'),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await pumpCard();
+      expect(tester.getSize(find.byType(MainFinding)).height, 0, reason: 'there is nothing to say');
+      tester.addTellingGames();
+      await tester.pumpAndSettle();
+      expect(find.text('One opening costs you points'), findsOneWidget);
+      await tester.tapAndSettle(find.text('See the games'));
+      expect(
+        '${tester.container().read(routerProvider).routeInformationProvider.value.uri}',
+        '/training/insights/finding-opening',
+      );
+    });
+
     testWidgets('has no button for an opening that is not in the book', (tester) async {
       await tester.startApp();
       for (var i = 0; i < 20; i++) {
@@ -240,7 +287,8 @@ void main() {
       await tester.goTo('/games/insights');
       expect(find.text('One opening costs you points'), findsOneWidget);
       expect(find.text('Open this opening'), findsNothing);
-      expect(find.text('See the games'), findsOneWidget);
+      expect(find.textContaining('Look up its usual moves'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'See the games'), findsOneWidget);
     });
 
     testWidgets('names everything else that stands out, with the numbers', (tester) async {
@@ -305,7 +353,6 @@ void main() {
         );
       }
       await tester.goTo('/games/insights');
-      await tester.tapAndSettle(find.widgetWithText(Tab, 'Mistakes'));
       expect(find.text('No mistakes yet. Well played!'), findsOneWidget);
       // What happened most often is first.
       expect(
@@ -352,7 +399,6 @@ void main() {
       await tester.tapAndSettle(find.text('Missed 8'));
       expect(find.widgetWithText(AppBar, 'Pin: Missed'), findsOneWidget);
       await tester.tapAndSettle(find.byTooltip('Back'));
-      await tester.tapAndSettle(find.widgetWithText(Tab, 'Mistakes'));
       await tester.tapAndSettle(find.text('To attack a piece'));
       expect(find.widgetWithText(AppBar, 'To attack a piece'), findsOneWidget);
     });
@@ -390,7 +436,6 @@ void main() {
       // Too few to say anything about them.
       tester.addGameThatSays(number: 200, timeControl: '60', ratings: (1400, 1000));
       await tester.goTo('/games/insights');
-      await tester.tapAndSettle(find.widgetWithText(Tab, 'Over time'));
 
       final rows = {
         for (final row in tester.widgetList<NumberRow>(find.byType(NumberRow)))
@@ -428,7 +473,6 @@ void main() {
         tester.addGameThatSays(number: i);
       }
       await tester.goTo('/games/insights');
-      await tester.tapAndSettle(find.widgetWithText(Tab, 'Over time'));
       expect(find.textContaining('A chart appears here once'), findsOneWidget);
       expect(find.text('Points by month'), findsNothing);
       expect(find.text('Time for a move'), findsNothing);
@@ -443,11 +487,13 @@ void main() {
       }
       await tester.goTo('/games/insights');
       expect(find.textContaining('24 games ·'), findsOneWidget);
-      await tester.tapAndSettle(find.text('All time'));
-      await tester.tapAndSettle(find.widgetWithText(MenuItemButton, 'Last month'));
+      await tester.ensureVisible(find.text('Filter'));
+      await tester.pumpAndSettle();
+      await tester.filterBy('Last month');
       expect(find.textContaining('12 games ·'), findsOneWidget);
-      await tester.tapAndSettle(find.text('Last month'));
-      await tester.tapAndSettle(find.widgetWithText(MenuItemButton, 'Last 3 months'));
+      await tester.ensureVisible(find.text('Filter (1)'));
+      await tester.pumpAndSettle();
+      await tester.filterBy('Last 3 months');
       expect(find.textContaining('24 games ·'), findsOneWidget);
     });
 
@@ -456,8 +502,9 @@ void main() {
       final id = tester.library.add([readGame(operaGame).game]).single.id;
       tester.library.setSide(id, Side.black);
       await tester.goTo('/games/insights');
-      expect(find.textContaining('None of your games is analysed yet.'), findsOneWidget);
-      await tester.tap(find.text('Analyse 1 game'));
+      expect(find.textContaining('0 of 10 games analysed.'), findsOneWidget);
+      expect(find.text('1 game not analysed'), findsOneWidget);
+      await tester.tap(find.text('Analyse'));
       await tester.pump();
       await tester.pump();
       expect(find.text('Analysing. 1 game is left.'), findsOneWidget);
@@ -496,7 +543,7 @@ void main() {
       await tester.tapAndSettle(find.byTooltip('Back to the games'));
       expect(find.text('Practise'), findsOneWidget);
       await tester.tapAndSettle(find.byTooltip('Back'));
-      expect(find.widgetWithText(Tab, 'Overview'), findsOneWidget);
+      expect(find.text('Why your moves were mistakes'), findsOneWidget);
     });
 
     testWidgets('can be practised', (tester) async {

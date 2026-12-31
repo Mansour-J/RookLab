@@ -634,13 +634,20 @@
   "explainImport": "Choose PGN files, or paste the text of one or more games. They stay on this device.",
   "chooseFiles": "Choose files",
   "readingGames": "Reading…",
-  "searchPlayers": "Search for a player or event",
+  "searchPlayers": "Player or event",
   "nothingFound": "No game matches.",
   "gamesNotOpened": "RookLab could not open your games. They may be from a newer version of the app. What you import now is gone when you close it.",
-  "notAnalysed": "Not analysed yet",
+  "notAnalysed": "Not analysed",
   "waitingForEngine": "Waiting for the engine",
   "deleteGame": "Delete",
-  "gameDeleted": "The game was deleted",
+  "gamesDeleted": "{count, plural, one{The game was deleted} other{{count} games were deleted}}",
+  "@gamesDeleted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "openOnBoard": "Open on the board",
   "analyseAgain": "Analyse again",
   "analysisFailed": "The engine stopped working, so the analysis is not complete.",
@@ -665,6 +672,14 @@
   "neither": "Neither",
   "keyMoments": "Key moments",
   "noMistakes": "No mistakes here. Well played!",
+  "mistakesFound": "{count, plural, =0{No mistakes} one{1 mistake} other{{count} mistakes}}",
+  "@mistakesFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "previousMistake": "Previous mistake",
   "nextMistake": "Next mistake",
   "chartDescription": "Chart of who was better during the game",
@@ -1509,7 +1524,6 @@
       }
     }
   },
-  "findPlayer": "Games from Lichess or Chess.com",
   "playerName": "Name of the player",
   "notAName": "A name has letters, digits, - and _ only.",
   "explainOnline": "RookLab asks the site you choose for the public games and the picture of this player. It sends the name and nothing else, and only when you ask for it.",
@@ -1531,8 +1545,17 @@
   },
   "backToPlayers": "Back to Games",
   "refresh": "Look for new games",
+  "newGames": "New games",
+  "chooseGames": "Choose games",
+  "chosenCount": "{count, plural, =0{Tap a game to choose it} other{{count} chosen}}",
+  "@chosenCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "chooseNone": "Choose none",
-  "chooseGame": "Choose this game",
   "chooseAll": "{count, plural, one{Choose 1 game} other{Choose all {count}}}",
   "@chooseAll": {
     "placeholders": {
@@ -1541,8 +1564,16 @@
       }
     }
   },
-  "analyseCount": "{count, plural, one{Analyse 1 game} other{Analyse {count} games}}",
-  "@analyseCount": {
+  "gamesNotAnalysed": "{count, plural, one{1 game not analysed} other{{count} games not analysed}}",
+  "@gamesNotAnalysed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "analyseLatest": "Analyse the latest {count}",
+  "@analyseLatest": {
     "placeholders": {
       "count": {
         "type": "int"
@@ -1559,9 +1590,21 @@
   },
   "gameNotReadable": "This game cannot be read.",
   "thisIsMe": "This is me",
-  "anySpeed": "Any speed",
-  "anyOutcome": "Any result",
-  "anySide": "Either side",
+  "filter": "Filter",
+  "filtersSet": "{count, plural, =0{Filter} other{Filter ({count})}}",
+  "@filtersSet": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "removeFilter": "Remove this filter",
+  "clearFilter": "Show all",
+  "filterSide": "Side",
+  "filterSpeed": "Speed",
+  "filterPeriod": "Time",
+  "filterOutcome": "Result",
   "loadingGames": "Asking {site}…",
   "@loadingGames": {
     "placeholders": {
@@ -1962,18 +2005,7 @@
   "replacesGame": "This ends the game that you are playing now, without a result. It stays under “Other games”.",
   "insightsTitle": "What your games say",
   "insightsIntro": "Where you lose points, and what you do well",
-  "overviewTab": "Overview",
-  "insightsNeedGames": "{count, plural, =0{None of your games is analysed yet.} one{Only 1 of your games is analysed so far.} other{Only {count} of your games are analysed so far.}} It takes {needed} to see what they have in common.",
-  "@insightsNeedGames": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      },
-      "needed": {
-        "type": "int"
-      }
-    }
-  },
+  "insightsTab": "Insights",
   "insightsNeedSide": "RookLab has to know which side you played. Say who you are, or choose it in the report on a game.",
   "insightsNothingLeft": "There are too few games like that to say anything.",
   "analyseSomeGames": "{count, plural, one{Analyse 1 game} other{Analyse {count} games}}",
@@ -2003,7 +2035,6 @@
       }
     }
   },
-  "allTime": "All time",
   "lastYear": "Last year",
   "lastQuarter": "Last 3 months",
   "lastMonth": "Last month",
@@ -2023,10 +2054,16 @@
       }
     }
   },
+  "accuracyInNumbers": "{percent}% accuracy",
+  "@accuracyInNumbers": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
   "workOnThis": "Work on this first",
-  "alsoWorthALook": "Also worth a look",
-  "whatYouDoWell": "What you do well",
-  "noFindings": "No single habit stands out. The mistakes themselves are on the next page.",
+  "noFindings": "No single habit stands out.",
   "seeGames": "See the games",
   "findingOneMistake": "One move decides your games",
   "aboutOneMistake": "{count} of your {losses} losses turned on a single move. Before it the game was open, and after it you were never back in it.",
@@ -2401,22 +2438,6 @@
       }
     }
   },
-  "keptCount": "{count, plural, one{1 game kept here} other{{count} games kept here}}",
-  "@keptCount": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "insightsTitleOf": "What the games of {name} say",
-  "@insightsTitleOf": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "youMeans": "“You” is {name} here.",
   "@youMeans": {
     "placeholders": {
@@ -2436,7 +2457,6 @@
       }
     }
   },
-  "seeAllInsights": "See everything",
   "soundsWood": "Wood",
   "downloads": "Downloads",
   "download": "Download",
@@ -3096,17 +3116,7 @@
       }
     }
   },
-  "openingsPlayed": "Openings played",
   "ratings": "Ratings",
-  "whatYouPlay": "What you play",
-  "whatSomebodyPlays": "What {name} plays",
-  "@whatSomebodyPlays": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
   "asWhite": "As White",
   "asBlack": "As Black",
   "whatYouPlayed": "What you played here",
@@ -3168,15 +3178,6 @@
     }
   },
   "stopLoading": "Stop",
-  "ratingsOf": "The ratings of {name}",
-  "@ratingsOf": {
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
-  },
-  "ratingsNeedAccount": "Add yourself as a player, and choose “This is me” on that page. Your ratings then show here.",
   "ratingsNotLoaded": "{site} did not answer.",
   "@ratingsNotLoaded": {
     "placeholders": {
@@ -3395,6 +3396,16 @@
       }
     }
   },
+  "monthName": "{date}",
+  "@monthName": {
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "MMMM",
+        "isCustomDateFormat": "true"
+      }
+    }
+  },
   "monthAndYear": "{date}",
   "@monthAndYear": {
     "placeholders": {
@@ -3405,6 +3416,7 @@
       }
     }
   },
+  "unknownDay": "Day not known",
   "solvePuzzles": "Solve puzzles",
   "enoughForToday": "Enough for today",
   "everythingRepeated": "Everything is repeated",
@@ -3608,7 +3620,7 @@
   "startTraining": "Start",
   "openThisOpening": "Open this opening",
   "playOneOn": "Play one of them on",
-  "overTimeTab": "Over time",
+  "overTime": "Over time",
   "nextButton": "Next button",
   "mistakesToSee": "{count, plural, =1{One mistake} other{{count} mistakes}}. Go through the moves, or tap the chart.",
   "@mistakesToSee": {

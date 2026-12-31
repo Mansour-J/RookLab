@@ -30,9 +30,8 @@ class AppShell extends StatefulWidget {
   /// computer has none.
   static bool hasBoardAndWayBack(String location) => switch (Uri.parse(location).pathSegments) {
     ['board', ...] => true,
-    ['games' || 'training', ..., 'plays'] => true,
-    ['games', ..., 'game', _] => true,
-    ['games' || 'training', ..., 'insights' || 'about', _, _] => true,
+    ['games' || 'training', ..., 'game', _] => true,
+    ['games' || 'training', ..., 'insights', _, _] => true,
     ['training', 'puzzles' || 'streak' || 'storm' || 'today' || 'mistakes' || 'openings', ...] =>
       true,
     ['training', 'repertoire' || 'traps', _, ...] => true,

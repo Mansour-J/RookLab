@@ -1,15 +1,11 @@
 import 'package:dartchess/dartchess.dart' show Move, Side;
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game_outcome.dart';
-import 'package:rooklab/chess/game_speed.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chessboard/mini_board.dart';
-import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/chess_colors.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
-import 'package:rooklab/notation/evaluation_bar.dart';
 import 'package:rooklab/notation/game_outcome_words.dart';
-import 'package:rooklab/notation/game_speed_words.dart';
 
 /// How a game ended on the board.
 typedef GameEnd = ({String fen, Move? lastMove});
@@ -25,9 +21,10 @@ GameEnd? endOf(String pgn) {
 }
 
 /// What a [GameCard] tells about a player.
-typedef CardPlayer = ({String name, int? rating, double? accuracy});
+typedef CardPlayer = ({String name, int? rating});
 
-/// A game in a list: how it ended on the board, who played, and what came out of it.
+/// A game in a list: how it ended on the board, against whom, and what came out of it. If it is not known whom the list
+/// is about, it has both players.
 class GameCard extends StatelessWidget {
   const GameCard({
     super.key,
@@ -36,11 +33,12 @@ class GameCard extends StatelessWidget {
     required this.black,
     required this.result,
     required this.side,
-    required this.speed,
     required this.details,
-    this.below,
+    this.spokenDetails,
+    this.progress,
+    this.isChosen,
     required this.onTap,
-    required this.trailing,
+    this.onLongPress,
   });
 
   final GameEnd? end;
@@ -53,33 +51,102 @@ class GameCard extends StatelessWidget {
   /// The side that this list is about, if that is known.
   final Side? side;
 
-  final GameSpeed? speed;
-
-  /// Such as when and where it was played.
+  /// Such as the speed, and what the analysis has found.
   final String details;
 
-  final Widget? below;
-  final VoidCallback onTap;
-  final Widget trailing;
+  /// For screen readers, if the [details] are too short for them.
+  final String? spokenDetails;
 
-  static const _boardSize = 80.0;
+  /// How far something is that takes a while.
+  final double? progress;
+
+  /// Whether it is one of those that the user has chosen. Null while there is nothing to choose.
+  final bool? isChosen;
+
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+
+  static const _boardSize = 64.0;
+
+  /// With less room than this for larger text, the result gets a line of its own.
+  static const _minWidth = 300.0;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final faint = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
-    final outcome = GameOutcome.of(result, side);
-    return Row(
+    final faint = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final name = theme.textTheme.titleMedium;
+    final outcome = switch (GameOutcome.of(result, side)) {
+      final outcome? => _Outcome(outcome.label(l10n), outcome: outcome),
+      // Without a side nobody has won or lost, and the result says it all.
+      null when side == null && result != '*' => _Outcome(result.replaceAll('1/2', '½')),
+      null => null,
+    };
+    final players = switch (side) {
+      Side.white => [black],
+      Side.black => [white],
+      null => [white, black],
+    };
+    final words = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: AsButton(
-            child: InkWell(
-              onTap: onTap,
-              child: Padding(
-                padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 4, 10),
-                child: Row(
+        Text.rich(
+          TextSpan(
+            children: [
+              for (final (index, (name: player, :rating)) in players.indexed) ...[
+                if (index > 0) TextSpan(text: ' – ', style: faint),
+                TextSpan(text: player, style: name),
+                if (rating != null) TextSpan(text: ' $rating', style: faint),
+              ],
+            ],
+          ),
+          maxLines: players.length,
+          overflow: TextOverflow.ellipsis,
+        ),
+        Text(
+          details,
+          semanticsLabel: [
+            // The board shows it to everybody else.
+            if (side != null) side == Side.white ? l10n.asWhite : l10n.asBlack,
+            spokenDetails ?? details,
+          ].join(', '),
+          style: faint,
+        ),
+        if (progress case final progress?)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: ExcludeSemantics(child: LinearProgressIndicator(value: progress)),
+          ),
+      ],
+    );
+    return MergeSemantics(
+      child: Semantics(
+        button: isChosen == null,
+        checked: isChosen,
+        child: InkWell(
+          onTap: onTap,
+          onLongPress: onLongPress,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final scale = MediaQuery.textScalerOf(context).scale(16) / 16;
+                final isNarrow = constraints.maxWidth < _minWidth * scale;
+                return Row(
                   children: [
+                    if (isChosen case final isChosen?)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(end: 12),
+                        child: ExcludeSemantics(
+                          child: Icon(
+                            isChosen ? Icons.check_box : Icons.check_box_outline_blank,
+                            color: isChosen
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
                     if (end case (:final fen, :final lastMove))
                       MiniBoard(
                         fen: fen,
@@ -89,141 +156,52 @@ class GameCard extends StatelessWidget {
                       )
                     else
                       const SizedBox.square(dimension: _boardSize),
-                    const SizedBox(width: 14),
+                    const SizedBox(width: 12),
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          _Player(white, Side.white, result),
-                          const SizedBox(height: 2),
-                          _Player(black, Side.black, result),
-                          const SizedBox(height: 6),
-                          Wrap(
-                            spacing: 10,
-                            runSpacing: 4,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              if (outcome != null) _Outcome(outcome),
-                              if (speed case final speed?)
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(speed.icon, size: 15, color: faint?.color),
-                                    const SizedBox(width: 3),
-                                    Flexible(child: Text(speed.label(l10n), style: faint)),
-                                  ],
-                                ),
-                              Text(details, style: faint),
-                            ],
-                          ),
-                          ?below,
-                        ],
-                      ),
+                      child: isNarrow && outcome != null
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [words, const SizedBox(height: 4), outcome],
+                            )
+                          : words,
                     ),
+                    if (outcome != null && !isNarrow) ...[const SizedBox(width: 12), outcome],
                   ],
-                ),
-              ),
+                );
+              },
             ),
           ),
         ),
-        trailing,
-        const SizedBox(width: 4),
-      ],
-    );
-  }
-}
-
-/// A line with the name of a player, what they scored, and how well they played.
-class _Player extends StatelessWidget {
-  const _Player(this.player, this.side, this.result);
-
-  final CardPlayer player;
-  final Side side;
-  final String result;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final (:name, :rating, :accuracy) = player;
-    final hasWon = result == (side == Side.white ? '1-0' : '0-1');
-    final percent = accuracy?.round().toString();
-    return Row(
-      children: [
-        Container(
-          width: 12,
-          height: 12,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: side == Side.white ? EvaluationBar.white : EvaluationBar.black,
-            border: Border.all(color: theme.colorScheme.outline),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Row(
-            children: [
-              Flexible(
-                child: Text(
-                  name,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: hasWon ? FontWeight.w700 : FontWeight.w400,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              if (rating != null)
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 6),
-                  child: Text(
-                    '$rating',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        if (percent != null)
-          Text(
-            l10n.accuracyOf(percent),
-            semanticsLabel: l10n.spokenAccuracy(percent),
-            style: theme.textTheme.titleSmall?.copyWith(
-              color: theme.colorScheme.forAccuracy(accuracy!),
-              fontWeight: FontWeight.w700,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-      ],
+      ),
     );
   }
 }
 
 class _Outcome extends StatelessWidget {
-  const _Outcome(this.outcome);
+  const _Outcome(this.label, {this.outcome});
 
-  final GameOutcome outcome;
+  final String label;
+
+  /// Null if it is not known for whom.
+  final GameOutcome? outcome;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
     final color = switch (outcome) {
-      GameOutcome.won => colors.goodMove,
-      GameOutcome.lost => colors.blunder,
-      GameOutcome.drawn => colors.onSurfaceVariant,
+      GameOutcome.won => theme.colorScheme.goodMove,
+      GameOutcome.lost => theme.colorScheme.blunder,
+      GameOutcome.drawn || null => theme.colorScheme.onSurfaceVariant,
     };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.12),
         borderRadius: const BorderRadius.all(Radius.circular(6)),
       ),
       child: Text(
-        outcome.label(AppLocalizations.of(context)),
-        style: Theme.of(context).textTheme.labelMedium
-            ?.copyWith(color: color, fontWeight: FontWeight.w700),
+        label,
+        style: theme.textTheme.labelLarge?.copyWith(color: color, fontWeight: FontWeight.w700),
       ),
     );
   }

@@ -15,8 +15,11 @@ import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/library/open_report.dart';
 import 'package:rooklab/library/played_games.dart';
 import 'package:rooklab/library/position_index.dart';
+import 'package:rooklab/notation/date_words.dart';
+import 'package:rooklab/notation/game_speed_words.dart';
 import 'package:rooklab/online/players.dart';
 import 'package:rooklab/storage/position_table.dart';
+import 'package:rooklab/training/training.dart' show clockProvider;
 
 /// Shows the games in which [position] occurred. See `FindGames`.
 Future<void> showPositionGames(
@@ -167,20 +170,19 @@ class _Card extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final (:played, :ply, move: _) = found;
     final game = played.game;
-    final day = game.playedAt.split(' ').first.replaceAll('.', '-');
+    final day = game.playedAt.split(' ').first;
     return GameCard(
       end: ref.watch(_endProvider((key: game.key, id: game.id))),
-      white: (name: game.white ?? l10n.white, rating: game.whiteRating, accuracy: null),
-      black: (name: game.black ?? l10n.black, rating: game.blackRating, accuracy: null),
+      white: (name: game.white ?? l10n.white, rating: game.whiteRating),
+      black: (name: game.black ?? l10n.black, rating: game.blackRating),
       result: game.result,
       side: played.side,
-      speed: played.speed,
       details: [
-        if (day.isNotEmpty && !day.contains('?')) day,
+        ?played.speed?.label(l10n),
+        ?dateInWords(l10n, day, now: ref.read(clockProvider)()),
         if (ply > 0) l10n.afterMoves((ply + 1) ~/ 2),
       ].join(' · '),
       onTap: onTap,
-      trailing: const SizedBox(width: 12),
     );
   }
 }

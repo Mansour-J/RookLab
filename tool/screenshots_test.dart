@@ -17,9 +17,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart'
     show
         ChoiceChip,
-        Checkbox,
+        PageStorageKey,
         ListView,
         CustomScrollView,
+        FilledButton,
         ListTile,
         OutlinedButton,
         Scaffold,
@@ -36,6 +37,7 @@ import 'package:rooklab/engine/tablebases.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/books/book_shelf.dart';
 import 'package:rooklab/features/books/reader_controller.dart';
+import 'package:rooklab/features/games/game_card.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/openings/openings_screen.dart';
 import 'package:rooklab/features/openings/repertoire_screen.dart';
@@ -362,9 +364,9 @@ void main() {
         final router = container.read(routerProvider)..go('/games/players/lichess/rookie');
         await tester.pumpAndSettle();
         await tester.pumpAndSettle();
-        // On a small screen they are not there before somebody scrolls.
+        // On a small screen it is not there before somebody scrolls.
         Future<void> scrollTo(Finder finder) async {
-          final list = find.byType(CustomScrollView);
+          final list = find.byKey(const PageStorageKey('games'));
           for (var i = 0; finder.evaluate().isEmpty; i++) {
             if (i == 100) fail('There is no ${finder.describeMatch(Plurality.one)}.');
             await tester.drag(list, const Offset(0, -100));
@@ -372,17 +374,16 @@ void main() {
           }
         }
 
-        await scrollTo(find.byType(Checkbox));
-        await tester.ensureVisible(find.byType(Checkbox).first);
-        await tester.pumpAndSettle();
-        await tester.tapAndSettle(find.byType(Checkbox).first);
         await _save(tester, '$prefix-player');
+        await tester.chooseGames();
+        await tester.tapAndSettle(find.byType(GameCard).first);
+        await _save(tester, '$prefix-player-chosen');
         router.go('/games/other');
         await tester.pumpAndSettle();
-        await scrollTo(find.text('Paul Morphy'));
-        await tester.ensureVisible(find.text('Paul Morphy'));
+        await scrollTo(gamesOf('Paul Morphy'));
+        await tester.ensureVisible(gamesOf('Paul Morphy'));
         await tester.pumpAndSettle();
-        await tester.tapAndSettle(find.text('Paul Morphy'));
+        await tester.tapAndSettle(gamesOf('Paul Morphy'));
         final report =
             ProviderScope.containerOf(tester.element(find.byType(Scaffold).first))
                 .read(reportProvider(id).notifier)
@@ -414,9 +415,10 @@ void main() {
         await _save(tester, '$prefix-games-with-insights');
         router.go('/games/insights');
         await tester.pumpAndSettle();
-        for (final tab in ['Mistakes', 'Over time']) {
-          await tester.tapAndSettle(find.widgetWithText(Tab, tab));
-          await _save(tester, '$prefix-insights-${tab.toLowerCase().replaceAll(' ', '-')}');
+        for (final part in ['Why your moves were mistakes', 'Over time']) {
+          await tester.ensureVisible(find.text(part));
+          await tester.pumpAndSettle();
+          await _save(tester, '$prefix-insights-${part.toLowerCase().replaceAll(' ', '-')}');
         }
         router.go('/games/insights/finding-unconverted');
         await tester.pumpAndSettle();
@@ -799,6 +801,7 @@ void main() {
       await tester.openAt('/games/players/lichess/rookie/ratings');
       await _save(tester, '$prefix-ratings');
       await tester.openAt('/games/players/lichess/rookie');
+      await tester.tapAndSettle(find.byTooltip('More').hitTestable());
       await tester.tapAndSettle(find.text('Add another account'));
       await _save(tester, '$prefix-join');
       await tester.tapAndSettle(find.widgetWithText(ListTile, 'rookie_too'));

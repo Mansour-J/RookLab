@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game_text.dart';
+import 'package:rooklab/features/games/game_card.dart';
 import 'package:rooklab/library/game_analysis.dart';
 import 'package:rooklab/library/game_library.dart';
 
@@ -61,11 +62,42 @@ const operaAnalysis = '''
 ]}
 ''';
 
+/// The rows of the games of [player], in any list of games.
+Finder gamesOf(String player) => find.byWidgetPredicate(
+  (it) => it is GameCard && (it.white.name == player || it.black.name == player),
+);
+
 extension LibraryTester on WidgetTester {
   /// Opens a part of the report, if there is room for it.
   Future<void> chooseTab(String label) async {
     final tab = find.widgetWithText(Tab, label).hitTestable();
     if (tab.evaluate().isNotEmpty) await tapAndSettle(tab);
+  }
+
+  /// Chooses [choice] with the filter of a player, such as “Blitz”, or takes it back.
+  Future<void> filterBy(String choice) async {
+    await tapAndSettle(
+      find
+          .byWidgetPredicate((it) => it is Text && (it.data ?? '').startsWith('Filter'))
+          .hitTestable(),
+    );
+    final chip = find.widgetWithText(ChoiceChip, choice);
+    await ensureVisible(chip);
+    await pumpAndSettle();
+    await tapAndSettle(chip);
+    await tapAndSettle(find.text('Close'));
+  }
+
+  /// Begins to choose single games of a player.
+  Future<void> chooseGames() async {
+    await tapAndSettle(find.byTooltip('More').hitTestable());
+    await tapAndSettle(find.text('Choose games'));
+  }
+
+  /// Says that the player whose page is open is the user, or takes it back.
+  Future<void> pressThisIsMe() async {
+    await tapAndSettle(find.byTooltip('More').hitTestable());
+    await tapAndSettle(find.widgetWithText(CheckboxMenuButton, 'This is me'));
   }
 
   GameLibrary get library => container().read(gameLibraryProvider.notifier);

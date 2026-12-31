@@ -72,7 +72,6 @@ void main() {
       '/training/woodpecker/set/train',
       '/training/spaced/set/train',
       '/training/spaced/set/more',
-      '/games/insights/plays',
     ];
     const others = [
       '/training',
@@ -81,6 +80,7 @@ void main() {
       '/training/woodpecker/set',
       '/training/spaced/set',
       '/games',
+      '/games/insights/plays',
       '/play',
     ];
 

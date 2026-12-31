@@ -12,6 +12,26 @@ String groupLocation(GameGroup group) => switch (group) {
   UserGames() => '/games/insights',
 };
 
+/// What there is to see about a group. Each is a tab with an address of its own, below that of the group.
+enum PlayerTab {
+  games(''),
+  insights('/insights'),
+  openings('/plays'),
+  ratings('/ratings');
+
+  const PlayerTab(this._path);
+
+  final String _path;
+
+  /// What comes behind the address of the page about [group]. The page about the user starts with what the games say,
+  /// because that is what leads there.
+  String pathFor(GameGroup group) => switch (this) {
+    insights when group is UserGames => '',
+    games when group is UserGames => '/games',
+    _ => _path,
+  };
+}
+
 /// The report on a game, from which going back leads to the page at [from].
 String gameLocation(String id, {String from = '/games'}) =>
     from == '/games' ? '$from/$id' : '$from/game/$id';

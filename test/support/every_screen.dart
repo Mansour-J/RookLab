@@ -20,6 +20,7 @@ import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/exercises/exercise_view.dart';
 import 'package:rooklab/features/books/book_shelf.dart';
 import 'package:rooklab/features/books/reader_controller.dart';
+import 'package:rooklab/features/games/game_card.dart';
 import 'package:rooklab/features/games/group_location.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/openings/openings_screen.dart';
@@ -247,25 +248,28 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   ].join('\n');
   await goToGames('/players/lichess/somebody');
   await check('a player');
-  await tester.drag(find.byType(CustomScrollView), const Offset(0, -500));
+  final games = find.byKey(const PageStorageKey('games'));
+  await tester.drag(games, const Offset(0, -500));
   await tester.pumpAndSettle();
   await check('games of a player');
-  await tester.drag(find.byType(CustomScrollView), const Offset(0, 500));
+  await tester.drag(games, const Offset(0, 1000));
   await tester.pumpAndSettle();
-  await tester.ensureVisible(find.text('Any speed'));
-  await tester.pumpAndSettle();
-  await tester.tapAndSettle(find.text('Any speed'));
+  await tester.tapAndSettle(find.widgetWithText(OutlinedButton, 'Filter').hitTestable());
   await check('filter');
-  await tester.tapAndSettle(find.widgetWithText(MenuItemButton, 'Correspondence'));
+  await tester.tapAndSettle(find.text('Close'));
+  await tester.filterBy('Correspondence');
+  await check('a player, filtered');
+  await tester.tapAndSettle(find.byTooltip('More').hitTestable());
+  await check('menu of a player');
+  await tester.tapAndSettle(find.text('Choose games'));
+  await check('nothing chosen yet');
   await tester.scrollUntilVisible(
-    find.byType(Checkbox),
+    find.byType(GameCard),
     100,
-    scrollable: find
-        .descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable))
-        .first,
+    scrollable: find.descendant(of: games, matching: find.byType(Scrollable)).first,
   );
   await tester.pumpAndSettle();
-  await tester.tapAndSettle(find.byType(Checkbox).first);
+  await tester.tapAndSettle(find.byType(GameCard).first);
   await check('chosen games of a player');
   await _openingsAndRatings(tester, goToGames, check);
   await goToGames();
@@ -315,10 +319,11 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await check('other games, with what they say');
   await goToInsights();
   await check('insights');
-  await tester.tapAndSettle(find.widgetWithText(Tab, 'Mistakes'));
-  await check('insights, mistakes');
-  await tester.tapAndSettle(find.widgetWithText(Tab, 'Over time'));
-  await check('insights, progress');
+  for (final part in ['further down', 'over time', 'the numbers']) {
+    await tester.drag(find.byKey(const PageStorageKey('insights')), const Offset(0, -600));
+    await tester.pumpAndSettle();
+    await check('insights, $part');
+  }
   await goToInsights('/cause-tactic');
   await check('games of a topic');
 
@@ -747,6 +752,7 @@ Future<void> _openingsAndRatings(
 
   container.read(playersProvider.notifier).see(GameSite.chessCom, 'another_quite_long_name_there');
   await go('/players/lichess/somebody');
+  await tester.tapAndSettle(find.byTooltip('More').hitTestable());
   await tester.tapAndSettle(find.text('Add another account'));
   await check('add another account');
   await tester.scrollUntilVisible(
@@ -761,6 +767,9 @@ Future<void> _openingsAndRatings(
   await go('/people/${person.id}/ratings');
   await check('ratings of two accounts');
   await go('/people/${person.id}/plays');
+  // The message that a site did not answer goes after a while.
+  await tester.pump(const Duration(seconds: 5));
+  await tester.pumpAndSettle();
   await tester.drag(find.byType(ListView).last, const Offset(0, -1500));
   await tester.pumpAndSettle();
   await check('openings of two accounts');
@@ -771,8 +780,7 @@ Future<void> _openingsAndRatings(
   await go();
   await check('players, with two accounts');
   await go('/people/${person.id}');
-  await tester.ensureVisible(find.text('Separate the accounts'));
-  await tester.pumpAndSettle();
+  await tester.tapAndSettle(find.byTooltip('More').hitTestable());
   await tester.tapAndSettle(find.text('Separate the accounts'));
 }
 

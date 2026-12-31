@@ -11,6 +11,7 @@ class LineChart extends StatelessWidget {
     required this.minRange,
     this.max,
     this.at,
+    this.height = 140,
   });
 
   final List<double> values;
@@ -25,6 +26,8 @@ class LineChart extends StatelessWidget {
 
   /// The highest value there can be.
   final double? max;
+
+  final double height;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +45,7 @@ class LineChart extends StatelessWidget {
     return Semantics(
       label: description,
       child: SizedBox(
-        height: 140,
+        height: height,
         child: Row(
           children: [
             Expanded(

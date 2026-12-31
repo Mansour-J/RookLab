@@ -7,7 +7,6 @@ import 'package:rooklab/chessboard/play_from.dart';
 import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/exercises/review_words.dart';
-import 'package:rooklab/features/insights/insights_scope.dart';
 import 'package:rooklab/features/insights/topic_words.dart';
 import 'package:rooklab/features/insights/topic_work.dart';
 import 'package:rooklab/insights/insights.dart';
@@ -53,7 +52,7 @@ class TopicScreen extends ConsumerWidget {
         tooltip: l10n.back,
         icon: const Icon(Icons.arrow_back),
       ),
-      title: Text(topic?.title(l10n, insights) ?? group.titleIn(l10n, ref)),
+      title: Text(topic?.title(l10n, insights) ?? l10n.insightsTitle),
       body: topic == null
           ? Center(child: isComplete ? Text(l10n.noSuchTopic) : const CircularProgressIndicator())
           : ListView.builder(
