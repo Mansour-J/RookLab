@@ -445,7 +445,8 @@ void main() {
       await tester.openSet([
         for (final seconds in [140, 130, 119, 95, 61, 59]) [seconds, seconds, seconds],
       ]);
-      await tester.scrollTo(find.text('Time for a puzzle, by cycle'));
+      await tester.ensureVisible(find.byType(ColumnChart).first);
+      await tester.pumpAndSettle();
       Rect? before;
       for (final time in ['2:20', '2:10', '1:59', '1:35', '1:01', '59 s']) {
         final text = find.descendant(of: find.byType(ColumnChart).first, matching: find.text(time));

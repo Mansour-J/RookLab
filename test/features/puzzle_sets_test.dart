@@ -8,6 +8,7 @@ import 'package:rooklab/features/training/theme_chips.dart';
 import 'package:rooklab/features/training/training_screen.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/spaced_table.dart';
+import 'package:rooklab/storage/training_table.dart';
 import 'package:rooklab/storage/woodpecker_table.dart';
 import 'package:rooklab/training/puzzles.dart';
 import 'package:rooklab/training/spaced_repetition.dart';
@@ -248,6 +249,31 @@ void main() {
         expect(tester.isInSight(find.text('Mixed').last), isTrue);
       });
     }
+
+    testWidgets('says the puzzle rating only once it says something', (tester) async {
+      await tester.startWith();
+      final table = TrainingTable(tester.container().read(databaseProvider));
+      void solve(int from, int to) {
+        for (var i = from; i < to; i++) {
+          table.addAttempt((
+            kind: TrainingKind.puzzle,
+            item: 'done$i',
+            isSolved: true,
+            rating: 1000 + 10 * i,
+            doneAt: DateTime(2026, 12, 1, 9, i),
+          ), id: 'done$i');
+        }
+        tester.container().read(trainingProvider.notifier).refresh();
+      }
+
+      solve(0, 9);
+      await tester.openAt('/training/sets/new');
+      await tester.tapLine('How hard');
+      expect(find.textContaining('comes after one more puzzle.'), findsOneWidget);
+      solve(9, 10);
+      await tester.pumpAndSettle();
+      expect(find.text('Your puzzle rating is 1090.'), findsOneWidget);
+    });
 
     testWidgets('keeps what was chosen when a phone is turned', (tester) async {
       await tester.startWith();

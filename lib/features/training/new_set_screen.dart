@@ -183,7 +183,13 @@ class _NewSetScreenState extends ConsumerState<NewSetScreen> {
     final count = _count =
         ref.watch(_countProvider((collection: collection, choice: _choice))).value ?? _count;
     final usualName = _usualName(l10n);
-    final rating = ref.watch(trainingProvider.select((state) => state.puzzleRating));
+    final level = ref.watch(
+      trainingProvider.select(
+        (state) => state.puzzlesUntilRating > 0
+            ? l10n.findingLevel(state.puzzlesUntilRating)
+            : l10n.yourRatingIs(state.puzzleRating),
+      ),
+    );
 
     Widget create({bool isBeside = false}) => _Create(
       isBeside: isBeside,
@@ -198,7 +204,7 @@ class _NewSetScreenState extends ConsumerState<NewSetScreen> {
     );
     final choices = [
       StatisticsTitle(l10n.yourSet, top: 8),
-      FoldingLines(_lines(l10n, rating), key: _linesKey),
+      FoldingLines(_lines(l10n, level), key: _linesKey),
       const SizedBox(height: 4),
       _more(l10n, collection, usualName),
     ];
@@ -257,7 +263,7 @@ class _NewSetScreenState extends ConsumerState<NewSetScreen> {
   }
 
   /// What the set is made of, and how much of it there is on a day.
-  List<Fold> _lines(AppLocalizations l10n, int rating) => [
+  List<Fold> _lines(AppLocalizations l10n, String level) => [
     (label: l10n.setThemes, value: _themes.inWords(l10n), builder: _themeChoice),
     (
       label: l10n.setDifficultyTitle,
@@ -271,7 +277,7 @@ class _NewSetScreenState extends ConsumerState<NewSetScreen> {
         _choice.lowest,
         _choice.highest,
       ),
-      builder: (_) => _difficultyChoice(l10n, rating),
+      builder: (_) => _difficultyChoice(l10n, level),
     ),
     (label: l10n.setSizeTitle, value: l10n.puzzlesInSet(_size), builder: _sizeChoice),
     switch (_method) {
@@ -325,10 +331,10 @@ class _NewSetScreenState extends ConsumerState<NewSetScreen> {
     );
   }
 
-  Widget _difficultyChoice(AppLocalizations l10n, int rating) => Column(
+  Widget _difficultyChoice(AppLocalizations l10n, String level) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      _About(l10n.yourRatingIs(rating)),
+      _About(level),
       RangeSlider(
         values: _range,
         min: _lowest.toDouble(),
