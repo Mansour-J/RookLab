@@ -257,16 +257,17 @@ class SpacedTable {
     ];
   }
 
-  /// When puzzles were done, also those of deleted sets, and how many. As exact as the days need it, for the same
-  /// reason as in Woodpecker.
-  List<({DateTime at, int count})> readTimes() => [
+  /// When puzzles were done, also those of deleted sets, how many, and how many of them were solved. As exact as the
+  /// days need it, for the same reason as in Woodpecker.
+  List<({DateTime at, int count, int solved})> readTimes() => [
     for (final row in _database.select(
-      'SELECT done_at / $quarter AS quarter, count(*) AS count FROM spaced_log '
+      "SELECT done_at / $quarter AS quarter, count(*) AS count, sum(event <> 'missed') AS solved FROM spaced_log "
       "WHERE event NOT IN ('paused', 'resumed', 'restarted') GROUP BY quarter",
     ))
       (
         at: DateTime.fromMillisecondsSinceEpoch((row['quarter'] as int) * quarter),
         count: row['count'] as int,
+        solved: row['solved'] as int,
       ),
   ];
 

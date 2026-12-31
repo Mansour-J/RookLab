@@ -37,19 +37,21 @@ final class TrainingState {
   /// The oldest first.
   final List<AttemptRow> attempts;
 
-  /// When puzzles of sets were done, and how many: in Woodpecker and by spaced repetition. They are no [attempts],
-  /// because most of them come again and again, and say nothing about how good the user is.
-  final List<({DateTime at, int count})> inSets;
+  /// When puzzles of sets were done, how many, and how many of them were solved: in Woodpecker and by spaced
+  /// repetition. They are no [attempts], because most of them come again and again, and say nothing about how good the
+  /// user is.
+  final List<({DateTime at, int count, int solved})> inSets;
 
   /// The start of the current day.
   final DateTime today;
 
   List<ReviewRow> reviews(TrainingKind kind) => _reviews[kind] ?? const [];
 
-  /// What should be done today, that which has been waiting the longest first.
-  List<ReviewRow> due(TrainingKind kind) => [
+  /// What should be done today, that which has been waiting the longest first. With [inDays], what will be due then if
+  /// nothing is done before.
+  List<ReviewRow> due(TrainingKind kind, {int inDays = 0}) => [
     for (final review in reviews(kind))
-      if (review.dueAt case final dueAt? when dueAt.isBefore(dayAfter(today, 1))) review,
+      if (review.dueAt case final dueAt? when dueAt.isBefore(dayAfter(today, inDays + 1))) review,
   ];
 
   int known(TrainingKind kind) => reviews(kind).where((review) => review.dueAt == null).length;
@@ -84,6 +86,20 @@ final class TrainingState {
 
   late final int puzzleRating = puzzles.lastOrNull?.rating ?? initialPuzzleRating;
 
+  /// How many puzzles of any kind the user has done, and how many of them they have solved. Those of sets count each
+  /// time.
+  late final ({int solved, int count}) allPuzzles = () {
+    final attempted = attempts.where(
+      (it) => it.kind == TrainingKind.puzzle || it.kind == TrainingKind.ownPuzzle,
+    );
+    var (solved, count) = (attempted.where((it) => it.isSolved).length, attempted.length);
+    for (final it in inSets) {
+      solved += it.solved;
+      count += it.count;
+    }
+    return (solved: solved, count: count);
+  }();
+
   /// Whether the user has trained anything yet.
   bool get isEmpty => attempts.isEmpty && inSets.isEmpty;
 
@@ -101,7 +117,7 @@ final class TrainingState {
   late final int daysInARow = () {
     final days = {
       for (final attempt in attempts) dayOf(attempt.doneAt),
-      for (final (:at, count: _) in inSets) dayOf(at),
+      for (final (:at, count: _, solved: _) in inSets) dayOf(at),
     };
     var day = days.contains(today) ? today : dayAfter(today, -1);
     var count = 0;
