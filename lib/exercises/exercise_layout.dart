@@ -147,8 +147,8 @@ class _ExerciseLayoutState extends State<ExerciseLayout> {
       isBeside: isBeside,
       question: [
         ...widget.question,
-        // Beside the board, it is at the bottom all the time.
-        if (!isBeside && (progress?.isOver ?? false))
+        // Beside the board, it is at the bottom all the time. A puzzle counts as missed before it is done.
+        if (!isBeside && helpButton == null && (progress?.isOver ?? false))
           if (progress!.summary(l10n) case final summary?) ...[
             const SizedBox(height: 4),
             Text(

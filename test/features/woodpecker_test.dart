@@ -509,7 +509,7 @@ void main() {
     await tester.tapAndSettle(find.text('Back to the set'));
     expect(find.byType(ExerciseView), findsNothing);
     // The button leads to all of them.
-    await tester.tapAndSettle(tester.button('Look'));
+    await tester.pressButton('Look');
     expect(find.text('Puzzle 1 of 2'), findsOneWidget);
     await tester.letOtherSideMove();
     await tester.binding.handlePopRoute();

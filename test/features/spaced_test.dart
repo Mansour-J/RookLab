@@ -123,7 +123,8 @@ void main() {
     expect(find.textContaining('after 5, 15', skipOffstage: false), findsNothing);
     await tester.tapAndSettle(tester.button('Create and start'));
     await tester.letOtherSideMove();
-    expect(find.text('1 of 10 · new'), findsOneWidget);
+    expect(find.text('1 of 10'), findsOneWidget);
+    expect(find.text('You have not seen this one yet.'), findsOneWidget);
 
     expect(tester.set.name, 'Mate in 1, Mate in 2');
     expect(tester.set.themes, {PuzzleTheme.mateIn1, PuzzleTheme.mateIn2});
@@ -165,7 +166,8 @@ void main() {
     // Whoever wants more gets it all the same.
     await tester.tapAndSettle(find.widgetWithText(OutlinedButton, 'Learn 5 new ones'));
     await tester.letOtherSideMove();
-    expect(find.text('1 of 5 · new'), findsOneWidget);
+    expect(find.text('1 of 5'), findsOneWidget);
+    expect(find.text('You have not seen this one yet.'), findsOneWidget);
   });
 
   testWidgets('goes through what is due, and then new puzzles', (tester) async {

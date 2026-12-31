@@ -1,6 +1,7 @@
 // What all pages have in common on which the user has to find a move.
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,6 +18,7 @@ import 'package:rooklab/features/training/training_screen.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/l10n/app_localizations_en.dart';
 import 'package:rooklab/storage/database.dart';
+import 'package:rooklab/storage/spaced_table.dart';
 import 'package:rooklab/storage/woodpecker_table.dart';
 import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/spaced_repetition.dart';
@@ -487,6 +489,50 @@ void main() {
         find.bySemanticsLabel('Today: 3 of 20, and 1 again. 1 found, 1 missed'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('fits beside the clock of a small phone', (tester) async {
+      await tester.startApp(screen: Screens.smallPhone, onBoard: false);
+      addSpacedSet(
+        tester.container().read(databaseProvider),
+        [for (var i = 0; i < 20; i++) shortPuzzle('p$i')],
+        plan: const SpacedPlan(inOneGo: 20, atOnce: 50),
+        id: 'set',
+        now: DateTime.now(),
+      );
+      tester.container().invalidate(spacedProvider);
+      await tester.openAt('/training/spaced/set/train');
+      await tester.letOtherSideMove();
+      // Ten minutes make the clock wider.
+      await tester.pump(const Duration(minutes: 11));
+      for (var i = 1; i <= 12; i++) {
+        await tester.pressButton('Hint');
+        await tester.pressButton('Show the move');
+        if (i == 12) break;
+        await tester.pressButton('Next puzzle');
+        await tester.letOtherSideMove();
+      }
+      final count = find.text('12 of 20, and 12 again');
+      expect(count, findsOneWidget);
+      expect(tester.renderObject<RenderParagraph>(count).didExceedMaxLines, isFalse);
+    });
+
+    testWidgets('says how it went only once the last one is done', (tester) async {
+      await tester.startApp(screen: Screens.phone, onBoard: false);
+      addSet(
+        tester.container().read(databaseProvider),
+        [shortPuzzle('a')],
+        id: 'set',
+        now: DateTime.now(),
+      );
+      tester.container().invalidate(woodpeckerProvider);
+      await tester.openAt('/training/woodpecker/set/train');
+      await tester.letOtherSideMove();
+      await tester.pressButton('Hint');
+      expect(find.text('Missed, because of the hint'), findsOneWidget);
+      expect(find.text('1 missed'), findsNothing);
+      await tester.pressButton('Show the move');
+      expect(find.text('1 missed'), findsOneWidget);
     });
 
     testWidgets('is one bar if there are too many for marks', (tester) async {
