@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rooklab/storage/puzzle_file.dart';
 import 'package:rooklab/training/exercise.dart';
 import 'package:rooklab/training/puzzle_source.dart';
 import 'package:rooklab/training/read_asset.dart';
@@ -56,6 +57,9 @@ final class Puzzle {
     required Iterable<String> themes,
   }) => Puzzle._(id, rating, fen, moves, {for (final theme in themes) ?_themes[theme]});
 
+  factory Puzzle.fromRow(PuzzleRow row) =>
+      Puzzle.of(id: row.id, rating: row.rating, fen: row.fen, moves: row.moves, themes: row.themes);
+
   static final _themes = PuzzleTheme.values.asNameMap();
 
   /// The name of the puzzle on Lichess.
@@ -70,6 +74,15 @@ final class Puzzle {
   final String _moves;
 
   final Set<PuzzleTheme> themes;
+
+  /// To store it.
+  PuzzleRow get row => (
+    id: id,
+    rating: rating,
+    fen: _fen,
+    moves: _moves,
+    themes: [for (final theme in themes) theme.name],
+  );
 
   Exercise start() {
     final position = Chess.fromSetup(Setup.parseFen(_fen));

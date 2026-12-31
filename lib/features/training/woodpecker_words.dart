@@ -1,0 +1,76 @@
+import 'package:rooklab/features/training/training_words.dart';
+import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/training/training.dart';
+import 'package:rooklab/training/woodpecker.dart';
+
+const setsLocation = '/training/woodpecker';
+
+/// The address of a set.
+String setLocation(String id) => '$setsLocation/$id';
+
+extension DurationWords on Duration {
+  /// As exact as somebody wants to know it: tenths of a second only for something fast.
+  String inWords(AppLocalizations l10n) {
+    if (inMilliseconds < 9950) return l10n.seconds((inMilliseconds / 1000).toStringAsFixed(1));
+    final seconds = (inMilliseconds / 1000).round();
+    if (seconds < 60) return l10n.seconds('$seconds');
+    if (seconds < 600) return l10n.minutesAndSeconds(seconds ~/ 60, seconds % 60);
+    final minutes = (seconds / 60).round();
+    return minutes < 60
+        ? l10n.minutesOnly(minutes)
+        : l10n.hoursAndMinutes(minutes ~/ 60, minutes % 60);
+  }
+}
+
+extension WoodpeckerSetWords on WoodpeckerSet {
+  /// What it is made of.
+  String contents(AppLocalizations l10n) => [
+    theme?.label(l10n) ?? l10n.mixedThemes,
+    l10n.puzzlesInSet(size),
+    l10n.ratedBetween(lowest, highest),
+  ].join(' · ');
+
+  /// How many days there are from [today] until the next cycle begins.
+  int daysUntilNext(DateTime today) =>
+      // At noon, because some days have 23 hours.
+      nextOn!.add(const Duration(hours: 12)).difference(today).inDays;
+
+  /// What there is to do with it.
+  String status(AppLocalizations l10n, DateTime today) => switch (stageOn(today)) {
+    SetStage.fresh || SetStage.ready => l10n.setIsReadyHere(currentNumber),
+    SetStage.open => '${l10n.cycleNumber(currentNumber)}: ${l10n.puzzlesDoneOf(open!.done, size)}',
+    SetStage.resting => l10n.setRests(daysUntilNext(today), currentNumber),
+    SetStage.through => l10n.allCyclesDone(finished.length),
+  };
+
+  /// Whether it is waiting for the user.
+  bool isWaiting(DateTime today) => switch (stageOn(today)) {
+    SetStage.fresh || SetStage.open || SetStage.ready => true,
+    SetStage.resting || SetStage.through => false,
+  };
+}
+
+/// The most important thing to know about all sets, and whether one is waiting. Null without any.
+({String text, bool isWaiting})? statusOf(
+  List<WoodpeckerSet> sets,
+  AppLocalizations l10n,
+  TrainingState training,
+) {
+  final today = training.today;
+  final waiting = sets.where((set) => set.isWaiting(today)).toList();
+  final resting = sets.where((set) => set.stageOn(today) == SetStage.resting).toList()
+    ..sort((a, b) => a.nextOn!.compareTo(b.nextOn!));
+  return switch ((waiting, resting)) {
+    _ when sets.isEmpty => null,
+    ([final set], _) => (
+      text: switch (set.open) {
+        final open? => l10n.setInCycle(set.name, open.number, open.done, set.size),
+        null => l10n.setIsReady(set.name, set.currentNumber),
+      },
+      isWaiting: true,
+    ),
+    ([_, ...], _) => (text: l10n.setsWaiting(waiting.length), isWaiting: true),
+    (_, [final next, ...]) => (text: '${next.name}: ${next.status(l10n, today)}', isWaiting: false),
+    _ => (text: l10n.allSetsDone, isWaiting: false),
+  };
+}

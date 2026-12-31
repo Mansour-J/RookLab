@@ -45,6 +45,7 @@ enum EventKind {
     Property.place,
   }),
   runFinish('training:run_finish', {Property.kind, Property.score, Property.end}),
+  cycleFinish('training:cycle_finish', {Property.cycle}),
   openingLearn('training:opening_learn', {Property.way}),
   puzzleDecide('training:puzzle_decide', {Property.decision}),
   feedbackOpen('settings:feedback_open'),
@@ -65,6 +66,7 @@ enum EventKind {
 /// What can be said about an event. Each means the same wherever it is used.
 enum Property {
   area,
+  cycle,
   daysOfUse,
   decision,
   download,
@@ -97,6 +99,7 @@ enum Property {
   /// be sent about an event.
   Set<Object> get allowed => switch (this) {
     area => _names(Area.values),
+    cycle => _cycles.names,
     daysOfUse => _days.names,
     decision => {for (final status in PuzzleStatus.values) status._decision},
     download => _names(Download.values),
@@ -108,6 +111,7 @@ enum Property {
     kind => {
       ..._names(TrainingKind.values),
       ..._names(RunKind.values),
+      _woodpecker,
     }..remove(TrainingKind.repertoire.name),
     level => _ratings.names,
     minutes => {for (final mark in Event.visitMarks) '$mark'},
@@ -144,6 +148,7 @@ enum Area {
   puzzles,
   streak,
   storm,
+  woodpecker,
   mistakes,
   openings,
   traps,
@@ -276,6 +281,19 @@ final class Event {
          Property.place: _nameOf(place),
        });
 
+  /// A puzzle in a set that comes again and again.
+  Event.woodpeckerPuzzle({required bool isSolved, required int rating})
+    : this._(EventKind.exerciseFinish, {
+        Property.kind: _woodpecker,
+        Property.isSolved: isSolved,
+        Property.level: _ratings.of(rating),
+        Property.place: _nameOf(ExercisePlace.training),
+      });
+
+  /// Somebody is through with the cycle of a set that has this [number].
+  Event.cycleFinish(int number)
+    : this._(EventKind.cycleFinish, {Property.cycle: _cycles.of(number)});
+
   Event.runFinish(RunKind kind, {required int score, required RunEnd end})
     : this._(EventKind.runFinish, {
         Property.kind: _nameOf(kind),
@@ -332,6 +350,10 @@ extension on PuzzleStatus {
   };
 }
 
+/// The kind of an exercise that is not among the [TrainingKind]s, because it has a table of its own.
+const _woodpecker = 'woodpecker';
+
+const _cycles = _Ranges([1, 2, 3, 4, 5, 6, 7, 8]);
 const _days = _Ranges([0, 1, 7, 30]);
 const _moves = _Ranges([0, 10, 30, 60]);
 const _ratings = _Ranges([0, 1000, 1400, 1800, 2200]);

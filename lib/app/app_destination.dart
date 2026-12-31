@@ -30,6 +30,7 @@ import 'package:rooklab/features/settings/marks_screen.dart';
 import 'package:rooklab/features/settings/settings_part.dart';
 import 'package:rooklab/features/settings/settings_screen.dart';
 import 'package:rooklab/features/training/mistakes_screen.dart';
+import 'package:rooklab/features/training/new_set_screen.dart';
 import 'package:rooklab/features/training/own_puzzle_list.dart';
 import 'package:rooklab/features/training/own_puzzle_screen.dart';
 import 'package:rooklab/features/training/own_puzzles_screen.dart';
@@ -41,6 +42,9 @@ import 'package:rooklab/features/training/streak_screen.dart';
 import 'package:rooklab/features/training/today_screen.dart';
 import 'package:rooklab/features/training/training_screen.dart';
 import 'package:rooklab/features/training/traps_screen.dart';
+import 'package:rooklab/features/training/woodpecker_screen.dart';
+import 'package:rooklab/features/training/woodpecker_set_screen.dart';
+import 'package:rooklab/features/training/woodpecker_train_screen.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/online/online_game.dart';
@@ -274,6 +278,23 @@ enum AppDestination {
       GoRoute(path: 'puzzles', builder: (_, _) => const PuzzleScreen()),
       GoRoute(path: 'streak', builder: (_, _) => const StreakScreen()),
       GoRoute(path: 'storm', builder: (_, _) => const StormScreen()),
+      GoRoute(
+        path: 'woodpecker',
+        builder: (_, _) => const WoodpeckerScreen(),
+        routes: [
+          GoRoute(path: 'new', builder: (_, _) => const NewSetScreen()),
+          GoRoute(
+            path: ':id',
+            builder: (_, state) => WoodpeckerSetScreen(state.pathParameters['id']!),
+            routes: [
+              GoRoute(
+                path: 'train',
+                builder: (_, state) => WoodpeckerTrainScreen(state.pathParameters['id']!),
+              ),
+            ],
+          ),
+        ],
+      ),
       GoRoute(
         path: 'own',
         builder: (_, _) => OwnPuzzlesScreen(

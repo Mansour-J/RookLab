@@ -1,16 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:rooklab/chessboard/mini_board.dart';
-import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/chess_colors.dart';
-import 'package:rooklab/design/theme.dart';
-import 'package:rooklab/exercises/exercise_view.dart';
+import 'package:rooklab/features/training/reviewed_puzzles.dart';
 import 'package:rooklab/features/training/training_page.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
-import 'package:rooklab/training/puzzles.dart';
-
-/// A puzzle to look at again, and why.
-typedef ReviewedPuzzle = ({Puzzle puzzle, String reason, bool isSolved});
 
 /// How a run went: the score, the numbers behind it, and the puzzles that are worth another look.
 class RunResult extends ConsumerStatefulWidget {
@@ -64,29 +57,13 @@ class _RunResultState extends ConsumerState<RunResult> {
       },
       child: switch (_open) {
         null => _page(l10n),
-        final index => _exercise(l10n, index),
+        final index => PuzzleReview(
+          widget.toReview,
+          index: index,
+          closeLabel: l10n.backToResult,
+          onSelected: _review,
+        ),
       },
-    );
-  }
-
-  Widget _exercise(AppLocalizations l10n, int index) {
-    final (:puzzle, :reason, isSolved: _) = widget.toReview[index];
-    final exercise = puzzle.start();
-    final isLast = index == widget.toReview.length - 1;
-    return ExerciseView(
-      key: ObjectKey(puzzle),
-      exercise: exercise,
-      title: l10n.reviewedPuzzle(index + 1, widget.toReview.length),
-      subtitle: reason,
-      question: l10n.puzzleQuestion(exercise.side.name),
-      seenText: l10n.puzzleSeen,
-      detailsOf: (_) => [const SizedBox(height: 12), Text(l10n.ratingIs(puzzle.rating))],
-      // This is only to understand them, and changes neither the score nor the rating.
-      onFinished: (_) {},
-      nextLabel: isLast ? l10n.backToResult : l10n.nextPuzzle,
-      onNext: () => _review(isLast ? null : index + 1),
-      closeLabel: l10n.backToResult,
-      onClose: () => _review(null),
     );
   }
 
@@ -173,67 +150,9 @@ class _RunResultState extends ConsumerState<RunResult> {
               ),
             ),
             for (final (index, item) in toReview.indexed)
-              _PuzzleRow(item, onTap: () => _review(index)),
+              ReviewedPuzzleRow(item, onTap: () => _review(index)),
           ],
         ],
-      ),
-    );
-  }
-}
-
-class _PuzzleRow extends StatelessWidget {
-  const _PuzzleRow(this.item, {required this.onTap});
-
-  final ReviewedPuzzle item;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final (:puzzle, :reason, :isSolved) = item;
-    // As the user first saw it, after the move of the other side.
-    final exercise = puzzle.start().answer();
-    return AsButton(
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          borderRadius: AppTheme.cardRadius,
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(
-              children: [
-                MiniBoard(
-                  fen: exercise.game.position.fen,
-                  size: 72,
-                  lastMove: exercise.line.first,
-                  orientation: exercise.side,
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(l10n.ratingIs(puzzle.rating), style: theme.textTheme.titleSmall),
-                      Text(
-                        reason,
-                        style: theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(
-                  isSolved ? Icons.hourglass_bottom : Icons.cancel,
-                  size: 20,
-                  color: isSolved ? colors.onSurfaceVariant : colors.blunder,
-                ),
-                const SizedBox(width: 8),
-              ],
-            ),
-          ),
-        ),
       ),
     );
   }

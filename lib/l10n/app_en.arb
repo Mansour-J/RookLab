@@ -3463,5 +3463,553 @@
   "isOff": "Off",
   "gotIt": "Got it",
   "backToPuzzlePlayers": "Back to the players",
-  "getGames": "Get the games"
+  "getGames": "Get the games",
+  "woodpecker": "Woodpecker",
+  "woodpeckerIntro": "The same puzzles again and again, until you see the answers at once",
+  "noSetsYet": "You have no sets of puzzles yet.",
+  "aboutWoodpecker": "Solve a set of puzzles once, however long that takes. Then solve the same set again, and again, faster each time. In the end you do not work out the answers any more: you see them.",
+  "createSet": "Create a set",
+  "newSet": "New set",
+  "backToSets": "Back to your sets",
+  "backToSet": "Back to the set",
+  "setGone": "This set is no longer there.",
+  "setDeleted": "Set deleted",
+  "deleteSet": "Delete the set",
+  "puzzlesInSet": "{count, plural, =1{1 puzzle} other{{count} puzzles}}",
+  "@puzzlesInSet": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ratedBetween": "rated {lowest} to {highest}",
+  "@ratedBetween": {
+    "placeholders": {
+      "lowest": {
+        "type": "int"
+      },
+      "highest": {
+        "type": "int"
+      }
+    }
+  },
+  "mixedThemes": "Mixed",
+  "mixedPuzzles": "Mixed puzzles",
+  "oneTheme": "One theme",
+  "setThemeTitle": "What the puzzles are about",
+  "setDifficultyTitle": "How hard they are",
+  "setDifficulty": "{range, select, all{Easy to very hard} upTo{Up to {highest}} from{From {lowest}} other{From {lowest} to {highest}}}",
+  "@setDifficulty": {
+    "placeholders": {
+      "range": {
+        "type": "String"
+      },
+      "lowest": {
+        "type": "int"
+      },
+      "highest": {
+        "type": "int"
+      }
+    }
+  },
+  "yourRatingIs": "Your puzzle rating is {rating}.",
+  "@yourRatingIs": {
+    "placeholders": {
+      "rating": {
+        "type": "int"
+      }
+    }
+  },
+  "setSizeTitle": "How many",
+  "setSizeHint": "100 are a good start. With more, a cycle takes longer, and more stays.",
+  "setName": "Name of the set",
+  "setPlanTitle": "The plan",
+  "puzzlesToChooseFrom": "{count, plural, =0{No puzzle fits. Choose something else.} =1{1 puzzle fits.} other{{count} puzzles fit.}}",
+  "@puzzlesToChooseFrom": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "fewerPuzzles": "{count, plural, =1{Only 1 puzzle fits} other{Only {count} puzzles fit}}, so the set gets no more.",
+  "@fewerPuzzles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "setNotCreated": "The puzzles could not be read.",
+  "planCycles": "{count, plural, =1{1 cycle} other{{count} cycles}}",
+  "@planCycles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aboutCycles": "A cycle is once through all puzzles of the set. The method has seven.",
+  "planGoal": "{percent, select, 50{Half the time of the cycle before} 100{Any time will do} other{{percent}% of the time of the cycle before}}",
+  "@planGoal": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
+  "planBreak": "{days, plural, =0{No break between cycles} =1{The next cycle begins a day later} other{The next cycle begins {days} days later}}",
+  "@planBreak": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "orderTitle": "Order of the puzzles",
+  "orderSame": "Always the same",
+  "orderShuffled": "Mixed anew",
+  "orderHardestFirst": "Hardest first",
+  "aboutOrder": "{order, select, same{The easiest first. From one cycle to the next, nothing but you has changed.} shuffled{Another order in every cycle, so that you do not learn what comes next.} other{First what you missed in the last cycle, then what took you the longest.}}",
+  "@aboutOrder": {
+    "placeholders": {
+      "order": {
+        "type": "String"
+      }
+    }
+  },
+  "forAllSets": "For all sets",
+  "showWoodpeckerClock": "Show the clock, and how long a puzzle took last time",
+  "setOptions": "Options",
+  "endCycle": "End this cycle",
+  "aboutEndCycle": "{left, plural, =1{1 puzzle of cycle {number} is not done yet. The cycle counts without it.} other{{left} puzzles of cycle {number} are not done yet. The cycle counts without them.}}",
+  "@aboutEndCycle": {
+    "placeholders": {
+      "left": {
+        "type": "int"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "cycleNumber": "Cycle {number}",
+  "@cycleNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "cycleOf": "Cycle {number} of {count}",
+  "@cycleOf": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "cycleAndPuzzle": "Cycle {cycle} · {number} of {count}",
+  "@cycleAndPuzzle": {
+    "placeholders": {
+      "cycle": {
+        "type": "int"
+      },
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "startCycle": "Start cycle {number}",
+  "@startCycle": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "startCycleNow": "Start cycle {number} now",
+  "@startCycleNow": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "goOnWithCycle": "Go on",
+  "oneMoreCycle": "One more cycle",
+  "aboutFirstCycle": "Solve every puzzle once, however long it takes. All later cycles are compared with this one.",
+  "cycleDone": "Cycle {number} is done",
+  "@cycleDone": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "allCyclesDone": "{count, plural, =1{The cycle is done} other{All {count} cycles are done}}",
+  "@allCyclesDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "restUntil": "{days, plural, =1{Let it rest until tomorrow.} other{Let it rest for {days} days.}} After a break you find out what has stayed.",
+  "@restUntil": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "goalForCycle": "Your goal: {goal} for a puzzle. In cycle {number} it was {average}.",
+  "@goalForCycle": {
+    "placeholders": {
+      "goal": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      },
+      "average": {
+        "type": "String"
+      }
+    }
+  },
+  "nextCycleIsReady": "The same puzzles again, with fresh eyes. In cycle {number} a puzzle took {average}.",
+  "@nextCycleIsReady": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "average": {
+        "type": "String"
+      }
+    }
+  },
+  "fromFirstToLast": "A puzzle took {first} in cycle 1, and {last} in cycle {number}.",
+  "@fromFirstToLast": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "last": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "puzzlesDoneOf": "{done} of {count} done",
+  "@puzzlesDoneOf": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "restTookBefore": "{left, plural, =1{The last one} other{The other {left}}} took {time} in cycle {number}.",
+  "@restTookBefore": {
+    "placeholders": {
+      "left": {
+        "type": "int"
+      },
+      "time": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "cyclesDoneOf": "{done} of {count} cycles are done",
+  "@cyclesDoneOf": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "solvedAtOnce": "Solved at once",
+  "totalTime": "Total time",
+  "pointsMore": "{points, plural, =1{1 point more} other{{points} points more}} than in cycle {number}",
+  "@pointsMore": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "pointsLess": "{points, plural, =1{1 point less} other{{points} points less}} than in cycle {number}",
+  "@pointsLess": {
+    "placeholders": {
+      "points": {
+        "type": "int"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "asInCycle": "as in cycle {number}",
+  "@asInCycle": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "lessTime": "{percent}% less than in cycle {number}",
+  "@lessTime": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "moreTime": "{percent}% more than in cycle {number}",
+  "@moreTime": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "percent": "{value}%",
+  "@percent": {
+    "placeholders": {
+      "value": {
+        "type": "int"
+      }
+    }
+  },
+  "timeByCycle": "Time for a puzzle, by cycle",
+  "solvedByCycle": "Solved at once, by cycle",
+  "goalMark": "Your goal",
+  "goalReached": "{time}, and the goal was {goal}",
+  "@goalReached": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "goal": {
+        "type": "String"
+      }
+    }
+  },
+  "allCycles": "All cycles",
+  "solvedAndMissed": "{solved} solved, {missed} missed",
+  "@solvedAndMissed": {
+    "placeholders": {
+      "solved": {
+        "type": "int"
+      },
+      "missed": {
+        "type": "int"
+      }
+    }
+  },
+  "stubbornTitle": "Not getting better yet",
+  "aboutStubborn": "Missed the last time, or no faster than the first time. Look at them again without the clock.",
+  "nothingStubborn": "You solved every puzzle the last time, and none takes you longer than at first.",
+  "missedTimes": "{missed, plural, =1{Missed once} =2{Missed twice} other{Missed {missed} times}} in {count, plural, =1{1 cycle} other{{count} cycles}}",
+  "@missedTimes": {
+    "placeholders": {
+      "missed": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noFaster": "{last}, and {first} the first time",
+  "@noFaster": {
+    "placeholders": {
+      "last": {
+        "type": "String"
+      },
+      "first": {
+        "type": "String"
+      }
+    }
+  },
+  "showAllOf": "{count, plural, other{Show all {count}}}",
+  "@showAllOf": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "byThemeInCycle": "By theme, in cycle {number}",
+  "@byThemeInCycle": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "chartsLater": "After the second cycle, you see here how much faster you have become.",
+  "woodpeckerRules": "A wrong move or a hint counts as missed.",
+  "missedInCycle": "That is how it goes. It comes back in the next cycle.",
+  "hintInCycle": "Found, but with a hint, so it counts as missed.",
+  "lastTimeWas": "Last time: {time}",
+  "@lastTimeWas": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "lastTimeMissed": "Last time: missed after {time}",
+  "@lastTimeMissed": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "fasterThanLast": "{time}, that is {difference} faster than last time",
+  "@fasterThanLast": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "difference": {
+        "type": "String"
+      }
+    }
+  },
+  "slowerThanLast": "{time}, that is {difference} slower than last time",
+  "@slowerThanLast": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "difference": {
+        "type": "String"
+      }
+    }
+  },
+  "tookTime": "It took you {time}",
+  "@tookTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "seeCycle": "See the cycle",
+  "spokenClock": "Time for this puzzle",
+  "minutesAndSeconds": "{minutes} min {seconds} s",
+  "@minutesAndSeconds": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "minutesOnly": "{minutes} min",
+  "@minutesOnly": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "hoursAndMinutes": "{hours} h {minutes} min",
+  "@hoursAndMinutes": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "setInCycle": "{name}: cycle {number}, {done} of {count}",
+  "@setInCycle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      },
+      "done": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "setIsReady": "{name}: cycle {number} is ready",
+  "@setIsReady": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "setsWaiting": "{count, plural, =1{1 set is waiting} other{{count} sets are waiting}}",
+  "@setsWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "setRests": "{days, plural, =1{Cycle {number} begins tomorrow} other{Cycle {number} begins in {days} days}}",
+  "@setRests": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "setIsReadyHere": "Cycle {number} is ready",
+  "@setIsReadyHere": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "allSetsDone": "All cycles are done"
 }

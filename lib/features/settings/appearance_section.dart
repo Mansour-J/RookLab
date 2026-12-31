@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/app_colors.dart';
 import 'package:rooklab/design/choice_bar.dart';
+import 'package:rooklab/design/setting_title.dart';
 import 'package:rooklab/design/theme.dart';
 import 'package:rooklab/features/settings/picture_choice.dart';
 import 'package:rooklab/features/settings/theme_mode.dart';
