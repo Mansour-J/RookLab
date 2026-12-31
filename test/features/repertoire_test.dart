@@ -73,7 +73,9 @@ void main() {
     await open(tester, '1. e4 e5 2. Nf3 *');
     await tester.tapMoves(['e2e4']);
     expect(find.text('What people answer here'), findsOneWidget);
-    expect(find.textContaining('no answer'), findsWidgets);
+    expect(find.text('Your answer'), findsOneWidget);
+    expect(find.text('no answer'), findsWidgets);
+    expect(find.bySemanticsLabel(RegExp('^e6, .*, no answer\$')), findsOneWidget);
     expect(find.textContaining('rare'), findsWidgets);
     final before = tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator));
     await tester.scrollUntilVisible(
@@ -86,6 +88,41 @@ void main() {
     await tester.tapAndSettle(find.text('Once in 1000 games'));
     final id = all(tester).single.id;
     expect(tester.container().read(coverageProvider(id))!.covered, lessThan(before.value!));
+  });
+
+  testWidgets('what has no answer is in a column of its own', (tester) async {
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    for (final (screen, textSize) in [
+      (Screens.desktop, 1.0),
+      (Screens.phone, 1.0),
+      (Screens.smallPhone, 1.0),
+      (Screens.smallPhone, 2.0),
+    ]) {
+      tester.platformDispatcher.textScaleFactorTestValue = textSize;
+      await tester.startApp(screen: screen);
+      await open(tester, '1. e4 e5 (1... c5 2. Nf3) (1... a5 2. d4) 2. Nf3 *');
+      await tester.tapMoves(['e2e4']);
+      final list = find.byType(Scrollable).last;
+      await tester.scrollUntilVisible(find.text('Your answer'), 100, scrollable: list);
+      final missing = find.text('no answer').first;
+      await tester.ensureVisible(missing);
+      await tester.pumpAndSettle();
+      Rect cell(String text) => tester.getRect(
+        find
+            .descendant(
+              of: find.ancestor(of: missing, matching: find.byType(InkWell)),
+              matching: find.textContaining(text),
+            )
+            .first,
+      );
+      final note = tester.getRect(missing);
+      expect(note.left, greaterThan(cell('e6').right));
+      expect(find.textContaining('% answered'), findsWidgets);
+      // The bar is beside it, or below it if the text is large. It never runs into it.
+      final bar = cell('48%');
+      expect(textSize == 1 ? bar.left > note.right : bar.top > note.bottom, isTrue);
+      expect(tester.takeException(), isNull);
+    }
   });
 
   testWidgets('a move can be taken out, and brought back', (tester) async {

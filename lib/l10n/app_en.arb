@@ -3582,6 +3582,7 @@
   "goOnByItself": "Go on by itself after a solved puzzle",
   "moveHeading": "Move",
   "playedHeading": "Played",
+  "answerHeading": "Your answer",
   "resultsHeading": "White won, drawn, Black won",
   "ownPuzzlesStatus": "{count, plural, =1{One puzzle} other{{count} puzzles}}, {open, plural, =0{all solved} other{{open} to solve}}",
   "@ownPuzzlesStatus": {
