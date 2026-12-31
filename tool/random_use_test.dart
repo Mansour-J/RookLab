@@ -390,6 +390,8 @@ class _Use {
   /// Whether there is something to do once what is loading is there.
   Future<bool> _comesLater() async {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+    // The app has a clock of its own here, and takes no taps for a moment after an exercise.
+    await tester.pump(kDoubleTapTimeout);
     await _settle();
     return _buttons.evaluate().isNotEmpty;
   }
