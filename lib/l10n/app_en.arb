@@ -2721,7 +2721,7 @@
   },
   "chooseCollection": "Where the puzzles come from",
   "aboutCollections": "Train with the puzzles that come with the app, or download more. The download is optional, and works without the internet afterwards.",
-  "ownPuzzles": "Puzzles from your analysed games",
+  "ownPuzzles": "Puzzles from your games",
   "ownPuzzlesIntro": "The chances that were missed, to find them now",
   "analysedGamesOf": "{count, plural, =1{1 analysed game} other{{count} analysed games}}",
   "@analysedGamesOf": {

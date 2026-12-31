@@ -34,9 +34,9 @@ extension on WidgetTester {
 
   Future<void> openOwnPuzzles() async {
     await openScreen('Training');
-    await ensureVisible(find.text('Puzzles from your analysed games'));
+    await ensureVisible(find.text('Puzzles from your games'));
     await pumpAndSettle();
-    await tapAndSettle(find.text('Puzzles from your analysed games'));
+    await tapAndSettle(find.text('Puzzles from your games'));
   }
 
   /// Goes through all games that the user wants to be searched.
@@ -190,7 +190,7 @@ void main() {
     final puzzle = tester.container().read(ownPuzzlesProvider).single;
     await tester.tapAndSettle(find.text('Your other games'));
     await tester.tapAndSettle(find.byTooltip('Back to the players'));
-    expect(find.text('Puzzles from your analysed games'), findsWidgets);
+    expect(find.text('Puzzles from your games'), findsWidgets);
     await tester.tapAndSettle(find.text('Your other games'));
     await tester.tapAndSettle(find.text('Solve them'));
     await tester.tapMoves(['g1f2']);
