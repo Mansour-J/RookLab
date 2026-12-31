@@ -352,7 +352,8 @@ background, forty at a time.
 
 Everything about insights belongs to a `GameGroup`. What is kept in the database is only about the side of the
 user. The facts about other players are worked out again each time the app is started. `features/games` may not
-know `features/insights`, so `app` hands the summary to the page of a player.
+know `features/insights`, so `app` hands what the games say to the page of a player, as one of its tabs. `MainFinding`
+is the first thing there, and can stand on any other page as well.
 
 Whoever adds a player says whether that is them. Pages that need the user's own games and have none show `WhoAreYou`: it
 offers the players and the names in files that the user could be, and then to analyse some of their games. Each piece of
@@ -467,6 +468,19 @@ looks at every position before the next bot thinks, and at the last one while th
 their own turn there, so a bot, or the engine, that does not answer for a minute counts as one that has stopped
 working.
 
+## The page of a player
+
+`PlayerScreen` is the page about any `GameGroup`: the user, a player, a person with several accounts, or the other games.
+It has a tab for the games, for what they say, for the openings, and for the ratings if a site knows some.
+
+- **Each tab has an address** (`PlayerTab.pathFor`). They are next to each other in the router, with the same key for
+  their pages, so it is one page that stays as it is, and going back leaves the player. An address that an earlier
+  version had, with `about` in it, leads to where its page is now.
+- **One filter** (`insightFilterProvider`) is for all of them, for as long as the app is open. The openings leave out the
+  side and the result, because that page is about both.
+- **The page of the user** is below the training and below the games. It starts with what the games say, and asks no site
+  by itself.
+
 ## Games from Lichess and Chess.com
 
 ```
@@ -482,7 +496,7 @@ Web                     one request at a time, waiting when told to        onlin
   on the device, and has a button to get the rest.
 - **A page** is fifty games on Lichess and a month on Chess.com. The list of a player is kept until the app
   closes. Only games that the user chooses go into the library. The page of a player puts them together with
-  the games of this player in the library, by date, and shows each only once.
+  the games of this player in the library, by date, and shows each only once (`playerEntriesProvider`).
 - **The link of a game** says whether it is in the library already. It is read from the PGN by `linkOf`, because
   the lists of both sites write it in another way.
 - **The picture of a player** is asked for after the first page of games, and kept in the database. Lichess has

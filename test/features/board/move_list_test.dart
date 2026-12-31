@@ -60,7 +60,7 @@ void main() {
 1. e4 1/2-1/2''').game,
     );
     expect(find.text('Tal, Mikhail – Fischer, Robert James'), findsOneWidget);
-    expect(find.text('Candidates, 1959-10'), findsOneWidget);
+    expect(find.text('Candidates, October 1959'), findsOneWidget);
     expect(find.text('½–½'), findsOneWidget);
   });
 

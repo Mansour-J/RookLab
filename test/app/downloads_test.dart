@@ -221,10 +221,10 @@ void main() {
     for (final page in ['/games/other', '/games/insights']) {
       await tester.openAt(page);
       expect(find.textContaining(missing), findsNothing);
-      await tester.tapAndSettle(find.text('Analyse 3 games'));
+      await tester.tapAndSettle(find.text('Analyse'));
       await tester.tapAndSettle(inPopup('Not now'));
       expect(find.textContaining(missing), findsOneWidget);
-      expect(find.text('Analyse 3 games'), findsOneWidget);
+      expect(find.text('3 games not analysed'), findsOneWidget);
 
       tester.container().read(downloadsProvider.notifier).start(Download.stockfish);
       downloads.finish(Download.stockfish);
@@ -232,13 +232,13 @@ void main() {
       expect(find.textContaining(missing), findsNothing);
       expect(find.textContaining(broken), findsNothing);
 
-      await tester.tap(find.text('Analyse 3 games'));
+      await tester.tap(find.text('Analyse'));
       await tester.pump();
       await tester.pump();
       engine.die();
       await tester.pumpAndSettle();
       expect(find.textContaining(broken), findsOneWidget);
-      await tester.tap(find.text('Analyse 3 games'));
+      await tester.tap(find.text('Analyse'));
       await tester.pump();
       await tester.pump();
       expect(find.textContaining(broken), findsNothing);

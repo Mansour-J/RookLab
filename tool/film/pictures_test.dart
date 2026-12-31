@@ -15,7 +15,7 @@ import 'package:rooklab/features/books/book_shelf.dart';
 import 'package:rooklab/features/books/reader_controller.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/openings/openings_screen.dart';
-import 'package:rooklab/features/openings/played_screen.dart';
+import 'package:rooklab/features/openings/played_tab.dart';
 import 'package:rooklab/features/play/game_setup.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/settings/board_gallery.dart';
@@ -61,7 +61,7 @@ void main() {
 
   _picture('phone-insights', (tester, camera) => _openInsights(tester));
 
-  _picture('phone-progress', (tester, camera) => _openInsights(tester, tab: 'Over time'));
+  _picture('phone-progress', (tester, camera) => _openInsights(tester, part: 'Over time'));
 
   _picture('phone-training', (tester, camera) async {
     tester.keep(filmGames.take(5));
@@ -148,7 +148,7 @@ void main() {
   _picture(
     'tablet-mistakes',
     screen: Screens.tabletSideways,
-    (tester, camera) => _openInsights(tester, tab: 'Mistakes'),
+    (tester, camera) => _openInsights(tester, part: 'Why your moves were mistakes'),
   );
 
   _picture('tablet-mirage', screen: Screens.tabletSideways, preferences: asWhite, (
@@ -196,7 +196,7 @@ void main() {
   _picture(
     'desktop-progress',
     screen: window,
-    (tester, camera) => _openInsights(tester, tab: 'Over time'),
+    (tester, camera) => _openInsights(tester, part: 'Over time'),
   );
 
   // The only one in colours that somebody has chosen. Its caption says so.
@@ -280,10 +280,12 @@ Future<void> _openReport(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-Future<void> _openInsights(WidgetTester tester, {String? tab}) async {
+Future<void> _openInsights(WidgetTester tester, {String? part}) async {
   tester.keep(filmGames);
   await tester.openAt('/games/insights');
-  if (tab != null) await tester.tapAndSettle(find.widgetWithText(Tab, tab));
+  if (part == null) return;
+  await tester.ensureVisible(find.text(part));
+  await tester.pumpAndSettle();
 }
 
 Future<void> _openExplorer(WidgetTester tester, Camera camera) async {

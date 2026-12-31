@@ -1,7 +1,7 @@
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_group.dart';
-import 'package:rooklab/notation/game_title.dart';
+import 'package:rooklab/notation/date_words.dart';
 import 'package:rooklab/own_puzzles/own_puzzle.dart';
 import 'package:rooklab/storage/game_table.dart';
 import 'package:rooklab/storage/own_puzzle_table.dart';
@@ -75,13 +75,13 @@ extension PuzzlesToTrain on Iterable<OwnPuzzle> {
 
 extension GameOfPuzzle on OwnPuzzle {
   /// Which of the games in the [library] it is from.
-  String gameIn(List<GameRow> library, AppLocalizations l10n) {
+  String gameIn(List<GameRow> library, AppLocalizations l10n, {required DateTime now}) {
     final row = library.where((row) => row.id == origin.gameId).firstOrNull;
     if (row == null) return l10n.game;
     final opponent = side == Side.white ? row.black : row.white;
     return [
       if (opponent != null) l10n.againstOpponent(opponent),
-      ?{'Date': ?row.date}.occasion,
+      ?dateInWords(l10n, row.date, now: now),
     ].join(' · ');
   }
 }

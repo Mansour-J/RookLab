@@ -22,7 +22,9 @@ typedef Moment = ({
   EngineLimit limit,
   Side side,
   String? players,
-  String? occasion,
+
+  /// As in PGN.
+  String? date,
 
   /// Where the user could play on.
   Position position,
@@ -40,7 +42,7 @@ final momentProvider = Provider.autoDispose.family<Moment?, (Occurrence, Side)>(
     limit: report.limit,
     side: side,
     players: game.game.tags.players,
-    occasion: {'Date': ?game.row.date}.occasion,
+    date: game.row.date,
     position: move?.node.position ?? game.game.start.position,
   );
 });
@@ -58,7 +60,7 @@ extension TopicWork on Topic {
 }
 
 /// What helps against a [finding]: the words on a button, and what it does. Null if there is nothing.
-({IconData icon, String label, VoidCallback start})? workOn(
+({String label, VoidCallback start})? workOn(
   BuildContext context,
   WidgetRef ref, {
   required GameGroup group,
@@ -69,7 +71,6 @@ extension TopicWork on Topic {
   switch (finding) {
     case Finding.oneMistake || Finding.missedMates || Finding.hurry || Finding.weakPart:
       return (
-        icon: Icons.replay,
         label: l10n.practiseThese,
         start: () => practise(context, ref, group: group, topic: finding),
       );
@@ -78,14 +79,12 @@ extension TopicWork on Topic {
       final opening = key == null ? null : ref.watch(openingBookProvider).value?.named(key.name);
       if (opening == null) return null;
       return (
-        icon: Icons.account_tree_outlined,
         label: l10n.openThisOpening,
         start: () => ref.read(openOpeningProvider)(opening, key!.side),
       );
     case Finding.unconverted || Finding.resigned:
       final sides = {for (final game in insights.games) game.row.id: game.side};
       return (
-        icon: Icons.play_arrow,
         label: l10n.playOneOn,
         start: () {
           // The latest come first.
@@ -118,7 +117,7 @@ void practise(
   for (final occurrence in insights.of(topic)) {
     if (moments.length == _maxPractice) break;
     if (ref.read(momentProvider((occurrence, sides[occurrence.game]!)))
-        case (move: final move?, :final limit, :final players, side: _, occasion: _, position: _)
+        case (move: final move?, :final limit, :final players, side: _, date: _, position: _)
         when move.judgement != null) {
       moments.add((move: move, limit: limit, title: players ?? l10n.game));
     }

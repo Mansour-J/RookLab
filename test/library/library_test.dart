@@ -18,6 +18,7 @@ import 'package:rooklab/library/report_kind.dart';
 import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/online/players.dart';
 import 'package:rooklab/storage/database.dart';
+import 'package:rooklab/storage/day_here.dart';
 import 'package:rooklab/storage/game_table.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
@@ -75,6 +76,31 @@ void main() {
       final read = library().read(id)!;
       expect(writePgn(read.game), writePgn(game));
       expect(read.analysis, isNull);
+    });
+
+    test('has the day of a game on this device, as the lists of the sites do', () {
+      final moment = DateTime.utc(2025, 12, 25, 22);
+      const day = '[Date "2025.12.25"]\n[UTCDate "2025.12.25"]\n';
+      library().add([
+        for (final tags in [
+          '$day[UTCTime "22:00:00"]',
+          day,
+          '[Date "2025.12.24"]\n[UTCDate "????.??.??"]\n[UTCTime "22:00:00"]',
+        ])
+          readGame('[White "${tags.length}"]\n$tags\n\n1. e4 *').game,
+      ]);
+      final rows = container.read(gameLibraryProvider);
+      expect(
+        [for (final row in rows) row.date],
+        [
+          pgnDay(moment.toLocal()),
+          // Without a time, nobody can tell.
+          '2025.12.25',
+          '2025.12.24',
+        ],
+      );
+      // The game itself stays as the site has written it.
+      expect(library().read(rows.first.id)!.game.tags['Date'], '2025.12.25');
     });
 
     test('has the latest games first, and keeps the order of those that came together', () async {

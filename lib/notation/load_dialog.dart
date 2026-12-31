@@ -246,7 +246,7 @@ class _Summary extends StatelessWidget {
           Text(tags.players ?? (moves.isEmpty ? l10n.position : l10n.game), style: text.titleSmall),
           Text(
             [
-              ?tags.occasion,
+              ?tags.occasion(l10n),
               if (moves.isEmpty) status.headline(l10n) else l10n.numberOfMoves(number),
             ].join(', '),
             style: text.bodyMedium,

@@ -64,7 +64,7 @@ void main() {
     final id = tester.addOperaGame();
     if (side != null) tester.library.setSide(id, side);
     await openOtherGames(tester);
-    await tester.tapAndSettle(find.text('Paul Morphy'));
+    await tester.tapAndSettle(gamesOf('Paul Morphy'));
   }
 
   group('importing', () {
@@ -92,21 +92,23 @@ void main() {
       expect(find.text('2 games imported'), findsOneWidget);
       // They are there to see, and not only counted.
       expect(find.byType(PlayerScreen), findsOneWidget);
-      expect(find.text('A'), findsOneWidget);
-      expect(find.text('B'), findsOneWidget);
-      expect(find.text('Not analysed yet'), findsNWidgets(2));
+      expect(gamesOf('A'), findsOneWidget);
+      expect(gamesOf('B'), findsOneWidget);
+      expect(find.text('Not analysed'), findsNWidgets(2));
+      expect(find.text('2 games not analysed'), findsOneWidget);
 
       await tester.tapAndSettle(find.byTooltip('Back to Games'));
       await paste(tester, '$games\n\n[White "C"]\n\n1. c4 *');
       await tester.tapAndSettle(find.text('Import 3 games'));
       expect(find.text('1 game imported. 2 were there already'), findsOneWidget);
 
-      await tester.tap(find.text('Analyse 3 games'));
+      expect(find.text('3 games not analysed'), findsOneWidget);
+      await tester.tap(find.text('Analyse'));
       await tester.pump();
       await tester.pump();
       await tester.analyseEverything();
-      expect(find.text('Not analysed yet'), findsNothing);
-      expect(find.text('Analyse 3 games'), findsNothing);
+      expect(find.textContaining('ot analysed'), findsNothing);
+      expect(find.text('Analyse'), findsNothing);
     });
 
     testWidgets('tells what cannot be imported', (tester) async {
@@ -140,8 +142,8 @@ void main() {
       ];
       await tester.tapAndSettle(find.text('Choose files'));
       await tester.tapAndSettle(find.text('Import 2 games'));
-      expect(find.text('Jürgen'), findsOneWidget);
-      expect(find.text('José'), findsOneWidget);
+      expect(gamesOf('Jürgen'), findsOneWidget);
+      expect(gamesOf('José'), findsOneWidget);
     });
   });
 
@@ -187,29 +189,32 @@ void main() {
   });
 
   group('the list', () {
-    testWidgets('has a menu to analyse one game', (tester) async {
+    testWidgets('has a menu to choose games, and analyses one', (tester) async {
       await tester.startApp();
       tester.library.add([readGame('[White "A"]\n\n1. e4 *').game]);
       await openOtherGames(tester);
-      await tester.tapAndSettle(find.byTooltip('More'));
-      await tester.tap(find.widgetWithText(MenuItemButton, 'Analyse'));
+      await tester.chooseGames();
+      await tester.tapAndSettle(gamesOf('A'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Analyse'));
       await tester.pump();
       await tester.pump();
       expect(engine.isSearching, isTrue);
       await tester.analyseEverything();
-      expect(find.text('Not analysed yet'), findsNothing);
+      expect(find.textContaining('ot analysed'), findsNothing);
     });
 
     testWidgets('deletes a game, and brings it back', (tester) async {
       await tester.startApp();
       tester.addOperaGame();
       await openOtherGames(tester);
-      expect(find.text('99%'), findsOneWidget);
-      await tester.chooseFromMenu('Delete');
-      expect(find.text('Paul Morphy'), findsNothing);
+      expect(find.textContaining('99% – 78%'), findsOneWidget);
+      await tester.longPress(gamesOf('Paul Morphy'));
+      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.text('Delete'));
+      expect(gamesOf('Paul Morphy'), findsNothing);
       await tester.tapAndSettle(find.text('Undo'));
-      expect(find.text('Paul Morphy'), findsOneWidget);
-      expect(find.text('99%'), findsOneWidget);
+      expect(gamesOf('Paul Morphy'), findsOneWidget);
+      expect(find.textContaining('99% – 78%'), findsOneWidget);
     });
 
     testWidgets('finds games by their players', (tester) async {
@@ -221,10 +226,10 @@ void main() {
       await openOtherGames(tester);
       await tester.enterText(find.byType(TextField), 'cup AN');
       await tester.pumpAndSettle();
-      expect(find.text('Anna'), findsOneWidget);
-      expect(find.text('Hana'), findsOneWidget);
-      expect(find.text('Dan'), findsOneWidget);
-      expect(find.text('Ben'), findsNothing);
+      expect(gamesOf('Anna'), findsOneWidget);
+      expect(gamesOf('Hana'), findsOneWidget);
+      expect(gamesOf('Dan'), findsOneWidget);
+      expect(gamesOf('Ben'), findsNothing);
       await tester.enterText(find.byType(TextField), 'nobody');
       await tester.pumpAndSettle();
       expect(find.text('No game matches.'), findsOneWidget);
@@ -235,7 +240,7 @@ void main() {
       tester.addOperaGame();
       await tester.startApp();
       await openOtherGames(tester);
-      expect(find.text('Paul Morphy'), findsOneWidget);
+      expect(gamesOf('Paul Morphy'), findsOneWidget);
     });
   });
 
@@ -424,7 +429,7 @@ void main() {
       await tester.startApp();
       tester.library.add([readGame('[White "A"]\n\n1. e4 *').game]);
       await openOtherGames(tester);
-      await tester.tapAndSettle(find.text('A'));
+      await tester.tapAndSettle(gamesOf('A'));
       await tester.tap(find.text('Analyse'));
       await tester.pump();
       await tester.pump();
@@ -464,7 +469,7 @@ void main() {
         [false, true],
       );
       await openOtherGames(tester);
-      await tester.tapAndSettle(find.text('A'));
+      await tester.tapAndSettle(gamesOf('A'));
       expect(find.textContaining('The engine cannot analyse that.'), findsOneWidget);
       expect(find.text('Analyse'), findsNothing);
     });
@@ -476,7 +481,7 @@ void main() {
       await tester.startApp();
       tester.library.add([readGame('[White "A"]\n\n1. e4 *').game]);
       await openOtherGames(tester);
-      await tester.tapAndSettle(find.text('A'));
+      await tester.tapAndSettle(gamesOf('A'));
     }
 
     Future<void> analyse(WidgetTester tester, String button) async {
@@ -573,7 +578,7 @@ void main() {
     await tester.startApp(downloads: FakeDownloads());
     tester.library.add([readGame('[White "A"]\n\n1. e4 *').game]);
     await openOtherGames(tester);
-    await tester.tapAndSettle(find.text('A'));
+    await tester.tapAndSettle(gamesOf('A'));
     await tester.tapAndSettle(find.text('Analyse'));
     await tester.tapAndSettle(find.text('Not now'));
     expect(find.text('This needs Stockfish, which is not downloaded yet.'), findsOneWidget);

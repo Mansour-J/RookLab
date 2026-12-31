@@ -40,16 +40,13 @@ class PlayedSide extends Notifier<Side> {
 }
 
 /// Shows which moves somebody plays in the opening, how those games end, and what others play there.
-class PlayedScreen extends ConsumerWidget {
-  const PlayedScreen(this.group, {super.key, required this.parent, required this.filters});
+class PlayedTab extends ConsumerWidget {
+  const PlayedTab(this.group, {super.key, required this.filter});
 
   final GameGroup group;
 
-  /// Where going back leads.
-  final String parent;
-
-  /// Chooses the speed and the period. Another feature has it, and the app brings both together.
-  final Widget filters;
+  /// Chooses the speed and the period. The page about the player has it.
+  final Widget filter;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -60,13 +57,13 @@ class PlayedScreen extends ConsumerWidget {
 
     return OpeningPage(
       playedBoardProvider(group),
-      header: _Header(group, opening: book?.nameOf(game)?.name, parent: parent),
+      header: _Header(book?.nameOf(game)?.name ?? l10n.startPosition),
       controls: OpeningControls(playedBoardProvider(group), group: group),
       moves: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
           _SideChoice(group),
-          filters,
+          filter,
           _Played(group),
           LearnAs(game),
           if (book != null) ...[
@@ -99,54 +96,22 @@ class _Title extends StatelessWidget {
   );
 }
 
-class _Header extends ConsumerWidget {
-  const _Header(this.group, {required this.opening, required this.parent});
+/// The opening on the board.
+class _Header extends StatelessWidget {
+  const _Header(this.opening);
 
-  final GameGroup group;
-  final String? opening;
-  final String parent;
+  final String opening;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final name = ref.watch(groupNameProvider(group));
-    return Padding(
-      padding: const EdgeInsets.all(4),
-      child: Row(
-        children: [
-          IconButton(
-            onPressed: () => context.go(parent),
-            tooltip: l10n.back,
-            icon: const Icon(Icons.arrow_back),
-          ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  name == null ? l10n.whatYouPlay : l10n.whatSomebodyPlays(name),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleSmall,
-                ),
-                Text(
-                  opening ?? l10n.startPosition,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    child: Text(
+      opening,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: Theme.of(context).textTheme.titleSmall,
+    ),
+  );
 }
 
 /// Somebody plays other openings as White than as Black, so the page is about one of them at a time.

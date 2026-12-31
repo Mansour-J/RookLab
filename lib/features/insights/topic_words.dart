@@ -23,7 +23,7 @@ extension TopicWords on Topic {
 
   /// What there is to know about it, if the title does not say it all.
   String? about(AppLocalizations l10n, Insights insights) => switch (this) {
-    final Finding finding => [finding.aboutIn(l10n, insights), finding.advice(l10n)].join(' '),
+    final Finding finding => '${finding.aboutIn(l10n, insights)}\n\n${finding.advice(l10n)}',
     final Strength strength => strength.aboutIn(l10n, insights),
     MistakeCause() => l10n.whyMistakes,
     Blow() => l10n.whereItHit,
@@ -85,6 +85,12 @@ extension FindingWords on Finding {
     Finding.opening => l10n.adviseOpening,
     Finding.resigned => l10n.adviseResigned,
     Finding.weakPart => l10n.adviseWeakPart,
+  };
+
+  /// Whether the button of `workOn` does what the [advice] says, so that nobody has to read it too.
+  bool get isAdviceOnButton => switch (this) {
+    Finding.unconverted || Finding.opening || Finding.resigned || Finding.weakPart => true,
+    Finding.oneMistake || Finding.missedMates || Finding.hurry => false,
   };
 
   IconData get icon => switch (this) {

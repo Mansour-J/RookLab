@@ -9,15 +9,12 @@ import 'package:rooklab/features/games/games_screen.dart';
 import 'package:rooklab/features/games/group_location.dart';
 import 'package:rooklab/features/games/player_icon.dart';
 import 'package:rooklab/features/games/player_screen.dart';
-import 'package:rooklab/features/games/ratings_screen.dart';
 import 'package:rooklab/features/games/report_screen.dart';
 import 'package:rooklab/features/games/who_are_you.dart';
-import 'package:rooklab/features/insights/insight_filters.dart';
-import 'package:rooklab/features/insights/insight_summary.dart';
-import 'package:rooklab/features/insights/insights_screen.dart';
+import 'package:rooklab/features/insights/insights_tab.dart';
 import 'package:rooklab/features/insights/topic_screen.dart';
 import 'package:rooklab/features/openings/openings_screen.dart';
-import 'package:rooklab/features/openings/played_screen.dart';
+import 'package:rooklab/features/openings/played_tab.dart';
 import 'package:rooklab/features/openings/repertoire_screen.dart';
 import 'package:rooklab/features/openings/repertoires_screen.dart';
 import 'package:rooklab/features/openings/train_repertoire_screen.dart';
@@ -87,7 +84,7 @@ enum AppDestination {
 
   Widget get screen => switch (this) {
     play => const PlayScreen(),
-    games => _games(null),
+    games => _games(null, PlayerTab.games),
     training => const TrainingScreen(boardMenu: BoardMenu()),
     books => const BooksScreen(boardMenu: BoardMenu()),
     settings => _settings(null),
@@ -116,131 +113,142 @@ enum AppDestination {
   );
 
   /// The players, with the page about [group].
-  static GamesScreen _games(GameGroup? group) => GamesScreen(
+  static GamesScreen _games(GameGroup? group, PlayerTab tab) => GamesScreen(
     group: group,
     boardMenu: const BoardMenu(),
-    pageOf: (group, {required hasBack, required isChosen}) => PlayerScreen(
+    pageOf: (group, {required hasBack, required isChosen}) => _player(
       group,
-      hasBack: hasBack,
+      tab,
+      location: groupLocation(group),
+      parent: hasBack ? games.path : null,
       isChosen: isChosen,
-      insights: ({required count, required onAnalyse}) =>
-          InsightSummary(group, path: groupLocation(group), count: count, onAnalyse: onAnalyse),
     ),
   );
 
+  /// The page about [group] at [location], with what other features have to say about it.
+  static PlayerScreen _player(
+    GameGroup group,
+    PlayerTab tab, {
+    required String location,
+    required String? parent,
+    required bool isChosen,
+  }) => PlayerScreen(
+    group,
+    tab: tab,
+    location: location,
+    parent: parent,
+    isChosen: isChosen,
+    insights: ({required path, required filterButton, required filterChips, required analyse}) =>
+        InsightsTab(
+          group,
+          path: path,
+          filterButton: filterButton,
+          filterChips: filterChips,
+          analyse: analyse,
+        ),
+    openings: ({required filter}) => PlayedTab(group, filter: filter),
+  );
+
   /// A page that leads on from a list. If they are side by side, only one of them changes, so that nothing moves.
-  static Page<void> _besideList(BuildContext context, GoRouterState state, Widget child) =>
+  static Page<void> _besideList(BuildContext context, LocalKey key, Widget child) =>
       WindowSize.of(context) == WindowSize.compact
-      ? MaterialPage(key: state.pageKey, child: child)
-      : NoTransitionPage(key: state.pageKey, child: child);
+      ? MaterialPage(key: key, child: child)
+      : NoTransitionPage(key: key, child: child);
 
   static SettingsScreen _settings(SettingsPart? part) => SettingsScreen(
     part: part,
     playOptions: ({required hasBack}) => PlayOptions(hasBack: hasBack),
   );
 
-  /// The page about a group, below that with the players.
-  static GoRoute _pageAbout({
+  /// The page about a group, below that with the players. An earlier version had the topics at `about`.
+  static List<GoRoute> _pageAbout({
     required String path,
     required GameGroup Function(GoRouterState state) groupOf,
-  }) => GoRoute(
-    path: path,
-    pageBuilder: (context, state) => _besideList(context, state, _games(groupOf(state))),
-    routes: _pagesAbout(groupOf),
-  );
+  }) => [
+    ..._tabsOf(
+      path: path,
+      groupOf: groupOf,
+      locationOf: groupLocation,
+      pageOf: (context, key, group, tab) => _besideList(context, key, _games(group, tab)),
+    ),
+    for (final topic in const [':topic', ':topic/:id'])
+      GoRoute(
+        path: '$path/about/$topic',
+        redirect: (_, state) {
+          final location = groupLocation(groupOf(state));
+          return '${state.uri}'.replaceFirst('$location/about/', '$location/insights/');
+        },
+      ),
+  ];
 
   /// All games of the user, wherever they were played. They are below every page that leads there, so that going back
   /// leads to where the user was.
-  static GoRoute _insightsBelow(AppDestination destination) {
-    final path = '${destination.path}/insights';
-    return GoRoute(
+  static List<GoRoute> _insightsBelow(AppDestination destination) {
+    final location = '${destination.path}/insights';
+    return _tabsOf(
       path: 'insights',
-      builder: (_, _) => InsightsScreen(
-        const UserGames(),
-        path: path,
-        parent: destination.path,
-        whoAreYou: const WhoAreYou(),
+      isOfUser: true,
+      groupOf: (_) => const UserGames(),
+      locationOf: (_) => location,
+      pageOf: (_, key, group, tab) => MaterialPage(
+        key: key,
+        child: _player(
+          group,
+          tab,
+          location: location,
+          parent: destination.path,
+          // The training leads here, and is no reason to ask the sites.
+          isChosen: false,
+        ),
       ),
-      routes: [
-        ..._historyOf((_) => const UserGames(), at: (_) => path),
-        _topic((_) => const UserGames(), path: ':topic', at: (_) => path, parent: (_) => path),
-      ],
     );
   }
 
-  /// The page about a topic at [path], and the games that it leads to.
-  static GoRoute _topic(
-    GameGroup Function(GoRouterState state) groupOf, {
+  /// The tabs of a player. They are next to each other, and not below the first, so that going back leaves the player.
+  /// All of them are the same page, which stays as it is while the user goes from one to another.
+  static List<GoRoute> _tabsOf({
     required String path,
-    required String Function(GameGroup group) at,
-    required String Function(GameGroup group) parent,
-  }) => GoRoute(
-    path: path,
-    builder: (_, state) {
-      final group = groupOf(state);
-      return TopicScreen(
-        state.pathParameters['topic']!,
-        group: group,
-        path: at(group),
-        parent: parent(group),
-      );
-    },
-    routes: [_report()],
-  );
-
-  /// The pages below the one about a player. What is most important is on that page itself, and leads
-  /// to the topics as `about`.
-  static List<RouteBase> _pagesAbout(GameGroup Function(GoRouterState state) groupOf) => [
-    ..._historyOf(groupOf, at: groupLocation),
-    _topic(
-      groupOf,
-      path: 'about/:topic',
-      at: (group) => '${groupLocation(group)}/about',
-      parent: groupLocation,
-    ),
-    GoRoute(
-      path: 'insights',
-      builder: (_, state) {
-        final group = groupOf(state);
-        final parent = groupLocation(group);
-        return InsightsScreen(group, path: '$parent/insights', parent: parent);
-      },
-      routes: [
-        _topic(
-          groupOf,
-          path: ':topic',
-          at: (group) => '${groupLocation(group)}/insights',
-          parent: (group) => '${groupLocation(group)}/insights',
+    bool isOfUser = false,
+    required GameGroup Function(GoRouterState state) groupOf,
+    required String Function(GameGroup group) locationOf,
+    required Page<void> Function(BuildContext context, LocalKey key, GameGroup group, PlayerTab tab)
+    pageOf,
+  }) {
+    return [
+      // The names of the topics are below the insights, which would take those of the others for one.
+      for (final tab in [
+        ...PlayerTab.values.where((it) => it != PlayerTab.insights),
+        PlayerTab.insights,
+      ])
+        GoRoute(
+          path: '$path${tab.pathFor(isOfUser ? const UserGames() : const OtherGames())}',
+          pageBuilder: (context, state) {
+            final group = groupOf(state);
+            return pageOf(context, ValueKey(locationOf(group)), group, tab);
+          },
+          routes: switch (tab) {
+            PlayerTab.games => [_report('game/:id')],
+            PlayerTab.insights => [
+              GoRoute(
+                path: ':topic',
+                builder: (_, state) {
+                  final group = groupOf(state);
+                  final location = '${locationOf(group)}${tab.pathFor(group)}';
+                  return TopicScreen(
+                    state.pathParameters['topic']!,
+                    group: group,
+                    path: location,
+                    parent: location,
+                  );
+                },
+                routes: [_report()],
+              ),
+            ],
+            PlayerTab.openings || PlayerTab.ratings => const [],
+          },
         ),
-      ],
-    ),
-    _report('game/:id'),
-  ];
-
-  /// The pages with the openings and the ratings of a group. They are below the one [at] an address.
-  static List<RouteBase> _historyOf(
-    GameGroup Function(GoRouterState state) groupOf, {
-    required String Function(GameGroup group) at,
-  }) => [
-    GoRoute(
-      path: 'plays',
-      builder: (_, state) {
-        final group = groupOf(state);
-        return PlayedScreen(
-          group,
-          parent: at(group),
-          filters: InsightFilters(group, hasSide: false, hasOutcome: false),
-        );
-      },
-    ),
-    GoRoute(
-      path: 'ratings',
-      builder: (_, state) {
-        final group = groupOf(state);
-        return RatingsScreen(group, parent: at(group));
-      },
-    ),
-  ];
+    ];
+  }
 
   static GameGroup _personIn(GoRouterState state) => GamesOfPerson(state.pathParameters['person']!);
 
@@ -285,10 +293,10 @@ enum AppDestination {
   /// The pages that the [screen] leads to.
   List<RouteBase> get pages => switch (this) {
     games => [
-      _pageAbout(path: 'players/:site/:name', groupOf: _playerIn),
-      _pageAbout(path: 'people/:person', groupOf: _personIn),
-      _pageAbout(path: 'other', groupOf: (_) => const OtherGames()),
-      _insightsBelow(games),
+      ..._pageAbout(path: 'players/:site/:name', groupOf: _playerIn),
+      ..._pageAbout(path: 'people/:person', groupOf: _personIn),
+      ..._pageAbout(path: 'other', groupOf: (_) => const OtherGames()),
+      ..._insightsBelow(games),
       _report(),
     ],
     training => [
@@ -426,7 +434,7 @@ enum AppDestination {
           ),
         ],
       ),
-      _insightsBelow(training),
+      ..._insightsBelow(training),
     ],
     books => [
       GoRoute(
@@ -447,7 +455,7 @@ enum AppDestination {
       for (final part in SettingsPart.values)
         GoRoute(
           path: part.name,
-          pageBuilder: (context, state) => _besideList(context, state, _settings(part)),
+          pageBuilder: (context, state) => _besideList(context, state.pageKey, _settings(part)),
           routes: switch (part) {
             SettingsPart.board => [
               GoRoute(

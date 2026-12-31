@@ -18,6 +18,7 @@ final class PlayerGames {
     this.isLoading = false,
     this.hasLoaded = false,
     this.problem,
+    this.isAboutOlder = false,
   });
 
   /// The latest first.
@@ -31,6 +32,9 @@ final class PlayerGames {
 
   /// Why the last attempt to load something failed.
   final OnlineProblem? problem;
+
+  /// Whether that attempt was for older games, and not for new ones.
+  final bool isAboutOlder;
 }
 
 /// The games of a player, for as long as the app is open.
@@ -38,6 +42,21 @@ final playerGamesProvider =
     NotifierProvider.family<PlayerGamesController, PlayerGames, GamesOfPlayer>(
       PlayerGamesController.new,
     );
+
+/// Asks the sites for new games of everybody whom a group is about. With `UserGames`, those are all accounts of the user.
+final lookForGamesProvider = Provider<void Function(GameGroup group)>(
+  (ref) => (group) {
+    for (final account in ref.read(accountsProvider(group))) {
+      final games = playerGamesProvider(account);
+      // The first look at them asks the site already.
+      if (!ref.read(games.exists)) {
+        ref.read(games);
+      } else if (!ref.read(games).isLoading) {
+        unawaited(ref.read(games.notifier).refresh());
+      }
+    }
+  },
+);
 
 class PlayerGamesController extends Notifier<PlayerGames> {
   PlayerGamesController(this._player);
@@ -67,6 +86,7 @@ class PlayerGamesController extends Notifier<PlayerGames> {
       next: before.next,
       isLoading: true,
       hasLoaded: before.hasLoaded,
+      isAboutOlder: from != null,
     );
     try {
       final (:games, :next) = await ref.read(loadGamesProvider)(
@@ -103,6 +123,7 @@ class PlayerGamesController extends Notifier<PlayerGames> {
         next: before.next,
         hasLoaded: before.hasLoaded,
         problem: error.problem,
+        isAboutOlder: from != null,
       );
     }
   }

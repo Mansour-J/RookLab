@@ -1,3 +1,4 @@
+import 'package:rooklab/storage/day_here.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 /// What a list of games shows about one of them.
@@ -6,6 +7,8 @@ typedef GameRow = ({
   String? white,
   String? black,
   String? event,
+
+  /// The day on which it was played, as in PGN. On this device, if the time is known too.
   String? date,
 
   /// As in PGN.
@@ -38,7 +41,13 @@ class GameTable {
 
   static const _columns =
       'id, white, black, event, date, result, moves, side, analysis IS NOT NULL AS is_analysed, '
-      'white_accuracy, black_accuracy, link, time_control';
+      'white_accuracy, black_accuracy, link, time_control, '
+      "CASE WHEN instr($_start, '[UTCDate \"') AND instr($_start, '[UTCTime \"') "
+      "THEN substr($_start, instr($_start, '[UTCDate \"') + 10, 10) || ' ' || "
+      "substr($_start, instr($_start, '[UTCTime \"') + 10, 8) END AS moment";
+
+  /// What a game says about itself comes first in its text.
+  static const _start = 'substr(pgn, 1, 1000)';
 
   /// The games that were added last come first, and those that were added together in their own order.
   List<GameRow> readAll() => [
@@ -154,7 +163,10 @@ class GameTable {
     white: row['white'] as String?,
     black: row['black'] as String?,
     event: row['event'] as String?,
-    date: row['date'] as String?,
+    date: switch (row['moment']) {
+      final String moment when !moment.contains('?') => dayHere(moment),
+      _ => row['date'] as String?,
+    },
     result: row['result'] as String,
     moves: row['moves'] as int,
     side: row['side'] as String?,
