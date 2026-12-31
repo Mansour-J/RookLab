@@ -1030,6 +1030,23 @@
       }
     }
   },
+  "ratingComes": "Finding your level",
+  "findingLevel": "RookLab is still finding your level. Your rating comes after {count, plural, =1{one more puzzle} other{{count} more puzzles}}.",
+  "@findingLevel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "levelFound": "RookLab has found your level. Your rating: {rating}",
+  "@levelFound": {
+    "placeholders": {
+      "rating": {
+        "type": "int"
+      }
+    }
+  },
   "ratingChange": "Your rating: {rating} ({change})",
   "@ratingChange": {
     "placeholders": {

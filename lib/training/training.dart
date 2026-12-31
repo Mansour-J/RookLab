@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/library/game_report.dart';
@@ -99,6 +101,9 @@ final class TrainingState {
     }
     return (solved: solved, count: count);
   }();
+
+  /// How many more puzzles it takes until the [puzzleRating] says something.
+  late final int puzzlesUntilRating = math.max(0, settlingPuzzles - puzzles.length);
 
   /// Whether the user has trained anything yet.
   bool get isEmpty => attempts.isEmpty && inSets.isEmpty;

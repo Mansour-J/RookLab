@@ -91,6 +91,44 @@ void main() {
       expect(tester.training.puzzleRating, greaterThan(initialPuzzleRating + 100));
     });
 
+    testWidgets('have a rating once the level of the user is known', (tester) async {
+      await tester.startApp(screen: Screens.desktop);
+      final puzzles = await tester.container().read(puzzlesProvider.future);
+      final training = tester.container().read(trainingProvider.notifier);
+      const finding = 'RookLab is still finding your level. Your rating comes after';
+      Finder rating() => find.textContaining(RegExp('[Rr]ating:? [0-9]'));
+
+      await tester.openTraining('Puzzles');
+      expect(find.text('$finding 10 more puzzles.'), findsOneWidget);
+      while (find.text('Next puzzle').evaluate().isEmpty) {
+        await tester.tapAndSettle(find.text('Hint'));
+        await tester.tapAndSettle(find.text('Show the move'));
+        await tester.letOtherSideMove();
+      }
+      expect(find.text('$finding 9 more puzzles.'), findsOneWidget);
+      expect(rating(), findsNothing);
+
+      for (final puzzle in puzzles.take(8)) {
+        training.finishPuzzle(puzzle, isSolved: false);
+      }
+      await tester.tapAndSettle(find.text('Next puzzle'));
+      await tester.letOtherSideMove();
+      expect(find.text('$finding one more puzzle.'), findsOneWidget);
+      await tester.solve();
+      final first = tester.training.puzzleRating;
+      expect(find.text('RookLab has found your level. Your rating: $first'), findsOneWidget);
+
+      await tester.tapAndSettle(find.text('Next puzzle'));
+      await tester.letOtherSideMove();
+      expect(
+        find.textContaining('Your rating: $first. A hint leaves it as it is.'),
+        findsOneWidget,
+      );
+      await tester.solve();
+      final now = tester.training.puzzleRating;
+      expect(find.text('Your rating: $now (+${now - first})'), findsOneWidget);
+    });
+
     testWidgets('go on by themselves if the user wants that, and stay there', (tester) async {
       await tester.startApp(
         overrides: [
@@ -418,7 +456,13 @@ void main() {
   testWidgets('is still there when the app starts again', (tester) async {
     await tester.startApp();
     final puzzle = (await tester.container().read(puzzlesProvider.future)).first;
-    tester.container().read(trainingProvider.notifier).finishPuzzle(puzzle, isSolved: true);
+    final training = tester.container().read(trainingProvider.notifier)
+      ..finishPuzzle(puzzle, isSolved: true);
+    await tester.openScreen('Training');
+    expect(find.text('Finding your level'), findsOneWidget);
+    for (var i = 1; i < settlingPuzzles; i++) {
+      training.finishPuzzle(puzzle, isSolved: i.isEven);
+    }
     final rating = tester.training.puzzleRating;
     await tester.startApp();
     await tester.openScreen('Training');

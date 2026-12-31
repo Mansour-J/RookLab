@@ -235,22 +235,29 @@ void main() {
 
     testWidgets('leaves the rating as it is, and seeing the move does not', (tester) async {
       await tester.startApp(screen: Screens.desktop, onBoard: false);
+      TrainingState state() => tester.container().read(trainingProvider);
+      // The page only speaks of the rating once it fits the user.
+      final puzzles = await tester.container().read(puzzlesProvider.future);
+      for (final puzzle in puzzles.take(settlingPuzzles)) {
+        tester.training.finishPuzzle(puzzle, isSolved: true);
+      }
+      final before = state().puzzleRating;
       await tester.openAt('/training/puzzles');
       await tester.letOtherSideMove();
       expect(find.textContaining('A hint leaves it as it is.'), findsOneWidget);
       await tester.tapAndSettle(find.text('Hint'));
       await tester.solve();
       expect(find.text('Found, with a hint.'), findsOneWidget);
-      TrainingState state() => tester.container().read(trainingProvider);
-      expect(state().puzzleRating, initialPuzzleRating);
-      expect(state().puzzles.single.isSolved, isFalse);
+      expect(state().puzzleRating, before);
+      expect(find.text('Rating $before (stays the same)'), findsOneWidget);
+      expect(state().puzzles.last.isSolved, isFalse);
 
       await tester.tapAndSettle(find.text('Next puzzle'));
       await tester.letOtherSideMove();
       while (find.text('Next puzzle').evaluate().isEmpty) {
         await tester.giveUp();
       }
-      expect(state().puzzleRating, lessThan(initialPuzzleRating));
+      expect(state().puzzleRating, lessThan(before));
       // It is not offered again, so nothing says that it comes back.
       expect(find.text('That is how it goes.'), findsOneWidget);
     });

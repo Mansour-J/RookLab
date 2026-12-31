@@ -43,6 +43,9 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
   /// By how much the rating changed after the current puzzle. Null until it is done.
   int? _change;
 
+  /// Whether the current puzzle was the last one that it took to find the level of the user.
+  bool _isLevelNew = false;
+
   /// Goes up with each choice, because the user may want something else before there is an answer.
   int _choice = 0;
 
@@ -94,6 +97,7 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
 
   void _finish(ExerciseOutcome outcome) {
     final isSolved = outcome.isSolved;
+    _isLevelNew = ref.read(trainingProvider).puzzlesUntilRating == 1;
     final change = ref
         .read(trainingProvider.notifier)
         .finishPuzzle(_puzzle!, isSolved: isSolved, hadHint: outcome == ExerciseOutcome.helped);
@@ -138,7 +142,9 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
     final exercise = puzzle.start();
     final faint = Theme.of(context).textTheme.bodyMedium
         ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
-    final rating = ref.watch(trainingProvider.select((state) => state.puzzleRating));
+    final (rating, puzzlesUntilRating) = ref.watch(
+      trainingProvider.select((state) => (state.puzzleRating, state.puzzlesUntilRating)),
+    );
     return ExerciseView(
       key: ObjectKey(puzzle),
       exercise: exercise,
@@ -160,12 +166,13 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
       detailsOf: (exercise) => [
         const SizedBox(height: 12),
         if (_change case final change?) ...[
-          Text(
-            change == 0
-                ? l10n.ratingStays(rating)
-                : l10n.ratingChange(rating, change < 0 ? '−${-change}' : '+$change'),
-            style: faint,
-          ),
+          Text(switch (change) {
+            // The large steps of the first ones look like a punishment, and only say that nothing is known yet.
+            _ when puzzlesUntilRating > 0 => l10n.findingLevel(puzzlesUntilRating),
+            _ when _isLevelNew => l10n.levelFound(rating),
+            0 => l10n.ratingStays(rating),
+            _ => l10n.ratingChange(rating, change < 0 ? '−${-change}' : '+$change'),
+          }, style: faint),
           // Not before, because it would help too much.
           Text(
             l10n.puzzleWas(
@@ -177,7 +184,9 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
             ),
             style: faint,
           ),
-        ] else if (exercise.game.moves.any((it) => it.side == exercise.side) ||
+        ] else if (puzzlesUntilRating > 0)
+          Text(l10n.findingLevel(puzzlesUntilRating), style: faint)
+        else if (exercise.game.moves.any((it) => it.side == exercise.side) ||
             exercise.outcome != ExerciseOutcome.found)
           Text(l10n.ratingIs(rating), style: faint)
         else
