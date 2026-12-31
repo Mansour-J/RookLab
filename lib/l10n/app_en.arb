@@ -1698,7 +1698,7 @@
   },
   "playerName": "Name of the player",
   "notAName": "A name has letters, digits, - and _ only.",
-  "explainOnline": "RookLab asks the site you choose for the public games and the picture of this player. It sends the name and nothing else, and only when you ask for it.",
+  "explainOnline": "RookLab asks the site you choose for the public games and the picture of this player. It sends the name and nothing else, and only when you open a page with these games or ask for more.",
   "forgetPlayer": "Remove {name}",
   "@forgetPlayer": {
     "placeholders": {

@@ -1,7 +1,7 @@
 # RookLab
 
 A chess app for getting better at chess. Free and open source, without accounts or advertising. It works
-offline. It goes online when you ask for something: the games and picture of a player from Lichess or Chess.com,
+offline. It goes online for the games and picture of a player from Lichess or Chess.com, when you look at them, for
 the engine, the bots and more puzzles, which you download once, or to send feedback to its maker. When it starts,
 it also asks GitHub whether there is a new version of the app. It [counts what you use](STATISTICS.md) unless you
 switch that off in the settings, but never sends your name, your games or what you write.
