@@ -20,9 +20,15 @@ enum Accent {
 
 /// An icon on a soft square of its own colour.
 class AccentIcon extends StatelessWidget {
-  const AccentIcon(this.icon, {super.key, required this.accent, this.size = 44});
+  const AccentIcon(IconData this._icon, {super.key, required this.accent, this.size = 44})
+    : _drawing = null;
 
-  final IconData icon;
+  /// With a drawing that takes its size and colour from the [IconTheme].
+  const AccentIcon.drawn(Widget this._drawing, {super.key, required this.accent, this.size = 44})
+    : _icon = null;
+
+  final IconData? _icon;
+  final Widget? _drawing;
   final Accent accent;
   final double size;
 
@@ -36,7 +42,12 @@ class AccentIcon extends StatelessWidget {
         color: color.withValues(alpha: 0.14),
         borderRadius: BorderRadius.all(Radius.circular(size * 0.28)),
       ),
-      child: Icon(icon, size: size * 0.55, color: color),
+      child: Center(
+        child: IconTheme(
+          data: IconThemeData(size: size * 0.55, color: color),
+          child: _drawing ?? Icon(_icon),
+        ),
+      ),
     );
   }
 }

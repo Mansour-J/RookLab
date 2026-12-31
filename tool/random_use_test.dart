@@ -3,6 +3,7 @@
 //     SEEDS=1-20 STEPS=400 flutter test tool/random_use_test.dart
 //
 // Each seed is one use of the app that is always the same, with a window, a theme and a size of the text of its own.
+// With START=/training/woodpecker, it begins there and comes back from time to time, to test one part of the app more.
 // It is a test only because that is the way to run an app without a device. It is not in the test folder, because it
 // takes as long as you let it.
 // ignore_for_file: invalid_use_of_visible_for_testing_member, invalid_use_of_protected_member
@@ -22,9 +23,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chess/game_text.dart';
+import 'package:rooklab/exercises/exercise_view.dart';
 import 'package:rooklab/features/books/book_shelf.dart';
 import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/online/players.dart';
+import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/files.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/training/openings.dart';
@@ -33,6 +36,7 @@ import 'package:rooklab/training/repertoire.dart';
 import 'package:rooklab/training/saved_repertoires.dart';
 import 'package:rooklab/training/training.dart';
 import 'package:rooklab/training/traps.dart';
+import 'package:rooklab/training/woodpecker.dart';
 import 'package:rooklab/updates/open_page.dart';
 
 import '../test/flutter_test_config.dart';
@@ -42,9 +46,13 @@ import '../test/support/engine.dart';
 import '../test/support/games.dart';
 import '../test/support/own_puzzles.dart';
 import '../test/support/web.dart';
+import '../test/support/woodpecker.dart';
 
 final Map<String, String> _settings = Platform.environment;
 final int _steps = int.parse(_settings['STEPS'] ?? '300');
+
+/// The part of the app that matters most.
+final String? _start = _settings['START'];
 
 /// Where to write each step when it was done. After one that never ends, there is no other way to know which it was.
 final File? _told = switch (_settings['TELL']) {
@@ -164,6 +172,7 @@ class _Use {
     });
     await _open();
     if (random.nextInt(5) > 0) await _fill();
+    await _goToStart();
     trail.add('text size ${tester.platformDispatcher.textScaleFactor}');
   }
 
@@ -218,6 +227,24 @@ class _Use {
     }
     await app.read(bookShelfProvider.notifier).add((name: 'Gems.pgn', bytes: utf8.encode(bookPgn)));
     await tester.addOwnPuzzles(5);
+    for (final (name, cycles) in [('New', 0), ('Second time', 2), ('Through', 7)]) {
+      final set = [for (var i = 0; i < 6; i++) puzzles[2000 + 100 * cycles + 7 * i]];
+      addSet(
+        app.read(databaseProvider),
+        set,
+        name: name,
+        cycles: [
+          for (var cycle = 1; cycle <= cycles; cycle++)
+            [
+              for (var i = 0; i < 6; i++)
+                // The second one is not over yet.
+                if (cycle == 2 && cycles == 2 && i > 2) null else (i - 1) * 9 / cycle,
+            ],
+        ],
+        now: DateTime.now(),
+      );
+    }
+    app.invalidate(woodpeckerProvider);
     database.execute('UPDATE reviews SET due_at = 1');
     training.refresh();
     await _settle();
@@ -329,8 +356,17 @@ class _Use {
     return _buttons.evaluate().isNotEmpty;
   }
 
+  Future<void> _goToStart() async {
+    if (_start case final start? when start.isNotEmpty) {
+      trail.add('open $start');
+      tester.container().read(routerProvider).go(start);
+      await _settle();
+    }
+  }
+
   Future<void> _act() async {
     final dice = random.nextInt(100);
+    if (_start != null && random.nextInt(25) == 0) return _goToStart();
     if (dice < 55) return _tap();
     if (dice < 68) return _move();
     if (dice < 74) return _key();
@@ -384,7 +420,17 @@ class _Use {
       trail.add('tap ${square.name}');
       return tester.tapAt(centerOf(square));
     }
-    final move = _any(moves);
+    // Hardly anybody would solve an exercise by chance.
+    final exercises = find.byType(ExerciseView).hitTestable().evaluate();
+    final right = [
+      if (exercises.isNotEmpty && random.nextBool())
+        for (final move in moves)
+          if ((exercises.last.widget as ExerciseView).exercise.line.any(
+            (it) => it is NormalMove && it.from == move.from && it.to == move.to,
+          ))
+            move,
+    ];
+    final move = _any(right.isEmpty ? moves : right);
     trail.add('move ${move.uci}');
     await tester.tapAt(centerOf(move.from));
     await tester.pump(const Duration(milliseconds: 30));

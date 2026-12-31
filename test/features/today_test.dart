@@ -1,5 +1,6 @@
 // One training for all that is due today.
 import 'package:dartchess/dartchess.dart' show NormalMove, Side;
+import 'package:flutter/widgets.dart' show Size;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/chess/game_text.dart';
@@ -183,7 +184,8 @@ void main() {
   });
 
   testWidgets('traps that are due are on the page before theirs', (tester) async {
-    await tester.startApp(onBoard: false);
+    // High enough to see everything at once.
+    await tester.startApp(screen: const Size(412, 1400), onBoard: false);
     tester.training.finishTrap(Trap.legal, isSolved: true);
     await tester.pumpAndSettle();
     expect(find.text('1 of 22 learnt'), findsOneWidget);

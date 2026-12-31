@@ -166,7 +166,7 @@ Future<void> _rename(BuildContext context, WidgetRef ref, SavedRepertoire saved)
     context: context,
     builder: (_) => RepertoireDialog(name: saved.name, side: saved.repertoire.side),
   );
-  if (chosen != null) {
+  if (chosen != null && context.mounted) {
     ref.read(savedRepertoiresProvider.notifier).rename(saved.id, chosen.name);
   }
 }

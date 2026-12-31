@@ -214,6 +214,48 @@ const _steps = [
     changed_at INTEGER NOT NULL
   ) STRICT;
   ''',
+  // Sets of puzzles that are solved again and again. Each keeps its puzzles, because the file that they are from can
+  // be deleted. A deleted set stays here without them, for the same reason as above.
+  '''
+  CREATE TABLE woodpecker_sets (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    theme TEXT,
+    cycles INTEGER NOT NULL,
+    goal INTEGER,
+    break_days INTEGER NOT NULL,
+    cycle_order TEXT NOT NULL,
+    is_deleted INTEGER NOT NULL DEFAULT 0,
+    added_at INTEGER NOT NULL,
+    changed_at INTEGER NOT NULL
+  ) STRICT;
+  CREATE TABLE woodpecker_puzzles (
+    set_id TEXT NOT NULL,
+    place INTEGER NOT NULL,
+    puzzle TEXT NOT NULL,
+    rating INTEGER NOT NULL,
+    fen TEXT NOT NULL,
+    moves TEXT NOT NULL,
+    themes TEXT NOT NULL,
+    PRIMARY KEY (set_id, place)
+  ) STRICT;
+  CREATE TABLE woodpecker_cycles (
+    set_id TEXT NOT NULL,
+    number INTEGER NOT NULL,
+    started_at INTEGER NOT NULL,
+    ended_at INTEGER,
+    PRIMARY KEY (set_id, number)
+  ) STRICT, WITHOUT ROWID;
+  CREATE TABLE woodpecker_attempts (
+    set_id TEXT NOT NULL,
+    number INTEGER NOT NULL,
+    puzzle TEXT NOT NULL,
+    is_solved INTEGER NOT NULL,
+    time INTEGER NOT NULL,
+    done_at INTEGER NOT NULL,
+    PRIMARY KEY (set_id, number, puzzle)
+  ) STRICT, WITHOUT ROWID;
+  ''',
 ];
 
 /// The version that this app makes.

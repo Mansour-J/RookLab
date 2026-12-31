@@ -27,23 +27,37 @@ typedef PuzzleQuery = ({
 /// long with six million puzzles as with a thousand.
 ///
 /// Throws a [SqliteException] if the file cannot be read.
-List<PuzzleRow> choosePuzzles(PuzzleQuery query) {
-  final file = sqlite3.open(query.path, mode: OpenMode.readOnly);
+List<PuzzleRow> choosePuzzles(PuzzleQuery query) =>
+    _read(query.path, (file) => _choose(file, query));
+
+/// How many puzzles there are to choose from. The count, the seed and the exceptions of the [query] do not matter.
+///
+/// Throws a [SqliteException] if the file cannot be read.
+int countPuzzles(PuzzleQuery query) => _read(
+  query.path,
+  (file) => _groups(file, query, _readThemes(file)).fold(0, (sum, group) => sum + group.count),
+);
+
+T _read<T>(String path, T Function(Database file) action) {
+  final file = sqlite3.open(path, mode: OpenMode.readOnly);
   try {
-    return _choose(file, query);
+    return action(file);
   } finally {
     file.close();
   }
 }
 
+/// The place of each theme among the bits of a puzzle.
+Map<String, int> _readThemes(Database file) => {
+  for (final row in file.select('SELECT bit, name FROM themes'))
+    row['name'] as String: row['bit'] as int,
+};
+
 /// A rating, or a theme within a rating. The [cell] is where the places of the theme are.
 typedef _Group = ({int first, int count, int? cell});
 
 List<PuzzleRow> _choose(Database file, PuzzleQuery query) {
-  final themes = {
-    for (final row in file.select('SELECT bit, name FROM themes'))
-      row['name'] as String: row['bit'] as int,
-  };
+  final themes = _readThemes(file);
   final groups = _groups(file, query, themes);
   final total = groups.fold(0, (sum, group) => sum + group.count);
   final random = math.Random(query.seed);

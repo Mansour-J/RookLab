@@ -59,7 +59,7 @@ class _Header extends ConsumerWidget {
 
   Future<void> _search(BuildContext context, WidgetRef ref) async {
     final opening = await showOpeningSearch(context, book!);
-    if (opening != null) ref.read(explorerProvider.notifier).open(opening.game);
+    if (opening != null && context.mounted) ref.read(explorerProvider.notifier).open(opening.game);
   }
 
   @override

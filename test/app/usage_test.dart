@@ -36,10 +36,12 @@ import 'package:rooklab/library/report_kind.dart';
 import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/signals/signals.dart';
 import 'package:rooklab/statistics/event.dart';
+import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/puzzle_source.dart';
 import 'package:rooklab/training/training.dart';
+import 'package:rooklab/training/woodpecker.dart';
 import 'package:rooklab/updates/updates.dart';
 
 import '../support/app.dart';
@@ -54,6 +56,7 @@ import '../support/own_puzzles.dart';
 import '../support/post_hog.dart';
 import '../support/puzzles.dart';
 import '../support/web.dart';
+import '../support/woodpecker.dart';
 
 /// How the app learns that the user turns to something else, and that they come back.
 const _ways = [
@@ -914,6 +917,36 @@ void main() {
     ]);
   });
 
+  _testEvent(EventKind.cycleFinish, 'comes after the last puzzle of a set', (tester) async {
+    await tester.startCounted();
+    final id = addSet(
+      tester.container().read(databaseProvider),
+      [shortPuzzle('a', rating: 900), shortPuzzle('b', rating: 1500)],
+      cycles: [
+        [3, 4],
+      ],
+      now: DateTime(2026),
+    );
+    tester.container().invalidate(woodpeckerProvider);
+    await tester.openAt('/training/woodpecker/$id/train');
+    await tester.letOtherSideMove();
+    await tester.solve();
+    await tester.letOtherSideMove();
+    expect(await tester.takeTold(), [
+      'app:area_use {area: woodpecker}',
+      'training:exercise_finish {kind: woodpecker, is_solved: true, level: 0-999, place: training}',
+    ]);
+    await tester.tapAndSettle(find.text('Hint'));
+    expect(await tester.takeTold(), [
+      'training:exercise_finish {kind: woodpecker, is_solved: false, level: 1400-1799, '
+          'place: training}',
+      'training:cycle_finish {cycle: 2}',
+    ]);
+    // The rest of it is only to understand it.
+    await tester.tapAndSettle(find.text('Show the move'));
+    expect(await tester.takeTold(), isEmpty);
+  });
+
   _testEvent(EventKind.openingLearn, 'says which way was found', (tester) async {
     await tester.startCounted();
     await tester.openAt('/training/openings');
@@ -982,6 +1015,7 @@ void main() {
       ('/training/openings/repeat', Area.openings),
       ('/training/traps/legal', Area.traps),
       ('/training/own/other/puzzle', Area.ownPuzzles),
+      ('/training/woodpecker/1/train', Area.woodpecker),
     ]) {
       expect(UsageWatcher.areaAt(location), area, reason: location);
     }

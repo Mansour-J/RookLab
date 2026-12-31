@@ -277,6 +277,39 @@ const _merges = [
       changed_at = excluded.changed_at
       WHERE excluded.changed_at > changed_at
   ''',
+  // The puzzles of a set never change. So only a set that is there, and not deleted later, needs them.
+  '''
+  INSERT INTO main.woodpecker_sets (id, name, theme, cycles, goal, break_days, cycle_order, is_deleted,
+      added_at, changed_at)
+    SELECT id, name, theme, cycles, goal, break_days, cycle_order, is_deleted, added_at, changed_at
+    FROM backup.woodpecker_sets WHERE true ORDER BY rowid
+    ON CONFLICT (id) DO UPDATE SET name = excluded.name, cycles = excluded.cycles, goal = excluded.goal,
+      break_days = excluded.break_days, cycle_order = excluded.cycle_order,
+      is_deleted = excluded.is_deleted, changed_at = excluded.changed_at
+      WHERE excluded.changed_at > changed_at
+  ''',
+  '''
+  INSERT OR IGNORE INTO main.woodpecker_puzzles (set_id, place, puzzle, rating, fen, moves, themes)
+    SELECT set_id, place, puzzle, rating, fen, moves, themes FROM backup.woodpecker_puzzles
+  ''',
+  '''
+  DELETE FROM main.woodpecker_puzzles
+    WHERE set_id IN (SELECT id FROM main.woodpecker_sets WHERE is_deleted)
+  ''',
+  // The same cycle on two devices is one cycle, and what was done first in it counts.
+  '''
+  INSERT INTO main.woodpecker_cycles (set_id, number, started_at, ended_at)
+    SELECT set_id, number, started_at, ended_at FROM backup.woodpecker_cycles WHERE true
+    ON CONFLICT (set_id, number) DO UPDATE SET started_at = min(started_at, excluded.started_at),
+      ended_at = ifnull(ended_at, excluded.ended_at)
+  ''',
+  '''
+  INSERT INTO main.woodpecker_attempts (set_id, number, puzzle, is_solved, time, done_at)
+    SELECT set_id, number, puzzle, is_solved, time, done_at FROM backup.woodpecker_attempts WHERE true
+    ON CONFLICT (set_id, number, puzzle) DO UPDATE SET is_solved = excluded.is_solved,
+      time = excluded.time, done_at = excluded.done_at
+      WHERE excluded.done_at < done_at
+  ''',
   // The games of a book do not change, only how far the user is.
   '''
   INSERT OR IGNORE INTO main.book_games (book_id, number, white, black, event, date, result, path,

@@ -34,7 +34,7 @@ class ProgressScreen extends ConsumerWidget {
         if (game.userSide case final side?)
           ?(side.name == 'white' ? game.whiteAccuracy : game.blackAccuracy),
     ];
-    if (state.attempts.isEmpty && accuracies.isEmpty) {
+    if (state.isEmpty && accuracies.isEmpty) {
       return TrainingPage(
         title: l10n.progressTitle,
         child: TrainingMessage(l10n.noProgressYet, icon: Icons.show_chart),

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-/// A choice from many steps, from little to much. It counts when the slider is let go, because the engine
-/// may have to start again then.
+/// A choice from many steps, from little to much. It counts when the slider is let go, because something may have to
+/// start again then, such as the engine.
 class StepSlider<T> extends StatefulWidget {
   const StepSlider({
     super.key,

@@ -85,6 +85,7 @@ play against, and with what result?
 | `play:game_finish` | It is over, or left for another | `opponent`, `opponent_level`, `result`, `moves` |
 | `training:exercise_finish` | An exercise is over | `kind`, `is_solved`, `level`, `place` |
 | `training:run_finish` | A run of Puzzle Streak or Puzzle Storm is over | `kind`, `score`, `end` |
+| `training:cycle_finish` | Somebody is through a set of Woodpecker once more | `cycle` |
 
 ### Retention
 
@@ -124,7 +125,8 @@ These are all the values that there are.
 
 | Name | Values | What it is |
 | --- | --- | --- |
-| `area` | `board`, `engine`, `games`, `insights`, `puzzles`, `streak`, `storm`, `mistakes`, `openings`, `traps`, `own_puzzles`, `play`, `books`, `look` | A page that is open. `engine`: it has looked at a position on the board. `play`: there is a game against the computer. `look`: a colour, a board or pieces were chosen |
+| `area` | `board`, `engine`, `games`, `insights`, `puzzles`, `streak`, `storm`, `woodpecker`, `mistakes`, `openings`, `traps`, `own_puzzles`, `play`, `books`, `look` | A page that is open. `engine`: it has looked at a position on the board. `play`: there is a game against the computer. `look`: a colour, a board or pieces were chosen |
+| `cycle` | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8+` | How often they have solved this set by now. The plan is seven times |
 | `days_of_use` | `0`, `1-6`, `7-29`, `30+` | How many days ago they first opened the app. If it was there before it counted anything: how many days ago it kept the first game, book or result |
 | `decision` | `keep`, `leave_out`, `review` | `review`: they took back an earlier decision. `keep` was sent until version 1.11.1 |
 | `download` | `stockfish`, `maia`, `puzzles100k`, `puzzles1m`, `puzzles_all` | |
@@ -134,7 +136,7 @@ These are all the values that there are.
 | `is_own` | `true`, `false` | Whether the app knows which side they played |
 | `is_solved` | `true`, `false` | Whether every move was right at once, without help |
 | `item` | `player`, `opening`, `game`, `own_puzzle` | A puzzle from their games is never removed, but the decision about it can be undone |
-| `kind` | `puzzle`, `mistake`, `opening`, `trap`, `own_puzzle`, `streak`, `storm` | The last two are runs, the others exercises |
+| `kind` | `puzzle`, `woodpecker`, `mistake`, `opening`, `trap`, `own_puzzle`, `streak`, `storm` | The last two are runs, the others exercises. `woodpecker`: a puzzle in a set that comes again and again |
 | `level` | `0-999`, `1000-1399`, `1400-1799`, `1800-2199`, `2200+` | The rating of a puzzle. Other exercises have none |
 | `minutes` | `1`, `5`, `15`, `60` | |
 | `moves` | `0-9`, `10-29`, `30-59`, `60+` | Those of both sides |

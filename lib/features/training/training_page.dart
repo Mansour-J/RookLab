@@ -3,21 +3,31 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 
-/// A page that is reached from the Training screen, with a way back.
+/// A page that belongs to the Training screen, with a way back.
 class TrainingPage extends StatelessWidget {
   const TrainingPage({
     super.key,
     required this.title,
     this.width = PageWidth.text,
+    this.actions = const [],
     this.onBack,
+    this.backLabel,
+    this.bottom,
     required this.child,
   });
 
   final String title;
   final PageWidth width;
+  final List<Widget> actions;
 
-  /// For a page that has something to do before it is left.
+  /// For a page that has something to do before it is left, or that was reached from another one.
   final VoidCallback? onBack;
+
+  /// Where that leads, if not to the Training screen.
+  final String? backLabel;
+
+  /// Stays in sight below the [child].
+  final Widget? bottom;
 
   final Widget child;
 
@@ -26,11 +36,13 @@ class TrainingPage extends StatelessWidget {
     width: width,
     leading: IconButton(
       onPressed: onBack ?? () => context.go('/training'),
-      tooltip: AppLocalizations.of(context).backToTraining,
+      tooltip: backLabel ?? AppLocalizations.of(context).backToTraining,
       icon: const Icon(Icons.arrow_back),
     ),
     title: Text(title),
+    actions: actions,
     body: child,
+    bottom: bottom,
   );
 }
 

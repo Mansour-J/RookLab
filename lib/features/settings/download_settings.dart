@@ -34,7 +34,7 @@ class DownloadSettings extends ConsumerWidget {
                 ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
           const SizedBox(height: 4),
-          const PuzzleCollections(),
+          const UsualCollection(),
         ],
       ],
     );

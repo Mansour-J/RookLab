@@ -14,8 +14,8 @@ lib/
     openings/      the opening explorer, what somebody plays, and building and training a repertoire
     play/          games against the computer, between two people, and between two bots: the choices, the clock,
                    the opponents, hints
-    training/      puzzles, puzzles from the user's games, Streak and Storm, repeating mistakes and openings,
-                   traps, progress
+    training/      puzzles, puzzles from the user's games, Streak and Storm, Woodpecker, repeating mistakes and
+                   openings, traps, progress
     books/         PGN files to read: the shelf, the contents of a book, the reader
     settings/      the Settings screen
   exercises/       pages on which the user has to find a move, and what to say about moves. Shared by features
@@ -222,7 +222,8 @@ six million lines of text would take too long. The files of RookLab are SQLite d
   has the places of each theme within a rating. So `choosePuzzles` only draws a number and looks it up. That
   takes about a millisecond, whatever the size of the file.
 - **`PuzzleSource`** is all that the training knows. `puzzleSourceProvider` has the collection that the user has
-  chosen, or the puzzles of the app if it is not there, or cannot be read.
+  chosen, or the puzzles of the app if it is not there, or cannot be read. `puzzlesOfProvider` has those of any
+  collection, for a page that lets the user choose one only for itself.
 - For a newer version, change the name of the folder, the size and the checksum in `download.dart`. The older
   file is used until the newer one has arrived, because its folder begins with `olderFolders`. The content of the
   file may gain themes that the app does not know, but not another structure: that needs another name.
@@ -585,6 +586,21 @@ the puzzles harder step by step, and reads the next ones from the `PuzzleSource`
 run is in the database from its first puzzle on, so closing the app loses no score. A streak also keeps what it
 takes to go on with it.
 
+**Woodpecker** is one set of puzzles, solved again and again.
+
+- A `WoodpeckerSet` keeps a copy of its puzzles. So it stays the same when a download is deleted or replaced, and on
+  another device.
+- A `Cycle` begins with its first attempt, and ends when each puzzle has one, or when the user ends it. So nothing has
+  to be written when a page opens or closes, and an empty cycle cannot be there. Which cycle comes next, and on which
+  day, follows from the attempts and the plan (`SetStage`).
+- An attempt is written once, at the moment when the puzzle is solved or missed, and never changed. What is on the
+  screen does not follow from that. The page has read what is left of the cycle when it was opened, and goes through
+  it.
+- The time runs while the user can see the puzzle and it is their turn. `InFront` and the state of the app say when it
+  has to stand.
+- `SetHistory` has all that the page of a set shows about single puzzles. A set of 1,000 puzzles has 7,000 attempts
+  after seven cycles, so this is read only for the set that is open. The list of sets adds them up in the database.
+
 ## Puzzles from the user's own games
 
 A puzzle is a chance that a player missed: the position before the move, with the player to find what was
@@ -695,8 +711,8 @@ if the user has them on, include it too.
 - **Which position was in which game** is in `positions.db`. See [What somebody plays](#what-somebody-plays).
 - **The number for the statistics** is in `statistics.json`. It is only about this device, so it is not part of a backup
   of RookLab or Android.
-- **Games, reviews, training results, runs of Streak and Storm, and the results against bots** are in `rooklab.db`,
-  an SQLite database. A game is its PGN, what the list shows of it, and the analysis.
+- **Games, reviews, training results, runs of Streak and Storm, the sets of Woodpecker, and the results against bots**
+  are in `rooklab.db`, an SQLite database. A game is its PGN, what the list shows of it, and the analysis.
   `database.dart` has the steps that bring an older file up to date. A damaged file is set aside. If it
   cannot be opened for another reason, the app starts without it and says so.
 

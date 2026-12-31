@@ -22,6 +22,9 @@ abstract interface class PuzzleSource {
     PuzzleTheme? theme,
     Set<String> except = const {},
   });
+
+  /// How many puzzles there are to choose from.
+  Future<int> count({required int lowest, required int highest, PuzzleTheme? theme});
 }
 
 /// The collection that the user has chosen, or null for the one that comes with the app.
@@ -46,13 +49,19 @@ final usedCollectionProvider = Provider<Download?>((ref) {
 });
 
 /// The puzzles from which the user trains now.
-final puzzleSourceProvider = Provider<PuzzleSource>((ref) {
+final puzzleSourceProvider = Provider<PuzzleSource>(
+  (ref) => ref.watch(puzzlesOfProvider(ref.watch(usedCollectionProvider))),
+);
+
+/// The puzzles of a collection, or those that come with the app if it is null or not on the device.
+final puzzlesOfProvider = Provider.family<PuzzleSource, Download?>((ref, collection) {
   final withApp = PuzzlesInMemory(() => ref.read(puzzlesProvider.future));
-  final used = ref.watch(usedCollectionProvider);
-  if (used == null) return withApp;
+  final file = collection == null ? null : ref.watch(downloadedFileProvider(collection));
+  if (file == null) return withApp;
   return PuzzlesInFile(
-    ref.watch(downloadedFileProvider(used))!.path,
+    file.path,
     read: ref.watch(puzzleReaderProvider),
+    count: ref.watch(puzzleCounterProvider),
     otherwise: withApp,
   );
 });
@@ -74,14 +83,19 @@ class PuzzlesInMemory implements PuzzleSource {
   }) async {
     final fitting = [
       for (final puzzle in await _read())
-        if (puzzle.rating >= lowest &&
-            puzzle.rating <= highest &&
-            (theme == null || puzzle.themes.contains(theme)) &&
-            !except.contains(puzzle.id))
-          puzzle,
+        if (_fits(puzzle, lowest, highest, theme) && !except.contains(puzzle.id)) puzzle,
     ]..shuffle(random);
     return fitting.take(count).toList();
   }
+
+  @override
+  Future<int> count({required int lowest, required int highest, PuzzleTheme? theme}) async =>
+      (await _read()).where((puzzle) => _fits(puzzle, lowest, highest, theme)).length;
+
+  static bool _fits(Puzzle puzzle, int lowest, int highest, PuzzleTheme? theme) =>
+      puzzle.rating >= lowest &&
+      puzzle.rating <= highest &&
+      (theme == null || puzzle.themes.contains(theme));
 }
 
 typedef PuzzleReader = Future<List<PuzzleRow>> Function(PuzzleQuery query);
@@ -92,12 +106,25 @@ final puzzleReaderProvider = Provider<PuzzleReader>(
       (query) => Isolate.run(() => choosePuzzles(query)),
 );
 
+typedef PuzzleCounter = Future<int> Function(PuzzleQuery query);
+
+final puzzleCounterProvider = Provider<PuzzleCounter>(
+  (ref) =>
+      (query) => Isolate.run(() => countPuzzles(query)),
+);
+
 /// Puzzles that were downloaded.
 class PuzzlesInFile implements PuzzleSource {
-  const PuzzlesInFile(this._path, {required this._read, required this._otherwise});
+  const PuzzlesInFile(
+    this._path, {
+    required this._read,
+    required this._count,
+    required this._otherwise,
+  });
 
   final String _path;
   final PuzzleReader _read;
+  final PuzzleCounter _count;
 
   /// Takes over if the file cannot be read.
   final PuzzleSource _otherwise;
@@ -121,10 +148,7 @@ class PuzzlesInFile implements PuzzleSource {
         theme: theme?.name,
         except: except,
       ));
-      return [
-        for (final (:id, :rating, :fen, :moves, :themes) in rows)
-          Puzzle.of(id: id, rating: rating, fen: fen, moves: moves, themes: themes),
-      ];
+      return [for (final row in rows) Puzzle.fromRow(row)];
     } on Object catch (error, stackTrace) {
       reportStorageError(error, stackTrace, 'while reading puzzles that were downloaded');
       return _otherwise.choose(
@@ -135,6 +159,24 @@ class PuzzlesInFile implements PuzzleSource {
         theme: theme,
         except: except,
       );
+    }
+  }
+
+  @override
+  Future<int> count({required int lowest, required int highest, PuzzleTheme? theme}) async {
+    try {
+      return await _count((
+        path: _path,
+        lowest: lowest,
+        highest: highest,
+        count: 0,
+        seed: 0,
+        theme: theme?.name,
+        except: const {},
+      ));
+    } on Object catch (error, stackTrace) {
+      reportStorageError(error, stackTrace, 'while counting puzzles that were downloaded');
+      return _otherwise.count(lowest: lowest, highest: highest, theme: theme);
     }
   }
 }

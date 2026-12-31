@@ -5,6 +5,7 @@ import 'package:rooklab/storage/backup.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/new_id.dart';
 import 'package:rooklab/storage/training_table.dart';
+import 'package:rooklab/storage/woodpecker_table.dart';
 import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/puzzles.dart';
 import 'package:rooklab/training/repertoire.dart';
@@ -23,8 +24,9 @@ final class TrainingState {
     required this._reviews,
     required this.attempts,
     this.themes = const {},
+    this.inWoodpecker = const [],
     required DateTime now,
-  }) : today = _dayOf(now);
+  }) : today = dayOf(now);
 
   final Map<TrainingKind, List<ReviewRow>> _reviews;
 
@@ -34,6 +36,10 @@ final class TrainingState {
   /// The oldest first.
   final List<AttemptRow> attempts;
 
+  /// When puzzles were done in Woodpecker, and how many. They are no [attempts], because most of them come again
+  /// and again, and say nothing about how good the user is.
+  final List<({DateTime at, int count})> inWoodpecker;
+
   /// The start of the current day.
   final DateTime today;
 
@@ -42,7 +48,7 @@ final class TrainingState {
   /// What should be done today, that which has been waiting the longest first.
   List<ReviewRow> due(TrainingKind kind) => [
     for (final review in reviews(kind))
-      if (review.dueAt case final dueAt? when dueAt.isBefore(_after(today, 1))) review,
+      if (review.dueAt case final dueAt? when dueAt.isBefore(dayAfter(today, 1))) review,
   ];
 
   int known(TrainingKind kind) => reviews(kind).where((review) => review.dueAt == null).length;
@@ -77,7 +83,12 @@ final class TrainingState {
 
   late final int puzzleRating = puzzles.lastOrNull?.rating ?? initialPuzzleRating;
 
-  late final int doneToday = attempts.where((it) => !it.doneAt.isBefore(today)).length;
+  /// Whether the user has trained anything yet.
+  bool get isEmpty => attempts.isEmpty && inWoodpecker.isEmpty;
+
+  late final int doneToday =
+      attempts.where((it) => !it.doneAt.isBefore(today)).length +
+      inWoodpecker.fold(0, (sum, it) => it.at.isBefore(today) ? sum : sum + it.count);
 
   /// Whether the user solved each of the puzzles from their games the last time they tried it.
   late final Map<String, bool> ownPuzzles = {
@@ -87,21 +98,25 @@ final class TrainingState {
 
   /// How many days in a row the user has trained, up to today or yesterday.
   late final int daysInARow = () {
-    final days = {for (final attempt in attempts) _dayOf(attempt.doneAt)};
-    var day = days.contains(today) ? today : _after(today, -1);
+    final days = {
+      for (final attempt in attempts) dayOf(attempt.doneAt),
+      for (final (:at, count: _) in inWoodpecker) dayOf(at),
+    };
+    var day = days.contains(today) ? today : dayAfter(today, -1);
     var count = 0;
     while (days.contains(day)) {
       count++;
-      day = _after(day, -1);
+      day = dayAfter(day, -1);
     }
     return count;
   }();
 }
 
-DateTime _dayOf(DateTime time) => DateTime(time.year, time.month, time.day);
+/// The start of the day of [time].
+DateTime dayOf(DateTime time) => DateTime(time.year, time.month, time.day);
 
 /// Not a number of hours, because some days have 23 or 25.
-DateTime _after(DateTime day, int days) => DateTime(day.year, day.month, day.day + days);
+DateTime dayAfter(DateTime day, int days) => DateTime(day.year, day.month, day.day + days);
 
 /// A mistake from one of the games of the user.
 typedef Mistake = ({ReviewRow review, LibraryGame source, ReviewedMove move, GameReport report});
@@ -126,6 +141,7 @@ class Training extends Notifier<TrainingState> {
     reviews: {for (final kind in TrainingKind.values) kind: _table.readReviews(kind)},
     attempts: _table.readAttempts(),
     themes: _table.readThemes(),
+    inWoodpecker: WoodpeckerTable(ref.read(databaseProvider)).readTimes(),
     now: _now,
   );
 
@@ -177,7 +193,7 @@ class Training extends Notifier<TrainingState> {
           dueAt: level > _daysUntilNext.length
               ? null
               // Something that went wrong comes back tomorrow, like something new.
-              : _after(_dayOf(now), level == 0 ? 1 : _daysUntilNext[level - 1]),
+              : dayAfter(dayOf(now), level == 0 ? 1 : _daysUntilNext[level - 1]),
         ), now: now)
         ..addAttempt((
           kind: kind,

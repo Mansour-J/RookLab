@@ -95,7 +95,7 @@ class _Collections extends StatelessWidget {
           children: [
             Text(l10n.aboutCollections),
             const SizedBox(height: 8),
-            const PuzzleCollections(),
+            const UsualCollection(),
           ],
         ),
       ),

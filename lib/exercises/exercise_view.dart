@@ -26,8 +26,10 @@ class ExerciseView extends ConsumerStatefulWidget {
     this.action,
     required this.question,
     this.seenText,
+    this.helpedText,
     this.isGuided = false,
     this.detailsOf,
+    this.onChanged,
     required this.onFinished,
     required this.nextLabel,
     required this.onNext,
@@ -49,12 +51,18 @@ class ExerciseView extends ConsumerStatefulWidget {
   /// What to say after a mistake, or after a hint, if the exercise does not come back.
   final String? seenText;
 
+  /// What to say after a hint, if it is something else than that the exercise comes back tomorrow, or does not.
+  final String? helpedText;
+
   /// Whether the moves are shown, for somebody who does not know them yet. This is no test, so
   /// [onFinished] is not called.
   final bool isGuided;
 
   /// What there is to say besides, which can depend on how far the user is.
   final List<Widget> Function(Exercise exercise)? detailsOf;
+
+  /// Called with how it stands: after every move of either side, right or wrong, and after a hint.
+  final ValueChanged<Exercise>? onChanged;
 
   /// Called once, with how it went.
   final ValueChanged<ExerciseOutcome> onFinished;
@@ -96,12 +104,18 @@ class _ExerciseViewState extends ConsumerState<ExerciseView> {
     if (_exercise.isAnswerDue) _answer = Timer(_pause, () => _continue(_exercise.answer()));
   }
 
+  void _hint() {
+    setState(() => _exercise = _exercise.hint());
+    widget.onChanged?.call(_exercise);
+  }
+
   void _continue(Exercise exercise) {
     final wasWrong = _exercise.wrong != null;
     setState(() => _exercise = exercise);
     final signals = ref.read(signalsProvider);
     if (exercise.wrong != null && !wasWrong) signals.give(Signal.wrong);
     if (exercise.isDone && !exercise.hasFailed && !widget.isGuided) signals.give(Signal.solved);
+    widget.onChanged?.call(exercise);
     if (exercise.isDone) {
       if (!widget.isGuided) widget.onFinished(exercise.outcome);
     } else {
@@ -128,7 +142,8 @@ class _ExerciseViewState extends ConsumerState<ExerciseView> {
       _ when isDone && hasHelp => (
         Icons.check_circle,
         colors.goodMove,
-        widget.seenText == null ? l10n.solvedWithHint : l10n.solvedWithHintOnce,
+        widget.helpedText ??
+            (widget.seenText == null ? l10n.solvedWithHint : l10n.solvedWithHintOnce),
       ),
       _ when isDone => (Icons.star, colors.goodMove, l10n.exerciseSolved),
       _ when widget.isGuided => (Icons.arrow_outward, colors.primary, l10n.playAlong),
@@ -170,10 +185,7 @@ class _ExerciseViewState extends ConsumerState<ExerciseView> {
             child: Text(l10n.showMove),
           )
         else
-          TextButton(
-            onPressed: canAsk ? () => setState(() => _exercise = _exercise.hint()) : null,
-            child: Text(l10n.hint),
-          ),
+          TextButton(onPressed: canAsk ? _hint : null, child: Text(l10n.hint)),
       ],
       children: [
         ExerciseMessage(

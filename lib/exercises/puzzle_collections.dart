@@ -10,31 +10,44 @@ import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/training/puzzle_source.dart';
 import 'package:rooklab/training/puzzles.dart';
 
-/// Where the puzzles come from: a choice between what is there, and a way to have more.
+/// Where all puzzles come from, unless something else is chosen for them.
+class UsualCollection extends ConsumerWidget {
+  const UsualCollection({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => PuzzleCollections(
+    selected: ref.watch(usedCollectionProvider),
+    onSelected: (collection) =>
+        unawaited(ref.read(puzzleCollectionProvider.notifier).select(collection)),
+  );
+}
+
+/// A choice between the collections of puzzles that are there, and a way to have more.
 class PuzzleCollections extends ConsumerWidget {
-  const PuzzleCollections({super.key});
+  const PuzzleCollections({super.key, required this.selected, required this.onSelected});
+
+  /// Null for the one that comes with the app.
+  final Download? selected;
+
+  /// Also called with a collection that has only begun to arrive.
+  final ValueChanged<Download?> onSelected;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final faint = Theme.of(context).textTheme.bodyMedium
         ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
-    final used = ref.watch(usedCollectionProvider);
     final count = ref.watch(puzzlesProvider).value?.length;
-
-    void select(Download? collection) =>
-        unawaited(ref.read(puzzleCollectionProvider.notifier).select(collection));
-
     return RadioGroup<Download?>(
-      groupValue: used,
-      onChanged: select,
+      groupValue: selected,
+      onChanged: onSelected,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _Choice(
             value: null,
             isPossible: true,
-            onTap: () => select(null),
+            onTap: () => onSelected(null),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -51,7 +64,7 @@ class PuzzleCollections extends ConsumerWidget {
                     child: _Choice(
                       value: collection,
                       isPossible: ref.watch(isReadyProvider(collection)),
-                      onTap: () => select(collection),
+                      onTap: () => onSelected(collection),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -66,7 +79,7 @@ class PuzzleCollections extends ConsumerWidget {
                     collection,
                     // Whoever gets their first collection wants to use it. Until it is there, the
                     // puzzles of the app do.
-                    onStart: used == null ? () => select(collection) : null,
+                    onStart: selected == null ? () => onSelected(collection) : null,
                   ),
                 ],
               ),

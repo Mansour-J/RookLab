@@ -5,9 +5,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chessboard/board_appearance.dart';
 import 'package:rooklab/design/choice_bar.dart';
+import 'package:rooklab/design/setting_title.dart';
 import 'package:rooklab/features/settings/board_gallery.dart';
 import 'package:rooklab/features/settings/board_preview.dart';
-import 'package:rooklab/features/settings/picture_choice.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 
 /// How boards look, with a board to see it on. The boards and pieces are on a page of their own.
