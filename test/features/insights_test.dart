@@ -329,7 +329,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tapAndSettle(row);
       expect(find.widgetWithText(AppBar, 'You give up too early'), findsOneWidget);
-      expect(find.textContaining('Play these positions on against the computer'), findsOneWidget);
+      expect(find.textContaining('was not lost.\n\nPlay these positions on'), findsOneWidget);
       expect(find.textContaining('Ada – Opponent'), findsNWidgets(3));
     });
 

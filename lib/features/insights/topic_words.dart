@@ -23,7 +23,7 @@ extension TopicWords on Topic {
 
   /// What there is to know about it, if the title does not say it all.
   String? about(AppLocalizations l10n, Insights insights) => switch (this) {
-    final Finding finding => [finding.aboutIn(l10n, insights), finding.advice(l10n)].join(' '),
+    final Finding finding => '${finding.aboutIn(l10n, insights)}\n\n${finding.advice(l10n)}',
     final Strength strength => strength.aboutIn(l10n, insights),
     MistakeCause() => l10n.whyMistakes,
     Blow() => l10n.whereItHit,
