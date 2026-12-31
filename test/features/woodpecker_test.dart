@@ -398,7 +398,9 @@ void main() {
 
     expect(find.text('67%'), findsWidgets);
     expect(find.text('33 points less than in cycle 2'), findsOneWidget);
-    expect(find.text('133% more than in cycle 2'), findsNWidgets(2));
+    expect(find.text('133% more than in cycle 2'), findsOneWidget);
+    expect(find.text('2 min 0 s in cycle 1'), findsOneWidget);
+    expect(find.textContaining('done in both cycles'), findsNothing);
     expect(find.byType(ColumnChart), findsNWidgets(2));
     expect(
       find.bySemanticsLabel('Cycle 2: 12 s, and the goal was 20 s', skipOffstage: false),
@@ -444,6 +446,10 @@ void main() {
     expect(find.text('Cycle 2 of 7'), findsOneWidget);
     expect(find.text('2 of 12 done'), findsOneWidget);
     expect(find.text('The other 10 took 30 s in cycle 1.'), findsOneWidget);
+    // Those two were missed the first time.
+    expect(find.text('100 points more than in cycle 1'), findsOneWidget);
+    expect(find.text('67% less than in cycle 1'), findsOneWidget);
+    expect(find.text('Compared by the 2 puzzles that were done in both cycles'), findsOneWidget);
     expect(find.textContaining('After the second cycle'), findsOneWidget);
     await tester.scrollTo(find.text('By theme, in cycle 1'));
     expect(find.text('0 of 8'), findsOneWidget);

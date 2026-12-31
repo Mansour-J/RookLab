@@ -86,7 +86,7 @@ Left out on purpose:
    every step, so that the clock can stop at the first wrong move.
 
 6. **Charts.** Two with columns, one for the time and one for how many were solved, because one chart cannot have two
-   scales. The goal is a dashed line across each column, since each cycle has another.
+   scales. The goal is a line across each column, since each cycle has another.
 
 7. **Statistics.** Whether it is used, whether puzzles in it are solved, and how many cycles people finish. These are
    one part and one kind more, and a new event `training:cycle_finish`. `STATISTICS.md` and the privacy policy say so.

@@ -192,7 +192,7 @@ class _WoodpeckerTrainScreenState extends ConsumerState<WoodpeckerTrainScreen> {
                 : l10n.lastTimeMissed(before.time.inWords(l10n)),
             style: faint,
           )
-        else if (result == null)
+        else if (_solved + _missed == 0)
           Text(l10n.woodpeckerRules, style: faint),
         if (_solved + _missed > 0) Text(l10n.solvedAndMissed(_solved, _missed), style: faint),
         // Not before, because it would help too much.

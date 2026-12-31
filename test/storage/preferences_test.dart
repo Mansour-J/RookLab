@@ -121,6 +121,8 @@ void main() {
         'bookGuesses': 'books.guesses',
         'bookTurningExplained': 'books.turningExplained',
         'nextPuzzleByItself': 'training.nextPuzzleByItself',
+        'woodpeckerByItself': 'training.woodpeckerByItself',
+        'woodpeckerClock': 'training.woodpeckerClock',
         'countsUse': 'statistics.countsUse',
       },
     );

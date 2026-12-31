@@ -3801,6 +3801,25 @@
       }
     }
   },
+  "timeInCycle": "{time} in cycle {number}",
+  "@timeInCycle": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "comparedBySame": "Compared by the {count, plural, =1{puzzle that was} other{{count} puzzles that were}} done in both cycles",
+  "@comparedBySame": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "percent": "{value}%",
   "@percent": {
     "placeholders": {

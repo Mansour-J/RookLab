@@ -234,6 +234,21 @@ void main() {
     expect(history().timeBefore(2, [four[1], four[3]]), isNull);
   });
 
+  test('compares two cycles by the puzzles that were done in both', () {
+    setWith([
+      [3, 9, -2, null],
+      [-2, null, 4, 7],
+    ]);
+    expect(history().compare(2, before: 1), (
+      count: 2,
+      solved: 1,
+      time: const Duration(seconds: 6),
+      solvedBefore: 1,
+      timeBefore: const Duration(seconds: 5),
+    ));
+    expect(history().compare(1, before: 0), isNull);
+  });
+
   test('finds the puzzles that do not get better', () {
     setWith([
       // Missed again and again, once missed, as slow as ever, better.

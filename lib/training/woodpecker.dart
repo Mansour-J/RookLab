@@ -147,6 +147,15 @@ final class WoodpeckerSet {
 /// How a puzzle went in each cycle, the first one first.
 typedef PuzzleHistory = ({Puzzle puzzle, List<CycleAttemptRow> attempts});
 
+/// How the same puzzles went in two cycles.
+typedef Comparison = ({
+  int count,
+  int solved,
+  Duration time,
+  int solvedBefore,
+  Duration timeBefore,
+});
+
 /// The puzzles of a set in their order, and how they went.
 final class SetHistory {
   SetHistory(this.puzzles, this.attempts);
@@ -246,6 +255,30 @@ final class SetHistory {
       final byShare = (a.solved / a.count).compareTo(b.solved / b.count);
       return byShare != 0 ? byShare : b.count.compareTo(a.count);
     });
+  }
+
+  /// The cycle with this [number] and the one [before] it, by the puzzles that were done in both. Null if there are none.
+  ///
+  /// In the middle of a cycle, all others are still to come, and often those are the hard ones. So nobody should compare
+  /// it with the whole of another.
+  Comparison? compare(int number, {required int before}) {
+    final earlier = {
+      for (final attempt in attempts)
+        if (attempt.cycle == before) attempt.puzzle: attempt,
+    };
+    Comparison? sum;
+    for (final attempt in attempts.where((it) => it.cycle == number)) {
+      final other = earlier[attempt.puzzle];
+      if (other == null) continue;
+      sum = (
+        count: (sum?.count ?? 0) + 1,
+        solved: (sum?.solved ?? 0) + (attempt.isSolved ? 1 : 0),
+        time: (sum?.time ?? Duration.zero) + attempt.time,
+        solvedBefore: (sum?.solvedBefore ?? 0) + (other.isSolved ? 1 : 0),
+        timeBefore: (sum?.timeBefore ?? Duration.zero) + other.time,
+      );
+    }
+    return sum;
   }
 
   /// How long the puzzles that are [left] in a cycle took in the one before. Null if one of them was not done then.

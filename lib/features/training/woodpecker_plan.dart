@@ -4,7 +4,6 @@ import 'package:rooklab/design/setting_title.dart';
 import 'package:rooklab/design/step_slider.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/storage/woodpecker_table.dart';
-import 'package:rooklab/training/woodpecker.dart';
 
 const _cycles = [3, 4, 5, 6, 7, 8, 9, 10, 12, 15];
 const _goals = [null, 90, 80, 70, 60, 50];

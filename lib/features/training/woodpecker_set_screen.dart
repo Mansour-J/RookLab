@@ -132,7 +132,10 @@ class _WoodpeckerSetScreenState extends ConsumerState<WoodpeckerSetScreen> {
             gap: 32,
             left: [
               _NextStep(set, history),
-              if (set.cycles.isNotEmpty) ...[CycleNumbers(set.open ?? last!), CycleList(set)],
+              if (set.cycles.isNotEmpty) ...[
+                CycleNumbers(set.cycles.last, first: set.cycles.first, history: history),
+                CycleList(set),
+              ],
             ],
             right: [
               if (set.finished.length > 1)

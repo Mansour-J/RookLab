@@ -87,9 +87,6 @@ class _Bar extends StatelessWidget {
   final ChartColumn column;
   final double max;
 
-  /// Of the line across it.
-  static const _thickness = 2.0;
-
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -98,6 +95,7 @@ class _Bar extends StatelessWidget {
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: ColumnChart._widest),
       child: SizedBox(
+        width: double.infinity,
         height: ColumnChart._height,
         child: Stack(
           alignment: Alignment.bottomCenter,
@@ -118,8 +116,8 @@ class _Bar extends StatelessWidget {
               Positioned(
                 left: 0,
                 right: 0,
-                bottom: heightOf(mark) - _thickness / 2,
-                child: ChartMark(isOnColumn: mark < column.value),
+                bottom: heightOf(mark) - ChartMark.height / 2,
+                child: const ChartMark(),
               ),
           ],
         ),
@@ -128,44 +126,28 @@ class _Bar extends StatelessWidget {
   }
 }
 
-/// The dashed line across a column. Also explains itself in a legend.
+/// The line across a column. Also explains itself in a legend.
 class ChartMark extends StatelessWidget {
-  const ChartMark({super.key, this.isOnColumn = false});
+  const ChartMark({super.key});
 
-  /// Whether the colour of a column is behind most of it.
-  final bool isOnColumn;
-
-  @override
-  Widget build(BuildContext context) => CustomPaint(
-    size: const Size(double.infinity, _Bar._thickness),
-    painter: _DashPainter(
-      Theme.of(context).colorScheme.onSurface,
-      behind: Theme.of(context).colorScheme.surface,
-    ),
-  );
-}
-
-class _DashPainter extends CustomPainter {
-  const _DashPainter(this.color, {required this.behind});
-
-  final Color color;
-
-  /// Around the dashes, so that they can be seen on every colour.
-  final Color behind;
+  static const height = 6.0;
 
   @override
-  void paint(Canvas canvas, Size size) {
-    const dash = 5.0;
-    const gap = 3.0;
-    for (var left = 0.0; left < size.width; left += dash + gap) {
-      final right = left + dash > size.width ? size.width : left + dash;
-      final rect = Rect.fromLTRB(left, 0, right, size.height);
-      canvas
-        ..drawRect(rect.inflate(1), Paint()..color = behind)
-        ..drawRect(rect, Paint()..color = color);
-    }
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return SizedBox(
+      height: height,
+      // What is behind the page is around the line, so that it can be seen on a column of any colour.
+      child: ColoredBox(
+        color: colors.surface,
+        child: Center(
+          child: SizedBox(
+            height: 2,
+            width: double.infinity,
+            child: ColoredBox(color: colors.onSurface),
+          ),
+        ),
+      ),
+    );
   }
-
-  @override
-  bool shouldRepaint(_DashPainter old) => old.color != color || old.behind != behind;
 }

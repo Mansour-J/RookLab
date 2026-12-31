@@ -146,64 +146,52 @@ class CycleBar extends StatelessWidget {
   }
 }
 
-/// The three numbers of a cycle, compared with the one before.
+/// The three numbers of a cycle, compared with the one before and with the first.
 class CycleNumbers extends StatelessWidget {
-  const CycleNumbers(this.cycle, {super.key});
+  const CycleNumbers(this.cycle, {super.key, required this.first, required this.history});
 
   final Cycle cycle;
+  final Cycle first;
+  final SetHistory history;
 
-  /// By how much [value] is more than [before], in per cent.
-  static int _change(Duration value, Duration before) =>
-      ((value.inMilliseconds / before.inMilliseconds - 1) * 100).round();
+  static int _percent(int part, int count) => (part / count * 100).round();
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
     final before = cycle.before;
-
-    ({String text, bool isBetter})? compareTime(Duration value, Duration? before, int number) {
-      if (before == null || before == Duration.zero) return null;
-      final change = _change(value, before);
-      return (
-        text: switch (change) {
-          0 => l10n.asInCycle(number),
-          < 0 => l10n.lessTime(-change, number),
-          _ => l10n.moreTime(change, number),
-        },
-        isBetter: change < 0,
-      );
-    }
-
-    final points = before == null
-        ? 0
-        : (cycle.accuracy * 100).round() - (before.accuracy * 100).round();
+    final same = before == null ? null : history.compare(cycle.number, before: before.number);
     final numbers = [
       _Number(
         label: l10n.solvedAtOnce,
         value: l10n.percent((cycle.accuracy * 100).round()),
-        comparison: before == null
+        comparison: same == null
             ? null
-            : (
-                text: switch (points) {
-                  0 => l10n.asInCycle(before.number),
-                  > 0 => l10n.pointsMore(points, before.number),
-                  _ => l10n.pointsLess(-points, before.number),
-                },
-                isBetter: points > 0,
+            : _comparePoints(
+                l10n,
+                _percent(same.solved, same.count) - _percent(same.solvedBefore, same.count),
+                before!.number,
               ),
       ),
       _Number(
         label: l10n.timePerPuzzle,
         value: cycle.average.inWords(l10n),
-        comparison: compareTime(cycle.average, before?.average, before?.number ?? 0),
+        comparison: same == null || same.timeBefore == Duration.zero
+            ? null
+            : _compareTime(
+                l10n,
+                ((same.time.inMilliseconds / same.timeBefore.inMilliseconds - 1) * 100).round(),
+                before!.number,
+              ),
       ),
       _Number(
         label: l10n.totalTime,
         value: cycle.time.inWords(l10n),
         // As long as the cycle goes on, that would say nothing.
-        comparison: cycle.isOver && cycle.done == before?.done
-            ? compareTime(cycle.time, before?.time, before?.number ?? 0)
-            : null,
+        comparison: before == null || !cycle.isOver
+            ? null
+            : (text: l10n.timeInCycle(first.time.inWords(l10n), first.number), isBetter: false),
       ),
     ];
     return Column(
@@ -224,17 +212,45 @@ class CycleNumbers extends StatelessWidget {
                   children: numbers,
                 ),
         ),
+        if (same != null && (same.count < before!.done || same.count < cycle.done)) ...[
+          const SizedBox(height: 8),
+          Text(
+            l10n.comparedBySame(same.count),
+            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+        ],
       ],
     );
   }
+
+  static _Compared _comparePoints(AppLocalizations l10n, int points, int number) => (
+    text: switch (points) {
+      0 => l10n.asInCycle(number),
+      > 0 => l10n.pointsMore(points, number),
+      _ => l10n.pointsLess(-points, number),
+    },
+    isBetter: points > 0,
+  );
+
+  static _Compared _compareTime(AppLocalizations l10n, int percent, int number) => (
+    text: switch (percent) {
+      0 => l10n.asInCycle(number),
+      < 0 => l10n.lessTime(-percent, number),
+      _ => l10n.moreTime(percent, number),
+    },
+    isBetter: percent < 0,
+  );
 }
+
+/// What a number is compared with, in words, and whether that is good news.
+typedef _Compared = ({String text, bool isBetter});
 
 class _Number extends StatelessWidget {
   const _Number({required this.label, required this.value, required this.comparison});
 
   final String label;
   final String value;
-  final ({String text, bool isBetter})? comparison;
+  final _Compared? comparison;
 
   @override
   Widget build(BuildContext context) {
