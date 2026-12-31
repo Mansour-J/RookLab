@@ -288,6 +288,39 @@ void main() {
       expect(only().ready, isEmpty);
     });
 
+    test('has as many new puzzles as belong to the day', () {
+      final many = [for (var i = 0; i < 12; i++) shortPuzzle('p$i')];
+      final log = {
+        for (var i = 0; i < 3; i++) 'p$i': [missed(1)],
+      };
+      const plan = SpacedPlan(inOneGo: 5, atOnce: 10);
+      final set = setWith(log, puzzles: many, plan: plan);
+      expect(set.ready, hasLength(7));
+      expect(names(set.newOn(today())), ['p3', 'p4']);
+      expect(names(set.trainingOn(today())), ['p0', 'p1', 'p2', 'p3', 'p4']);
+
+      // What was done today takes room as well, so there is an end.
+      void did(int from, int to) {
+        for (var i = from; i < to; i++) {
+          spaced().finish('set', many[i], isSolved: false, time: const Duration(seconds: 9));
+        }
+      }
+
+      did(0, 4);
+      expect(only().puzzles.where((it) => it.wasDoneOn(today())), hasLength(4));
+      expect(names(only().newOn(today())), ['p4']);
+      did(4, 5);
+      expect(only().newOn(today()), isEmpty);
+      expect(only().trainingOn(today()), isEmpty);
+      // Whoever wants more gets those that are ready.
+      expect(only().trainingOn(today(), more: true), hasLength(5));
+      // On the next day, all of them are due, and there is no room for others.
+      now = DateTime(2027, 1, 1, 12);
+      container.read(trainingProvider.notifier).refresh();
+      expect(only().dueOn(today()), hasLength(5));
+      expect(only().newOn(today()), isEmpty);
+    });
+
     test('has nothing that was left out', () {
       final set = setWith({
         'a': [(1, SpacedEvent.paused, seconds: 0)],

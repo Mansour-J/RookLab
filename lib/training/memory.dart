@@ -93,3 +93,21 @@ int dailyWith(SpacedPlan plan) {
   final breaks = breaksWith(plan, 10).takeWhile((days) => days < daysOfLearning);
   return math.max(1, (plan.atOnce * (1 + breaks.length) / breaks.fold(0, (a, b) => a + b)).round());
 }
+
+/// How many puzzles can be learned at the same time.
+const _fewestAtOnce = 10;
+const _mostAtOnce = 200;
+
+/// The [plan] with about so many puzzles to do on a day. How many are learned at the same time follows from that.
+SpacedPlan withDaily(SpacedPlan plan, int daily) {
+  var nearest = plan.change(atOnce: _fewestAtOnce);
+  for (var atOnce = _fewestAtOnce; atOnce <= _mostAtOnce; atOnce += 5) {
+    final other = plan.change(atOnce: atOnce);
+    if ((dailyWith(other) - daily).abs() < (dailyWith(nearest) - daily).abs()) nearest = other;
+  }
+  return nearest;
+}
+
+/// Between how many and how many puzzles there can be on a day by [withDaily].
+({int least, int most}) dailyLimits(SpacedPlan plan) =>
+    (least: dailyWith(withDaily(plan, 0)), most: dailyWith(withDaily(plan, 1000)));
