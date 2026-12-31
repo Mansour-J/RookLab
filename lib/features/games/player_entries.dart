@@ -7,6 +7,7 @@ import 'package:rooklab/insights/insights_provider.dart';
 import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/library/played_games.dart';
 import 'package:rooklab/online/online_game.dart';
+import 'package:rooklab/storage/day_here.dart';
 import 'package:rooklab/storage/game_table.dart';
 
 /// A game of a player: in the library, on the site, or both.
@@ -74,7 +75,7 @@ final playerEntriesProvider = Provider.autoDispose.family<List<PlayerEntry>, Gam
         row: byLink[game.link],
         account: account,
         side: game.sideOf(account.name),
-        date: _dateOf(game.playedAt),
+        date: pgnDay(game.playedAt),
       ),
     for (final (:row, :side) in library)
       if (!onlineLinks.contains(row.link))
@@ -94,11 +95,6 @@ final playerEntriesProvider = Provider.autoDispose.family<List<PlayerEntry>, Gam
 
 /// Files write a question mark for what they do not know. A game without a year is as good as one without a date.
 String _knownDate(String? date) => date == null || date.startsWith('?') ? '' : date;
-
-String _dateOf(DateTime time) {
-  String two(int number) => '$number'.padLeft(2, '0');
-  return '${time.year}.${two(time.month)}.${two(time.day)}';
-}
 
 /// The ratings in all games of a group that are known, as in [ratingsInGamesProvider]. What a site has just said about
 /// its games counts too, although they are not kept.

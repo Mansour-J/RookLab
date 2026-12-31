@@ -18,6 +18,7 @@ import 'package:rooklab/library/position_index.dart';
 import 'package:rooklab/notation/date_words.dart';
 import 'package:rooklab/notation/game_speed_words.dart';
 import 'package:rooklab/online/players.dart';
+import 'package:rooklab/storage/day_here.dart';
 import 'package:rooklab/storage/position_table.dart';
 import 'package:rooklab/training/training.dart' show clockProvider;
 
@@ -170,7 +171,6 @@ class _Card extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final (:played, :ply, move: _) = found;
     final game = played.game;
-    final day = game.playedAt.split(' ').first;
     return GameCard(
       end: ref.watch(_endProvider((key: game.key, id: game.id))),
       white: (name: game.white ?? l10n.white, rating: game.whiteRating),
@@ -179,7 +179,7 @@ class _Card extends ConsumerWidget {
       side: played.side,
       details: [
         ?played.speed?.label(l10n),
-        ?dateInWords(l10n, day, now: ref.read(clockProvider)()),
+        ?dateInWords(l10n, dayHere(game.playedAt), now: ref.read(clockProvider)()),
         if (ply > 0) l10n.afterMoves((ply + 1) ~/ 2),
       ].join(' · '),
       onTap: onTap,

@@ -760,7 +760,10 @@ void main() {
   testWidgets('the user has all of their accounts on one page', (tester) async {
     await tester.startApp(
       screen: Screens.desktop,
-      overrides: [clockProvider.overrideWithValue(() => DateTime(2025, 12, 27))],
+      // A day after the games, wherever this runs.
+      overrides: [
+        clockProvider.overrideWithValue(() => DateTime.fromMillisecondsSinceEpoch(1766786400000)),
+      ],
     );
     addGames();
     const archive = 'https://api.chess.com/pub/player/adele/games/2025/12';
