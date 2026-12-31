@@ -201,6 +201,13 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await check('engine, broken');
 
   await tester.tapAndSettle(find.byTooltip('Back to where you were'));
+  await tester.openAt('/training/games');
+  await check('own games, at first');
+  await tester.enterText(find.byType(TextField), 'nobody_with_quite_a_long_name');
+  await tester.ensureVisible(find.text('Find my games'));
+  await tester.pumpAndSettle();
+  await tester.tapAndSettle(find.text('Find my games'));
+  await check('own games, a wrong name');
   await tester.openScreen('Games');
   await check('no games');
   await tester.tapAndSettle(find.text('Board'));
@@ -605,7 +612,9 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await go('');
   await check('training, with runs');
 
-  await go('mistakes');
+  await go('games');
+  await check('own games');
+  await go('games/mistakes');
   await check('mistakes');
   await go('today');
   await check('all that is due today');
@@ -778,6 +787,8 @@ Future<void> _openingsAndRatings(
   await check('your openings');
   await go('/insights/ratings');
   await check('your ratings');
+  await tester.openAt('/training/games');
+  await check('own games, with an account');
   await go();
   await check('players, with two accounts');
   await go('/people/${person.id}');
@@ -914,9 +925,9 @@ Future<void> _ownPuzzles(
     ..setSide(mine.id, Side.white)
     ..setAnalysis(mine.id, missedMateGame(), missedMateAnalysis())
     ..setAnalysis(theirs.id, missedMateGame(), missedMateAnalysis());
-  await go('own');
+  await go('games/own');
   await check('players with puzzles, not searched');
-  await go('own/other');
+  await go('games/own/other');
   await check('puzzles of a player, not searched');
 
   container.read(puzzleFinderProvider.notifier).start();
@@ -935,13 +946,13 @@ Future<void> _ownPuzzles(
   container.read(trainingProvider.notifier)
     ..finishOwnPuzzle('0', isSolved: true)
     ..finishOwnPuzzle('1', isSolved: false);
-  await go('own');
+  await go('games/own');
   await check('players with puzzles');
   for (final lane in ['training', 'leftOut']) {
-    await go('own/other?show=$lane');
+    await go('games/own/other?show=$lane');
     await check('puzzles of a player, $lane');
   }
-  await go('own/other/puzzle?id=5');
+  await go('games/own/other/puzzle?id=5');
   await check('a puzzle from a game');
   await tester.pressButton('Hint');
   await tester.pressButton('Show the move');
@@ -957,9 +968,9 @@ Future<void> _ownPuzzles(
   await tester.pumpAndSettle();
   await tester.tapAndSettle(find.text('Leave out'));
   await check('the next puzzle');
-  await go('own/other/puzzle?show=leftOut&id=8');
+  await go('games/own/other/puzzle?show=leftOut&id=8');
   await check('a puzzle that is left out');
-  await go('own/other/puzzle?id=gone');
+  await go('games/own/other/puzzle?id=gone');
   await check('no such puzzle');
 }
 

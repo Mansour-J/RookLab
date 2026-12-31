@@ -502,13 +502,10 @@ void main() {
       expect(find.textContaining('ada Lichess'), findsOneWidget);
       expect(find.textContaining('ada_2 Lichess'), findsOneWidget);
       expect(find.text('Won against Dan'), findsOneWidget);
-      expect(
-        [
-          for (final account in tester.container().read(accountsProvider(const UserGames())))
-            tester.container().read(playerGamesProvider(account)).games.length,
-        ],
-        unorderedEquals([2, 1]),
-      );
+      expect([
+        for (final account in tester.container().read(accountsProvider(const UserGames())))
+          tester.container().read(playerGamesProvider(account)).games.length,
+      ], unorderedEquals([2, 1]));
     });
   });
 

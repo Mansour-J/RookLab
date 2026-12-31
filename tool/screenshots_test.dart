@@ -468,7 +468,7 @@ void main() {
         await _save(tester, '$prefix-training-runs');
 
         container.read(explorerProvider.notifier).open(Opening.gameOf('e4 e5 Nf3 Nc6 Bc4'));
-        for (final path in ['openings', 'traps', 'traps/legal', 'progress']) {
+        for (final path in ['games', 'openings', 'traps', 'traps/legal', 'progress']) {
           await saveTraining(path);
         }
 

@@ -112,10 +112,10 @@ void main() {
   take('training', (tester, camera) async {
     tester.keep(filmGames.take(5));
     await trainForWeeks(tester);
-    await tester.openAt('/training');
+    await tester.openAt('/training/games');
     await camera.roll(1);
     camera.mark('mistakes');
-    await camera.tap(find.text('Your mistakes'));
+    await camera.tap(find.text('Start'));
     await camera.settle();
     await camera.roll(1.2);
     camera.mark('solve');
