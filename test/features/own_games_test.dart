@@ -3,13 +3,18 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dartchess/dartchess.dart' show Side;
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/router.dart';
+import 'package:rooklab/chess/game_speed.dart';
 import 'package:rooklab/chess/game_text.dart';
+import 'package:rooklab/chessboard/mini_board.dart';
 import 'package:rooklab/exercises/exercise_layout.dart';
+import 'package:rooklab/features/games/claim_player.dart';
 import 'package:rooklab/features/games/last_game_card.dart';
+import 'package:rooklab/features/games/own_accounts.dart';
 import 'package:rooklab/features/games/own_games_screen.dart';
 import 'package:rooklab/features/games/player_games.dart';
 import 'package:rooklab/features/games/player_screen.dart';
@@ -19,6 +24,7 @@ import 'package:rooklab/features/insights/topic_screen.dart';
 import 'package:rooklab/features/training/mistakes_card.dart';
 import 'package:rooklab/features/training/own_puzzles_screen.dart';
 import 'package:rooklab/features/training/today_screen.dart';
+import 'package:rooklab/insights/insights_provider.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/online/online_game.dart';
@@ -197,6 +203,74 @@ void main() {
       expect(find.text('Lost to Cleo'), findsOneWidget);
     });
 
+    testWidgets('a player whom the app knows already is asked about as well', (tester) async {
+      await tester.start();
+      _addSite('ada');
+      tester.players.see(GameSite.lichess, 'ada');
+      await tester.openAt(_page);
+      expect(web.asked, isEmpty);
+      await tester.tapAndSettle(find.text('ada'));
+      expect(tester.isUser('ada'), isTrue);
+      expect(find.text('Lost to Cleo'), findsOneWidget);
+      expect(web.asked.where((it) => it.path == '/api/games/user/ada'), hasLength(1));
+    });
+
+    testWidgets('turning the phone keeps the name, the site and the answer', (tester) async {
+      await tester.start();
+      await tester.openAt(_page);
+      await tester.tapAndSettle(find.text('Chess.com'));
+      await tester.enterText(find.byType(TextField), 'nobody');
+      Future<void> turn(Size size) async {
+        tester.view.physicalSize = size * tester.view.devicePixelRatio;
+        await tester.pumpAndSettle();
+      }
+
+      await turn(Screens.phoneSideways);
+      expect(find.text('nobody'), findsOneWidget);
+      await tester.scrollTo(find.text('Find my games'));
+      await tester.tapAndSettle(find.text('Find my games'));
+      expect(find.text('Chess.com has no player called nobody.'), findsOneWidget);
+      await turn(Screens.phone);
+      expect(find.text('nobody'), findsOneWidget);
+      expect(find.text('Chess.com has no player called nobody.'), findsOneWidget);
+    });
+
+    testWidgets('whoever comes back while the site is asked can still correct the name', (
+      tester,
+    ) async {
+      await tester.start();
+      _addSite('adam');
+      _addSite('ada');
+      web.answering = Completer();
+      await tester.openAt(_page);
+      await tester.enterName('adam');
+      await tester.openAt('/training');
+      await tester.openAt(_page);
+      expect(find.widgetWithText(TextField, 'adam'), findsOneWidget);
+      expect(find.text('Asking Lichess…'), findsOneWidget);
+      await tester.enterName('ada');
+      web.answering!.complete();
+      await tester.pumpAndSettle();
+      expect(tester.isUser('ada'), isTrue);
+      expect(tester.isUser('adam'), isFalse);
+    });
+
+    testWidgets('somebody who is added as another player later is not the user', (tester) async {
+      await tester.start();
+      _addSite('ada');
+      web.problem = OnlineProblem.notConnected;
+      await tester.openAt(_page);
+      await tester.enterName('ada');
+      web.problem = null;
+      tester.container().read(addPlayerProvider)(
+        const GamesOfPlayer(GameSite.lichess, 'ada'),
+        isUser: false,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.container().read(playersProvider), hasLength(1));
+      expect(tester.isUser('ada'), isFalse);
+    });
+
     testWidgets('it lists who the user could be, and has the field for somebody else', (
       tester,
     ) async {
@@ -352,6 +426,26 @@ void main() {
       expect(find.text('This game cannot be read.'), findsOneWidget);
     });
 
+    testWidgets('it is about all games, whatever the filter of the other pages is', (tester) async {
+      await tester.start(screen: Screens.desktop);
+      tester.addTellingGames();
+      await tester.openAt(_page);
+      expect(find.byType(MainFinding), findsOneWidget);
+      final accuracy = find.textContaining('% accuracy');
+      expect(accuracy, findsOneWidget);
+      tester
+          .container()
+          .read(insightFilterProvider(const UserGames()).notifier)
+          .select(const InsightFilter(speed: GameSpeed.bullet));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byType(MainFinding)).height, greaterThan(100));
+      expect(accuracy, findsOneWidget);
+      // The page of the finding is about the same games.
+      await tester.tapAndSettle(find.text('See the games'));
+      expect(find.byType(TopicScreen), findsOneWidget);
+      expect(find.byType(MiniBoard), findsWidgets);
+    });
+
     testWidgets('games without a site are enough, and a name can still be added', (tester) async {
       await tester.start();
       _addSite('ada');
@@ -486,6 +580,69 @@ void main() {
       expect(find.textContaining('Lichess asks for a break'), findsOneWidget);
     });
 
+    testWidgets('that could not be asked for are not called none', (tester) async {
+      await tester.start();
+      tester.beOnLichess('ada');
+      web.problem = OnlineProblem.notConnected;
+      await tester.openAt(_page);
+      expect(find.text('No games found yet'), findsNothing);
+      expect(find.text('Your games could not be loaded'), findsOneWidget);
+    });
+
+    testWidgets('do not put the button for the engine under a finger', (tester) async {
+      await tester.start();
+      _addSite('ada');
+      tester.beOnLichess('ada');
+      web.answering = Completer();
+      tester.container().read(routerProvider).go(_page);
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      final button = find.widgetWithText(FilledButton, 'All your games');
+      expect(tester.widget<FilledButton>(button).enabled, isFalse);
+      web.answering!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Analyse 2 games'), findsOneWidget);
+    });
+
+    for (final isLichessLater in [true, false]) {
+      testWidgets(
+        'are in the order in which they were played, with Lichess ${isLichessLater ? 'later' : 'earlier'}',
+        (tester) async {
+          await tester.start();
+          // On the same day, wherever this runs.
+          final onLichess = DateTime(2025, 12, 25, isLichessLater ? 17 : 7);
+          final onChessCom = DateTime(2025, 12, 25, 12);
+          const archive = 'https://api.chess.com/pub/player/adele/games/2025/12';
+          web.pages.addAll({
+            'https://lichess.org/api/games/user/ada': lichessGame(
+              id: 'aaaaaaaa',
+              white: 'ada',
+              black: 'Leo',
+              createdAt: onLichess.millisecondsSinceEpoch,
+            ),
+            'https://api.chess.com/pub/player/adele/games/archives': '{"archives": ["$archive"]}',
+            archive: jsonEncode({
+              'games': [
+                chessComGame(
+                  id: 1,
+                  white: 'adele',
+                  black: 'Chris',
+                  endTime: onChessCom.millisecondsSinceEpoch ~/ 1000,
+                ),
+              ],
+            }),
+          });
+          tester
+            ..beOnLichess('ada')
+            ..players.see(GameSite.chessCom, 'adele')
+            ..players.setIsUser(GameSite.chessCom, 'adele', isUser: true);
+          await tester.openAt(_page);
+          expect(find.text('Won against ${isLichessLater ? 'Leo' : 'Chris'}'), findsOneWidget);
+        },
+      );
+    }
+
     testWidgets('of all accounts of the user are there together', (tester) async {
       await tester.start();
       web.pages['https://lichess.org/api/games/user/ada_2'] = lichessGame(
@@ -523,6 +680,51 @@ void main() {
       await tester.openAt(old);
       expect(tester.location, now);
       if (page != null) expect(find.byType(page), findsOneWidget, reason: old);
+    }
+  });
+
+  group('the title has room', () {
+    Finder names() => find.descendant(of: find.byType(OwnAccounts), matching: find.byType(Text));
+
+    for (final (name, screen) in [
+      ('desktop', Screens.desktop),
+      ('phone held sideways', Screens.phoneSideways),
+    ]) {
+      testWidgets('for four names on a $name', (tester) async {
+        await tester.start(screen: screen);
+        for (final name in ['ada', 'ada_2', 'somebody_with_a_long_name', 'ada_4']) {
+          _addSite(name);
+          tester.beOnLichess(name);
+        }
+        await tester.openAt(_page);
+        expect(tester.takeException(), isNull);
+        expect(tester.getSize(names()).height, lessThan(kToolbarHeight));
+        for (final name in ['ada', 'ada_2', 'somebody_with_a_long_name', 'ada_4']) {
+          expect(find.textContaining(RegExp('\\b$name\\b')), findsWidgets);
+        }
+        expect(
+          tester
+              .renderObject<RenderParagraph>(
+                find.descendant(of: names(), matching: find.byType(RichText)),
+              )
+              .didExceedMaxLines,
+          isFalse,
+        );
+      });
+
+      testWidgets('for all that is wrong with a site on a $name', (tester) async {
+        await tester.start(screen: screen);
+        tester.beOnLichess('twenty_letters_or_so');
+        for (final problem in [OnlineProblem.tooManyRequests, OnlineProblem.notConnected]) {
+          web.problem = problem;
+          await tester.openAt(_page);
+          await tester.tapAndSettle(find.text('New games'));
+          final text = tester.renderObject<RenderParagraph>(
+            find.descendant(of: names(), matching: find.byType(RichText)),
+          );
+          expect(text.didExceedMaxLines, isFalse, reason: problem.name);
+        }
+      });
     }
   });
 

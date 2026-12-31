@@ -101,14 +101,17 @@ class _OwnGamesScreenState extends ConsumerState<OwnGamesScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final isOpen = ModalRoute.isCurrentOf(context) ?? true;
-    if (isOpen && !_isOpen) {
-      // Not while the page is being built.
-      Future.microtask(() {
-        if (mounted) ref.read(lookQuietlyProvider)();
-      });
-    }
+    if (isOpen && !_isOpen) _look();
     _isOpen = isOpen;
   }
+
+  /// Not while the page is being built.
+  void _look() => Future.microtask(() {
+    if (mounted) ref.read(lookQuietlyProvider)();
+  });
+
+  /// Keeps what somebody is writing when they turn the phone, which moves the field.
+  final _nameKey = GlobalKey();
 
   String get _insights => '${widget.location}/insights';
 
@@ -120,6 +123,10 @@ class _OwnGamesScreenState extends ConsumerState<OwnGamesScreen> {
     final hasName = ref.watch(accountsProvider(_group).select((it) => it.isNotEmpty));
     final hasGames = ref.watch(groupedGamesProvider(_group).select((it) => it.isNotEmpty));
     final isLooking = ref.watch(isLookingProvider);
+    // Whoever says here that they are a player whom the app knows already has not been looked for yet.
+    ref.listen(accountsProvider(_group), (before, after) {
+      if (_isOpen && after.any((it) => !(before ?? const []).contains(it))) _look();
+    });
     return LayoutBuilder(
       builder: (context, constraints) {
         final layout = _Layout.of(context, constraints);
@@ -149,7 +156,7 @@ class _OwnGamesScreenState extends ConsumerState<OwnGamesScreen> {
             key: ValueKey(hasName || hasGames),
             padding: _padding,
             children: !hasName && !hasGames
-                ? [_AtFirst(puzzlesLocation: widget.puzzlesLocation)]
+                ? [_AtFirst(nameKey: _nameKey, puzzlesLocation: widget.puzzlesLocation)]
                 : [
                     if (!hasName)
                       const Padding(
@@ -177,9 +184,14 @@ class _OwnGamesScreenState extends ConsumerState<OwnGamesScreen> {
     required Widget? accounts,
   }) {
     final l10n = AppLocalizations.of(context);
-    final hasFinding = ref.watch(insightsProvider(_group).select((it) => it.mainFinding != null));
+    final hasFinding = ref.watch(
+      allInsightsProvider(_group).select((it) => it.mainFinding != null),
+    );
+    final isLooking = ref.watch(isLookingProvider);
+    final hasEntries = ref.watch(playerEntriesProvider(_group).select((it) => it.isNotEmpty));
     final lastGame = LastGameCard(
-      isLoading: ref.watch(isLookingProvider),
+      isLoading: isLooking,
+      isUnanswered: ref.watch(isUnansweredProvider),
       locationOf: (id) => gameLocation(id, from: widget.location),
       allGames: _tab(PlayerTab.games),
     );
@@ -188,7 +200,8 @@ class _OwnGamesScreenState extends ConsumerState<OwnGamesScreen> {
       boardSize: boardSize,
       analyse: AnalyseSomeGames(
         otherwise: FilledButton.tonal(
-          onPressed: () => context.go(_tab(PlayerTab.games)),
+          // The first answer of the site puts the button for the engine here. Nobody should press that by accident.
+          onPressed: isLooking && !hasEntries ? null : () => context.go(_tab(PlayerTab.games)),
           child: Text(l10n.allYourGames),
         ),
       ),
@@ -286,7 +299,7 @@ class _OwnGamesScreenState extends ConsumerState<OwnGamesScreen> {
   /// In one row, or two by two. Three and one below them would look like a mistake.
   Widget _tiles({required bool isInOneRow}) {
     final l10n = AppLocalizations.of(context);
-    final insights = ref.watch(insightsProvider(_group));
+    final insights = ref.watch(allInsightsProvider(_group));
     final open = ref.watch(openPuzzlesOfUserProvider);
     final rating = ref.watch(currentRatingsProvider(_group)).firstOrNull;
     final tiles = [
@@ -417,8 +430,9 @@ class _Even extends StatelessWidget {
 
 /// The name of the user, or a file, and what they get for it.
 class _AtFirst extends ConsumerWidget {
-  const _AtFirst({required this.puzzlesLocation});
+  const _AtFirst({required this.nameKey, required this.puzzlesLocation});
 
+  final Key nameKey;
   final String puzzlesLocation;
 
   @override
@@ -428,7 +442,7 @@ class _AtFirst extends ConsumerWidget {
       minWidth: 340,
       gap: 12,
       left: [
-        const OwnName(),
+        OwnName(key: nameKey),
         const SizedBox(height: 12),
         EntryTile(
           icon: Icons.folder_outlined,

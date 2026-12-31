@@ -389,7 +389,11 @@ enum AppDestination {
           puzzlesLocation: ownPuzzlesLocation,
           mistakes: ({required shape, required boardSize, required analyse}) =>
               MistakesCard(shape: shape, boardSize: boardSize, analyse: analyse),
-          finding: const MainFinding(UserGames(), path: '$ownGamesLocation/finding'),
+          finding: const MainFinding(
+            UserGames(),
+            path: '$ownGamesLocation/finding',
+            isAboutAll: true,
+          ),
           accuracy: const GamesAccuracy(),
         ),
         routes: [
@@ -418,6 +422,7 @@ enum AppDestination {
               group: const UserGames(),
               path: '$ownGamesLocation/finding',
               parent: ownGamesLocation,
+              isAboutAll: true,
             ),
             routes: [_report()],
           ),

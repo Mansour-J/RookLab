@@ -380,6 +380,20 @@ void main() {
       expect(find.textContaining('Find a better move'), findsOneWidget);
     });
 
+    testWidgets('the tab closes the game and its exercise together', (tester) async {
+      await tester.startWithMistakes(screen: Screens.desktop);
+      await tester.openAt('/training/games/mistakes');
+      await tester.tapMoves(['d8f6']);
+      await tester.tapAndSettle(find.text('Show it in the game'));
+      await tester.tap(find.text('Today'));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(tester.takeException(), isNull);
+      }
+      await tester.pumpAndSettle();
+      expect(find.byType(ReportScreen), findsNothing);
+    });
+
     testWidgets('in a report, it goes back to the move there', (tester) async {
       final id = await tester.startWithMistakes(screen: Screens.desktop);
       await tester.openAt(gameLocation(id));

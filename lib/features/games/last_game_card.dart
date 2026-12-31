@@ -22,12 +22,16 @@ class LastGameCard extends ConsumerWidget {
   const LastGameCard({
     super.key,
     required this.isLoading,
+    required this.isUnanswered,
     required this.locationOf,
     required this.allGames,
   });
 
   /// Whether a site is being asked. Until it has answered, an empty card keeps the place of the game.
   final bool isLoading;
+
+  /// Whether a site has not answered. Then nobody knows whether there are games.
+  final bool isUnanswered;
 
   /// The address of the report on a game.
   final String Function(String id) locationOf;
@@ -74,7 +78,11 @@ class LastGameCard extends ConsumerWidget {
       return PictureCard(
         picture: const SizedBox.square(dimension: _boardSize, child: EmptyBoard()),
         label: l10n.yourLastGame,
-        title: isLoading ? l10n.lookingForGames : l10n.noGamesThere,
+        title: isLoading
+            ? l10n.lookingForGames
+            : isUnanswered
+            ? l10n.gamesNotLoaded
+            : l10n.noGamesThere,
         titleSize: 18,
         button: FilledButton.tonal(onPressed: null, child: Text(l10n.seeWhereItTurned)),
       );

@@ -232,7 +232,12 @@ void main() {
         final route = MaterialPageRoute<void>(
           builder: (_) => Consumer(
             builder: (context, ref, _) {
-              final work = workOn(context, ref, group: const UserGames(), finding: finding)!;
+              final work = workOn(
+                context,
+                ref,
+                insights: ref.watch(insightsProvider(const UserGames())),
+                finding: finding,
+              )!;
               return Scaffold(
                 body: FilledButton(onPressed: work.start, child: Text(work.label)),
               );

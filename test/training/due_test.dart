@@ -8,6 +8,7 @@ import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/spaced_table.dart';
 import 'package:rooklab/storage/training_table.dart';
 import 'package:rooklab/training/due.dart';
+import 'package:rooklab/training/memory.dart';
 import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/puzzles.dart';
 import 'package:rooklab/training/repertoire.dart';
@@ -109,6 +110,19 @@ void main() {
       now = now.add(const Duration(days: 1));
       training().refresh();
       expect(waiting().fresh, isNotNull);
+    });
+
+    test('are no more than the user wants in one go, and then come the others', () {
+      final plan = withDaily(const SpacedPlan(), 8).change(inOneGo: 5);
+      final daily = dailyWith(plan);
+      expect(daily, inExclusiveRange(5, 10));
+      addSpaced('set', plan: plan);
+      final first = waiting().fresh!.puzzles;
+      expect(first, hasLength(5));
+      for (final it in first) {
+        answer('set', it.puzzle.id);
+      }
+      expect(waiting().fresh!.puzzles, hasLength(daily - 5));
     });
 
     test('are none while too many are being learned', () {

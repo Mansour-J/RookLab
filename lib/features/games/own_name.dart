@@ -29,6 +29,17 @@ class _OwnNameState extends ConsumerState<OwnName> {
   GamesOfPlayer? _asked;
 
   @override
+  void initState() {
+    super.initState();
+    // Whoever left the page before the site had answered finds here what they wrote, and can still correct it.
+    if (ref.read(pendingClaimsProvider).lastOrNull case final asked?) {
+      _asked = asked;
+      _site = asked.site;
+      _name.text = asked.name;
+    }
+  }
+
+  @override
   void dispose() {
     _name.dispose();
     _focus.dispose();

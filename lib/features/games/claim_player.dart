@@ -45,6 +45,8 @@ class PendingClaims extends Notifier<Set<GamesOfPlayer>> {
 /// Remembers whose games those of a new player are. The page about the player asks the site for them.
 final addPlayerProvider = Provider<void Function(GamesOfPlayer player, {required bool isUser})>(
   (ref) => (player, {required isUser}) {
+    // What was said about them last counts.
+    ref.read(pendingClaimsProvider.notifier).take(player);
     final known = ref.read(playersProvider).find(player.site, player.name);
     if (known != null) {
       if (isUser && !known.isUser) ref.read(claimPlayerProvider)(player, isUser: true);

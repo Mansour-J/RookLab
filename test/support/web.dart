@@ -98,11 +98,12 @@ Map<String, Object> chessComGame({
   String whiteResult = 'win',
   String blackResult = 'checkmated',
   String rules = 'chess',
+  int? endTime,
 }) => {
   // Not the address that is in the PGN.
   'url': 'https://www.chess.com/game/live/$id',
   'rules': rules,
-  'end_time': 1766700000 + id,
+  'end_time': endTime ?? 1766700000 + id,
   'white': {'username': white, 'rating': 900, 'result': whiteResult},
   'black': {'username': black, 'rating': 950, 'result': blackResult},
   'pgn':

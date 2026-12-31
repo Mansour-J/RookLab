@@ -984,6 +984,7 @@
   "allGames": "All games",
   "lookingForGames": "Looking for your games",
   "noGamesThere": "No games found yet",
+  "gamesNotLoaded": "Your games could not be loaded",
   "siteNoAnswer": "{site} did not answer",
   "@siteNoAnswer": {
     "placeholders": {

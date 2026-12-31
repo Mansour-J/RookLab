@@ -19,6 +19,19 @@ final isLookingProvider = Provider.autoDispose<bool>(
       ),
 );
 
+/// Whether one of the sites has never said which games the user has played there, because it could not be asked.
+final isUnansweredProvider = Provider.autoDispose<bool>(
+  (ref) => ref
+      .watch(accountsProvider(const UserGames()))
+      .any(
+        (it) =>
+            ref.watch(playerGamesProvider(it).exists) &&
+            ref.watch(
+              playerGamesProvider(it).select((games) => games.problem != null && !games.hasLoaded),
+            ),
+      ),
+);
+
 /// What the user is called on the sites, and how strong they are there. If a site cannot be asked for new games, this
 /// says so in the same place, so that nothing else moves.
 class OwnAccounts extends ConsumerWidget {
@@ -34,10 +47,13 @@ class OwnAccounts extends ConsumerWidget {
     final faint = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     final ratings = ref.watch(currentRatingsProvider(const UserGames()));
 
+    OnlineProblem? problemOf(GamesOfPlayer account) =>
+        ref.watch(playerGamesProvider(account).exists)
+        ? ref.watch(playerGamesProvider(account).select((it) => it.problem))
+        : null;
+
     InlineSpan spanOf(GamesOfPlayer account) {
-      final problem = ref.watch(playerGamesProvider(account).exists)
-          ? ref.watch(playerGamesProvider(account).select((it) => it.problem))
-          : null;
+      final problem = problemOf(account);
       final rating = ratings.where((it) => it.account == account).firstOrNull;
       return TextSpan(
         children: [
@@ -55,6 +71,7 @@ class OwnAccounts extends ConsumerWidget {
       );
     }
 
+    final accounts = ref.watch(accountsProvider(const UserGames()));
     return Row(
       mainAxisSize: isInTitle ? MainAxisSize.min : MainAxisSize.max,
       children: [
@@ -62,21 +79,58 @@ class OwnAccounts extends ConsumerWidget {
         const SizedBox(width: 8),
         Flexible(
           fit: isInTitle ? FlexFit.loose : FlexFit.tight,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final account in ref.watch(accountsProvider(const UserGames())))
-                Text.rich(
-                  spanOf(account),
-                  style: faint,
-                  maxLines: isInTitle ? 1 : null,
-                  overflow: isInTitle ? TextOverflow.ellipsis : null,
+          child: isInTitle
+              ? _InTitle(switch (accounts.where((it) => problemOf(it) != null)) {
+                  final troubled when troubled.isNotEmpty => troubled.map(spanOf),
+                  _ when accounts.length <= 2 => accounts.map(spanOf),
+                  _ => [
+                    TextSpan(
+                      text: accounts.map((it) => it.name).join(', '),
+                      style: theme.textTheme.titleSmall,
+                    ),
+                  ],
+                }, style: faint)
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final account in accounts) Text.rich(spanOf(account), style: faint),
+                  ],
                 ),
-            ],
-          ),
         ),
       ],
+    );
+  }
+}
+
+/// The title has room for two lines: two names, or what is wrong with one. The rest shows when the mouse is there, and
+/// a screen reader says all of it.
+class _InTitle extends StatelessWidget {
+  const _InTitle(this.lines, {required this.style});
+
+  final Iterable<InlineSpan> lines;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = TextSpan(
+      children: [
+        for (final (index, line) in lines.indexed) ...[
+          if (index > 0) const TextSpan(text: '\n'),
+          line,
+        ],
+      ],
+    );
+    final lineHeight = (style?.fontSize ?? 14) * (style?.height ?? 1.4);
+    return Tooltip(
+      message: text.toPlainText(),
+      excludeFromSemantics: true,
+      child: Text.rich(
+        text,
+        style: style,
+        maxLines: MediaQuery.textScalerOf(context).scale(2 * lineHeight) > kToolbarHeight ? 1 : 2,
+        overflow: TextOverflow.ellipsis,
+      ),
     );
   }
 }

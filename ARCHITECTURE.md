@@ -497,7 +497,7 @@ work.
   know the training or the insights, so `app` hands it their cards. Without an account, but with games from files or
   against the computer, it is the same page with a row that asks for the name.
 - **It looks for new games** when it opens (`lookQuietlyProvider`), only for the accounts of the user, and not again
-  within ten minutes, whatever the answer was. Everything has its place before the answer comes, and a problem is said
+  within ten minutes while the app is open, whatever the answer was. Everything has its place before the answer comes, and a problem is said
   in the line with the name, so nothing moves. The pages below it do not ask, even if somebody opens them by their
   address.
 - **`_Layout`** says how the parts stand, by the width in letters and the height. The cards have no `LayoutBuilder`,
