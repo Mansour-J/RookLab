@@ -260,7 +260,7 @@ void main() {
     testWidgets('and goes away before there is an answer', (tester) async {
       await tester.startPlaying();
       await offerDraw(tester);
-      await tester.openScreen('Training');
+      await tester.openScreen('Today');
       await tester.pump(const Duration(seconds: 1));
       await tester.openScreen('Play');
       expect(find.text('Your move'), findsOneWidget);

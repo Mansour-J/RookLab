@@ -176,7 +176,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
     ];
 
     return PageFrame(
-      title: Text(l10n.destinationTraining),
+      title: Text(l10n.destinationToday),
       actions: [widget.boardMenu],
       body: LayoutBuilder(
         builder: (context, constraints) {

@@ -425,7 +425,7 @@ void main() {
           ..addOpening(const OpeningLine(Side.white, 'e4 e5 Nf3 Nc6 Bc4 Bc5'))
           ..addOpening(const OpeningLine(Side.black, 'd4 Nf6 c4 g6 Nc3 Bg7'))
           ..finishTrap(Trap.legal, isSolved: true);
-        await tester.openScreen('Training');
+        await tester.openScreen('Today');
         await _save(tester, '$prefix-training');
         Future<void> saveTraining(String path) async {
           container.read(routerProvider).go('/training/$path');
@@ -463,8 +463,8 @@ void main() {
         await _save(tester, '$prefix-streak-mistake');
         await tester.tapAndSettle(find.text('See the result'));
         await _save(tester, '$prefix-streak-over');
-        await tester.openScreen('Training');
-        await tester.openScreen('Training');
+        await tester.openScreen('Today');
+        await tester.openScreen('Today');
         await _save(tester, '$prefix-training-runs');
 
         container.read(explorerProvider.notifier).open(Opening.gameOf('e4 e5 Nf3 Nc6 Bc4'));

@@ -156,7 +156,8 @@ void main() {
     expect(find.text('7 of 12 solved'), findsOneWidget);
     expect(find.text('1 day in a row'), findsOneWidget);
     expect(find.text('22 December'), findsOneWidget);
-    expect(find.text('Today'), findsOneWidget);
+    // The other is in the main navigation.
+    expect(find.text('Today'), findsNWidgets(2));
     expect(find.textContaining('oldest'), findsNothing);
     expect(find.bySemanticsLabel(RegExp('Chart of your puzzle rating')), findsOneWidget);
     // It begins with the tenth puzzle. Nine days are between that and the others, and those of one day are side by side.
@@ -174,7 +175,8 @@ void main() {
     await tester.start();
     tester.addTries(PuzzleTheme.fork, 2, 12);
     await tester.openAt('/training/progress');
-    expect(find.text('Today'), findsOneWidget);
+    // The other is in the main navigation.
+    expect(find.text('Today'), findsNWidgets(2));
     // From the tenth puzzle on.
     expect(tester.places, hasLength(3));
     expect(tester.places!.toSet(), hasLength(3));
@@ -338,7 +340,7 @@ void main() {
       final row = find.byType(StatisticsRow);
       await tester.scrollUntilVisible(row, 100, scrollable: find.byType(Scrollable).last);
       expect(tester.getSize(row).width, lessThan(760));
-      await tester.tapAndSettle(find.byTooltip('Back to the training'));
+      await tester.tapAndSettle(find.byTooltip('Back to Today'));
       expect(find.byType(TrainingScreen), findsOneWidget);
     });
   }

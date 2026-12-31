@@ -252,7 +252,7 @@ void main() {
     'names the engine, a game, a book and the look when they are used',
     (tester) async {
       await tester.startCounted();
-      for (final destination in ['Play', 'Books', 'Settings', 'Games', 'Training']) {
+      for (final destination in ['Play', 'Books', 'Settings', 'Games', 'Today']) {
         await tester.openScreen(destination);
       }
       expect(await tester.takeTold(), isEmpty);

@@ -77,7 +77,7 @@ enum AppDestination {
   String label(AppLocalizations l10n) => switch (this) {
     play => l10n.destinationPlay,
     games => l10n.destinationGames,
-    training => l10n.destinationTraining,
+    training => l10n.destinationToday,
     books => l10n.destinationBooks,
     settings => l10n.destinationSettings,
   };

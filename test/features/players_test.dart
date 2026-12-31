@@ -179,7 +179,7 @@ void main() {
     await tester.chooseGames();
     await tester.tapAndSettle(find.text('Choose all 45'));
     await tester.tap(analyse);
-    await tester.tap(find.text('Training'));
+    await tester.tap(find.text('Today'));
     await tester.pump();
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 300));
@@ -815,7 +815,7 @@ void main() {
 
   testWidgets('nothing uses the internet before the user asks for it', (tester) async {
     await tester.startApp();
-    for (final screen in ['Play', 'Games', 'Training', 'Settings']) {
+    for (final screen in ['Play', 'Games', 'Today', 'Settings']) {
       await tester.openScreen(screen);
     }
     expect(web.asked, isEmpty);

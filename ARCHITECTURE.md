@@ -580,8 +580,8 @@ needed. Positions in the book are found by the first four fields of their FEN, s
 moves they were reached. `test/training/training_data_test.dart` plays through every puzzle, every named
 opening and every move in the book.
 
-**Everything that is due** is one list, `dueProvider`, whatever kind it is. The Training page says how much that
-is, and `TodayScreen` goes through it. The list is made once at the start, so what comes back later that day does not
+**Everything that is due** is one list, `dueProvider`, whatever kind it is. The first page, "Today", says how much
+that is, and `TodayScreen` goes through it. The list is made once at the start, so what comes back later that day does not
 join it. A position that is in two repertoires is there once. A page can also be about a part of the list (`DuePart`).
 
 **What can follow** is in `waitingProvider`: the new puzzles that belong to today in one set (`SpacedSet.newOn`), and
@@ -641,7 +641,7 @@ takes to go on with it.
   date.
 - `SpacedSet.trainingOn` makes a training with an end. The page goes through that list and does not follow the state,
   for the same reason as in Woodpecker. What was missed comes once more, but only the first answer is in the log.
-- What is due is also a `Due`, so "Start" on the training page has it. New puzzles are not, because nobody has to begin
+- What is due is also a `Due`, so "Start" on the first page has it. New puzzles are not, because nobody has to begin
   them today. They are offered once everything that is due is done.
 - `SpacedSet.newOn` says how many new puzzles belong to a day: as many as fit into one training, with what is due and
   what was done already. More can be `ready`, for whoever asks for them.
@@ -800,13 +800,13 @@ size of the text. Games and Settings show their list beside the page where there
 Changing the size of the window never loses anything: the navigation state moves along when the shell
 changes shape.
 
-Training is the first destination, because it has something for everybody from the first minute, without games
-of their own, downloads or the internet, and because it says what is due today. The board is not a destination
-but a place to work that other pages open: `BoardMenu` on Training and Games, and "Open on the board" in reports
+"Today" is the first destination, at `/training`, because it has something for everybody from the first minute, without
+games of their own, downloads or the internet, and because it says what is due today. The board is not a destination
+but a place to work that other pages open: `BoardMenu` on Today and Games, and "Open on the board" in reports
 and exercises. It has a branch of its own in the router, so it stays as it was. The shell remembers which
 destination it was opened from, keeps that one marked, and leads back to the very page.
 
-Going back leads from the board to where it was opened, and from the other destinations to Training. From there
+Going back leads from the board to where it was opened, and from the other destinations to Today. From there
 it leaves the app, which stays in the background.
 
 On a phone the board reaches the edges of the screen, where a swipe means "back" on Android. `EdgePieces`

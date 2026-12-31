@@ -341,7 +341,7 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await tester.pumpAndSettle();
   await check('no such game');
 
-  await tester.openScreen('Training');
+  await tester.openScreen('Today');
   await check('training');
   Future<void> go(String path) async {
     tester.container().read(routerProvider).go('/training/$path');

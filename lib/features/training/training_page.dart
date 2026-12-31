@@ -36,7 +36,7 @@ class TrainingPage extends StatelessWidget {
     width: width,
     leading: IconButton(
       onPressed: onBack ?? () => context.go('/training'),
-      tooltip: backLabel ?? AppLocalizations.of(context).backToTraining,
+      tooltip: backLabel ?? AppLocalizations.of(context).backToToday,
       icon: const Icon(Icons.arrow_back),
     ),
     title: Text(title),

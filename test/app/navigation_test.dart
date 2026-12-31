@@ -161,7 +161,7 @@ void main() {
       for (final (name, page) in [
         ('Play', PlayScreen),
         ('Games', GamesScreen),
-        ('Training', TrainingScreen),
+        ('Today', TrainingScreen),
       ]) {
         await tester.openScreen(name);
         expect(find.byType(page), findsOneWidget);
@@ -297,9 +297,9 @@ void main() {
       await tester.startApp(onBoard: false);
       await tester.openAt('/training/traps');
       await tester.openBoard();
-      await tester.openScreen('Training');
+      await tester.openScreen('Today');
       expect(find.byType(TrapsScreen), findsOneWidget, reason: 'the page is still open');
-      await tester.openScreen('Training');
+      await tester.openScreen('Today');
       expect(find.byType(TrainingScreen), findsOneWidget);
     });
 
@@ -315,7 +315,7 @@ void main() {
       expect(find.byType(TrainingScreen), findsOneWidget);
     });
 
-    for (final page in ['Training', 'Games']) {
+    for (final page in ['Today', 'Games']) {
       testWidgets('can be opened in every way from $page', (tester) async {
         await tester.startApp(onBoard: false);
         Future<void> choose(String item) async {
@@ -353,7 +353,7 @@ void main() {
 
   testWidgets('the bar of a phone has names', (tester) async {
     await tester.startApp(onBoard: false);
-    for (final name in ['Play', 'Games', 'Training', 'Books', 'Settings']) {
+    for (final name in ['Play', 'Games', 'Today', 'Books', 'Settings']) {
       expect(
         find.descendant(of: find.byType(NavigationBar), matching: find.text(name)).hitTestable(),
         findsOneWidget,
@@ -368,7 +368,7 @@ void main() {
 
   testWidgets('the bar of a low phone has only signs, which still have names', (tester) async {
     await tester.startApp(screen: Screens.smallPhone);
-    expect(find.text('Training').hitTestable(), findsNothing);
+    expect(find.text('Today').hitTestable(), findsNothing);
     expect(find.text('Settings').hitTestable(), findsNothing);
     final labels = find.text('Settings').evaluate().length;
     await tester.longPress(find.byIcon(Icons.settings_outlined));

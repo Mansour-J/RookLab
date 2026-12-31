@@ -319,7 +319,7 @@ void main() {
     expect(all(tester).single.repertoire.positions, isEmpty);
     await tester.tapAndSettle(find.byTooltip('Back to your repertoires'));
     expect(find.text('Black repertoire · No moves yet'), findsOneWidget);
-    await tester.tapAndSettle(find.byTooltip('Back to the training'));
+    await tester.tapAndSettle(find.byTooltip('Back to Today'));
     expect(location(tester), '/training');
   });
 

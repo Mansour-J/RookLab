@@ -307,7 +307,7 @@ void main() {
     Future<FakeDownloads> open(WidgetTester tester, {Set<Download> existing = const {}}) async {
       final downloads = FakeDownloads(existing);
       await tester.startApp(screen: Screens.desktop, downloads: downloads);
-      await tester.openScreen('Training');
+      await tester.openScreen('Today');
       await tester.tapAndSettle(find.text('Puzzles').last);
       await tester.pump(const Duration(seconds: 1));
       await tester.pumpAndSettle();

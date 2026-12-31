@@ -68,7 +68,7 @@ void main() {
           .read(playersProvider.notifier)
           .setIsUser(GameSite.chessCom, 'ada', isUser: false);
       web.asked.clear();
-      await tester.openScreen('Training');
+      await tester.openScreen('Today');
       await tester.openScreen('Games');
       expect(web.asked, isEmpty);
     });
@@ -188,11 +188,11 @@ void main() {
   testWidgets('“What your games say” leads back to where it was opened', (tester) async {
     await tester.startApp(onBoard: false);
     tester.addManyGames(12);
-    await tester.openScreen('Training');
+    await tester.openScreen('Today');
     await tester.ensureVisible(find.text('What your games say'));
     await tester.pumpAndSettle();
     await tester.tapAndSettle(find.text('What your games say'));
     await tester.tapAndSettle(find.byTooltip('Back'));
-    expect(find.widgetWithText(AppBar, 'Training'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'Today'), findsOneWidget);
   });
 }

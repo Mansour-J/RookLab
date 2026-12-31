@@ -161,7 +161,7 @@ void main() {
       expect(_bar, findsOneWidget);
       // Soon after that, it is like any other.
       await tester.pump(kDoubleTapTimeout);
-      await tester.openScreen('Training');
+      await tester.openScreen('Today');
       expect(find.byType(TrainingScreen), findsOneWidget);
     });
   });

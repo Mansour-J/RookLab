@@ -32,7 +32,7 @@ extension on WidgetTester {
   }
 
   Future<void> openOwnPuzzles() async {
-    await openScreen('Training');
+    await openScreen('Today');
     await ensureVisible(find.text('Puzzles from your games'));
     await pumpAndSettle();
     await tapAndSettle(find.text('Puzzles from your games'));
@@ -134,7 +134,7 @@ void main() {
   testWidgets('the page before leads to the puzzles at once', (tester) async {
     await tester.startApp();
     await tester.addThree();
-    await tester.openScreen('Training');
+    await tester.openScreen('Today');
     final entry = find.text('3 puzzles, 3 to solve');
     await tester.ensureVisible(entry);
     await tester.pumpAndSettle();

@@ -32,7 +32,7 @@ const _highPhone = Size(412, 1400);
 
 extension on WidgetTester {
   Future<void> openTraining(String entry) async {
-    await openScreen('Training');
+    await openScreen('Today');
     // What is further down is not there before somebody scrolls. A group can have the same name as its first entry.
     if (find.text(entry).evaluate().isEmpty) {
       await scrollUntilVisible(find.text(entry), 200, scrollable: find.byType(Scrollable).last);
@@ -225,7 +225,7 @@ void main() {
     expect(find.textContaining('Your mistakes come from your own games'), findsOneWidget);
 
     tester.library.setSide(tester.addOperaGame(), Side.black);
-    await tester.openScreen('Training');
+    await tester.openScreen('Today');
     // All that is due, and the entry about these.
     expect(find.text('2 to repeat today'), findsNWidgets(2));
     expect(find.text('2 mistakes'), findsOneWidget);
@@ -289,7 +289,7 @@ void main() {
       expect(tester.orientation, Side.black);
       expect(tester.container().read(boardControllerProvider).game.moves, hasLength(3));
       await tester.openAt('/training/openings');
-      await tester.tapAndSettle(find.byTooltip('Back to the training'));
+      await tester.tapAndSettle(find.byTooltip('Back to Today'));
       expect(find.byType(TrainingScreen), findsOneWidget);
     });
 
@@ -428,7 +428,7 @@ void main() {
     await tester.tapAndSettle(find.byTooltip('Stop training'));
     expect(find.byIcon(Icons.check_circle), findsOneWidget);
     expect(find.text('1 of 22 learnt'), findsOneWidget);
-    await tester.openScreen('Training');
+    await tester.openScreen('Today');
     expect(find.text('1 of 22 learnt'), findsOneWidget);
   });
 
@@ -464,14 +464,14 @@ void main() {
     final puzzle = (await tester.container().read(puzzlesProvider.future)).first;
     final training = tester.container().read(trainingProvider.notifier)
       ..finishPuzzle(puzzle, isSolved: true);
-    await tester.openScreen('Training');
+    await tester.openScreen('Today');
     expect(find.text('Finding your level'), findsOneWidget);
     for (var i = 1; i < settlingPuzzles; i++) {
       training.finishPuzzle(puzzle, isSolved: i.isEven);
     }
     final rating = tester.training.puzzleRating;
     await tester.startApp();
-    await tester.openScreen('Training');
+    await tester.openScreen('Today');
     expect(find.text('Rating $rating'), findsOneWidget);
   });
 
@@ -484,7 +484,7 @@ void main() {
 
   testWidgets('sees that a new day has begun when the app comes back', (tester) async {
     await tester.startApp(screen: _highPhone);
-    await tester.openScreen('Training');
+    await tester.openScreen('Today');
     tester
         .container()
         .read(trainingProvider.notifier)
