@@ -3,18 +3,18 @@ import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/design/folding_line.dart';
 import 'package:rooklab/design/messages.dart';
 import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/design/two_columns.dart';
 import 'package:rooklab/features/training/reviewed_puzzles.dart';
 import 'package:rooklab/features/training/set_parts.dart';
+import 'package:rooklab/features/training/set_words.dart';
 import 'package:rooklab/features/training/spaced_charts.dart';
-import 'package:rooklab/features/training/spaced_screen.dart';
 import 'package:rooklab/features/training/spaced_words.dart';
 import 'package:rooklab/features/training/training_page.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/storage/spaced_table.dart';
-import 'package:rooklab/training/puzzles.dart';
 import 'package:rooklab/training/spaced_repetition.dart';
 import 'package:rooklab/training/spaced_statistics.dart';
 import 'package:rooklab/training/training.dart';
@@ -40,14 +40,14 @@ class _SpacedSetScreenState extends ConsumerState<SpacedSetScreen> {
     final l10n = AppLocalizations.of(context);
     final restore = ref.read(spacedProvider.notifier).delete(set.id);
     showWithUndo(context, l10n.setDeleted, label: l10n.undo, onUndo: restore);
-    context.go(spacedLocation);
+    context.go(setsLocation);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final set = ref.watch(spacedSetProvider(widget.id));
-    if (set == null) return const SpacedSetGone();
+    if (set == null) return const SetGone();
     if (_open case final index?) {
       return PopScope(
         canPop: false,
@@ -67,6 +67,8 @@ class _SpacedSetScreenState extends ConsumerState<SpacedSetScreen> {
     final statistics = SpacedStatistics(set, today: today);
     final hasBegun = statistics.byDay.isNotEmpty;
     final slipping = statistics.slipping.where((it) => !it.isLeftOut).toList();
+    final faint = Theme.of(context).textTheme.bodyMedium
+        ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     void open(List<ReviewedPuzzle> puzzles, int index) {
       _reviewed = puzzles;
       _review(index);
@@ -75,7 +77,7 @@ class _SpacedSetScreenState extends ConsumerState<SpacedSetScreen> {
     return TrainingPage(
       title: set.name,
       width: PageWidth.full,
-      onBack: () => context.go(spacedLocation),
+      onBack: () => context.go(setsLocation),
       backLabel: l10n.backToSets,
       actions: [
         MoreMenu([
@@ -88,41 +90,69 @@ class _SpacedSetScreenState extends ConsumerState<SpacedSetScreen> {
         ]),
       ],
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          Text(
-            set.contents(l10n, most: PuzzleTheme.values.length),
-            style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 12),
           TwoColumns(
-            gap: 32,
+            minWidth: setColumnWidth,
+            between: 16,
             left: [
               _Today(set, today),
-              StageStatistics(set),
-              if (hasBegun) ...[WeekAhead(statistics), SpacedCalendar(statistics, today: today)],
+              if (slipping.isNotEmpty)
+                LookAgain(
+                  title: l10n.keepSlipping(slipping.length),
+                  count: slipping.length,
+                  onLook: () => open(_reviewedOf(slipping, l10n), 0),
+                  listLabel: l10n.leaveOutOrBegin(slipping.length),
+                  list: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(l10n.aboutSlippingPuzzles(set.plan.slips), style: faint),
+                      _Puzzles(set.id, slipping, onOpen: open),
+                    ],
+                  ),
+                ),
             ],
             right: [
-              if (hasBegun) ...[
-                RecallStatistics(statistics, aim: set.plan.recall),
-                StatisticsTitle(l10n.slippingTitle),
-                Text(
-                  slipping.isEmpty
-                      ? l10n.noneSlipping(set.plan.slips)
-                      : l10n.aboutSlippingPuzzles(set.plan.slips),
-                  style: Theme.of(context).textTheme.bodyMedium
-                      ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+              SetPart(l10n.stagesTitle, isFirst: true, child: StageStatistics(set)),
+              if (hasBegun)
+                SetPart(
+                  l10n.weekTitle,
+                  child: Padding(padding: const EdgeInsets.all(16), child: WeekAhead(statistics)),
                 ),
-                _Puzzles(set.id, slipping, onOpen: open),
-                if (set.leftOut.isNotEmpty) ...[
-                  StatisticsTitle(l10n.leftOutTitle),
-                  _Puzzles(set.id, set.leftOut, onOpen: open),
-                ],
-                // About a single theme, that would say the same again.
-                if (set.themes.length != 1)
-                  ThemeStatistics(statistics.byTheme, title: l10n.byThemeOfSet),
+            ],
+            last: [
+              if (hasBegun) ...[
+                const SizedBox(height: 12),
+                FoldingLines([
+                  (
+                    label: l10n.recallTitle,
+                    value: RecallStatistics.inShort(l10n, statistics, aim: set.plan.recall),
+                    builder: (_) => RecallStatistics(statistics, aim: set.plan.recall),
+                  ),
+                  // About a single theme, that would say the same again.
+                  if (set.themes.length != 1 && statistics.byTheme.isNotEmpty)
+                    (
+                      label: l10n.byThemeOfSet,
+                      value: ThemeStatistics.inShort(l10n, statistics.byTheme),
+                      builder: (_) => ThemeStatistics(statistics.byTheme),
+                    ),
+                  (
+                    label: l10n.calendarTitle,
+                    value: l10n.trainedDays(statistics.byDay.length),
+                    builder: (_) => SpacedCalendar(statistics, today: today),
+                  ),
+                  if (set.leftOut.isNotEmpty)
+                    (
+                      label: l10n.leftOutTitle,
+                      value: l10n.puzzlesInSet(set.leftOut.length),
+                      builder: (_) => _Puzzles(set.id, set.leftOut, onOpen: open),
+                    ),
+                ]),
               ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 16, 4, 0),
+                child: Text(set.contents(l10n), style: faint),
+              ),
             ],
           ),
         ],
@@ -131,7 +161,17 @@ class _SpacedSetScreenState extends ConsumerState<SpacedSetScreen> {
   }
 }
 
-/// What there is to do now, and the button that leads to it.
+/// The [puzzles] as something to look at again, and why.
+List<ReviewedPuzzle> _reviewedOf(List<SpacedPuzzle> puzzles, AppLocalizations l10n) => [
+  for (final puzzle in puzzles)
+    (
+      puzzle: puzzle.puzzle,
+      reason: puzzle.slips == 0 ? l10n.leftOut : l10n.forgottenTimes(puzzle.slips),
+      isSolved: puzzle.last?.event.isSolved ?? false,
+    ),
+];
+
+/// What there is to do today, and the button that leads to it.
 class _Today extends StatelessWidget {
   const _Today(this.set, this.today);
 
@@ -141,61 +181,51 @@ class _Today extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final faint = Theme.of(context).textTheme.bodyMedium
+        ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
     final due = set.dueOn(today).length;
-    final ready = set.ready.length;
-    final fresh = set.fresh.length;
-    final isWaiting = due + ready > 0;
-    final next = set.nextAfter(today);
-    final more = math.min(fresh, set.plan.inOneGo);
+    final fresh = set.newOn(today).length;
+    final waiting = set.ready.length - fresh;
+    final toDo = toDoInWords(l10n, due: due, fresh: fresh);
+    // Whoever has done enough can go on all the same, but is not asked to.
+    final more = math.min(waiting > 0 ? waiting : set.fresh.length, set.plan.inOneGo);
     final location = spacedSetLocation(set.id);
     final texts = [
-      if (isWaiting) ...[
-        if (due + ready > set.plan.inOneGo) l10n.atATime(set.plan.inOneGo),
+      if (toDo != null) ...[
+        if (due + fresh > set.plan.inOneGo) l10n.atATime(set.plan.inOneGo),
+        [l10n.thenEnough, if (waiting > 0) l10n.moreNewWait(waiting)].join(' '),
       ] else ...[
-        if (next case (:final day, :final count))
+        if (set.nextAfter(today) case (:final day, :final count))
           '${l10n.comesBackCount(count, whenInWords(l10n, daysBetween(today, day)))}.',
-        if (fresh > 0) l10n.learningNow(set.stages[SpacedStage.learning]!) else l10n.allBegun,
+        if (waiting > 0)
+          l10n.moreNewWait(waiting)
+        else if (set.fresh.isNotEmpty)
+          l10n.learningNow(set.stages[SpacedStage.learning]!)
+        else
+          l10n.allBegun,
       ],
     ];
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(
-                isWaiting
-                    ? [
-                        if (due > 0) l10n.toRepeat(due),
-                        if (ready > 0) l10n.newOnes(ready),
-                      ].join(', ')
-                    : l10n.dueCount(0),
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-            ),
-            for (final text in texts) ...[const SizedBox(height: 8), Text(text)],
-            if (isWaiting || more > 0) ...[
-              const SizedBox(height: 16),
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                // Whoever learns enough can go on all the same, but is not asked to.
-                child: isWaiting
-                    ? FilledButton.icon(
-                        onPressed: () => context.go('$location/train'),
-                        icon: const Icon(Icons.play_arrow),
-                        label: Text(l10n.startTraining),
-                      )
-                    : OutlinedButton(
-                        onPressed: () => context.go('$location/more'),
-                        child: Text(l10n.learnMore(more)),
-                      ),
-              ),
-            ],
-          ],
-        ),
-      ),
+    return NextStepCard(
+      title: toDo ?? (waiting > 0 ? l10n.enoughForToday : l10n.dueCount(0)),
+      button: toDo != null
+          ? FilledButton.icon(
+              onPressed: () => context.go('$location/train'),
+              icon: const Icon(Icons.play_arrow),
+              label: Text(l10n.startTraining),
+            )
+          : more > 0
+          ? OutlinedButton(
+              onPressed: () => context.go('$location/more'),
+              child: Text(l10n.learnNew(more)),
+            )
+          : null,
+      children: [
+        for (final text in texts)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(text, style: faint),
+          ),
+      ],
     );
   }
 }
@@ -211,14 +241,7 @@ class _Puzzles extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final reviewed = [
-      for (final puzzle in puzzles)
-        (
-          puzzle: puzzle.puzzle,
-          reason: puzzle.slips == 0 ? l10n.leftOut : l10n.forgottenTimes(puzzle.slips),
-          isSolved: puzzle.last?.event.isSolved ?? false,
-        ),
-    ];
+    final reviewed = _reviewedOf(puzzles, l10n);
     void note(SpacedPuzzle puzzle, SpacedEvent event, String message) {
       final undo = ref.read(spacedProvider.notifier).note(setId, puzzle.puzzle, event);
       showWithUndo(context, message, label: l10n.undo, onUndo: undo);

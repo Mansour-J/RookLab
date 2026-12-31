@@ -4,7 +4,6 @@ import 'package:rooklab/design/chess_colors.dart';
 import 'package:rooklab/design/column_chart.dart';
 import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/design/share_bar.dart';
-import 'package:rooklab/features/training/set_parts.dart';
 import 'package:rooklab/features/training/woodpecker_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/training/woodpecker.dart';
@@ -144,7 +143,6 @@ class CycleNumbers extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        StatisticsTitle(l10n.cycleNumber(cycle.number)),
         LayoutBuilder(
           builder: (context, constraints) =>
               columnsIn(context, constraints.maxWidth, minWidth: 108, max: 3) == 3
@@ -227,10 +225,9 @@ class _Number extends StatelessWidget {
   }
 }
 
-/// How the time for a puzzle and the number of solved ones changed from cycle to cycle. Two charts, because they have
-/// nothing in common but the cycles.
-class CycleCharts extends StatelessWidget {
-  const CycleCharts(this.set, {super.key});
+/// How the time for a puzzle changed from cycle to cycle.
+class TimeByCycle extends StatelessWidget {
+  const TimeByCycle(this.set, {super.key});
 
   final WoodpeckerSet set;
 
@@ -246,7 +243,6 @@ class CycleCharts extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        StatisticsTitle(l10n.timeByCycle),
         // Once all are done, this stands at the top of the page.
         if (cycles.length < set.plan.cycles) ...[
           Text(
@@ -290,22 +286,33 @@ class CycleCharts extends StatelessWidget {
             ],
           ),
         ],
-        StatisticsTitle(l10n.solvedByCycle),
-        ColumnChart([
-          for (final cycle in cycles)
-            (
-              label: '${cycle.number}',
-              value: cycle.accuracy,
-              text: l10n.percent((cycle.accuracy * 100).round()),
-              mark: null,
-              description: [
-                l10n.cycleNumber(cycle.number),
-                l10n.solvedAndMissed(cycle.solved, cycle.missed),
-              ].join(': '),
-            ),
-        ], max: 1),
       ],
     );
+  }
+}
+
+/// How many puzzles were solved from cycle to cycle.
+class SolvedByCycle extends StatelessWidget {
+  const SolvedByCycle(this.cycles, {super.key});
+
+  final List<Cycle> cycles;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return ColumnChart([
+      for (final cycle in cycles)
+        (
+          label: '${cycle.number}',
+          value: cycle.accuracy,
+          text: l10n.percent((cycle.accuracy * 100).round()),
+          mark: null,
+          description: [
+            l10n.cycleNumber(cycle.number),
+            l10n.solvedAndMissed(cycle.solved, cycle.missed),
+          ].join(': '),
+        ),
+    ], max: 1);
   }
 }
 
@@ -324,7 +331,6 @@ class CycleList extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        StatisticsTitle(l10n.allCycles),
         for (final cycle in set.cycles.reversed)
           MergeSemantics(
             child: Padding(

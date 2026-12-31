@@ -5,13 +5,11 @@ import 'package:rooklab/design/accents.dart';
 import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/design/theme.dart';
-import 'package:rooklab/design/woodpecker_icon.dart';
 import 'package:rooklab/features/training/own_puzzle_words.dart';
 import 'package:rooklab/features/training/own_puzzles_entry.dart';
-import 'package:rooklab/features/training/spaced_words.dart';
+import 'package:rooklab/features/training/set_words.dart';
 import 'package:rooklab/features/training/streak_and_storm.dart';
 import 'package:rooklab/features/training/today_card.dart';
-import 'package:rooklab/features/training/woodpecker_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/own_puzzles/own_puzzles.dart';
 import 'package:rooklab/storage/training_table.dart';
@@ -95,8 +93,12 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
       );
     }
 
-    final woodpecker = statusOf(ref.watch(woodpeckerProvider), l10n, state);
-    final spaced = spacedStatusOf(ref.watch(spacedProvider), l10n, state.today);
+    final sets = setsStatusOf(
+      l10n,
+      state.today,
+      spaced: ref.watch(spacedProvider),
+      woodpecker: ref.watch(woodpeckerProvider),
+    );
     final groups = [
       _Group(l10n.puzzles, [
         entry(
@@ -109,22 +111,13 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
         ),
         const StreakAndStorm(),
         _Entry(
-          drawing: const WoodpeckerIcon(),
+          icon: Icons.style_outlined,
           accent: Accent.brick,
-          title: l10n.woodpecker,
-          text: l10n.woodpeckerIntro,
-          status: woodpecker?.text,
-          isDue: woodpecker?.isWaiting ?? false,
+          title: l10n.puzzleSets,
+          text: l10n.puzzleSetsIntro,
+          status: sets?.text,
+          isDue: sets?.isWaiting ?? false,
           path: setsLocation,
-        ),
-        _Entry(
-          icon: Icons.event_repeat,
-          accent: Accent.green,
-          title: l10n.spaced,
-          text: l10n.spacedIntro,
-          status: spaced?.text,
-          isDue: spaced?.isWaiting ?? false,
-          path: spacedLocation,
         ),
         if (hasAnalysedGames)
           const OwnPuzzlesEntry()
@@ -237,8 +230,7 @@ class _Group extends StatelessWidget {
 
 class _Entry extends StatelessWidget {
   const _Entry({
-    this.icon,
-    this.drawing,
+    required this.icon,
     required this.accent,
     required this.title,
     required this.text,
@@ -247,11 +239,7 @@ class _Entry extends StatelessWidget {
     required this.path,
   });
 
-  final IconData? icon;
-
-  /// If there is no icon for it.
-  final Widget? drawing;
-
+  final IconData icon;
   final Accent accent;
   final String title;
   final String text;
@@ -276,10 +264,7 @@ class _Entry extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
             child: Row(
               children: [
-                if (drawing case final drawing?)
-                  AccentIcon.drawn(drawing, accent: accent)
-                else
-                  AccentIcon(icon!, accent: accent),
+                AccentIcon(icon, accent: accent),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Column(

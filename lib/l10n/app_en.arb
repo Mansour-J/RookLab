@@ -3654,10 +3654,47 @@
   "gotIt": "Got it",
   "backToPuzzlePlayers": "Back to the players",
   "getGames": "Get the games",
+  "puzzleSetsIntro": "Puzzles that come back until you know them",
+  "aboutSets": "The puzzles of a set come back, until you remember them for good, or see the answers at once.",
+  "setMethodAndSize": "{method}, {count, plural, =1{1 puzzle} other{{count} puzzles}}",
+  "@setMethodAndSize": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "setNotBegun": "Not begun",
+  "setMethodTitle": "What do you want?",
+  "wantToRemember": "Remember them for good",
+  "wantToRememberHow": "Spaced repetition: each puzzle comes back just before you forget it",
+  "wantToSee": "See them at once",
+  "wantToSeeHow": "Woodpecker: the same set again and again, faster each time",
+  "yourSet": "Your set",
+  "moreAboutSet": "More: name, where they come from, the plan",
+  "createAndStart": "Create and start",
+  "look": "Look",
+  "lookWithoutClock": "Look at {count, plural, =1{it} other{them}} without the clock",
+  "@lookWithoutClock": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "weakestTheme": "Weakest: {theme}",
+  "@weakestTheme": {
+    "placeholders": {
+      "theme": {
+        "type": "String"
+      }
+    }
+  },
   "woodpecker": "Woodpecker",
-  "woodpeckerIntro": "The same puzzles again and again, until you see the answers at once",
   "noSetsYet": "You have no sets of puzzles yet.",
-  "aboutWoodpecker": "Solve a set of puzzles once, however long that takes. Then solve the same set again, and again, faster each time. In the end you do not work out the answers any more: you see them.",
   "createSet": "Create a set",
   "newSet": "New set",
   "backToSets": "Back to your sets",
@@ -3686,9 +3723,9 @@
   },
   "mixedThemes": "Mixed",
   "mixedPuzzles": "Mixed puzzles",
-  "setThemeTitle": "What the puzzles are about",
-  "setDifficultyTitle": "How hard they are",
-  "setDifficulty": "{range, select, all{Easy to very hard} upTo{Up to {highest}} from{From {lowest}} other{From {lowest} to {highest}}}",
+  "setThemes": "About",
+  "setDifficultyTitle": "How hard",
+  "setDifficulty": "{range, select, all{Easy to very hard} upTo{Up to {highest}} from{From {lowest}} other{{lowest} to {highest}}}",
   "@setDifficulty": {
     "placeholders": {
       "range": {
@@ -3713,8 +3750,7 @@
   "setSizeTitle": "How many",
   "setSizeHint": "100 are a good start. With more you learn more patterns, but every cycle takes longer.",
   "setName": "Name of the set",
-  "setPlanTitle": "The plan",
-  "puzzlesToChooseFrom": "{count, plural, =0{No puzzle fits. Choose something else.} =1{1 puzzle fits.} other{{count} puzzles fit.}}",
+  "puzzlesToChooseFrom": "{count, plural, =0{No puzzle fits. Choose something else.} =1{1 puzzle fits} other{{count} puzzles fit}}",
   "@puzzlesToChooseFrom": {
     "placeholders": {
       "count": {
@@ -3749,6 +3785,15 @@
     }
   },
   "cyclesTitle": "Cycles",
+  "howOftenTitle": "How often",
+  "howOftenValue": "{count, plural, =1{Once} other{{count} times}}",
+  "@howOftenValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "breakTitle": "Break between cycles",
   "planBreak": "{days, plural, =0{None} =1{1 day} other{{days} days}}",
   "@planBreak": {
@@ -4043,9 +4088,16 @@
       }
     }
   },
-  "stubbornTitle": "Not getting better yet",
-  "aboutStubborn": "Missed the last time, or no faster than the first time. Look at them again without the clock.",
-  "nothingStubborn": "You solved every puzzle the last time, and none takes you longer than at first.",
+  "aboutStubborn": "Missed the last time, or no faster than the first time.",
+  "notBetterYet": "{count, plural, =1{1 puzzle is not getting better yet} other{{count} puzzles are not getting better yet}}",
+  "@notBetterYet": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "showThem": "Show which ones",
   "missedTimes": "{missed, plural, =1{Missed once} =2{Missed twice} other{Missed {missed} times}} in {count, plural, =1{1 cycle} other{{count} cycles}}",
   "@missedTimes": {
     "placeholders": {
@@ -4222,9 +4274,7 @@
     }
   },
   "allSetsDone": "All cycles are done",
-  "someThemes": "Choose themes",
   "aboutSomeThemes": "One or several. Each puzzle is about at least one of them.",
-  "chooseSomeTheme": "Choose at least one theme.",
   "themesAndMore": "{themes} and {count} more",
   "@themesAndMore": {
     "placeholders": {
@@ -4237,17 +4287,7 @@
     }
   },
   "spaced": "Spaced repetition",
-  "spacedIntro": "Each puzzle comes back just before you forget it",
-  "aboutSpaced": "Choose a set of puzzles. Each one comes back after a few days, then after weeks, then after months: just before you would forget it. What you know well comes rarely, and what you forget comes more often.",
   "spacedSizeHint": "A bigger set takes longer, but there is no more to do each day.",
-  "newToLearn": "{count, plural, =1{1 new puzzle to learn} other{{count} new puzzles to learn}}",
-  "@newToLearn": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "comesBackCount": "{count, plural, =1{1 comes back {when}} other{{count} come back {when}}}",
   "@comesBackCount": {
     "placeholders": {
@@ -4416,6 +4456,15 @@
       }
     }
   },
+  "thenEnough": "Then it is enough for today.",
+  "moreNewWait": "{count, plural, =1{1 more new one waits.} other{{count} more new ones wait.}}",
+  "@moreNewWait": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "atATime": "{count} at a time. You can stop after any puzzle, and the rest waits.",
   "@atATime": {
     "placeholders": {
@@ -4433,19 +4482,25 @@
     }
   },
   "allBegun": "You have begun all puzzles of this set.",
-  "learnMore": "{count, plural, =1{Learn 1 new one now} other{Learn {count} new ones now}}",
-  "@learnMore": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "stagesTitle": "How far you are",
   "stageFresh": "New",
   "stageLearning": "Being learned",
   "stageKnown": "Known",
   "stageMastered": "Mastered",
+  "stagesInShort": "{known} known, {learning} being learned, {fresh} new",
+  "@stagesInShort": {
+    "placeholders": {
+      "known": {
+        "type": "int"
+      },
+      "learning": {
+        "type": "int"
+      },
+      "fresh": {
+        "type": "int"
+      }
+    }
+  },
   "aboutLearning": "back within 3 weeks",
   "aboutKnown": "away for 3 weeks or more",
   "aboutMastered": "away for 3 months or more",
@@ -4480,11 +4535,22 @@
       }
     }
   },
+  "recallInShort": "{percent}%, {state, select, asPlanned{as planned} above{more than planned} below{less than planned} other{so far}}",
+  "@recallInShort": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "state": {
+        "type": "String"
+      }
+    }
+  },
   "recallAim": "Your aim",
   "recallTooFew": "A few more, and this number means something.",
   "recallAsPlanned": "That is what you aim for, so the breaks are right.",
   "recallAbove": "That is more than you aim for. You could aim for less, and would have less to repeat.",
-  "recallBelow": "That is less than you aim for. More of them stay if you learn fewer at the same time, or aim for more.",
+  "recallBelow": "That is less than you aim for. More of them stay if you do fewer each day, or aim for more.",
   "byBreakTitle": "After how long a break",
   "aboutByBreak": "How many you still knew, by the days since the last time.",
   "daysFromTo": "{from}–{to}",
@@ -4521,6 +4587,14 @@
     }
   },
   "calendarTitle": "Your days with this set",
+  "trainedDays": "{count, plural, =1{1 day} other{{count} days}}",
+  "@trainedDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "calendarSummary": "{days, plural, =1{1 day} other{{days} days}} in the last {weeks, plural, =1{week} other{{weeks} weeks}}",
   "@calendarSummary": {
     "placeholders": {
@@ -4534,17 +4608,24 @@
   },
   "less": "Less",
   "more": "More",
-  "slippingTitle": "Keep slipping",
-  "noneSlipping": "Puzzles that you have forgotten {count} times or more. There are none.",
-  "@noneSlipping": {
+  "aboutSlippingPuzzles": "Forgotten {count} times or more. Look at them until you see why the move works. Then begin again with them, or leave them out.",
+  "@aboutSlippingPuzzles": {
     "placeholders": {
       "count": {
         "type": "int"
       }
     }
   },
-  "aboutSlippingPuzzles": "Forgotten {count} times or more. Look at them without the clock, until you see why the move works. Then begin again with them, or leave them out.",
-  "@aboutSlippingPuzzles": {
+  "keepSlipping": "{count, plural, =1{1 puzzle keeps slipping} other{{count} puzzles keep slipping}}",
+  "@keepSlipping": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "leaveOutOrBegin": "Leave {count, plural, =1{it} other{them}} out, or begin again",
+  "@leaveOutOrBegin": {
     "placeholders": {
       "count": {
         "type": "int"
@@ -4553,9 +4634,17 @@
   },
   "leftOutTitle": "Left out",
   "byThemeOfSet": "By theme",
-  "atOnceTitle": "Learned at the same time",
-  "aboutAtOnce": "About {count, plural, =1{1 puzzle} other{{count} puzzles}} a day, if you train every day. New ones begin only while fewer than this come back within three weeks.",
-  "@aboutAtOnce": {
+  "dailyTitle": "Each day",
+  "dailyValue": "About {count, plural, =1{1 puzzle} other{{count} puzzles}}",
+  "@dailyValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aboutDaily": "If you train every day. New ones begin only while fewer than {count} come back within three weeks.",
+  "@aboutDaily": {
     "placeholders": {
       "count": {
         "type": "int"
@@ -4598,6 +4687,7 @@
     }
   },
   "moreOptionsLater": "Days off, the order, and what counts as quick or slow are in the options of the set. All of it can change at any time.",
+  "moreOptions": "More: days off, the order, your time",
   "daysOffTitle": "Days off",
   "aboutDaysOff": "Nothing comes back on these days. It moves to a day near by.",
   "dueOrderTitle": "What is due comes",
