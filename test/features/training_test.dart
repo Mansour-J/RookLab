@@ -50,6 +50,7 @@ void main() {
   test('every trap, theme and difficulty has words of its own', () {
     final l10n = AppLocalizationsEn();
     expectOwnTexts('trap', Trap.values, (it) => it.idea(l10n));
+    expectOwnTexts('shortTrap', Trap.values, (it) => it.shortIdea(l10n));
     expectOwnTexts('theme', PuzzleTheme.values, (it) => it.label(l10n));
     expect(PuzzleDifficulty.values.map((it) => it.label(l10n)), ['Easy', 'Medium', 'Hard']);
   });
@@ -412,6 +413,10 @@ void main() {
   testWidgets('a trap is set, explained, and marked as learnt', (tester) async {
     await tester.startApp(screen: Screens.desktop);
     await tester.openTraining('Opening traps');
+    expect(find.text('None learnt yet'), findsOneWidget);
+    expect(find.text('Philidor Defence · Mate without the queen'), findsOneWidget);
+    // Its name says which opening it is.
+    expect(find.text('A knight gives mate on move 6'), findsOneWidget);
     await tester.tapAndSettle(find.text('Légal’s Mate'));
     await tester.solve();
     await tester.tapAndSettle(find.text('Now without help'));
@@ -422,6 +427,7 @@ void main() {
     expect(find.text('Fried Liver Attack'), findsOneWidget);
     await tester.tapAndSettle(find.byTooltip('Stop training'));
     expect(find.byIcon(Icons.check_circle), findsOneWidget);
+    expect(find.text('1 of 22 learnt'), findsOneWidget);
     await tester.openScreen('Training');
     expect(find.text('1 of 22 learnt'), findsOneWidget);
   });

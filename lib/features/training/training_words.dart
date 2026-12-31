@@ -79,4 +79,32 @@ extension TrapWords on Trap {
     Trap.kieninger => l10n.trapKieninger,
     Trap.englund => l10n.trapEnglund,
   };
+
+  /// Which opening it belongs to, and the idea, for a line in a list.
+  String summary(AppLocalizations l10n) => [?opening, shortIdea(l10n)].join(' · ');
+
+  String shortIdea(AppLocalizations l10n) => switch (this) {
+    Trap.legal => l10n.shortTrapLegal,
+    Trap.friedLiver => l10n.shortTrapFriedLiver,
+    Trap.petrov => l10n.shortTrapPetrov,
+    Trap.damiano => l10n.shortTrapDamiano,
+    Trap.philidor => l10n.shortTrapPhilidor,
+    Trap.caroKann => l10n.shortTrapCaroKann,
+    Trap.magnusSmith => l10n.shortTrapMagnusSmith,
+    Trap.frenchAdvance => l10n.shortTrapFrenchAdvance,
+    Trap.greco => l10n.shortTrapGreco,
+    Trap.dutch => l10n.shortTrapDutch,
+    Trap.acceptedGambit => l10n.shortTrapAcceptedGambit,
+    Trap.blackburne => l10n.shortTrapBlackburne,
+    Trap.noahsArk => l10n.shortTrapNoahsArk,
+    Trap.mortimer => l10n.shortTrapMortimer,
+    Trap.fishingPole => l10n.shortTrapFishingPole,
+    Trap.stafford => l10n.shortTrapStafford,
+    Trap.kingsGambit => l10n.shortTrapKingsGambit,
+    Trap.siberian => l10n.shortTrapSiberian,
+    Trap.lasker => l10n.shortTrapLasker,
+    Trap.elephant => l10n.shortTrapElephant,
+    Trap.kieninger => l10n.shortTrapKieninger,
+    Trap.englund => l10n.shortTrapEnglund,
+  };
 }
