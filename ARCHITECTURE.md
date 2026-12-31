@@ -367,8 +367,9 @@ The rules only look at the move that the engine would answer with, and at who at
 cannot tell why a move was bad, they say that the position got worse, and do not guess. A habit is only
 named when there are enough cases of it. The limits are in `insights.dart`.
 
-The report uses the same rules to answer "why?". `ExplanationWords` puts the answers into sentences. The game
-against the computer uses it as well, so it is in `exercises`.
+The report uses the same rules to answer "why?". `ExplanationWords` puts the answers into sentences, and `MoveAnswers`
+shows them. The game against the computer uses the sentences as well, and whoever has just tried a mistake again reads
+the same answers there. So both are in `exercises`.
 
 ## What somebody plays
 
@@ -587,8 +588,15 @@ join it. A position that is in two repertoires is there once. A page can also be
 one open cycle of Woodpecker. There is never more than one of each, so nobody has to choose from a list. The end of
 `TodayScreen` offers them. With nothing due, "Start" begins with them.
 
-A **hint** marks the piece that has to move, and the next press shows the move. A puzzle with a hint does not count for
-the rating, and an exercise with one comes back sooner. There are none in Puzzle Streak and Puzzle Storm.
+A **hint** names the piece that has to move, and the next press shows the move. A puzzle with a hint does not count for
+the rating, and an exercise with one comes back sooner. In a set, a puzzle with a hint is missed. The button says so
+before, and the text says so after it. There are none in Puzzle Streak and Puzzle Storm.
+
+**`ExerciseLayout`** is the page of every exercise. With the board above, the button is at the bottom. With the board
+beside it, the button follows the question, and `ExerciseProgress` says at the end of the panel how far the user is. What
+comes once more is counted apart, so that the end stays where it was. The button is always in the same place, whatever
+it says and however much there is to read. So it ignores taps for a moment after it has changed (`DoubleTapGuard`), and
+nobody skips an exercise by tapping twice.
 
 **A repertoire** is a game with variations for one side, stored as PGN. Its answers are looked up by position, so one
 that is reached in two ways needs an answer only once. `Coverage` follows it through the opening book, level by level:
@@ -777,8 +785,11 @@ Synchronising is not planned, but must not require a rewrite. So features reach 
 
 Navigation depends on the width of the window (`WindowSize`): a bar at the bottom below 600, and a rail at the side from
 600. Both have names, except on phones that are too low for them. Where the width limits the board, a page with a board
-and a way back of its own gets along without the rail (`AppShell.hasBoardAndWayBack`). Within a screen, widgets go by
-the room they are given. `BoardLayout` tries the panel beside and below the board, and picks whichever leaves the larger
+and a way back of its own gets along without the rail (`AppShell.hasBoardAndWayBack`). The bar makes place for
+exercises, because their button belongs there. Most are known by their address (`AppShell.isForExercises`), so that nothing
+moves while one is loading or when the last one is done. The others are part of another page, like the mistakes in a
+report. `ExerciseLayout` tells the shell about those through the `ExerciseRoom`. Within a screen, widgets go by the room
+they are given. `BoardLayout` tries the panel beside and below the board, and picks whichever leaves the larger
 board. The engine's lines are next to the controls in both cases, so that nothing else moves when they appear. If there
 is not room for everything, the board comes first, and the move list gives way before the buttons do.
 

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/in_front.dart';
+import 'package:rooklab/exercises/exercise_layout.dart';
+import 'package:rooklab/exercises/exercise_progress.dart';
 import 'package:rooklab/exercises/exercise_view.dart';
 import 'package:rooklab/features/training/spaced_words.dart';
 import 'package:rooklab/features/training/thinking_time.dart';
@@ -24,10 +26,10 @@ class SpacedExercise extends ConsumerStatefulWidget {
     super.key,
     required this.set,
     required this.puzzle,
-    required this.subtitle,
+    this.subtitle,
+    required this.progress,
     this.isOnceMore = false,
     this.comesOnceMore = false,
-    this.hint,
     required this.onFinished,
     this.onLeftOut,
     required this.nextLabel,
@@ -37,7 +39,8 @@ class SpacedExercise extends ConsumerStatefulWidget {
 
   final SpacedSet set;
   final SpacedPuzzle puzzle;
-  final String subtitle;
+  final String? subtitle;
+  final ExerciseProgress progress;
 
   /// Whether it was missed a moment ago. Then this is only to try it again, and nothing is remembered.
   final bool isOnceMore;
@@ -45,11 +48,8 @@ class SpacedExercise extends ConsumerStatefulWidget {
   /// Whether it comes once more in this training if it is missed.
   final bool comesOnceMore;
 
-  /// What to say before the first move.
-  final String? hint;
-
-  /// Called once, with the puzzle as it is now.
-  final ValueChanged<SpacedPuzzle> onFinished;
+  /// Called once, with the puzzle as it is now, and whether the user knew it.
+  final void Function(SpacedPuzzle after, {required bool isKnown}) onFinished;
 
   /// Called if the user leaves it out after that.
   final ValueChanged<SpacedPuzzle>? onLeftOut;
@@ -69,6 +69,9 @@ class _SpacedExerciseState extends ConsumerState<SpacedExercise> with ThinkingTi
   /// What follows from the answer. Null until it is solved or missed.
   SpacedPuzzle? _after;
 
+  /// Whether a hint is all that went wrong.
+  bool _isMissedByHint = false;
+
   /// Leads to the next puzzle by itself, if the user wants that.
   Timer? _goingOn;
 
@@ -83,7 +86,10 @@ class _SpacedExerciseState extends ConsumerState<SpacedExercise> with ThinkingTi
 
   void _onChanged(Exercise exercise) {
     // It counts now, and not when the user goes on: whoever leaves here has missed it all the same.
-    if (exercise.hasFailed || exercise.hasHelp) _finish(isSolved: false);
+    if (_after == null && (exercise.hasFailed || exercise.hasHelp)) {
+      _isMissedByHint = !exercise.hasFailed;
+      _finish(isSolved: false);
+    }
     // Not while the other side moves.
     think(isThinking: exercise.isUsersTurn && _after == null);
   }
@@ -103,7 +109,8 @@ class _SpacedExerciseState extends ConsumerState<SpacedExercise> with ThinkingTi
     if (!isOnceMore) {
       ref.read(countProvider)(Event.spacedPuzzle(isSolved: isSolved, rating: puzzle.puzzle.rating));
     }
-    widget.onFinished(after);
+    // What takes too long counts as missed.
+    widget.onFinished(after, isKnown: isOnceMore ? isSolved : after.last!.event.isSolved);
   }
 
   void _onFinished(ExerciseOutcome outcome) {
@@ -140,25 +147,31 @@ class _SpacedExerciseState extends ConsumerState<SpacedExercise> with ThinkingTi
       exercise: _exercise,
       title: widget.set.name,
       subtitle: widget.subtitle,
-      action: ref.watch(spacedClockProvider) ? PuzzleClock(watch) : null,
+      progress: widget.progress,
+      // What the header says about the number gets longer after a mistake. So it is on the line below the name, whether
+      // there is a clock or not.
+      action: ref.watch(spacedClockProvider) ? PuzzleClock(watch) : const SizedBox.shrink(),
       question: l10n.puzzleQuestion(_exercise.side.name),
       seenText: l10n.puzzleSeen,
-      helpedText: l10n.hintInCycle,
-      detailsOf: (exercise) => [
-        const SizedBox(height: 12),
+      helpedText: l10n.solvedWithHintOnce,
+      hintCost: widget.isOnceMore ? null : l10n.countsAsMissed,
+      aboutOf: (exercise) => [
         if (after == null)
-          if (widget.hint case final hint?) Text(hint, style: faint),
-        if (after != null) ...[
-          Text(_whenItComes(l10n, after), style: theme.textTheme.titleSmall),
-          const SizedBox(height: 4),
-          if (_howItWent(l10n, after) case final text?) Text(text, style: faint),
-          if (after.isSlipping && !after.isLeftOut) ...[
-            Text(l10n.keepsSlipping(after.slips), style: faint),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton(onPressed: () => _leaveOut(after), child: Text(l10n.leaveOut)),
+          Text(_before(l10n), style: faint)
+        else ...[
+          if (_isMissedByHint && !widget.isOnceMore)
+            Text(
+              l10n.missedByHint,
+              style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.primary),
             ),
-          ],
+          Text(_whenItComes(l10n, after)),
+          if (_howItWent(l10n, after) case final text?) Text(text, style: faint),
+        ],
+      ],
+      detailsOf: (exercise) => [
+        if (after != null && after.isSlipping && !after.isLeftOut) ...[
+          Text(l10n.keepsSlipping(after.slips), style: faint),
+          ExerciseLink(l10n.leaveOut, onPressed: () => _leaveOut(after)),
         ],
         // Not before, because it would help too much.
         if (exercise.isDone)
@@ -179,6 +192,15 @@ class _SpacedExerciseState extends ConsumerState<SpacedExercise> with ThinkingTi
       onNext: _next,
       onClose: widget.onClose,
     );
+  }
+
+  /// What the user should know before the first move.
+  String _before(AppLocalizations l10n) {
+    if (widget.isOnceMore) return l10n.onceMoreIntro;
+    final SpacedPuzzle(:last, :answers) = widget.puzzle;
+    return last == null
+        ? l10n.isNewPuzzle
+        : l10n.seenBefore(answers, last.event.isSolved ? 'known' : 'missed');
   }
 
   String _whenItComes(AppLocalizations l10n, SpacedPuzzle after) {

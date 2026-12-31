@@ -1,4 +1,5 @@
 import 'package:dartchess/dartchess.dart';
+import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/exercises/exercise_view.dart';
 import 'package:rooklab/training/exercise.dart';
@@ -12,6 +13,12 @@ extension ExerciseTester on WidgetTester {
   Future<void> letOtherSideMove() async {
     await pump(const Duration(seconds: 1));
     await pumpAndSettle();
+  }
+
+  /// Taps a button like somebody who has read what it says. The second tap of a double tap comes sooner, and does nothing.
+  Future<void> pressButton(String label) async {
+    await pump(kDoubleTapTimeout);
+    await tapAndSettle(find.text(label));
   }
 
   /// Plays all moves of the user in the [exercise].

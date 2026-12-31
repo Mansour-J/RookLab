@@ -1,14 +1,19 @@
-import 'package:dartchess/dartchess.dart' show Move;
+import 'package:dartchess/dartchess.dart' show Move, Side;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/design/chess_colors.dart';
 import 'package:rooklab/engine/engine_limit.dart';
 import 'package:rooklab/exercises/exercise_layout.dart';
+import 'package:rooklab/exercises/exercise_progress.dart';
+import 'package:rooklab/exercises/explanation_words.dart';
+import 'package:rooklab/exercises/move_answers.dart';
 import 'package:rooklab/exercises/review_words.dart';
+import 'package:rooklab/insights/explanation.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_report.dart';
 import 'package:rooklab/library/move_judge.dart';
+import 'package:rooklab/library/open_report.dart';
 import 'package:rooklab/marks/mark_settings.dart';
 import 'package:rooklab/marks/marks_on_board.dart';
 import 'package:rooklab/notation/figurines.dart';
@@ -23,8 +28,15 @@ typedef PracticeMoment = ({
   /// When the engine stopped thinking about a position in the analysis that calls this a mistake.
   EngineLimit limit,
 
-  /// The game it is from.
+  /// The game it is from, and its name.
+  String gameId,
   String title,
+
+  /// After how many moves of the game the mistake is on the board.
+  int ply,
+
+  /// The side that the user played, if it was their game.
+  Side? user,
 });
 
 /// Puts the user back to where they went wrong, one mistake after the other.
@@ -32,17 +44,26 @@ class PracticeView extends StatefulWidget {
   const PracticeView({
     super.key,
     required this.moments,
-    this.subtitleOf,
+    this.title,
+    this.progress,
+    this.later = 0,
     this.onFinished,
     this.lastLabel,
     this.onThrough,
+    this.onShowInGame,
     required this.onClose,
   });
 
   final List<PracticeMoment> moments;
 
-  /// What to say about the number of a mistake, counted from 1, if they are part of something larger.
-  final String Function(int number)? subtitleOf;
+  /// What they are together. Null if the name of the game says enough.
+  final String? title;
+
+  /// How far the user is, if they are part of something larger.
+  final ExerciseProgress? progress;
+
+  /// How many there are after these.
+  final int later;
 
   /// Called once for each of the [moments], with how it went.
   final void Function(int index, ExerciseOutcome outcome)? onFinished;
@@ -50,6 +71,9 @@ class PracticeView extends StatefulWidget {
   /// What the button after the last one says, and does instead of [onClose].
   final String? lastLabel;
   final VoidCallback? onThrough;
+
+  /// Shows a mistake in its game. Null if the report has to be opened for that.
+  final ValueChanged<PracticeMoment>? onShowInGame;
 
   final VoidCallback onClose;
 
@@ -60,30 +84,36 @@ class PracticeView extends StatefulWidget {
 class _PracticeViewState extends State<PracticeView> {
   int _index = 0;
 
-  /// For how many the user found a good move without help, however many attempts it took.
-  int _found = 0;
+  /// Whether the user found a good move without help for each that is done, however many attempts it took.
+  final _results = <bool>[];
 
   void _finish(ExerciseOutcome outcome, {required bool isFound}) {
-    setState(() => _found += isFound ? 1 : 0);
+    setState(() => _results.add(isFound));
     widget.onFinished?.call(_index, outcome);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final PracticeView(:moments, :subtitleOf, :lastLabel, :onThrough, :onClose) = widget;
+    final PracticeView(:moments, :title, :lastLabel, :onThrough, :onClose) = widget;
     final isLast = _index == moments.length - 1;
     return _Practice(
       key: ValueKey(_index),
       moment: moments[_index],
-      subtitle: subtitleOf?.call(_index + 1) ?? l10n.mistakeNumber(_index + 1, moments.length),
-      // As part of something larger, one alone says nothing.
-      result: isLast && moments.length > 1 || isLast && subtitleOf == null
-          ? l10n.solvedCount(_found, moments.length)
-          : null,
+      title: title,
+      progress:
+          widget.progress ??
+          ExerciseProgress(
+            title: l10n.inThisTraining,
+            number: _index + 1,
+            count: moments.length,
+            results: [..._results],
+            later: widget.later,
+          ),
       onFinished: _finish,
       nextLabel: isLast ? lastLabel ?? l10n.finish : l10n.nextOne,
       onNext: isLast ? onThrough ?? onClose : () => setState(() => _index++),
+      onShowInGame: widget.onShowInGame,
       onClose: onClose,
     );
   }
@@ -93,23 +123,23 @@ class _Practice extends ConsumerStatefulWidget {
   const _Practice({
     super.key,
     required this.moment,
-    required this.subtitle,
-    required this.result,
+    required this.title,
+    required this.progress,
     required this.onFinished,
     required this.nextLabel,
     required this.onNext,
+    required this.onShowInGame,
     required this.onClose,
   });
 
   final PracticeMoment moment;
-  final String subtitle;
-
-  /// How it went with all of them, once this one is done.
-  final String? result;
+  final String? title;
+  final ExerciseProgress progress;
 
   final void Function(ExerciseOutcome outcome, {required bool isFound}) onFinished;
   final String nextLabel;
   final VoidCallback onNext;
+  final ValueChanged<PracticeMoment>? onShowInGame;
   final VoidCallback onClose;
 
   @override
@@ -189,6 +219,30 @@ class _PracticeState extends ConsumerState<_Practice> {
     widget.onFinished(ExerciseOutcome.missed, isFound: false);
   }
 
+  void _showInGame() {
+    final moment = widget.moment;
+    if (widget.onShowInGame case final show?) return show(moment);
+    ref.read(openReportProvider)(moment.gameId, ply: moment.ply);
+  }
+
+  /// What the user or somebody else played instead, and what came next.
+  String _inGame(AppLocalizations l10n, String Function(MoveNode move) nameOf, String played) {
+    final side = _move.node.side;
+    return [
+      side == widget.moment.user ? l10n.youPlayedInGame(played) : l10n.playedInGame(played),
+      ?_move.explanation(l10n),
+      // After that, there is more to read about what the other side can do.
+      if (_move.node.children.firstOrNull case final answer? when !_isDone)
+        l10n.answeredInGame(answer.side.name, nameOf(answer)),
+    ].join(' ');
+  }
+
+  /// The same answers as in the report, because this is where the user has the mistake in mind.
+  List<MoveQuestion> _why(AppLocalizations l10n, String Function(MoveNode move) nameOf) =>
+      ExplanationWords(l10n, _explanation, user: widget.moment.user, nameOf: nameOf).questions;
+
+  late final _explanation = Explanation(_move);
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -215,14 +269,15 @@ class _PracticeState extends ConsumerState<_Practice> {
         colors.primary,
         pieceHint(l10n, _move.positionBefore, _best.move),
       ),
-      null => (Icons.search, colors.primary, l10n.findBetterMove(_move.node.side.name)),
+      null => (null, null, l10n.findBetterMove(_move.node.side.name)),
     };
     // The best move is still worth knowing if another one was good enough.
     final best = _verdict == Verdict.good ? _best : null;
 
     return ExerciseLayout(
-      title: widget.moment.title,
-      subtitle: widget.subtitle,
+      title: widget.title ?? widget.moment.title,
+      subtitle: widget.title == null ? null : widget.moment.title,
+      progress: widget.progress,
       closeLabel: l10n.stopPractising,
       onClose: widget.onClose,
       game: _game,
@@ -240,13 +295,12 @@ class _PracticeState extends ConsumerState<_Practice> {
           : _verdict == Verdict.wrong
           ? (label: l10n.retry, onPressed: _tryAgain)
           : null,
-      buttons: [
-        if (!_isDone)
-          _isHinted
-              ? TextButton(onPressed: _reveal, child: Text(l10n.showAnswer))
-              : TextButton(onPressed: _hint, child: Text(l10n.hint)),
-      ],
-      children: [
+      helpButton: _isDone
+          ? null
+          : _isHinted
+          ? HelpButton(l10n.showAnswer, onPressed: _reveal)
+          : HelpButton(l10n.hint, icon: Icons.lightbulb_outline, onPressed: _hint),
+      question: [
         ExerciseMessage(
           icon: icon,
           color: color,
@@ -258,17 +312,21 @@ class _PracticeState extends ConsumerState<_Practice> {
             if (best != null) l10n.bestWas(best.inWords(l10n)),
           ].join('. '),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 4),
         Text(
-          l10n.playedInGame(_move.node.numberedFigurine, _move.explanation(l10n) ?? '').trim(),
-          semanticsLabel: l10n
-              .playedInGame(_move.node.inWords(l10n), _move.explanation(l10n) ?? '')
-              .trim(),
+          _inGame(l10n, (move) => move.figurine, _move.node.numberedFigurine),
+          semanticsLabel: _inGame(l10n, (move) => move.inWords(l10n), _move.node.inWords(l10n)),
           style: faint,
         ),
-        if (widget.result case final result? when _isDone) ...[
-          const SizedBox(height: 12),
-          Text(result),
+      ],
+      details: [
+        if (_isDone) ...[
+          MoveAnswers(
+            _why(l10n, (move) => move.figurine),
+            spoken: _why(l10n, (move) => move.inWords(l10n)),
+            isDense: true,
+          ),
+          ExerciseLink(l10n.openInReport, onPressed: _showInGame),
         ],
       ],
     );

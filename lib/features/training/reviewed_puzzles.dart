@@ -43,7 +43,7 @@ class PuzzleReview extends StatelessWidget {
       subtitle: reason,
       question: l10n.puzzleQuestion(exercise.side.name),
       seenText: l10n.puzzleSeen,
-      detailsOf: (_) => [const SizedBox(height: 12), Text(l10n.ratingIs(puzzle.rating))],
+      aboutOf: (_) => [Text(l10n.ratingIs(puzzle.rating))],
       onFinished: (_) {},
       nextLabel: isLast ? closeLabel : l10n.nextPuzzle,
       onNext: () => onSelected(isLast ? null : index + 1),

@@ -6,15 +6,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/app_destination.dart';
 import 'package:rooklab/chessboard/board_layout.dart';
 import 'package:rooklab/design/brand_mark.dart';
+import 'package:rooklab/design/double_tap.dart';
 import 'package:rooklab/design/in_front.dart';
 import 'package:rooklab/design/page_keys.dart';
 import 'package:rooklab/design/selection_feedback.dart';
 import 'package:rooklab/design/window_size.dart';
+import 'package:rooklab/exercises/exercise_room.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/notation/page_shortcuts.dart';
 
 /// The main navigation around the current screen: a bar at the bottom on phones, a rail at the side
 /// where there is room for it.
+///
+/// An exercise does without the bar. Its button takes that place, and its page has a way out of its own.
 ///
 /// The board belongs to the destination that opened it: that one stays selected, and going back leads
 /// there, to the page as it was.
@@ -42,6 +46,19 @@ class AppShell extends StatefulWidget {
     _ => false,
   };
 
+  /// Whether the page at an address is for exercises. It stays without the bar from before the first of them is there
+  /// until the user has seen how it went, so that nothing moves in between.
+  static bool isForExercises(String location) => switch (Uri.parse(location).pathSegments) {
+    ['training', 'puzzles' || 'streak' || 'storm' || 'today' || 'mistakes', ...] => true,
+    ['training', 'openings', 'repeat'] => true,
+    ['training', 'repertoire', _, 'train' || 'lines'] => true,
+    ['training', 'traps', _] => true,
+    ['training', 'progress', 'puzzles'] => true,
+    ['training', 'woodpecker' || 'spaced', _, 'train' || 'more'] => true,
+    ['training', 'own', ..., 'puzzle'] => true,
+    _ => false,
+  };
+
   /// Goes from the board back to where the user came from. The [context] is that of a page.
   static void leaveBoard(BuildContext context) =>
       context.findAncestorStateOfType<_AppShellState>()!._leaveBoard();
@@ -53,6 +70,18 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   /// The destination that is open, or that the board was opened from.
   int _destination = 0;
+
+  /// The exercises that are in front of the user. Those on the page of a report, for example, have no address.
+  final _exercises = <Object>{};
+
+  /// Whether there was one when the shell was built.
+  bool _hasExercise = false;
+
+  /// The last button of an exercise is where the bar comes back, or a button of the page that says how it went. A double
+  /// tap on it should not lead anywhere else.
+  final _guard = DoubleTapGuard();
+
+  bool get _isForExercises => _hasExercise || AppShell.isForExercises(widget.location);
 
   StatefulNavigationShell get _shell => widget.shell;
 
@@ -68,6 +97,24 @@ class _AppShellState extends State<AppShell> {
   void didUpdateWidget(AppShell oldWidget) {
     super.didUpdateWidget(oldWidget);
     _follow();
+    if (AppShell.isForExercises(oldWidget.location) && !_isForExercises) _guard.begin();
+  }
+
+  @override
+  void dispose() {
+    _guard.dispose();
+    super.dispose();
+  }
+
+  void _onExercise(Object exercise, {required bool isOpen}) {
+    isOpen ? _exercises.add(exercise) : _exercises.remove(exercise);
+    if (_exercises.isNotEmpty == _hasExercise) return;
+    // One makes place for the next while widgets are built.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _exercises.isNotEmpty == _hasExercise) return;
+      setState(() => _hasExercise = _exercises.isNotEmpty);
+      if (!_hasExercise) _guard.begin();
+    });
   }
 
   void _follow() {
@@ -87,8 +134,13 @@ class _AppShellState extends State<AppShell> {
     final l10n = AppLocalizations.of(context);
     final size = WindowSize.of(context);
     final Size(:height) = MediaQuery.sizeOf(context);
-    final hasRail = !(AppShell.hasBoardAndWayBack(widget.location) && _isBoardNarrow(context));
-    final screen = InFront(isInFront: ModalRoute.isCurrentOf(context) ?? true, child: _shell);
+    final hasRail =
+        !((_hasExercise || AppShell.hasBoardAndWayBack(widget.location)) &&
+            _isBoardNarrow(context));
+    final screen = InFront(
+      isInFront: ModalRoute.isCurrentOf(context) ?? true,
+      child: ExerciseRoom(onChanged: _onExercise, child: _shell),
+    );
 
     // Going back leaves the app from the first destination only. From the others it leads there, and from
     // the board to where it was opened.
@@ -108,44 +160,49 @@ class _AppShellState extends State<AppShell> {
         },
         child: AnnotatedRegion<SystemUiOverlayStyle>(
           value: _systemBarsFor(Theme.of(context).brightness),
-          child: size == WindowSize.compact
-              ? Scaffold(
-                  body: screen,
-                  // By the size of the window and not by the room that is left, so that nothing changes when a
-                  // keyboard opens. Without the names, a long press shows them, and screen readers say them.
-                  bottomNavigationBar: NavigationBar(
-                    height: height >= _minHeightForNames ? 64 : 56,
-                    labelBehavior: height >= _minHeightForNames
-                        ? NavigationDestinationLabelBehavior.alwaysShow
-                        : NavigationDestinationLabelBehavior.alwaysHide,
-                    selectedIndex: _destination,
-                    onDestinationSelected: (index) => _open(context, index),
-                    destinations: [
-                      for (final destination in AppDestination.values)
-                        NavigationDestination(
-                          icon: Icon(destination.icon),
-                          selectedIcon: Icon(destination.selectedIcon),
-                          label: destination.label(l10n),
+          child: DoubleTapShield(
+            _guard,
+            child: size == WindowSize.compact
+                ? Scaffold(
+                    body: screen,
+                    // By the size of the window and not by the room that is left, so that nothing changes when a
+                    // keyboard opens. Without the names, a long press shows them, and screen readers say them.
+                    bottomNavigationBar: _isForExercises
+                        ? null
+                        : NavigationBar(
+                            height: height >= _minHeightForNames ? 64 : 56,
+                            labelBehavior: height >= _minHeightForNames
+                                ? NavigationDestinationLabelBehavior.alwaysShow
+                                : NavigationDestinationLabelBehavior.alwaysHide,
+                            selectedIndex: _destination,
+                            onDestinationSelected: (index) => _open(context, index),
+                            destinations: [
+                              for (final destination in AppDestination.values)
+                                NavigationDestination(
+                                  icon: Icon(destination.icon),
+                                  selectedIcon: Icon(destination.selectedIcon),
+                                  label: destination.label(l10n),
+                                ),
+                            ],
+                          ),
+                  )
+                : Scaffold(
+                    body: Row(
+                      children: [
+                        if (hasRail)
+                          _Rail(
+                            selectedIndex: _destination,
+                            onSelected: (index) => _open(context, index),
+                          ),
+                        // The page stays the same one, with and without the rail.
+                        Expanded(
+                          key: const ValueKey('page'),
+                          child: _BesideRail(hasRail: hasRail, child: screen),
                         ),
-                    ],
+                      ],
+                    ),
                   ),
-                )
-              : Scaffold(
-                  body: Row(
-                    children: [
-                      if (hasRail)
-                        _Rail(
-                          selectedIndex: _destination,
-                          onSelected: (index) => _open(context, index),
-                        ),
-                      // The page stays the same one, with and without the rail.
-                      Expanded(
-                        key: const ValueKey('page'),
-                        child: _BesideRail(hasRail: hasRail, child: screen),
-                      ),
-                    ],
-                  ),
-                ),
+          ),
         ),
       ),
     );

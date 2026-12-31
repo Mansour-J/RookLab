@@ -858,36 +858,30 @@
       }
     }
   },
-  "mistakeNumber": "Mistake {number} of {count}",
-  "@mistakeNumber": {
-    "placeholders": {
-      "number": {
-        "type": "int"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "playedInGame": "In the game, {move} was played. {judgement}",
+  "playedInGame": "In the game, {move} was played.",
   "@playedInGame": {
     "placeholders": {
       "move": {
         "type": "String"
-      },
-      "judgement": {
+      }
+    }
+  },
+  "youPlayedInGame": "In the game you played {move}.",
+  "@youPlayedInGame": {
+    "placeholders": {
+      "move": {
         "type": "String"
       }
     }
   },
-  "solvedCount": "You found {solved} of {count}.",
-  "@solvedCount": {
+  "answeredInGame": "{side, select, white{White} other{Black}} answered {move}.",
+  "@answeredInGame": {
     "placeholders": {
-      "solved": {
-        "type": "int"
+      "side": {
+        "type": "String"
       },
-      "count": {
-        "type": "int"
+      "move": {
+        "type": "String"
       }
     }
   },
@@ -1133,6 +1127,57 @@
       }
     }
   },
+  "numberAndAgain": "{number} of {count}, and {again} again",
+  "@numberAndAgain": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      },
+      "again": {
+        "type": "int"
+      }
+    }
+  },
+  "onceMoreNumber": "Once more: {number} of {count}",
+  "@onceMoreNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "foundCount": "{count} found",
+  "@foundCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "missedCount": "{count} missed",
+  "@missedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "moreLater": "{count} more later",
+  "@moreLater": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inThisTraining": "In this training",
+  "inThisCycle": "In this cycle",
   "learningAsWhite": "As White",
   "learningAsBlack": "As Black",
   "spokenBookMove": "{move}, {games, plural, one{1 game} other{{games} games}}, White won {white} percent, {draws} percent draws, Black won {black} percent",
@@ -3522,34 +3567,6 @@
       }
     }
   },
-  "numberOfKind": "{number} of {count} · {kind}",
-  "@numberOfKind": {
-    "placeholders": {
-      "number": {
-        "type": "int"
-      },
-      "count": {
-        "type": "int"
-      },
-      "kind": {
-        "type": "String"
-      }
-    }
-  },
-  "mistakeNumberAndLater": "Mistake {number} of {count} · {later} more later",
-  "@mistakeNumberAndLater": {
-    "placeholders": {
-      "number": {
-        "type": "int"
-      },
-      "count": {
-        "type": "int"
-      },
-      "later": {
-        "type": "int"
-      }
-    }
-  },
   "solvedWithHint": "Found, with a hint. It comes back tomorrow.",
   "solvedWithHintOnce": "Found, with a hint.",
   "ratingAndRules": "Your rating: {rating}. A hint leaves it as it is. A wrong move or seeing the move lowers it.",
@@ -3892,20 +3909,6 @@
       }
     }
   },
-  "cycleAndPuzzle": "Cycle {cycle} · {number} of {count}",
-  "@cycleAndPuzzle": {
-    "placeholders": {
-      "cycle": {
-        "type": "int"
-      },
-      "number": {
-        "type": "int"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "startCycle": "Start cycle {number}",
   "@startCycle": {
     "placeholders": {
@@ -4180,9 +4183,9 @@
     }
   },
   "chartsLater": "After the second cycle, you see here how much faster you have become.",
-  "woodpeckerRules": "A wrong move or a hint counts as missed.",
-  "missedInCycle": "That is how it goes. It comes back in the next cycle.",
-  "hintInCycle": "Found, but with a hint, so it counts as missed.",
+  "countsAsMissed": "counts as missed",
+  "missedByHint": "Missed, because of the hint",
+  "comesNextCycle": "It comes back in the next cycle.",
   "lastTimeWas": "Last time: {time}",
   "@lastTimeWas": {
     "placeholders": {
@@ -4386,16 +4389,19 @@
       }
     }
   },
-  "newPuzzle": "new",
-  "timesSeen": "{count, plural, =1{seen once} =2{seen twice} other{seen {count} times}}",
-  "@timesSeen": {
+  "isNewPuzzle": "You have not seen this one yet.",
+  "seenBefore": "{count, plural, =1{Seen once.} =2{Seen twice.} other{Seen {count} times.}} {last, select, known{Last time you knew it.} other{Last time you did not find it.}}",
+  "@seenBefore": {
     "placeholders": {
       "count": {
         "type": "int"
+      },
+      "last": {
+        "type": "String"
       }
     }
   },
-  "onceMore": "once more",
+  "onceMoreIntro": "Once more, to get it right. This time nothing is counted.",
   "comesBack": "It comes back {when}.",
   "@comesBack": {
     "placeholders": {

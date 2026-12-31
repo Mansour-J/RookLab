@@ -8,6 +8,7 @@ import 'package:rooklab/chessboard/open_on_board.dart';
 import 'package:rooklab/design/chess_colors.dart';
 import 'package:rooklab/design/page_keys.dart';
 import 'package:rooklab/exercises/exercise_layout.dart';
+import 'package:rooklab/exercises/exercise_progress.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/notation/figurines.dart';
 import 'package:rooklab/notation/move_words.dart';
@@ -23,11 +24,14 @@ class ExerciseView extends ConsumerStatefulWidget {
     required this.exercise,
     required this.title,
     this.subtitle,
+    this.progress,
     this.action,
     required this.question,
     this.seenText,
     this.helpedText,
+    this.hintCost,
     this.isGuided = false,
+    this.aboutOf,
     this.detailsOf,
     this.onChanged,
     required this.onFinished,
@@ -43,6 +47,7 @@ class ExerciseView extends ConsumerStatefulWidget {
 
   final String title;
   final String? subtitle;
+  final ExerciseProgress? progress;
   final Widget? action;
 
   /// What the user has to do.
@@ -54,11 +59,17 @@ class ExerciseView extends ConsumerStatefulWidget {
   /// What to say after a hint, if it is something else than that the exercise comes back tomorrow, or does not.
   final String? helpedText;
 
+  /// What a hint costs, if it costs anything. The button for it says so.
+  final String? hintCost;
+
   /// Whether the moves are shown, for somebody who does not know them yet. This is no test, so
   /// [onFinished] is not called.
   final bool isGuided;
 
-  /// What there is to say besides, which can depend on how far the user is.
+  /// A line or two about the exercise, which can depend on how far the user is.
+  final List<Widget> Function(Exercise exercise)? aboutOf;
+
+  /// What else there is to say.
   final List<Widget> Function(Exercise exercise)? detailsOf;
 
   /// Called with how it stands: after every move of either side, right or wrong, and after a hint.
@@ -153,12 +164,13 @@ class _ExerciseViewState extends ConsumerState<ExerciseView> {
         pieceHint(l10n, _exercise.game.position, _exercise.solution.move),
       ),
       _ when hasMoved => (Icons.check_circle, colors.goodMove, l10n.goOn),
-      _ => (Icons.search, colors.primary, widget.question),
+      _ => (null, null, widget.question),
     };
 
     return ExerciseLayout(
       title: widget.title,
       subtitle: widget.subtitle,
+      progress: widget.progress,
       action: widget.action,
       closeLabel: widget.closeLabel ?? l10n.stopTraining,
       onClose: widget.onClose,
@@ -172,30 +184,43 @@ class _ExerciseViewState extends ConsumerState<ExerciseView> {
           : wrong != null
           ? (label: l10n.retry, onPressed: () => _continue(_exercise.takeBack()))
           : null,
-      buttons: [
-        if (isDone)
-          TextButton(
-            onPressed: () => ref.read(openOnBoardProvider)(_exercise.game, side),
-            child: Text(l10n.openOnBoard),
-          )
+      helpButton: switch (null) {
+        _ when isDone => null,
         // Whoever learns a line sees the move already.
-        else if (isHinted || widget.isGuided)
-          TextButton(
-            onPressed: canAsk ? () => _continue(_exercise.reveal()) : null,
-            child: Text(l10n.showMove),
-          )
-        else
-          TextButton(onPressed: canAsk ? _hint : null, child: Text(l10n.hint)),
-      ],
-      children: [
+        _ when isHinted || widget.isGuided => HelpButton(
+          l10n.showMove,
+          onPressed: canAsk ? () => _continue(_exercise.reveal()) : null,
+          isPaused: !canAsk,
+        ),
+        _ => HelpButton(
+          l10n.hint,
+          icon: Icons.lightbulb_outline,
+          // It is missed already after a wrong move or another hint.
+          detail: hasFailed || hasHelp ? null : widget.hintCost,
+          onPressed: canAsk ? _hint : null,
+          isPaused: !canAsk,
+        ),
+      },
+      question: [
         ExerciseMessage(
           icon: icon,
           color: color,
           text: wrong == null ? text : '${last!.numberedFigurine}: $text',
           semanticLabel: [text, ?last?.inWords(l10n)].join('. '),
         ),
+        if (widget.aboutOf?.call(_exercise) case final about? when about.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          ...about,
+        ],
+      ],
+      details: [
+        if (hasMoved || isDone) ...[_Moves(_exercise.game), const SizedBox(height: 8)],
         ...?widget.detailsOf?.call(_exercise),
-        if (hasMoved || isDone) ...[const SizedBox(height: 12), _Moves(_exercise.game)],
+        if (isDone)
+          ExerciseLink(
+            l10n.openOnBoard,
+            onPressed: () => ref.read(openOnBoardProvider)(_exercise.game, side),
+          ),
       ],
     );
   }

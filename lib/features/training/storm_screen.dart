@@ -126,9 +126,8 @@ class _StormScreenState extends ConsumerState<StormScreen> {
         game: run.exercise.shown,
         orientation: run.side,
         onMove: run.exercise.isUsersTurn ? (Move move) => _controller.attempt(move) : null,
-        // Nothing to end the run by accident right under the board. Closing asks first.
-        buttons: const [],
-        children: [
+        // Without a button that could end the run by accident. Closing asks first.
+        question: [
           Row(
             children: [
               Semantics(
@@ -154,12 +153,12 @@ class _StormScreenState extends ConsumerState<StormScreen> {
   }
 
   /// What the last move did, or what to do.
-  (IconData, Color, String, String?) _message(AppLocalizations l10n, StormRun run) {
+  (IconData?, Color?, String, String?) _message(AppLocalizations l10n, StormRun run) {
     final colors = Theme.of(context).colorScheme;
     if (run.moves == 0) {
       return (
-        Icons.search,
-        colors.primary,
+        null,
+        null,
         l10n.puzzleQuestion(run.side.name),
         run.side == Side.white ? l10n.stormStartWhite : l10n.stormStartBlack,
       );

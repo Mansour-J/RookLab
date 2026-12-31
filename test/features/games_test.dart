@@ -28,6 +28,7 @@ import 'package:rooklab/storage/files.dart';
 import '../support/app.dart';
 import '../support/downloads.dart';
 import '../support/engine_options.dart';
+import '../support/exercises.dart';
 import '../support/games.dart';
 
 /// Stands in for the dialog of the system.
@@ -554,12 +555,12 @@ void main() {
       // The new report finds no mistakes at all.
       await tester.analyseEverything();
       expect(analysis(tester)!.kind, ReportKind.deep);
-      expect(find.text('Mistake 1 of 2'), findsOneWidget);
+      expect(find.text('1 of 2'), findsOneWidget);
       expect(find.text('6… ♛f6: That is the best move!'), findsOneWidget);
-      await tester.tapAndSettle(find.text('Next'));
-      await tester.tapAndSettle(find.text('Hint'));
-      await tester.tapAndSettle(find.text('Show the answer'));
-      await tester.tapAndSettle(find.text('Finish'));
+      await tester.pressButton('Next');
+      await tester.pressButton('Hint');
+      await tester.pressButton('Show the answer');
+      await tester.pressButton('Finish');
       expect(find.text('No mistakes here. Well played!'), findsOneWidget);
     });
 
@@ -593,22 +594,22 @@ void main() {
 
     testWidgets('goes from a wrong move to the best one, and on to the end', (tester) async {
       await start(tester);
-      expect(find.text('Mistake 1 of 2'), findsOneWidget);
+      expect(find.text('1 of 2'), findsOneWidget);
       expect(find.text('Find a better move for Black'), findsOneWidget);
 
       await tester.tapMoves(['g8f6']);
       expect(find.text('6… ♞f6: That is the move from the game.'), findsOneWidget);
-      await tester.tapAndSettle(find.text('Try again'));
+      await tester.pressButton('Try again');
       await tester.tapMoves(['d8f6']);
       expect(find.text('6… ♛f6: That is the best move!'), findsOneWidget);
 
-      await tester.tapAndSettle(find.text('Next'));
-      expect(find.text('Mistake 2 of 2'), findsOneWidget);
-      await tester.tapAndSettle(find.text('Hint'));
-      await tester.tapAndSettle(find.text('Show the answer'));
+      await tester.pressButton('Next');
+      expect(find.text('2 of 2'), findsOneWidget);
+      await tester.pressButton('Hint');
+      await tester.pressButton('Show the answer');
       expect(find.text('Best: 9… ♚d8'), findsOneWidget);
-      expect(find.text('You found 1 of 2.'), findsOneWidget);
-      await tester.tapAndSettle(find.text('Finish'));
+      expect(find.text('1 found, 1 missed'), findsOneWidget);
+      await tester.pressButton('Finish');
       expect(find.byType(EvaluationChart), findsOneWidget);
     });
 
@@ -631,7 +632,7 @@ void main() {
 
       await attempt('a7a6', 'cp 900 pv f3f7');
       expect(find.text('6… a6: That is not good enough.'), findsOneWidget);
-      await tester.tapAndSettle(find.text('Try again'));
+      await tester.pressButton('Try again');
       await attempt('d8d7', 'cp 160 pv b1c3');
       expect(find.text('6… ♛d7: That is a good move too.'), findsOneWidget);
       expect(find.text('Best: 6… ♛f6'), findsOneWidget);

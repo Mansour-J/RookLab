@@ -186,7 +186,8 @@ void main() {
     });
 
     testWidgets('gets its answer although an exercise elsewhere waits for one too', (tester) async {
-      await tester.startGame(from: _beforeBlunder);
+      // On a phone, nobody gets from an exercise to another page without closing it.
+      await tester.startGame(from: _beforeBlunder, screen: Screens.desktop);
       tester.library.setSide(tester.addOperaGame(), Side.black);
       await tester.openAt('/training/mistakes');
       await tester.tapMoves(['b8c6']);

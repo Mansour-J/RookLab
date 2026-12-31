@@ -71,6 +71,7 @@ import 'app.dart';
 import 'books.dart';
 import 'chess.dart';
 import 'downloads.dart';
+import 'exercises.dart';
 import 'games.dart';
 import 'own_puzzles.dart';
 import 'post_hog.dart';
@@ -292,9 +293,9 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
     ..startPractice();
   await tester.pumpAndSettle();
   await check('practice');
-  await tester.tapAndSettle(find.text('Hint'));
+  await tester.pressButton('Hint');
   await check('practice, with a hint');
-  await tester.tapAndSettle(find.text('Show the answer'));
+  await tester.pressButton('Show the answer');
   await check('practice, with the answer');
   report.stopPractice();
   await tester.pumpAndSettle();
@@ -356,7 +357,7 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   }
   await go('puzzles');
   await check('puzzle');
-  await tester.tapAndSettle(find.text('Hint'));
+  await tester.pressButton('Hint');
   await check('puzzle, with a hint');
   Finder help() => find.textContaining(RegExp(r'^(Hint|Show the move)$'));
   while (help().evaluate().isNotEmpty) {
@@ -490,8 +491,8 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await tester.tapAndSettle(find.text('Cancel'));
   await go('woodpecker/$open/train');
   await check('woodpecker, a puzzle');
-  await tester.tapAndSettle(find.text('Hint'));
-  await tester.tapAndSettle(find.text('Show the move'));
+  await tester.pressButton('Hint');
+  await tester.pressButton('Show the move');
   await check('woodpecker, a puzzle, missed');
   await go('woodpecker/gone');
   await check('woodpecker, no such set');
@@ -564,16 +565,16 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   tester.container().invalidate(spacedProvider);
   await go('spaced/one/train');
   await check('spaced repetition, a puzzle');
-  await tester.tapAndSettle(find.text('Hint'));
+  await tester.pressButton('Hint');
   await check('spaced repetition, a hint');
-  await tester.tapAndSettle(find.text('Show the move'));
+  await tester.pressButton('Show the move');
   await check('spaced repetition, a puzzle, missed');
   await tester.tapAndSettle(find.text('Next puzzle'));
   await tester.pump(const Duration(seconds: 1));
   await tester.pumpAndSettle();
   await check('spaced repetition, once more');
-  await tester.tapAndSettle(find.text('Hint'));
-  await tester.tapAndSettle(find.text('Show the move'));
+  await tester.pressButton('Hint');
+  await tester.pressButton('Show the move');
   await tester.tapAndSettle(find.text('Finish'));
   await check('spaced repetition, at the end');
   await go('spaced/gone');
@@ -942,8 +943,8 @@ Future<void> _ownPuzzles(
   }
   await go('own/other/puzzle?id=5');
   await check('a puzzle from a game');
-  await tester.tapAndSettle(find.text('Hint'));
-  await tester.tapAndSettle(find.text('Show the move'));
+  await tester.pressButton('Hint');
+  await tester.pressButton('Show the move');
   await check('a puzzle from a game, done');
   // With large text, the button is further down.
   await tester.scrollUntilVisible(

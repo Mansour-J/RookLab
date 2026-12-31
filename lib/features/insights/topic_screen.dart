@@ -115,7 +115,7 @@ class _MomentRow extends ConsumerWidget {
     final moment = ref.watch(momentProvider((occurrence, side)));
     if (moment == null) return const SizedBox();
 
-    final (:move, :players, :date, :position, side: _, limit: _) = moment;
+    final (:move, :players, :date, :position, side: _, user: _, limit: _) = moment;
     return Row(
       children: [
         Expanded(

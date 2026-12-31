@@ -163,17 +163,27 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
       ),
       question: l10n.puzzleQuestion(exercise.side.name),
       seenText: l10n.puzzleSeen,
-      detailsOf: (exercise) => [
-        const SizedBox(height: 12),
-        if (_change case final change?) ...[
+      aboutOf: (exercise) => [
+        if (_change case final change?)
           Text(switch (change) {
             // The large steps of the first ones look like a punishment, and only say that nothing is known yet.
             _ when puzzlesUntilRating > 0 => l10n.findingLevel(puzzlesUntilRating),
             _ when _isLevelNew => l10n.levelFound(rating),
             0 => l10n.ratingStays(rating),
             _ => l10n.ratingChange(rating, change < 0 ? '−${-change}' : '+$change'),
-          }, style: faint),
-          // Not before, because it would help too much.
+          }, style: faint)
+        else if (puzzlesUntilRating > 0)
+          Text(l10n.findingLevel(puzzlesUntilRating), style: faint)
+        else if (exercise.game.moves.any((it) => it.side == exercise.side) ||
+            exercise.outcome != ExerciseOutcome.found)
+          Text(l10n.ratingIs(rating), style: faint)
+        else
+          // As long as it can still be decided what it costs.
+          Text(l10n.ratingAndRules(rating), style: faint),
+      ],
+      detailsOf: (exercise) => [
+        // Not before, because it would help too much.
+        if (exercise.isDone)
           Text(
             l10n.puzzleWas(
               puzzle.rating,
@@ -184,14 +194,6 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
             ),
             style: faint,
           ),
-        ] else if (puzzlesUntilRating > 0)
-          Text(l10n.findingLevel(puzzlesUntilRating), style: faint)
-        else if (exercise.game.moves.any((it) => it.side == exercise.side) ||
-            exercise.outcome != ExerciseOutcome.found)
-          Text(l10n.ratingIs(rating), style: faint)
-        else
-          // As long as it can still be decided what it costs.
-          Text(l10n.ratingAndRules(rating), style: faint),
       ],
       onFinished: _finish,
       nextLabel: l10n.nextPuzzle,

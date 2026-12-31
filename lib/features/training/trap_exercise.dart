@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/exercises/exercise_progress.dart';
 import 'package:rooklab/exercises/exercise_view.dart';
 import 'package:rooklab/features/training/training_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -18,6 +19,7 @@ class TrapExercise extends ConsumerStatefulWidget {
     super.key,
     required this.trap,
     required this.subtitle,
+    this.progress,
     this.onFinished,
     required this.nextLabel,
     required this.onNext,
@@ -26,6 +28,7 @@ class TrapExercise extends ConsumerStatefulWidget {
 
   final Trap trap;
   final String subtitle;
+  final ExerciseProgress? progress;
 
   /// Called when the result is stored.
   final ValueChanged<ExerciseOutcome>? onFinished;
@@ -54,15 +57,14 @@ class _TrapExerciseState extends ConsumerState<TrapExercise> {
       exercise: trap.start(),
       title: trap.title,
       subtitle: subtitle,
+      progress: widget.progress,
       question: l10n.setTrap,
-      detailsOf: (exercise) => [
+      aboutOf: (exercise) => [
         // Right after the move that loses, as long as nothing else was played.
-        if (exercise.game.moves.length == trap.mistake && exercise.wrong == null) ...[
-          const SizedBox(height: 12),
+        if (exercise.game.moves.length == trap.mistake && exercise.wrong == null)
           Text(l10n.trapWhereWrong),
-        ],
-        if (exercise.isDone) ...[const SizedBox(height: 12), Text(trap.idea(l10n))],
       ],
+      detailsOf: (exercise) => [if (exercise.isDone) Text(trap.idea(l10n))],
       onFinished: (outcome) {
         ref.read(trainingProvider.notifier).finishTrap(trap, isSolved: outcome.isSolved);
         ref.read(countProvider)(

@@ -123,7 +123,8 @@ void main() {
     expect(find.textContaining('after 5, 15', skipOffstage: false), findsNothing);
     await tester.tapAndSettle(tester.button('Create and start'));
     await tester.letOtherSideMove();
-    expect(find.text('1 of 10 · new'), findsOneWidget);
+    expect(find.text('1 of 10'), findsOneWidget);
+    expect(find.text('You have not seen this one yet.'), findsOneWidget);
 
     expect(tester.set.name, 'Mate in 1, Mate in 2');
     expect(tester.set.themes, {PuzzleTheme.mateIn1, PuzzleTheme.mateIn2});
@@ -165,7 +166,8 @@ void main() {
     // Whoever wants more gets it all the same.
     await tester.tapAndSettle(find.widgetWithText(OutlinedButton, 'Learn 5 new ones'));
     await tester.letOtherSideMove();
-    expect(find.text('1 of 5 · new'), findsOneWidget);
+    expect(find.text('1 of 5'), findsOneWidget);
+    expect(find.text('You have not seen this one yet.'), findsOneWidget);
   });
 
   testWidgets('goes through what is due, and then new puzzles', (tester) async {
@@ -175,18 +177,20 @@ void main() {
     });
     expect(find.text('1 to repeat, 2 new'), findsOneWidget);
     await tester.tapButton('Start');
-    expect(find.text('1 of 3 · seen once'), findsOneWidget);
-    expect(find.text('A wrong move or a hint counts as missed.'), findsOneWidget);
+    expect(find.text('1 of 3'), findsOneWidget);
+    expect(find.text('Seen once. Last time you knew it.'), findsOneWidget);
+    expect(find.text('counts as missed'), findsOneWidget);
     expect(find.byIcon(Icons.timer_outlined), findsOneWidget);
     await tester.solve();
     expect(find.textContaining('That is quick, so it stays away for longer.'), findsOneWidget);
     expect(find.textContaining('It comes back in'), findsOneWidget);
     // It stays until the user has read that.
     await tester.pump(const Duration(seconds: 5));
-    expect(find.text('1 of 3 · seen once'), findsOneWidget);
+    expect(find.text('1 of 3'), findsOneWidget);
     await tester.tapButton('Next puzzle');
 
-    expect(find.text('2 of 3 · new'), findsOneWidget);
+    expect(find.text('2 of 3'), findsOneWidget);
+    expect(find.text('You have not seen this one yet.'), findsOneWidget);
     await tester.pump(const Duration(seconds: 70));
     await tester.solve();
     expect(find.textContaining('That is slow, so it comes back sooner.'), findsOneWidget);
@@ -197,13 +201,21 @@ void main() {
     await tester.tapMoves(['d1d7']);
     expect(tester.set['b']!.last!.event, SpacedEvent.missed);
     expect(find.text('It comes once more in this training, and again tomorrow.'), findsOneWidget);
-    await tester.tapAndSettle(find.text('Try again'));
+    // It is counted apart, so that the end stays where it was.
+    expect(find.text('3 of 3, and 1 again'), findsOneWidget);
+    // It was the move, and a hint costs nothing any more.
+    expect(find.text('Missed, because of the hint'), findsNothing);
+    expect(find.text('counts as missed'), findsNothing);
+    await tester.pressButton('Try again');
     await tester.solve();
     expect(find.text('That is how it goes.'), findsOneWidget);
     await tester.tapButton('Next puzzle');
 
-    expect(find.text('4 of 4 · once more'), findsOneWidget);
+    expect(find.text('Once more: 1 of 1'), findsOneWidget);
+    expect(find.text('Once more, to get it right. This time nothing is counted.'), findsOneWidget);
+    expect(find.text('counts as missed'), findsNothing);
     await tester.solve();
+    expect(find.text('2 found, 1 missed'), findsOneWidget);
     expect(find.text('It comes back tomorrow.'), findsOneWidget);
     // That was only to try it again.
     expect(tester.set['b']!.log, hasLength(1));
@@ -223,10 +235,18 @@ void main() {
   testWidgets('a hint counts as missed, and closing changes nothing about that', (tester) async {
     await tester.startWith();
     await tester.openSet({}, below: '/train');
-    await tester.tapAndSettle(find.text('Hint'));
+    expect(find.text('counts as missed'), findsOneWidget);
+    await tester.pressButton('Hint');
     expect(tester.set['a']!.last!.event, SpacedEvent.missed);
+    void expectReason() {
+      expect(find.text('Missed, because of the hint'), findsOneWidget);
+      expect(find.text('It comes once more in this training, and again tomorrow.'), findsOneWidget);
+    }
+
+    expectReason();
     await tester.solve();
-    expect(find.text('Found, but with a hint, so it counts as missed.'), findsOneWidget);
+    expect(find.text('Found, with a hint.'), findsOneWidget);
+    expectReason();
     await tester.tapAndSettle(find.byTooltip('Stop training'));
     expect(find.text('2 new'), findsOneWidget);
     expect(tester.set['a']!.log, hasLength(1));
@@ -246,7 +266,7 @@ void main() {
     await tester.tapButton('Finish');
     expect(find.text('You knew 1 of 1 at once.'), findsOneWidget);
     await tester.tapButton('1 more');
-    expect(find.text('1 of 1 · seen once'), findsOneWidget);
+    expect(find.text('1 of 1'), findsOneWidget);
     await tester.solve();
     await tester.tapButton('Finish');
     // Two are being learned, and that is enough.
@@ -254,7 +274,7 @@ void main() {
     expect(find.textContaining('You are learning 2 puzzles at the moment.'), findsOneWidget);
     await tester.tapAndSettle(find.widgetWithText(OutlinedButton, 'Learn 1 new one'));
     await tester.letOtherSideMove();
-    expect(find.text('1 of 1 · new'), findsOneWidget);
+    expect(find.text('1 of 1'), findsOneWidget);
     await tester.solve();
     await tester.tapButton('Finish');
     expect(tester.set.fresh, isEmpty);
@@ -276,7 +296,7 @@ void main() {
     await tester.solve();
     await tester.pump(const Duration(seconds: 2));
     await tester.letOtherSideMove();
-    expect(find.text('2 of 3 · new'), findsOneWidget);
+    expect(find.text('2 of 3'), findsOneWidget);
   });
 
   testWidgets('what takes too long counts as missed', (tester) async {
@@ -305,11 +325,11 @@ void main() {
     expect(find.textContaining('it is left out from now on'), findsOneWidget);
     expect(find.text('Leave it out'), findsNothing);
     // Then it does not come once more either.
-    await tester.tapAndSettle(find.text('Try again'));
+    await tester.pressButton('Try again');
     await tester.solve();
     for (final (number, next) in [(2, 'Next puzzle'), (3, 'Next puzzle')]) {
       await tester.tapButton(next);
-      expect(find.text('$number of 3 · new'), findsOneWidget);
+      expect(find.text('$number of 3'), findsOneWidget);
       await tester.solve();
     }
     await tester.tapButton('Finish');
@@ -330,7 +350,7 @@ void main() {
     );
     await tester.tapMoves(['d1d7']);
     expect(find.textContaining('You have forgotten it 2 times, so it is left out'), findsOneWidget);
-    await tester.tapAndSettle(find.text('Try again'));
+    await tester.pressButton('Try again');
     await tester.solve();
     // It does not come once more.
     await tester.tapButton('Finish');
@@ -617,7 +637,7 @@ void main() {
     await tester.tapMoves(['d1d7']);
     // Here, it does not come once more.
     expect(find.text('It comes back tomorrow.'), findsOneWidget);
-    await tester.tapAndSettle(find.text('Try again'));
+    await tester.pressButton('Try again');
     await tester.solve();
     await tester.tapButton('Next');
     await tester.solve();

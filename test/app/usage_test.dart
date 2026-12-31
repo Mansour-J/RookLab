@@ -607,9 +607,9 @@ void main() {
     await tester.tapAndSettle(find.text('Practise 2 mistakes'));
     expect(await tester.takeTold(), ['games:practice_start']);
     await tester.tapMoves(['d8f6']);
-    await tester.tapAndSettle(find.text('Next'));
-    await tester.tapAndSettle(find.text('Hint'));
-    await tester.tapAndSettle(find.text('Show the answer'));
+    await tester.pressButton('Next');
+    await tester.pressButton('Hint');
+    await tester.pressButton('Show the answer');
     expect(await tester.takeTold(), [
       'training:exercise_finish {kind: mistake, is_solved: true, place: report}',
       'training:exercise_finish {kind: mistake, is_solved: false, place: report}',

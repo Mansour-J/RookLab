@@ -134,7 +134,7 @@ void main() {
     await tester.tapAndSettle(find.bySemanticsLabel('Start: Due'));
     await tester.letOtherSideMove();
     expect(tester.location, '/training/spaced/Due/train');
-    expect(find.text('1 of 12 · seen once'), findsOneWidget);
+    expect(find.text('1 of 12'), findsOneWidget);
   });
 
   testWidgets('the training page says what waits in both kinds of sets', (tester) async {
@@ -220,7 +220,8 @@ void main() {
       await tester.tapAndSettle(find.text('Create a set'));
       await tester.tapAndSettle(tester.button('Create and start'));
       await tester.letOtherSideMove();
-      expect(find.text('1 of 12 · new'), findsOneWidget);
+      expect(find.text('1 of 12'), findsOneWidget);
+      expect(find.text('You have not seen this one yet.'), findsOneWidget);
       final set = tester.container().read(spacedProvider).single;
       expect((set.name, set.plan), ('Mixed puzzles', const SpacedPlan()));
       await tester.tapAndSettle(find.byTooltip('Stop training'));
