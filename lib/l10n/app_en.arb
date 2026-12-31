@@ -2749,7 +2749,7 @@
     }
   },
   "yourOtherGames": "Your other games",
-  "noAnalysedGames": "Puzzles are made from the chances that were missed in analysed games. Add a player on the Games page, or say which side you played in a game, and have the games analysed.",
+  "noAnalysedGames": "Puzzles are made from the chances that were missed in analysed games. Once some of yours are analysed, you find their puzzles here.",
   "searchingGames": "Looking for puzzles: {done} of {total, plural, =1{1 game} other{{total} games}}",
   "@searchingGames": {
     "placeholders": {
