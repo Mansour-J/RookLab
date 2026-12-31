@@ -139,6 +139,16 @@ void main() {
       expect(Danger.of(position, null, const PawnScore(500)), isNull);
       expect(Danger.of(position, move('d2d4'), const MateScore(Side.white, 9)), isNull);
     });
+
+    test('is only what the engine goes on to take, wherever it is by then', () {
+      final danger = _dangerAfter('Kb6', fen: 'k7/8/p7/P1K5/7p/8/8/8 w - - 0 1', pawns: 20)!;
+      bool isTaken(String line) => danger.isTakenIn([for (final uci in line.split(' ')) move(uci)]);
+      expect(isTaken('c5b6 h4h3 b6a6'), isTrue);
+      expect(isTaken('c5b6 a6a5 b6a5'), isTrue);
+      expect(isTaken('c5b6 h4h3 b6c7'), isFalse);
+      expect(isTaken('c5b6 h4h3'), isFalse);
+      expect(isTaken('c5b6'), isFalse);
+    });
   });
 
   group('the cause of a mistake', () {

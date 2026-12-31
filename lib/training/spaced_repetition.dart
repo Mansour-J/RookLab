@@ -280,10 +280,10 @@ final class SpacedSet {
   }
 
   /// The new puzzles that belong to a [day]. Together with what is due then, and with what the user has done on it
-  /// already, they are no more than one training has.
+  /// already, they are no more than one training has, or than the page says that there are on a day.
   List<SpacedPuzzle> newOn(DateTime day) {
     final others = dueOn(day).length + puzzles.where((it) => it.wasDoneOn(day)).length;
-    return ready.take(math.max(0, plan.inOneGo - others)).toList();
+    return ready.take(math.max(0, math.max(plan.inOneGo, dailyWith(plan)) - others)).toList();
   }
 
   /// Spreads the shorter of the two lists evenly over the other.

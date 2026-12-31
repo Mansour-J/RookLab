@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/spaced_table.dart';
 import 'package:rooklab/training/due.dart';
+import 'package:rooklab/training/memory.dart';
 import 'package:rooklab/training/puzzle_sets.dart';
 import 'package:rooklab/training/puzzle_source.dart';
 import 'package:rooklab/training/puzzles.dart';
@@ -286,6 +287,16 @@ void main() {
       expect(names(only().trainingOn(today(), more: true)), ['c', 'd']);
       spaced().change('set', name: 'Set', plan: const SpacedPlan(atOnce: 1));
       expect(only().ready, isEmpty);
+    });
+
+    test('has as many new puzzles on a day as the page says that there are', () {
+      final many = [for (var i = 0; i < 40; i++) shortPuzzle('p$i')];
+      const plan = SpacedPlan(inOneGo: 20, atOnce: 200);
+      final set = setWith({}, puzzles: many, plan: plan);
+      expect(set.newOn(today()), hasLength(dailyWith(plan)));
+      expect(dailyWith(plan), greaterThan(20));
+      // They do not all fit into one training. The rest is for the next one.
+      expect(set.trainingOn(today()), hasLength(20));
     });
 
     test('has as many new puzzles as belong to the day', () {

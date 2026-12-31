@@ -100,7 +100,7 @@ void main() {
   testWidgets('leads on to the new puzzles, and then to the cycle', (tester) async {
     await tester.start();
     tester
-      ..addSpaced('Mixed', due: 2, plan: const SpacedPlan(inOneGo: 5))
+      ..addSpaced('Mixed', due: 2, plan: const SpacedPlan(inOneGo: 5, atOnce: 10))
       ..addWoodpecker('Forks and pins');
     await tester.openAt('/training/today');
     await tester.letOtherSideMove();
@@ -170,7 +170,7 @@ void main() {
 
   testWidgets('has the new puzzles of one set after the other', (tester) async {
     await tester.start(screen: Screens.desktop);
-    const plan = SpacedPlan(inOneGo: 1);
+    const plan = SpacedPlan(inOneGo: 1, atOnce: 5);
     tester
       ..addSpaced('Untouched', plan: plan)
       ..addSpaced('Begun', due: 1, plan: plan);

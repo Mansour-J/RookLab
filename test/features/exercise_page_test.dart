@@ -359,9 +359,11 @@ void main() {
       // After 6... Nf6.
       expect(tester.container().read(reportProvider(id))!.index, 12);
 
-      // The training is as it was.
-      await tester.openScreen('Training');
+      // The training is as it was, and goes on.
+      await tester.tapAndSettle(find.byTooltip('Back'));
       expect(find.text('6… ♛f6: That is the best move!'), findsOneWidget);
+      await tester.pressButton('Next');
+      expect(find.textContaining('Find a better move'), findsOneWidget);
     });
 
     testWidgets('in a report, it goes back to the move there', (tester) async {

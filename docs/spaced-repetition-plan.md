@@ -50,7 +50,7 @@ know it, and how hard it is for you, from 1 to 10. Both change with each answer.
 | | From three days on, up to 5 per cent longer or shorter | So that puzzles learned on one day do not come back together for ever |
 | Days off | On these days nothing comes back. It moves by up to three days | Not everybody trains every day |
 | New ones | Only while fewer than 50 are being learned, that is, come back within three weeks | A big set takes longer, but it is not more on a day |
-| | And no more on a day than fit into one training, together with what is due | So a day has an end |
+| | And no more on a day than fit into one training, or than there usually are on a day, together with what is due | So a day has an end |
 | | On top of that, if you ask for more | |
 | Slipping | 8 times forgotten. Then the page of the set names it, and leaves it out if you want | Such a puzzle costs more time than ten others |
 | Time | As in Woodpecker: it runs only while you can think about the puzzle, 15 minutes at most | |

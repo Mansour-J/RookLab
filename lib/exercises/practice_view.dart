@@ -8,12 +8,12 @@ import 'package:rooklab/exercises/exercise_layout.dart';
 import 'package:rooklab/exercises/exercise_progress.dart';
 import 'package:rooklab/exercises/explanation_words.dart';
 import 'package:rooklab/exercises/move_answers.dart';
+import 'package:rooklab/exercises/report_page.dart';
 import 'package:rooklab/exercises/review_words.dart';
 import 'package:rooklab/insights/explanation.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_report.dart';
 import 'package:rooklab/library/move_judge.dart';
-import 'package:rooklab/library/open_report.dart';
 import 'package:rooklab/marks/mark_settings.dart';
 import 'package:rooklab/marks/marks_on_board.dart';
 import 'package:rooklab/notation/figurines.dart';
@@ -72,7 +72,7 @@ class PracticeView extends StatefulWidget {
   final String? lastLabel;
   final VoidCallback? onThrough;
 
-  /// Shows a mistake in its game. Null if the report has to be opened for that.
+  /// Shows a mistake in its game. Null if the report has to be opened on top of this for that.
   final ValueChanged<PracticeMoment>? onShowInGame;
 
   final VoidCallback onClose;
@@ -222,7 +222,7 @@ class _PracticeState extends ConsumerState<_Practice> {
   void _showInGame() {
     final moment = widget.moment;
     if (widget.onShowInGame case final show?) return show(moment);
-    ref.read(openReportProvider)(moment.gameId, ply: moment.ply);
+    showInGame(context, ref, moment.gameId, ply: moment.ply);
   }
 
   /// What the user or somebody else played instead, and what came next.

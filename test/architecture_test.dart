@@ -57,6 +57,7 @@ const _allowed = <String, Set<String>>{
     'package:path_provider/',
     'package:shared_preferences/',
     'package:sqlite3/',
+    'chess',
   },
   'downloads': {
     'package:crypto/',

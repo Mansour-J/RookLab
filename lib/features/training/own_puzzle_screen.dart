@@ -6,13 +6,13 @@ import 'package:rooklab/design/messages.dart';
 import 'package:rooklab/design/page_keys.dart';
 import 'package:rooklab/exercises/exercise_layout.dart';
 import 'package:rooklab/exercises/exercise_view.dart';
+import 'package:rooklab/exercises/report_page.dart';
 import 'package:rooklab/features/training/own_puzzle_words.dart';
 import 'package:rooklab/features/training/training_page.dart';
 import 'package:rooklab/features/training/training_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/library/game_library.dart';
-import 'package:rooklab/library/open_report.dart';
 import 'package:rooklab/notation/figurines.dart';
 import 'package:rooklab/notation/move_words.dart';
 import 'package:rooklab/own_puzzles/own_puzzle.dart';
@@ -216,7 +216,7 @@ class _Answer extends ConsumerWidget {
         ExerciseLink(
           l10n.openInReport,
           // The report opens at the move that was played.
-          onPressed: () => ref.read(openReportProvider)(origin.gameId, ply: origin.ply + 1),
+          onPressed: () => showInGame(context, ref, origin.gameId, ply: origin.ply + 1),
         ),
       ],
     );

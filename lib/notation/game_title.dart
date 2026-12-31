@@ -1,3 +1,4 @@
+import 'package:rooklab/chess/game_day.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/notation/date_words.dart';
 
@@ -8,7 +9,9 @@ extension GameTitle on Map<String, String> {
 
   /// Where and when, or null if that is not known.
   String? occasion(AppLocalizations l10n) =>
-      _join([?this['Event'], ?dateInWords(l10n, this['Date'])], ', ');
+      _join([?this['Event'], ?dateInWords(l10n, _day)], ', ');
+
+  String? get _day => gameDay(this['Date'], this['UTCDate'], this['UTCTime']);
 
   static String? _join(List<String> parts, String separator) =>
       parts.isEmpty ? null : parts.join(separator);

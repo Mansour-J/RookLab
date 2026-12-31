@@ -1,5 +1,6 @@
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rooklab/chess/game_day.dart';
 import 'package:rooklab/chess/game_outcome.dart';
 import 'package:rooklab/chess/game_speed.dart';
 import 'package:rooklab/features/games/player_games.dart';
@@ -7,7 +8,6 @@ import 'package:rooklab/insights/insights_provider.dart';
 import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/library/played_games.dart';
 import 'package:rooklab/online/online_game.dart';
-import 'package:rooklab/storage/day_here.dart';
 import 'package:rooklab/storage/game_table.dart';
 
 /// A game of a player: in the library, on the site, or both.

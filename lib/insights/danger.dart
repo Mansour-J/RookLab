@@ -63,6 +63,15 @@ final class Danger {
   /// Otherwise one or two pieces or pawns that can be taken now. No good reply saves it, or both of them.
   final List<Square> targets;
 
+  /// Whether one of them is taken as soon as possible in what the engine expects, which is the [line] that begins with
+  /// the answer. The rules see every reply, but not what happens elsewhere after taking.
+  bool isTakenIn(List<Move> line) => switch (line) {
+    [_, NormalMove(:final from, :final to), NormalMove(to: final taken), ...] => targets.any(
+      (target) => taken == (target == from ? to : target),
+    ),
+    _ => false,
+  };
+
   /// Whether the engine sees more for [side] than what is on the [board] already, about as much as this [gain]. It
   /// does not if whatever takes there is lost, or if the other side gets something for it.
   static bool _isWorth(int gain, Score score, Board board, Side side) {

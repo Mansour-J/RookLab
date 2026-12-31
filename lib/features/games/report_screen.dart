@@ -41,12 +41,15 @@ import 'package:rooklab/storage/training_table.dart';
 
 /// One game, with a report on how it went.
 class ReportScreen extends ConsumerStatefulWidget {
-  const ReportScreen(this.id, {super.key, this.ply});
+  const ReportScreen(this.id, {super.key, this.ply, this.isOnTop = false});
 
   final String id;
 
   /// After how many moves the game opens, if it is to open at a mistake.
   final int? ply;
+
+  /// Whether it is on top of what the user was doing, and not of a list of games.
+  final bool isOnTop;
 
   @override
   ConsumerState<ReportScreen> createState() => _ReportScreenState();
@@ -133,7 +136,7 @@ class _ReportScreenState extends ConsumerState<ReportScreen> {
             _ => const EdgeInsets.all(24),
           },
           child: BoardLayout(
-            header: _Header(id, state),
+            header: _Header(id, state, isOnTop: widget.isOnTop),
             evaluationBar: state.report == null
                 ? null
                 : EvaluationBar(score: _scoreOf(state), orientation: state.orientation),
@@ -201,10 +204,11 @@ class _NoGame extends StatelessWidget {
 }
 
 class _Header extends ConsumerWidget {
-  const _Header(this.id, this.state);
+  const _Header(this.id, this.state, {required this.isOnTop});
 
   final String id;
   final ReportState state;
+  final bool isOnTop;
 
   /// The whole game as text, with what the engine found.
   String _pgn(WidgetRef ref) {
@@ -248,9 +252,9 @@ class _Header extends ConsumerWidget {
       child: Row(
         children: [
           IconButton(
-            // Back to the list from which it was opened.
+            // Back to the list or the exercise from which it was opened.
             onPressed: () => context.canPop() ? context.pop() : context.go('/games'),
-            tooltip: l10n.backToGames,
+            tooltip: isOnTop ? l10n.back : l10n.backToGames,
             icon: const Icon(Icons.arrow_back),
           ),
           const SizedBox(width: 4),

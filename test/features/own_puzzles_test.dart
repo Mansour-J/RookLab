@@ -125,8 +125,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tapAndSettle(find.text('Show it in the game'));
     expect(tester.container().read(reportProvider(id))!.game.moves.last.san, 'Kf2');
-    // The puzzle is still open there.
-    await tester.openScreen('Training');
+    // The puzzle is still open below it.
+    await tester.tapAndSettle(find.byTooltip('Back'));
     await tester.tapAndSettle(find.text('Next puzzle'));
     expect(find.text('1 of 1 solved'), findsOneWidget);
   });

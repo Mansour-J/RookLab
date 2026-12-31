@@ -186,11 +186,14 @@ final class Explanation {
       : MoveIdeas.of(move.node.position, answer!.move);
 
   /// What the best answer wins one move later, if it takes nothing now.
-  late final Danger? danger = Danger.of(
+  late final Danger? danger = switch (Danger.of(
     move.node.position,
     move.after.line.firstOrNull,
     move.after.score,
-  );
+  )) {
+    final danger? when danger.isMate || danger.isTakenIn(move.after.line) => danger,
+    _ => null,
+  };
 
   static int? _mateFor(Side side, Score score) => switch (score) {
     MateScore(:final winner, :final moves) when winner == side => moves,

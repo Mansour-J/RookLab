@@ -94,7 +94,7 @@ void main() {
 
   group('the new puzzles of a set for today', () {
     test('are no more than its plan has room for beside what is due', () {
-      const plan = SpacedPlan(inOneGo: 6);
+      const plan = SpacedPlan(inOneGo: 6, atOnce: 30);
       addSpaced('set', due: 2, plan: plan);
       expect(waiting().fresh!.puzzles.map((it) => it.puzzle.id), ['set2', 'set3', 'set4', 'set5']);
       // What was done today counts too, so there are not more of them after a training.
@@ -117,7 +117,7 @@ void main() {
 
     test('are there for one set at a time, and first for one that was begun', () {
       addSpaced('untouched');
-      addSpaced('begun', known: 1, plan: const SpacedPlan(inOneGo: 1));
+      addSpaced('begun', known: 1, plan: const SpacedPlan(inOneGo: 1, atOnce: 5));
       expect(waiting().fresh!.set.id, 'begun');
       answer('begun', 'begun1');
       expect(waiting().fresh!.set.id, 'untouched');

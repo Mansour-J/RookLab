@@ -6,10 +6,12 @@ import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chessboard/open_on_board.dart';
 import 'package:rooklab/chessboard/play_from.dart';
 import 'package:rooklab/downloads/download_prompt.dart';
+import 'package:rooklab/exercises/report_page.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/board_location.dart';
 import 'package:rooklab/features/games/group_location.dart';
 import 'package:rooklab/features/games/position_games.dart';
+import 'package:rooklab/features/games/report_screen.dart';
 import 'package:rooklab/features/openings/openings_screen.dart';
 import 'package:rooklab/features/play/pairing.dart';
 import 'package:rooklab/features/play/play_start.dart';
@@ -61,6 +63,9 @@ final connections = <Override>[
     (ref) =>
         (id, {required ply}) =>
             ref.read(routerProvider).go('${ref.read(gameLocationProvider)(id)}?ply=$ply'),
+  ),
+  reportPageProvider.overrideWithValue(
+    (id, {required ply}) => ReportScreen(id, ply: ply, isOnTop: true),
   ),
   findGamesProvider.overrideWith(
     (ref) => (position, {group, where}) {
