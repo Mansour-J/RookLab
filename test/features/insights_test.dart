@@ -553,8 +553,11 @@ void main() {
       await tester.goTo('/games/insights/${cause.id}');
       await tester.tapAndSettle(find.text('Practise'));
       expect(find.text('1 of 10'), findsOneWidget);
+      // It has no address of its own, but the button needs the place of the bar here too.
+      expect(find.byType(NavigationBar), findsNothing);
       await tester.tapAndSettle(find.byTooltip('Stop practising'));
       expect(find.text('Practise'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsOneWidget);
     });
 
     testWidgets('goes back from practising to its games', (tester) async {
