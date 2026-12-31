@@ -535,7 +535,7 @@ void main() {
       await tester.choose(playFeedbackProvider, isOn: false);
       await tester.openScreen('Play');
       await tester.tapAndSettle(find.text('White'));
-      await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+      await tester.tapAndSettle(startGameButton);
       expect(find.byType(AlertDialog), findsNothing);
       await tester.tapMoves(['f2f3']);
       await tester.letOpponentMove();
@@ -547,7 +547,7 @@ void main() {
       await tester.startApp(downloads: FakeDownloads({Download.maia}));
       await tester.choose(playFeedbackProvider, isOn: false);
       await tester.openScreen('Play');
-      final start = find.widgetWithText(FilledButton, 'Play');
+      final start = startGameButton;
       for (final setting in [
         pauseAtMistakesProvider,
         explainMovesProvider,
@@ -797,7 +797,7 @@ void main() {
       await tester.tapAndSettle(find.text('Without help'));
       expect((comments().value, comments().onChanged), (false, null));
       await tester.tapAndSettle(find.text('White'));
-      await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+      await tester.tapAndSettle(startGameButton);
       maia.moves.addAll(['e7e5', 'd8h4']);
       await tester.tapMoves(['f2f3']);
       await tester.letOpponentMove();

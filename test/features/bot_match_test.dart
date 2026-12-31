@@ -85,7 +85,7 @@ extension on WidgetTester {
   PlayState get game => container().read(playProvider)!;
   String get moves => game.line.line;
 
-  Finder get playButton => find.widgetWithText(FilledButton, 'Play');
+  Finder get playButton => startGameButton;
 
   Future<void> openBots({Size screen = Screens.tablet, FakeDownloads? downloads}) async {
     await startApp(screen: screen, downloads: downloads);
@@ -165,7 +165,9 @@ void main() {
       await tester.ensureVisible(find.text('Sargon'));
       await tester.pumpAndSettle();
       await tester.tapAndSettle(find.text('Sargon'));
-      await tester.tapAndSettle(tester.playButton);
+      await tester.tapAndSettle(
+        find.widgetWithText(FilledButton, 'Watch Stockfish level 1 against Sargon level 1'),
+      );
       expect(find.text('Stockfish level 1'), findsOneWidget);
       expect(find.text('Sargon level 1'), findsOneWidget);
       expect(find.text('Stockfish level 1 is thinking'), findsOneWidget);

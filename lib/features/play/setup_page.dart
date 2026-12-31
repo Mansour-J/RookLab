@@ -13,12 +13,21 @@ import 'package:rooklab/features/play/pasted_start.dart';
 import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_setup.dart';
 import 'package:rooklab/features/play/play_start.dart';
+import 'package:rooklab/features/play/start_button.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 
 /// The page on which a game between two people, or between two bots, is set up: the choices, and below them
 /// the button that starts it.
 class SetupPage extends ConsumerWidget {
-  const SetupPage({super.key, required this.onStart, required this.children});
+  const SetupPage({
+    super.key,
+    required this.startLabel,
+    required this.onStart,
+    required this.children,
+  });
+
+  /// Says who will play.
+  final String startLabel;
 
   /// Null if there can be no such game.
   final VoidCallback? onStart;
@@ -59,17 +68,7 @@ class SetupPage extends ConsumerWidget {
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: onStart,
-                  icon: const Icon(Icons.play_arrow),
-                  label: Text(l10n.startGame),
-                ),
-              ),
-            ),
+            StartButton(startLabel, onPressed: onStart),
           ],
         ),
       ),

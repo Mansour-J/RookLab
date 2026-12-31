@@ -1222,7 +1222,26 @@
   "playOn": "Play on",
   "showBestMove": "Show the best move",
   "showYourMove": "Show your move",
-  "startGame": "Play",
+  "playOpponent": "Play {opponent}",
+  "@playOpponent": {
+    "placeholders": {
+      "opponent": {
+        "type": "String"
+      }
+    }
+  },
+  "playAsTwo": "Start a game for two players",
+  "watchMatch": "Watch {white} against {black}",
+  "@watchMatch": {
+    "placeholders": {
+      "white": {
+        "type": "String"
+      },
+      "black": {
+        "type": "String"
+      }
+    }
+  },
   "otherClock": "Other clock",
   "clockMinutes": "{count, plural, one{1 minute} other{{count} minutes}} for each side",
   "@clockMinutes": {

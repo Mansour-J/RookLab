@@ -258,7 +258,7 @@ void main() {
     await camera.settle();
     await camera.roll(0.4);
     camera.mark('play');
-    await camera.tap(find.widgetWithText(FilledButton, 'Play'));
+    await camera.tap(startGameButton);
     await camera.settle();
     // Maia 1300 has really played this. It takes back on d5, and forgets its bishop.
     await playAgainst(
@@ -496,7 +496,7 @@ void main() {
     },
     (tester, camera) async {
       await tester.openAt('/play');
-      await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+      await tester.tapAndSettle(startGameButton);
       await camera.wait(0.5);
       await camera.roll(0.4);
       for (final (index, move) in ['e2e4', 'c7c5', 'g1f3', 'd7d6', 'd2d4', 'c5d4'].indexed) {

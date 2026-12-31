@@ -24,6 +24,7 @@ class PeopleSetup extends ConsumerWidget {
     final turning = ref.watch(turningProvider);
     Person player(Side side) => personCalled(ref.read(playerNameProviders[side]!));
     return SetupPage(
+      startLabel: l10n.playAsTwo,
       onStart: () => startBetween(
         ref,
         GameSetup.between(

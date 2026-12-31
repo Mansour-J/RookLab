@@ -540,7 +540,7 @@ void main() {
       expect(find.text('Equal'), findsNWidgets(2));
       await tester.tapAndSettle(find.byTooltip('Play on from here').first);
       expect(find.text('You make the first move.'), findsOneWidget);
-      await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+      await tester.tapAndSettle(startGameButton);
       final state = tester.container().read(playProvider)!;
       expect(state.setup.side, Side.white);
       expect(state.game.start.position.fen, startsWith('rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/'));
@@ -878,7 +878,7 @@ void main() {
       await tester.tapAndSettle(button);
       expect(find.text('You make the first move.'), findsOneWidget);
 
-      await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+      await tester.tapAndSettle(startGameButton);
       final state = tester.container().read(playProvider)!;
       final start = state.game.start.position;
       expect((start.turn, state.setup.side), (Side.black, Side.black));

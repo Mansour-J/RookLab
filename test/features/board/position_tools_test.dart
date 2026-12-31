@@ -170,7 +170,7 @@ void main() {
       await tester.tapAndSettle(find.text('Stockfish'));
       await tester.tapAndSettle(find.text('Chess960'));
       await tester.tapAndSettle(find.text('White'));
-      await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+      await tester.tapAndSettle(startGameButton);
       final state = tester.container().read(playProvider)!;
       expect(state.setup.opponent, isA<StockfishOpponent>());
       expect(Chess960.numberOf(state.game.start.position), isNotNull);

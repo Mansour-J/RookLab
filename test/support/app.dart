@@ -258,6 +258,9 @@ extension AppTester on WidgetTester {
   }
 }
 
+/// The button that starts a game. What it says depends on who plays.
+final startGameButton = find.widgetWithIcon(FilledButton, Icons.play_arrow);
+
 /// The clipboard of the platform, for a test to look at and to break.
 class FakeClipboard {
   FakeClipboard(TestDefaultBinaryMessenger messenger) {

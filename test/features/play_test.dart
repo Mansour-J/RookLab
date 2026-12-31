@@ -137,7 +137,7 @@ void main() {
       expect(find.text('Rating 2600'), findsOneWidget);
       await tester.tapAndSettle(find.text('Black'));
       await tester.tapAndSettle(find.text('3+2'));
-      await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+      await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play Maia 2600'));
       expect(find.text('Maia 2600'), findsOneWidget);
       expect(tester.orientation, Side.black);
       expect(find.text('3:00'), findsNWidgets(2));
@@ -182,7 +182,7 @@ void main() {
       await tester.ensureVisible(find.text('Black'));
       await tester.pumpAndSettle();
       await tester.tapAndSettle(find.text('Black'));
-      await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+      await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play Granite 1100'));
       expect(find.text('Granite 1100'), findsOneWidget);
       await tester.letOpponentMove();
       expect(maia.ratings, [1100]);
@@ -214,7 +214,7 @@ void main() {
       expect(find.text('Level 2 of 2'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.tapAndSettle(find.text('White'));
-      await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+      await tester.tapAndSettle(startGameButton);
       expect(find.text('Turochamp level 2'), findsOneWidget);
       await tester.playAndWait(['e2e4', 'd2d4']);
       expect(tester.game.line.moves, hasLength(4));
@@ -229,7 +229,7 @@ void main() {
       expect(find.text('Level 1 of 8'), findsOneWidget);
       expect(find.textContaining('learn more from Maia'), findsOneWidget);
       await tester.tapAndSettle(find.text('White'));
-      await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+      await tester.tapAndSettle(startGameButton);
       expect(find.text('Stockfish level 1'), findsOneWidget);
     });
   });
@@ -406,7 +406,7 @@ void main() {
           .select(positionFrom('6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1'), Side.white);
       await tester.pumpAndSettle();
       expect(find.textContaining('It stays under “Other games”'), findsOneWidget);
-      await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+      await tester.tapAndSettle(startGameButton);
       final kept = tester.library.state.single;
       expect((kept.moves, kept.result, kept.side), (2, '*', 'white'));
     });
@@ -646,7 +646,7 @@ void main() {
       scrollable: find.byType(Scrollable).first,
     );
     maia.moves.add('d1d8');
-    await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+    await tester.tapAndSettle(startGameButton);
     await tester.letOpponentMove();
     expect(tester.game.setup.side, Side.black);
     expect(find.text('You lost'), findsOneWidget);
@@ -661,7 +661,7 @@ void main() {
       await tester.tapAndSettle(find.text('Comment on my moves'));
       expect(isOn(), !before);
       await tester.tapAndSettle(find.text('White'));
-      await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+      await tester.tapAndSettle(startGameButton);
       await tester.chooseFromMenu('Comment on my moves');
       expect(isOn(), before);
     });

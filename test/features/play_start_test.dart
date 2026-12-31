@@ -37,7 +37,7 @@ void main() {
     await paste(tester, '4k3/8/8/8/8/P7/PPPPPPPP/4K3 w - - 0 1');
     await tester.tapAndSettle(use);
     expect(find.textContaining('The computer cannot play that.'), findsOneWidget);
-    final play = find.widgetWithText(FilledButton, 'Play');
+    final play = startGameButton;
     expect(tester.widget<FilledButton>(play).onPressed, isNull);
     await tester.tapAndSettle(find.byTooltip('Cancel'));
     expect(tester.widget<FilledButton>(play).onPressed, isNotNull);
@@ -50,7 +50,7 @@ void main() {
     // It is at the top, also after the list was scrolled.
     expect(tester.getRect(find.byType(MiniBoard)).top, greaterThan(0));
     expect(find.text('You make the first move.'), findsOneWidget);
-    await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+    await tester.tapAndSettle(startGameButton);
     expect(tester.orientation, Side.black);
     expect(tester.game.game.position.fen, fen);
     maia.moves.add('e2e4');
@@ -62,7 +62,7 @@ void main() {
     await paste(tester, '[White "Somebody"]\n\n1. e4 (1. d4 d5 2. c4) 1... e5 2. Nf3 1-0');
     expect(find.text('A game goes on from its last move.'), findsOneWidget);
     await tester.tapAndSettle(use);
-    await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+    await tester.tapAndSettle(startGameButton);
     expect(tester.orientation, Side.black);
     expect(tester.piecesOnBoard, 'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R');
     expect(tester.moves, isEmpty);
@@ -74,7 +74,7 @@ void main() {
     await paste(tester, '1. e4 e5 2. Ke3 Nf6');
     expect(find.textContaining('so the game stops before it'), findsOneWidget);
     await tester.tapAndSettle(use);
-    await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+    await tester.tapAndSettle(startGameButton);
     expect(tester.piecesOnBoard, 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR');
   });
 
@@ -123,7 +123,7 @@ void main() {
     expect(warning, findsOneWidget);
     await tester.tapAndSettle(find.text('Stockfish'));
     expect(warning, findsNothing);
-    await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+    await tester.tapAndSettle(startGameButton);
     await tester.tapMoves(['e2e4']);
     expect(engine.commands, contains('setoption name UCI_Chess960 value true'));
     expect(engine.position, 'position fen ${start.fen} moves e2e4');
