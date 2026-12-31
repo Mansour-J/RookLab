@@ -313,9 +313,13 @@ void main() {
       final list = find
           .descendant(of: find.byType(CustomScrollView), matching: find.byType(Scrollable))
           .first;
-      await tester.scrollUntilVisible(find.textContaining('2025-11-21'), 200, scrollable: list);
+      await tester.scrollUntilVisible(
+        find.textContaining('21 November 2025'),
+        200,
+        scrollable: list,
+      );
       final latest = tester.getTopLeft(find.byType(Checkbox).last).dy;
-      expect(latest, lessThan(tester.getTopLeft(find.textContaining('2025-11-21').first).dy));
+      expect(latest, lessThan(tester.getTopLeft(find.textContaining('21 November 2025').first).dy));
     });
 
     testWidgets('leads to a game, and the game back to the player', (tester) async {

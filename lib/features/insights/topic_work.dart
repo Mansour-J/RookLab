@@ -22,7 +22,9 @@ typedef Moment = ({
   EngineLimit limit,
   Side side,
   String? players,
-  String? occasion,
+
+  /// As in PGN.
+  String? date,
 
   /// Where the user could play on.
   Position position,
@@ -40,7 +42,7 @@ final momentProvider = Provider.autoDispose.family<Moment?, (Occurrence, Side)>(
     limit: report.limit,
     side: side,
     players: game.game.tags.players,
-    occasion: {'Date': ?game.row.date}.occasion,
+    date: game.row.date,
     position: move?.node.position ?? game.game.start.position,
   );
 });
@@ -118,7 +120,7 @@ void practise(
   for (final occurrence in insights.of(topic)) {
     if (moments.length == _maxPractice) break;
     if (ref.read(momentProvider((occurrence, sides[occurrence.game]!)))
-        case (move: final move?, :final limit, :final players, side: _, occasion: _, position: _)
+        case (move: final move?, :final limit, :final players, side: _, date: _, position: _)
         when move.judgement != null) {
       moments.add((move: move, limit: limit, title: players ?? l10n.game));
     }

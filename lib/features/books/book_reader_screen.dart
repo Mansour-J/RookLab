@@ -521,7 +521,7 @@ class _Title extends StatelessWidget {
     final theme = Theme.of(context);
     final tags = state.game.tags;
     final players = tags.players;
-    final occasion = tags.occasion;
+    final occasion = tags.occasion(l10n);
     final details = [
       for (final name in const ['Opening', 'ECO', 'Annotator', 'Site'])
         if (tags[name] case final value? when value.isNotEmpty && value != '?') value,

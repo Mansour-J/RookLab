@@ -136,8 +136,9 @@ class _MoveListState extends State<MoveList> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final Game(:tags, :result) = widget.game;
-    final hasTitle = !widget.isCompact && (tags.players != null || tags.occasion != null);
+    final hasTitle = !widget.isCompact && (tags.players != null || tags.occasion(l10n) != null);
     if (_items.isEmpty && !hasTitle) return widget.placeholder ?? const SizedBox();
 
     return NotificationListener<ScrollMetricsNotification>(
@@ -188,7 +189,7 @@ class _GameTitle extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (tags.players case final players?) Text(players, style: theme.textTheme.titleSmall),
-            if (tags.occasion case final occasion?)
+            if (tags.occasion(AppLocalizations.of(context)) case final occasion?)
               Text(
                 occasion,
                 style: theme.textTheme.bodySmall?.copyWith(

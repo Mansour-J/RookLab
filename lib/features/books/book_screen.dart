@@ -194,7 +194,7 @@ extension BookGameWords on BookGameRow {
   ({String title, String? subtitle}) inWords(AppLocalizations l10n) {
     final tags = {'White': ?white, 'Black': ?black, 'Event': ?event, 'Date': ?date};
     final players = tags.players;
-    final occasion = tags.occasion;
+    final occasion = tags.occasion(l10n);
     return players == null
         ? (title: occasion ?? l10n.gameNumber(number), subtitle: null)
         : (title: players, subtitle: occasion);

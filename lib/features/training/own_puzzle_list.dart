@@ -198,7 +198,11 @@ class _Tile extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final game = puzzle.gameIn(ref.watch(gameLibraryProvider), l10n);
+    final game = puzzle.gameIn(
+      ref.watch(gameLibraryProvider),
+      l10n,
+      now: ref.read(clockProvider)(),
+    );
     final difficulty = puzzle.difficulty.label(l10n);
     return Semantics(
       button: true,

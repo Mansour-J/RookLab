@@ -144,7 +144,7 @@ class _OwnPuzzleScreenState extends ConsumerState<OwnPuzzleScreen> {
       key: ValueKey(_round),
       exercise: puzzle.start(),
       title: widget.group.title(l10n),
-      subtitle: puzzle.gameIn(ref.watch(gameLibraryProvider), l10n),
+      subtitle: puzzle.gameIn(ref.watch(gameLibraryProvider), l10n, now: ref.read(clockProvider)()),
       // A message at the bottom would be in front of the buttons for the next puzzle.
       action: switch (_decided) {
         final decided? => IconButton(

@@ -71,7 +71,7 @@ class LibraryGameCard extends ConsumerWidget {
     final occasion = {
       if (GameSite.ofLink(game.link) == null) 'Event': ?game.event,
       'Date': ?game.date,
-    }.occasion;
+    }.occasion(l10n);
     // A move of each side counts as one, as players do.
     final moves = l10n.numberOfMoves((game.moves + 1) ~/ 2);
 

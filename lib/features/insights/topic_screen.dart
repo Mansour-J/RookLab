@@ -15,7 +15,9 @@ import 'package:rooklab/insights/insights_provider.dart';
 import 'package:rooklab/insights/topic.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_group.dart';
+import 'package:rooklab/notation/date_words.dart';
 import 'package:rooklab/notation/score_words.dart';
+import 'package:rooklab/training/training.dart' show clockProvider;
 
 /// The moments in the games of a group that a topic is about.
 class TopicScreen extends ConsumerWidget {
@@ -114,7 +116,7 @@ class _MomentRow extends ConsumerWidget {
     final moment = ref.watch(momentProvider((occurrence, side)));
     if (moment == null) return const SizedBox();
 
-    final (:move, :players, :occasion, :position, side: _, limit: _) = moment;
+    final (:move, :players, :date, :position, side: _, limit: _) = moment;
     return Row(
       children: [
         Expanded(
@@ -146,7 +148,9 @@ class _MomentRow extends ConsumerWidget {
                             ),
                           const SizedBox(height: 2),
                           Text(players ?? l10n.game, style: faint),
-                          if (occasion != null) Text(occasion, style: faint),
+                          if (dateInWords(l10n, date, now: ref.read(clockProvider)())
+                              case final date?)
+                            Text(date, style: faint),
                         ],
                       ),
                     ),

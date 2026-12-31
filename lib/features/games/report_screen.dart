@@ -255,7 +255,7 @@ class _Header extends ConsumerWidget {
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleSmall,
                 ),
-                if (tags.occasion case final occasion?)
+                if (tags.occasion(l10n) case final occasion?)
                   Text(
                     occasion,
                     maxLines: 1,

@@ -3374,6 +3374,37 @@
     }
   },
   "today": "Today",
+  "yesterday": "Yesterday",
+  "dayAndMonth": "{date}",
+  "@dayAndMonth": {
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "d MMMM",
+        "isCustomDateFormat": "true"
+      }
+    }
+  },
+  "dayMonthAndYear": "{date}",
+  "@dayMonthAndYear": {
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "d MMMM y",
+        "isCustomDateFormat": "true"
+      }
+    }
+  },
+  "monthAndYear": "{date}",
+  "@monthAndYear": {
+    "placeholders": {
+      "date": {
+        "type": "DateTime",
+        "format": "MMMM y",
+        "isCustomDateFormat": "true"
+      }
+    }
+  },
   "solvePuzzles": "Solve puzzles",
   "enoughForToday": "Enough for today",
   "everythingRepeated": "Everything is repeated",
