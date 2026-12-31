@@ -15,15 +15,7 @@ import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart'
-    show
-        ChoiceChip,
-        PageStorageKey,
-        ListView,
-        ListTile,
-        OutlinedButton,
-        Scaffold,
-        Scrollable,
-        Tab;
+    show ChoiceChip, PageStorageKey, ListView, ListTile, OutlinedButton, Scaffold, Scrollable, Tab;
 import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chess/chess960.dart';
 import 'package:rooklab/chess/game_text.dart';
