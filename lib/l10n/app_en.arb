@@ -893,18 +893,38 @@
   "showMove": "Show the move",
   "stopTraining": "Stop training",
   "destinationToday": "Today",
+  "whereToStart": "Where do you want to start?",
+  "startWithOwnGames": "Try again at the moments that decided them",
+  "startWithPuzzle": "Solve a puzzle",
+  "startWithPuzzleIntro": "Finds your level in about ten",
+  "startWithGame": "Play a game",
+  "startWithGameIntro": "Against Maia, which plays like people do",
+  "startWithOpening": "Learn an opening",
+  "startWithOpeningIntro": "See what people play, and train your lines",
+  "startWithBoard": "Open the board",
+  "startWithBoardIntro": "Analyse any game or position",
+  "groupTrain": "Train",
+  "ownGamesTitle": "Learn from your own games",
+  "ownGamesIntro": "The moments that decided them",
+  "mistakesToRepeat": "{count, plural, one{1 mistake to repeat} other{{count} mistakes to repeat}}",
+  "@mistakesToRepeat": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "nothingDueInSets": "Nothing to repeat from sets or openings",
   "puzzles": "Puzzles",
-  "puzzlesIntro": "Find the winning move",
   "puzzleRatingLabel": "Your puzzle rating",
   "yourMistakes": "Your mistakes",
   "mistakesIntro": "Moments from your own games, until you know better",
   "noMistakesYet": "Your mistakes come from your own games. Once some of them are analysed, the mistakes wait here until you know better.",
   "nothingDue": "Nothing to repeat today. Well done!",
   "openingsTitle": "Openings",
-  "openingsIntro": "See what people play, and learn your lines",
   "trapsTitle": "Opening traps",
-  "trapsIntro": "Lines in which a natural move loses at once",
   "progressTitle": "Progress",
+  "progressIntro": "How you are doing",
   "allThemes": "All themes",
   "themesMates": "Mates",
   "themesTactics": "Tactics",
@@ -915,6 +935,8 @@
   "noPuzzles": "The puzzles could not be read.",
   "nextPuzzle": "Next puzzle",
   "explorer": "Opening explorer",
+  "explorerShort": "Explorer",
+  "whatPeoplePlay": "What people play",
   "practiseOpenings": "Repeat",
   "searchOpenings": "Search for an opening",
   "noOpeningFound": "No opening has that name.",
@@ -3278,7 +3300,8 @@
     }
   },
   "repertoires": "Your repertoire",
-  "repertoiresIntro": "Decide what you play, find the gaps, and learn it",
+  "repertoireShort": "Repertoire",
+  "whatYouPlay": "What you play",
   "newRepertoire": "New repertoire",
   "repertoireName": "Name",
   "create": "Create",
@@ -3290,6 +3313,17 @@
   "@covered": {
     "placeholders": {
       "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "coveredFromTo": "{lowest} to {highest}% covered",
+  "@coveredFromTo": {
+    "placeholders": {
+      "lowest": {
+        "type": "int"
+      },
+      "highest": {
         "type": "int"
       }
     }
@@ -3585,14 +3619,6 @@
       }
     }
   },
-  "dueMistakes": "{count, plural, one{1 mistake} other{{count} mistakes}}",
-  "@dueMistakes": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "dueOpenings": "{count, plural, one{1 opening} other{{count} openings}}",
   "@dueOpenings": {
     "placeholders": {
@@ -3714,7 +3740,7 @@
   "gotIt": "Got it",
   "backToPuzzlePlayers": "Back to the players",
   "getGames": "Get the games",
-  "puzzleSetsIntro": "Puzzles that come back until you know them",
+  "puzzleSetsIntro": "Ones that come back",
   "aboutSets": "The puzzles of a set come back, until you remember them for good, or see the answers at once.",
   "setMethodAndSize": "{method}, {count, plural, =1{1 puzzle} other{{count} puzzles}}",
   "@setMethodAndSize": {

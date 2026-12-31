@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/window_size.dart';
+import 'package:rooklab/features/board/board_location.dart';
 import 'package:rooklab/features/board/board_menu.dart';
 import 'package:rooklab/features/books/book_reader_screen.dart';
 import 'package:rooklab/features/books/book_screen.dart';
@@ -28,6 +29,7 @@ import 'package:rooklab/features/settings/settings_part.dart';
 import 'package:rooklab/features/settings/settings_screen.dart';
 import 'package:rooklab/features/training/mistakes_screen.dart';
 import 'package:rooklab/features/training/new_set_screen.dart';
+import 'package:rooklab/features/training/own_games_words.dart';
 import 'package:rooklab/features/training/own_puzzle_list.dart';
 import 'package:rooklab/features/training/own_puzzle_screen.dart';
 import 'package:rooklab/features/training/own_puzzles_screen.dart';
@@ -52,6 +54,7 @@ import 'package:rooklab/features/training/woodpecker_train_screen.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/online/online_game.dart';
+import 'package:rooklab/training/due.dart';
 import 'package:rooklab/training/puzzles.dart';
 
 /// The places the main navigation leads to, in order. The app starts with the first, and going back leads
@@ -85,7 +88,10 @@ enum AppDestination {
   Widget get screen => switch (this) {
     play => const PlayScreen(),
     games => _games(null, PlayerTab.games),
-    training => const TrainingScreen(boardMenu: BoardMenu()),
+    training => TrainingScreen(
+      boardMenu: const BoardMenu(),
+      openBoard: (context) => context.go(boardLocation),
+    ),
     books => const BooksScreen(boardMenu: BoardMenu()),
     settings => _settings(null),
   };
@@ -379,10 +385,23 @@ enum AppDestination {
           _ownPuzzles('players/:site/:name', _playerIn),
         ],
       ),
-      GoRoute(path: 'today', builder: (_, _) => const TodayScreen()),
+      GoRoute(
+        path: 'today',
+        builder: (_, _) => const TodayScreen(part: DuePart.withoutMistakes),
+      ),
       GoRoute(
         path: 'mistakes',
         builder: (_, _) => const MistakesScreen(whoAreYou: WhoAreYou()),
+      ),
+      GoRoute(
+        path: 'games',
+        builder: (_, _) => const MistakesScreen(whoAreYou: WhoAreYou()),
+        routes: [
+          GoRoute(
+            path: 'mistakes',
+            builder: (_, _) => const TodayScreen(part: DuePart.mistakes, parent: ownGamesLocation),
+          ),
+        ],
       ),
       GoRoute(
         path: 'openings',

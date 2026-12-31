@@ -80,8 +80,6 @@ final class DuePuzzle extends Due {
 
 /// What a page that repeats things is about.
 enum DuePart {
-  all,
-
   /// Only the mistakes from the user's own games.
   mistakes,
 
@@ -89,7 +87,6 @@ enum DuePart {
   withoutMistakes;
 
   bool _has(Due due) => switch (this) {
-    all => true,
     mistakes => due is DueMistake,
     withoutMistakes => due is! DueMistake,
   };

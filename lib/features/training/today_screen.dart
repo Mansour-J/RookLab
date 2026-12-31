@@ -22,9 +22,10 @@ import 'package:rooklab/training/exercise.dart';
 import 'package:rooklab/training/spaced_repetition.dart';
 import 'package:rooklab/training/training.dart';
 
-/// One training for all that is due today, whatever kind it is. After that, the new puzzles of a set can follow.
+/// One training for all that is due today, or for a part of it, whatever kind it is. After that, the new puzzles of a
+/// set can follow.
 class TodayScreen extends ConsumerStatefulWidget {
-  const TodayScreen({super.key, this.part = DuePart.all, this.parent = '/training'});
+  const TodayScreen({super.key, required this.part, this.parent = '/training'});
 
   /// Which of it.
   final DuePart part;

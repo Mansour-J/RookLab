@@ -56,6 +56,7 @@ class InColumns extends StatelessWidget {
     required this.minWidth,
     this.max = 3,
     this.gap = 0,
+    this.isEven = false,
   });
 
   final List<Widget> children;
@@ -64,6 +65,20 @@ class InColumns extends StatelessWidget {
 
   /// Between them, in both directions.
   final double gap;
+
+  /// Whether those in one row are as high as the highest of them, as cards should be. None of them can have a
+  /// [LayoutBuilder] then.
+  final bool isEven;
+
+  Widget _row(List<Widget> children) => isEven
+      ? IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: gap,
+            children: children,
+          ),
+        )
+      : Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: gap, children: children);
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -76,14 +91,10 @@ class InColumns extends StatelessWidget {
             ? children
             : [
                 for (var start = 0; start < children.length; start += columns)
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: gap,
-                    children: [
-                      for (var i = start; i < start + columns; i++)
-                        Expanded(child: i < children.length ? children[i] : const SizedBox()),
-                    ],
-                  ),
+                  _row([
+                    for (var i = start; i < start + columns; i++)
+                      Expanded(child: i < children.length ? children[i] : const SizedBox()),
+                  ]),
               ],
       );
     },

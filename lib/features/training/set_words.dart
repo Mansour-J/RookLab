@@ -15,20 +15,21 @@ enum SetMethod { spaced, woodpecker }
 String newSetLocation([SetMethod? method]) =>
     '$setsLocation/new${method == null ? '' : '?method=${method.name}'}';
 
-/// The most important thing to know about all sets, and whether something is waiting. Null without any.
-({String text, bool isWaiting})? setsStatusOf(
+/// The most important thing to know about all sets. Null without any. With how many [fresh] ones the training of today
+/// goes on: that is not the number of all sets together, which would be more than anybody can learn on a day.
+String? setsStatusOf(
   AppLocalizations l10n,
   DateTime today, {
   required List<SpacedSet> spaced,
   required List<WoodpeckerSet> woodpecker,
+  required int fresh,
 }) {
   if (spaced.isEmpty && woodpecker.isEmpty) return null;
   final due = spaced.fold(0, (sum, set) => sum + set.dueOn(today).length);
-  final fresh = spaced.fold(0, (sum, set) => sum + set.newOn(today).length);
   final cycles = woodpecker.where((set) => set.isWaiting(today)).toList();
   final toDo = toDoInWords(l10n, due: due, fresh: fresh);
   if (toDo != null || cycles.isNotEmpty) {
-    final text = switch ((toDo, cycles)) {
+    return switch ((toDo, cycles)) {
       (final toDo?, []) => toDo,
       (final toDo?, _) => '$toDo, ${l10n.planCycles(cycles.length)}',
       (_, [final set]) => switch (set.open) {
@@ -37,7 +38,6 @@ String newSetLocation([SetMethod? method]) =>
       },
       _ => l10n.setsWaiting(cycles.length),
     };
-    return (text: text, isWaiting: true);
   }
 
   // Then what comes next, whichever is first.
@@ -51,8 +51,6 @@ String newSetLocation([SetMethod? method]) =>
       if (set.stageOn(today) == SetStage.resting)
         (days: set.daysUntilNext(today), text: '${set.name}: ${set.status(l10n, today)}'),
   ];
-  if (next.isEmpty) {
-    return (text: spaced.isEmpty ? l10n.allSetsDone : l10n.nothingComesBack, isWaiting: false);
-  }
-  return (text: next.reduce((a, b) => b.days < a.days ? b : a).text, isWaiting: false);
+  if (next.isEmpty) return spaced.isEmpty ? l10n.allSetsDone : l10n.nothingComesBack;
+  return next.reduce((a, b) => b.days < a.days ? b : a).text;
 }

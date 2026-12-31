@@ -5,7 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/exercises/exercise_view.dart';
-import 'package:rooklab/exercises/practice_view.dart';
 import 'package:rooklab/features/training/training_screen.dart';
 import 'package:rooklab/storage/training_table.dart';
 import 'package:rooklab/training/due.dart';
@@ -42,7 +41,7 @@ extension on WidgetTester {
     training.refresh();
   }
 
-  /// Two mistakes, an opening, a position and a trap.
+  /// An opening, a position and a trap, and two mistakes, which are not trained with the others.
   void addSomeOfEach() {
     library.setSide(addOperaGame(), Side.black);
     training
@@ -72,51 +71,51 @@ void main() {
     await tester.startApp(screen: Screens.desktop, onBoard: false);
     tester.addSomeOfEach();
     await tester.pumpAndSettle();
-    expect(find.text('2 mistakes, 1 opening, 1 position, 1 trap'), findsOneWidget);
-    expect(find.text('5 to repeat today'), findsOneWidget);
+    expect(find.text('1 opening, 1 position, 1 trap'), findsOneWidget);
+    expect(find.text('3 to repeat'), findsOneWidget);
     await tester.tapAndSettle(find.text('Start'));
 
-    tester.expectAt('1 of 5', 'Your mistakes');
-    expect(find.text('Today'), findsOneWidget);
-    await tester.tapMoves(['d8f6']);
-    await tester.tapAndSettle(find.text('Next'));
-    tester.expectAt('2 of 5', 'Your mistakes');
-    expect(find.text('1 found'), findsOneWidget);
-    await tester.giveUp();
-    await tester.tapAndSettle(find.text('Next'));
-
-    // An opening that is new is shown first. That is one of the five and not two.
-    tester.expectAt('3 of 5', 'Openings');
+    // An opening that is new is shown first. That is one of the three and not two.
+    tester.expectAt('1 of 3', 'Openings');
+    // In the main navigation, and above how far the user is.
+    expect(find.text('Today'), findsNWidgets(2));
     if (find.text('Play the moves that the arrow shows').evaluate().isNotEmpty) {
       await tester.solve();
       await tester.tapAndSettle(find.text('Now without help'));
-      tester.expectAt('3 of 5', 'Openings');
+      tester.expectAt('1 of 3', 'Openings');
     }
     await tester.solve();
     await tester.tapAndSettle(find.text('Next'));
 
-    tester.expectAt('4 of 5', 'Your repertoire');
-    await tester.tapMoves(['d2d4']);
+    tester.expectAt('2 of 3', 'Your repertoire');
+    expect(find.text('1 found'), findsOneWidget);
+    await tester.giveUp();
     await tester.tapAndSettle(find.text('Next'));
 
-    tester.expectAt('5 of 5', 'Opening traps');
-    expect(find.text('3 found, 1 missed'), findsOneWidget);
+    tester.expectAt('3 of 3', 'Opening traps');
+    expect(find.text('1 found, 1 missed'), findsOneWidget);
     await tester.letOtherSideMove();
     await tester.solve();
     await tester.tapAndSettle(find.text('Finish'));
     expect(find.text('Everything is repeated'), findsOneWidget);
     // The one that they did not know, and those that they have only just learned.
-    expect(find.text('You knew 4 of 5 at once. 3 come back tomorrow.'), findsOneWidget);
+    expect(find.text('You knew 2 of 3 at once. 2 come back tomorrow.'), findsOneWidget);
     expect(find.text('Enough for today'), findsNothing);
-    expect(tester.due, isEmpty);
+    expect(tester.due, everyElement(isA<DueMistake>()));
     await tester.pressButton('Finish');
     expect(find.byType(TrainingScreen), findsOneWidget);
     expect(find.text('Solve puzzles'), findsOneWidget);
+    // The page does not say that nothing is left, right above the mistakes.
+    expect(find.text('Nothing to repeat from sets or openings'), findsOneWidget);
+    expect(find.text('2 mistakes to repeat'), findsOneWidget);
   });
 
   testWidgets('with nothing to do, there are puzzles', (tester) async {
     await tester.startApp(onBoard: false);
+    tester.addOperaGame();
+    await tester.pumpAndSettle();
     expect(find.text('Start'), findsNothing);
+    expect(find.text('Nothing to repeat today'), findsOneWidget);
     await tester.tapAndSettle(find.text('Solve puzzles'));
     expect(find.byType(ExerciseView), findsOneWidget);
     await tester.openAt('/training/today');
@@ -128,9 +127,7 @@ void main() {
   testWidgets('stops after twenty, and asks whether to go on', (tester) async {
     await tester.startApp(screen: Screens.desktop, onBoard: false);
     tester.addManyGames(13);
-    await tester.pumpAndSettle();
-    expect(find.text('26 to repeat today'), findsWidgets);
-    await tester.tapAndSettle(find.text('Start'));
+    await tester.openAt('/training/games/mistakes');
     for (var i = 1; i <= 20; i++) {
       tester.expectAt('$i of 20', 'Your mistakes');
       await tester.giveUp();
@@ -159,28 +156,30 @@ void main() {
 
   testWidgets('can be left at any time, and the rest stays', (tester) async {
     await tester.startApp(screen: Screens.desktop, onBoard: false);
-    tester.addSomeOfEach();
+    tester.addRepertoire('Two answers', '1. d4 d5 2. c4 *');
     await tester.pumpAndSettle();
     await tester.tapAndSettle(find.text('Start'));
-    await tester.tapMoves(['d8f6']);
-    await tester.tapAndSettle(find.byTooltip('Stop practising'));
-    expect(find.text('4 to repeat today'), findsOneWidget);
+    tester.expectAt('1 of 2', 'Your repertoire');
+    await tester.tapMoves(['d2d4']);
+    await tester.tapAndSettle(find.byTooltip('Stop training'));
+    expect(find.text('1 position'), findsOneWidget);
     await tester.tapAndSettle(find.text('Start'));
-    tester.expectAt('1 of 4', 'Your mistakes');
+    tester.expectAt('1 of 1', 'Your repertoire');
   });
 
   testWidgets('what is gone in the meantime is left out', (tester) async {
     await tester.startApp(screen: Screens.desktop, onBoard: false);
-    tester.addSomeOfEach();
-    await tester.pumpAndSettle();
-    await tester.tapAndSettle(find.text('Start'));
-    await tester.tapMoves(['d8f6']);
+    final first = tester.addOperaGame();
+    tester.library.setSide(first, Side.black);
+    tester.addManyGames(1);
+    await tester.openAt('/training/games/mistakes');
+    tester.expectAt('1 of 4', 'Your mistakes');
+    await tester.giveUp();
     // The game with the second mistake.
-    tester.library.delete(tester.library.state.single.id);
+    tester.library.delete(first);
     await tester.pumpAndSettle();
     await tester.tapAndSettle(find.text('Next'));
-    expect(find.byType(PracticeView), findsNothing);
-    tester.expectAt('2 of 4', 'Openings');
+    tester.expectAt('2 of 3', 'Your mistakes');
   });
 
   testWidgets('a position in two repertoires is there once, and gone with them', (tester) async {
@@ -196,8 +195,9 @@ void main() {
     repertoires.delete(second);
     await tester.pumpAndSettle();
     expect(tester.due, isEmpty);
-    expect(find.text('Nothing to repeat today'), findsWidgets);
-    expect(find.textContaining(RegExp(r'^\d+ to repeat today')), findsNothing);
+    expect(find.textContaining(RegExp(r'^\d+ to repeat')), findsNothing);
+    // Nothing else was done here, so this is like the first start.
+    expect(find.text('Nothing to repeat today'), findsOneWidget);
   });
 
   testWidgets('traps that are due are on the page before theirs', (tester) async {
@@ -209,7 +209,7 @@ void main() {
     tester.repeatAll();
     await tester.pumpAndSettle();
     expect(find.text('1 trap'), findsOneWidget);
-    expect(find.text('1 to repeat today'), findsNWidgets(2));
+    expect(find.text('1 to repeat'), findsNWidgets(2));
   });
 
   group('a hint', () {
