@@ -29,7 +29,7 @@ class UsageWatcher extends ConsumerStatefulWidget {
     ['games', 'people', _, 'insights' || 'about', ...] ||
     ['games', 'players', _, _, 'insights' || 'about', ...] => Area.insights,
     ['games', _, ...] => Area.games,
-    ['training', 'puzzles', ...] => Area.puzzles,
+    ['training', 'puzzles', ...] || ['training', 'progress', 'puzzles'] => Area.puzzles,
     ['training', 'streak', ...] => Area.streak,
     ['training', 'storm', ...] => Area.storm,
     ['training', 'woodpecker', ...] => Area.woodpecker,

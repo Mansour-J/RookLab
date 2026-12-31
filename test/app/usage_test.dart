@@ -1023,6 +1023,8 @@ void main() {
       ('/games', null),
       ('/training', null),
       ('/training/progress', null),
+      ('/training/progress/themes', null),
+      ('/training/progress/puzzles', Area.puzzles),
       ('/books', null),
       ('/books/1', null),
       ('/books/1/2', Area.books),

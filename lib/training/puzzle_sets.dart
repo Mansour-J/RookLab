@@ -80,10 +80,18 @@ Iterable<PuzzleTheme> _inOrder(Set<PuzzleTheme> themes) =>
 typedef ThemeResult = ({PuzzleTheme theme, int solved, int count});
 
 /// How it went with each theme, from the [results] of puzzles, those that went worst first.
-List<ThemeResult> resultsByTheme(Iterable<({Puzzle puzzle, bool isSolved})> results) {
+List<ThemeResult> resultsByTheme(Iterable<({Puzzle puzzle, bool isSolved})> results) =>
+    resultsOfThemes([
+      for (final (:puzzle, :isSolved) in results) (themes: puzzle.themes, isSolved: isSolved),
+    ]);
+
+/// The same if only the themes of the puzzles are known.
+List<ThemeResult> resultsOfThemes(
+  Iterable<({Iterable<PuzzleTheme> themes, bool isSolved})> results,
+) {
   final counts = <PuzzleTheme, ({int solved, int count})>{};
-  for (final (:puzzle, :isSolved) in results) {
-    for (final theme in puzzle.themes) {
+  for (final (:themes, :isSolved) in results) {
+    for (final theme in themes) {
       final (:solved, :count) = counts[theme] ?? (solved: 0, count: 0);
       counts[theme] = (solved: solved + (isSolved ? 1 : 0), count: count + 1);
     }

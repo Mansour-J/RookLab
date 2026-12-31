@@ -117,7 +117,7 @@ void main() {
     expect(table.readPuzzles(id), isEmpty);
     // They may be in the next set again.
     expect(table.readNames(), {'c'});
-    expect(table.readTimes(), [(at: now, count: 2)]);
+    expect(table.readTimes(), [(at: now, count: 2, solved: 1)]);
 
     restore();
     expect(table.readSets().map((set) => set.id), [id, other]);
@@ -131,14 +131,14 @@ void main() {
       final at = now.add(Duration(minutes: minutes));
       table.addAttempt(
         id,
-        (cycle: cycle, puzzle: 'a', isSolved: true, time: const Duration(seconds: 1)),
+        (cycle: cycle, puzzle: 'a', isSolved: cycle > 1, time: const Duration(seconds: 1)),
         startedAt: at,
         now: at,
       );
     }
     expect(table.readTimes(), [
-      (at: now, count: 2),
-      (at: now.add(const Duration(minutes: 15)), count: 1),
+      (at: now, count: 2, solved: 1),
+      (at: now.add(const Duration(minutes: 15)), count: 1, solved: 1),
     ]);
   });
 

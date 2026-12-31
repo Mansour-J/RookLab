@@ -110,6 +110,7 @@ void main() {
     expect(table.readLog(id), rows);
     // Only the answers are something that was done. Those of a puzzle that was left out are none.
     expect(table.readTimes().fold(0, (sum, it) => sum + it.count), 3);
+    expect(table.readTimes().fold(0, (sum, it) => sum + it.solved), 2);
 
     table.removeEvent(id, rows.last);
     expect(table.readLog(id), rows.sublist(0, 3));
@@ -129,7 +130,7 @@ void main() {
     expect(table.readSets().map((set) => set.id), [second]);
     expect(table.readPuzzles(id), isEmpty);
     expect(table.readNames(), {'c'});
-    expect(table.readTimes(), [(at: now, count: 1)]);
+    expect(table.readTimes(), [(at: now, count: 1, solved: 1)]);
 
     restore();
     expect(table.readSets().map((set) => set.id), [id, second]);

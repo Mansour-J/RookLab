@@ -153,17 +153,19 @@ class WoodpeckerTable {
       ),
   ];
 
-  /// When puzzles were done, also those of deleted sets, and how many.
+  /// When puzzles were done, also those of deleted sets, how many, and how many of them were solved.
   ///
   /// There can be tens of thousands. Whoever asks wants to know the days, and those begin at a quarter of an hour
   /// everywhere in the world, so that is as exact as it has to be.
-  List<({DateTime at, int count})> readTimes() => [
+  List<({DateTime at, int count, int solved})> readTimes() => [
     for (final row in _database.select(
-      'SELECT done_at / $quarter AS quarter, count(*) AS count FROM woodpecker_attempts GROUP BY quarter',
+      'SELECT done_at / $quarter AS quarter, count(*) AS count, sum(is_solved) AS solved '
+      'FROM woodpecker_attempts GROUP BY quarter',
     ))
       (
         at: DateTime.fromMillisecondsSinceEpoch((row['quarter'] as int) * quarter),
         count: row['count'] as int,
+        solved: row['solved'] as int,
       ),
   ];
 

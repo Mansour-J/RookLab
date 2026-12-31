@@ -46,6 +46,16 @@ extension WoodpeckerSetWords on WoodpeckerSet {
     SetStage.through => l10n.allCyclesDone(finished.length),
   };
 
+  /// How long the rest of the open cycle took in the one before. Null if nobody can say.
+  String? timeOfRest(AppLocalizations l10n, SetHistory history) {
+    final number = currentNumber;
+    final left = history.left(number, order: plan.order, id: id);
+    final time = history.timeBefore(number, left);
+    return time == null || left.isEmpty
+        ? null
+        : l10n.restTookBefore(left.length, time.inWords(l10n), number - 1);
+  }
+
   /// Whether it is waiting for the user.
   bool isWaiting(DateTime today) => switch (stageOn(today)) {
     SetStage.fresh || SetStage.open || SetStage.ready => true,

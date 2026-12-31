@@ -124,6 +124,9 @@ final class WoodpeckerSet {
   /// The cycle that the user is in, or that comes next.
   int get currentNumber => open?.number ?? (cycles.lastOrNull?.number ?? 0) + 1;
 
+  /// How many puzzles the user solved in the last cycle that is over, or so far while they are in the first.
+  int get solvedLast => (finished.lastOrNull ?? open)?.solved ?? 0;
+
   /// The day on which the next cycle should begin. Null while there is one, or before the first.
   DateTime? get nextOn => switch (cycles.lastOrNull) {
     final last? when last.isOver => dayAfter(dayOf(last.lastAt), plan.breakDays),

@@ -567,7 +567,11 @@ opening and every move in the book.
 
 **Everything that is due** is one list, `dueProvider`, whatever kind it is. The Training page says how much that
 is, and `TodayScreen` goes through it. The list is made once at the start, so what comes back later that day does not
-join it. A position that is in two repertoires is there once.
+join it. A position that is in two repertoires is there once. A page can also be about a part of the list (`DuePart`).
+
+**What can follow** is in `waitingProvider`: the new puzzles that belong to today in one set (`SpacedSet.newOn`), and
+one open cycle of Woodpecker. There is never more than one of each, so nobody has to choose from a list. The end of
+`TodayScreen` offers them. With nothing due, "Start" begins with them.
 
 A **hint** marks the piece that has to move, and the next press shows the move. A puzzle with a hint does not count for
 the rating, and an exercise with one comes back sooner. There are none in Puzzle Streak and Puzzle Storm.
@@ -616,7 +620,7 @@ takes to go on with it.
 - `SpacedSet.trainingOn` makes a training with an end. The page goes through that list and does not follow the state,
   for the same reason as in Woodpecker. What was missed comes once more, but only the first answer is in the log.
 - What is due is also a `Due`, so "Start" on the training page has it. New puzzles are not, because nobody has to begin
-  them today.
+  them today. They are offered once everything that is due is done.
 
 **Choosing puzzles by several themes** is in `puzzle_file.dart`. A file has a list of places for each theme, and a
 puzzle about two of them is in two lists. It counts only in the first one that was asked for. So none comes twice, and

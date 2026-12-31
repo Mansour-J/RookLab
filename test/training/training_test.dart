@@ -13,6 +13,9 @@ import 'package:rooklab/training/traps.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../support/games.dart';
+import '../support/puzzles.dart';
+import '../support/spaced.dart';
+import '../support/woodpecker.dart';
 
 void main() {
   late ProviderContainer container;
@@ -137,6 +140,34 @@ void main() {
     expect(state().puzzleRating, 1060);
     expect(training().finishPuzzle(puzzle, isSolved: false), isNegative);
     expect(state().puzzles, hasLength(2));
+  });
+
+  test('counts every puzzle that was solved, and only those with a rating for it', () {
+    expect(state().allPuzzles, (solved: 0, count: 0));
+    training()
+      ..finishPuzzle(shortPuzzle('a'), isSolved: true)
+      ..finishOwnPuzzle('b', isSolved: false)
+      ..finishTrap(Trap.legal, isSolved: true);
+    final rating = state().puzzleRating;
+    addSet(
+      container.read(databaseProvider),
+      [shortPuzzle('c'), shortPuzzle('d')],
+      cycles: [
+        [3, -4],
+      ],
+      now: now,
+    );
+    addSpacedSet(
+      container.read(databaseProvider),
+      [shortPuzzle('e')],
+      log: {
+        'e': [knew(3), missed(1), knew(0)],
+      },
+      now: now,
+    );
+    training().refresh();
+    expect(state().allPuzzles, (solved: 4, count: 7));
+    expect((state().puzzles.length, state().puzzleRating), (1, rating));
   });
 
   test('counts the days in a row', () {

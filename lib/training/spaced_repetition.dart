@@ -169,6 +169,11 @@ final class SpacedPuzzle {
     return math.min(varied, _plan.longest ?? _longest);
   }
 
+  /// Whether the user has tried to solve it on a [day].
+  bool wasDoneOn(DateTime day) => log.reversed
+      .takeWhile((row) => !row.at.isBefore(day))
+      .any((row) => row.event.isAnswer && dayOf(row.at) == day);
+
   /// How likely it is on a [day] that the user still knows it.
   double recallOn(DateTime day) => switch ((memory, last)) {
     (final memory?, final last?) => memory.recallAfter(math.max(0, daysBetween(last.at, day))),
@@ -233,6 +238,9 @@ final class SpacedSet {
       stage: puzzles.where((it) => it.stage == stage && !it.isLeftOut).length,
   };
 
+  /// How many the user would still know after some weeks.
+  int get known => stages[SpacedStage.known]! + stages[SpacedStage.mastered]!;
+
   /// The new puzzles that may begin now, because not too many are being learned.
   late final List<SpacedPuzzle> ready = fresh
       .take(math.max(0, plan.atOnce - stages[SpacedStage.learning]!))
@@ -262,6 +270,13 @@ final class SpacedSet {
       NewPlace.first => [...begun, ...due],
       NewPlace.between => _between(due, begun),
     };
+  }
+
+  /// The new puzzles that belong to a [day]. Together with what is due then, and with what the user has done on it
+  /// already, they are no more than one training has.
+  List<SpacedPuzzle> newOn(DateTime day) {
+    final others = dueOn(day).length + puzzles.where((it) => it.wasDoneOn(day)).length;
+    return ready.take(math.max(0, plan.inOneGo - others)).toList();
   }
 
   /// Spreads the shorter of the two lists evenly over the other.

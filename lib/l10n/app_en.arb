@@ -929,16 +929,39 @@
   "backToTraining": "Back to the training",
   "nextTrap": "Next trap",
   "setTrap": "Set the trap",
-  "noProgressYet": "Solve your first puzzle, and this page begins to fill.",
+  "noProgressYet": "Your puzzle rating, what is worth practising and what you know will be here. It begins with your first puzzle.",
   "solvedPuzzles": "Puzzles solved",
-  "daysInARow": "Days in a row",
-  "doneToday": "Done today",
   "ratingChartDescription": "Chart of your puzzle rating",
   "byTheme": "Your puzzles by theme",
+  "solvedOfAll": "{solved} of {count} solved",
+  "@solvedOfAll": {
+    "placeholders": {
+      "solved": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "worthPractising": "Worth practising",
+  "worthPractisingLater": "Once you have tried five puzzles about a theme, you see here how it goes.",
+  "trainTheme": "Train",
+  "trainThisTheme": "Train: {theme}",
+  "@trainThisTheme": {
+    "placeholders": {
+      "theme": {
+        "type": "String"
+      }
+    }
+  },
+  "goingWell": "Going well",
+  "hardlyTried": "Fewer than five tries",
+  "notTriedYet": "Not tried yet",
   "knownItems": "What you know",
+  "puzzleSets": "Puzzle sets",
   "gamesAccuracy": "Your accuracy in games",
   "accuracyChartDescription": "Chart of your accuracy in your analysed games",
-  "oldestFirst": "The oldest is on the left.",
   "themeMateIn1": "Mate in 1",
   "themeMateIn2": "Mate in 2",
   "themeMateIn3": "Mate in 3",
@@ -1085,17 +1108,6 @@
   "@solvedOf": {
     "placeholders": {
       "solved": {
-        "type": "int"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "knownOf": "{known} of {count} known",
-  "@knownOf": {
-    "placeholders": {
-      "known": {
         "type": "int"
       },
       "count": {
@@ -3279,6 +3291,90 @@
   "today": "Today",
   "solvePuzzles": "Solve puzzles",
   "enoughForToday": "Enough for today",
+  "everythingRepeated": "Everything is repeated",
+  "repeatedCount": "{count} repeated",
+  "@repeatedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "newPuzzlesDone": "{count, plural, =1{1 new puzzle done} other{{count} new puzzles done}}",
+  "@newPuzzlesDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "solvedToday": "You solved {solved} of {count} at once.",
+  "@solvedToday": {
+    "placeholders": {
+      "solved": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "moreIfYouWant": "There is more, if you want",
+  "newPuzzles": "{count, plural, =1{1 new puzzle} other{{count} new puzzles}}",
+  "@newPuzzles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "newPuzzlesOf": "{name}, spaced repetition",
+  "@newPuzzlesOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "learnNew": "{count, plural, =1{Learn 1 new one} other{Learn {count} new ones}}",
+  "@learnNew": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "setAndCycle": "{name}, cycle {number}",
+  "@setAndCycle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "thenNew": "{count, plural, =1{Then 1 new one,} other{Then {count} new ones,}}",
+  "@thenNew": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "thenCycle": "Then {name}, cycle {number},",
+  "@thenCycle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "ifYouWant": "if you want",
   "goOnWith": "{count, plural, other{{count} more}}",
   "@goOnWith": {
     "placeholders": {
@@ -3370,6 +3466,14 @@
   },
   "dueTraps": "{count, plural, one{1 trap} other{{count} traps}}",
   "@dueTraps": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "duePuzzles": "{count, plural, one{1 puzzle from your sets} other{{count} puzzles from your sets}}",
+  "@duePuzzles": {
     "placeholders": {
       "count": {
         "type": "int"
