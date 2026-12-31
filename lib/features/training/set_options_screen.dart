@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/design/selection_feedback.dart';
 import 'package:rooklab/design/setting_title.dart';
+import 'package:rooklab/features/training/set_parts.dart';
 import 'package:rooklab/features/training/training_page.dart';
 import 'package:rooklab/features/training/woodpecker_plan.dart';
 import 'package:rooklab/features/training/woodpecker_words.dart';
@@ -15,43 +16,24 @@ import 'package:rooklab/training/woodpecker.dart';
 
 /// Lets the user change the name and the plan of a set, and what holds for all sets. Everything counts at once, as in
 /// the settings.
-class SetOptionsScreen extends ConsumerStatefulWidget {
+class SetOptionsScreen extends ConsumerWidget {
   const SetOptionsScreen(this.id, {super.key});
 
   final String id;
 
   @override
-  ConsumerState<SetOptionsScreen> createState() => _SetOptionsScreenState();
-}
-
-class _SetOptionsScreenState extends ConsumerState<SetOptionsScreen> {
-  late final TextEditingController _name;
-
-  @override
-  void initState() {
-    super.initState();
-    _name = TextEditingController(text: ref.read(woodpeckerSetProvider(widget.id))?.name);
-  }
-
-  @override
-  void dispose() {
-    _name.dispose();
-    super.dispose();
-  }
-
-  void _change({String? name, WoodpeckerPlan? plan}) {
-    final set = ref.read(woodpeckerSetProvider(widget.id));
-    if (set == null) return;
-    ref
-        .read(woodpeckerProvider.notifier)
-        .change(set.id, name: name ?? set.name, plan: plan ?? set.plan);
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final set = ref.watch(woodpeckerSetProvider(widget.id));
-    if (set == null) return const SetGone();
+    final set = ref.watch(woodpeckerSetProvider(id));
+    if (set == null) return const WoodpeckerSetGone();
+    void change({String? name, WoodpeckerPlan? plan}) {
+      // As it is by now, and not as it was when this was built.
+      final now = ref.read(woodpeckerSetProvider(id)) ?? set;
+      ref
+          .read(woodpeckerProvider.notifier)
+          .change(id, name: name ?? now.name, plan: plan ?? now.plan);
+    }
+
     return TrainingPage(
       title: l10n.setOptions,
       width: PageWidth.choices,
@@ -60,16 +42,9 @@ class _SetOptionsScreenState extends ConsumerState<SetOptionsScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          TextField(
-            controller: _name,
-            decoration: InputDecoration(labelText: l10n.setName),
-            onChanged: (name) {
-              // Without one, it keeps what it had.
-              if (name.trim().isNotEmpty) _change(name: name.trim());
-            },
-          ),
+          SetNameField(set.name, onChanged: (name) => change(name: name)),
           const SizedBox(height: 24),
-          PlanFields(set.plan, onChanged: (plan) => _change(plan: plan)),
+          PlanFields(set.plan, onChanged: (plan) => change(plan: plan)),
           const Divider(height: 48),
           SettingTitle(l10n.forAllSets),
           for (final (provider, label) in [
@@ -89,17 +64,12 @@ class _SetOptionsScreenState extends ConsumerState<SetOptionsScreen> {
 }
 
 /// Instead of a set that was deleted.
-class SetGone extends StatelessWidget {
-  const SetGone({super.key});
+class WoodpeckerSetGone extends StatelessWidget {
+  const WoodpeckerSetGone({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return TrainingPage(
-      title: l10n.woodpecker,
-      onBack: () => context.go(setsLocation),
-      backLabel: l10n.backToSets,
-      child: TrainingMessage(l10n.setGone, icon: Icons.error_outline),
-    );
-  }
+  Widget build(BuildContext context) => SetGone(
+    title: AppLocalizations.of(context).woodpecker,
+    onBack: () => context.go(setsLocation),
+  );
 }

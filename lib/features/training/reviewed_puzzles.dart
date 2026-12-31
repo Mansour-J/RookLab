@@ -55,10 +55,13 @@ class PuzzleReview extends StatelessWidget {
 
 /// One of them in a list.
 class ReviewedPuzzleRow extends StatelessWidget {
-  const ReviewedPuzzleRow(this.item, {super.key, required this.onTap});
+  const ReviewedPuzzleRow(this.item, {super.key, required this.onTap, this.menu});
 
   final ReviewedPuzzle item;
   final VoidCallback onTap;
+
+  /// What else can be done with it, instead of a sign that says how it went.
+  final Widget? menu;
 
   @override
   Widget build(BuildContext context) {
@@ -97,12 +100,16 @@ class ReviewedPuzzleRow extends StatelessWidget {
                     ],
                   ),
                 ),
-                Icon(
-                  isSolved ? Icons.hourglass_bottom : Icons.cancel,
-                  size: 20,
-                  color: isSolved ? colors.onSurfaceVariant : colors.blunder,
-                ),
-                const SizedBox(width: 8),
+                if (menu case final menu?)
+                  menu
+                else ...[
+                  Icon(
+                    isSolved ? Icons.hourglass_bottom : Icons.cancel,
+                    size: 20,
+                    color: isSolved ? colors.onSurfaceVariant : colors.blunder,
+                  ),
+                  const SizedBox(width: 8),
+                ],
               ],
             ),
           ),

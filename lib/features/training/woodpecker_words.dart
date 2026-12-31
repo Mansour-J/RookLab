@@ -9,6 +9,10 @@ const setsLocation = '/training/woodpecker';
 String setLocation(String id) => '$setsLocation/$id';
 
 extension DurationWords on Duration {
+  /// The same for a time that somebody has chosen, which has no tenths of a second.
+  String inWholeWords(AppLocalizations l10n) =>
+      inSeconds % 60 == 0 ? l10n.minutesOnly(inMinutes) : l10n.wholeTime(inMinutes, inSeconds % 60);
+
   /// As exact as somebody wants to know it: tenths of a second only for something fast. Like a clock, it counts the
   /// seconds that are over.
   String inWords(AppLocalizations l10n) {
@@ -24,17 +28,15 @@ extension DurationWords on Duration {
 }
 
 extension WoodpeckerSetWords on WoodpeckerSet {
-  /// What it is made of.
-  String contents(AppLocalizations l10n) => [
-    theme?.label(l10n) ?? l10n.mixedThemes,
+  /// What it is made of, with no more than the first [most] themes.
+  String contents(AppLocalizations l10n, {int most = 2}) => [
+    themes.inWords(l10n, most: most),
     l10n.puzzlesInSet(size),
     l10n.ratedBetween(lowest, highest),
   ].join(' · ');
 
   /// How many days there are from [today] until the next cycle begins.
-  int daysUntilNext(DateTime today) =>
-      // At noon, because some days have 23 hours.
-      nextOn!.add(const Duration(hours: 12)).difference(today).inDays;
+  int daysUntilNext(DateTime today) => daysBetween(today, nextOn!);
 
   /// What there is to do with it.
   String status(AppLocalizations l10n, DateTime today) => switch (stageOn(today)) {

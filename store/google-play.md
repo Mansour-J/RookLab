@@ -52,6 +52,7 @@ TRAINING
 • Puzzle Streak: ever harder puzzles until the first mistake
 • Puzzle Storm: as many as you can solve in three minutes
 • Woodpecker: your own set of puzzles again and again, faster each time, until you see the answers
+• Spaced repetition: each puzzle comes back just before you would forget it
 • Openings with the moves that people really play, and the traps to know
 • What you or your next opponent plays in every position
 • Your own mistakes come back until you know better

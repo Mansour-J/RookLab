@@ -53,7 +53,7 @@ extension on WidgetTester {
     List<List<Went>> cycles, {
     List<Puzzle>? puzzles,
     String name = 'Forks',
-    PuzzleTheme? theme = PuzzleTheme.fork,
+    Set<PuzzleTheme> themes = const {PuzzleTheme.fork},
     WoodpeckerPlan plan = usualPlan,
     bool isTraining = false,
   }) async {
@@ -62,7 +62,7 @@ extension on WidgetTester {
       puzzles ?? _three,
       name: name,
       cycles: cycles,
-      theme: theme,
+      themes: themes,
       plan: plan,
       now: _now,
     );
@@ -183,7 +183,9 @@ void main() {
 
       await tester.drag(find.byType(ListView), const Offset(0, 3000));
       await tester.pumpAndSettle();
-      await tester.tapAndSettle(find.text('One theme'));
+      await tester.tapAndSettle(find.text('Choose themes'));
+      expect(find.text('Choose at least one theme.'), findsOneWidget);
+      expect(tester.isEnabled(tester.button('Create a set')), isFalse);
       await tester.tapAndSettle(find.text('Mate in 2'));
       expect(find.text('Only 30 puzzles fit, so the set gets no more.'), findsOneWidget);
       await tester.scrollTo(find.text('25'));
@@ -204,17 +206,46 @@ void main() {
 
       await tester.tapAndSettle(tester.button('Create a set'));
       final set = tester.sets.single;
-      expect((set.name, set.theme, set.size), ('Mate in 2', PuzzleTheme.mateIn2, 25));
+      expect((set.name, set.size), ('Mate in 2', 25));
+      expect(set.themes, {PuzzleTheme.mateIn2});
       expect(set.plan, usualPlan);
 
       // The next one has another name.
       await tester.openAt('/training/woodpecker/new');
       tester.widget<RangeSlider>(find.byType(RangeSlider)).onChanged!(const RangeValues(400, 2800));
       await tester.pumpAndSettle();
-      await tester.tapAndSettle(find.text('One theme'));
+      await tester.tapAndSettle(find.text('Choose themes'));
       await tester.tapAndSettle(find.text('Mate in 2'));
       await tester.tapAndSettle(tester.button('Create a set'));
       expect(tester.sets.last.name, 'Mate in 2 2');
+    });
+
+    testWidgets('is about several themes', (tester) async {
+      await tester.startWith(
+        puzzles: [
+          for (var i = 0; i < 3; i++) shortPuzzle('s$i'),
+          for (var i = 0; i < 2; i++) longPuzzle('l$i'),
+        ],
+      );
+      await tester.openAt('/training/woodpecker/new');
+      await tester.tapAndSettle(find.text('Choose themes'));
+      for (final (theme, count) in [('Mate in 1', 3), ('Mate in 2', 5), ('Fork', 5)]) {
+        await tester.tapAndSettle(find.text(theme));
+        expect(find.text('Only $count puzzles fit, so the set gets no more.'), findsOneWidget);
+      }
+      // Tapped again, a theme is no longer chosen.
+      await tester.tapAndSettle(find.text('Mate in 1'));
+      expect(find.text('Only 2 puzzles fit, so the set gets no more.'), findsOneWidget);
+      await tester.tapAndSettle(find.text('Mate in 1'));
+
+      await tester.tapAndSettle(tester.button('Create a set'));
+      final set = tester.sets.single;
+      expect(set.themes, {PuzzleTheme.mateIn1, PuzzleTheme.mateIn2, PuzzleTheme.fork});
+      expect((set.name, set.size), ('Mate in 1, Mate in 2 and 1 more', 5));
+      // There is room for all of them here, but not in the list.
+      expect(find.textContaining('Mate in 1, Mate in 2, Fork · 5 puzzles'), findsOneWidget);
+      await tester.openAt('/training/woodpecker');
+      expect(find.textContaining('Mate in 1, Mate in 2 and 1 more · 5 puzzles'), findsOneWidget);
     });
 
     testWidgets('has the name and the plan that the user wants', (tester) async {
@@ -441,7 +472,7 @@ void main() {
         [1, 1, for (var i = 2; i < 12; i++) null],
       ],
       puzzles: many,
-      theme: null,
+      themes: {},
     );
     expect(find.text('Cycle 2 of 7'), findsOneWidget);
     expect(find.text('2 of 12 done'), findsOneWidget);
@@ -617,7 +648,11 @@ void main() {
 
 class _Broken implements PuzzleSource {
   @override
-  Future<int> count({required int lowest, required int highest, PuzzleTheme? theme}) async => 9;
+  Future<int> count({
+    required int lowest,
+    required int highest,
+    Set<PuzzleTheme> themes = const {},
+  }) async => 9;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => Future<List<Puzzle>>.error(StateError('broken'));

@@ -310,6 +310,27 @@ const _merges = [
       time = excluded.time, done_at = excluded.done_at
       WHERE excluded.done_at < done_at
   ''',
+  // The same with the sets of which each puzzle comes back on its own.
+  '''
+  INSERT INTO main.spaced_sets (id, name, themes, plan, is_deleted, added_at, changed_at)
+    SELECT id, name, themes, plan, is_deleted, added_at, changed_at
+    FROM backup.spaced_sets WHERE true ORDER BY rowid
+    ON CONFLICT (id) DO UPDATE SET name = excluded.name, plan = excluded.plan,
+      is_deleted = excluded.is_deleted, changed_at = excluded.changed_at
+      WHERE excluded.changed_at > changed_at
+  ''',
+  '''
+  INSERT OR IGNORE INTO main.spaced_puzzles (set_id, place, puzzle, rating, fen, moves, themes)
+    SELECT set_id, place, puzzle, rating, fen, moves, themes FROM backup.spaced_puzzles
+  ''',
+  '''
+  DELETE FROM main.spaced_puzzles WHERE set_id IN (SELECT id FROM main.spaced_sets WHERE is_deleted)
+  ''',
+  // Everything that happened on either device has happened.
+  '''
+  INSERT OR IGNORE INTO main.spaced_log (set_id, puzzle, event, time, done_at)
+    SELECT set_id, puzzle, event, time, done_at FROM backup.spaced_log ORDER BY rowid
+  ''',
   // The games of a book do not change, only how far the user is.
   '''
   INSERT OR IGNORE INTO main.book_games (book_id, number, white, black, event, date, result, path,

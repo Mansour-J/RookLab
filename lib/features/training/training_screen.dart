@@ -8,6 +8,7 @@ import 'package:rooklab/design/theme.dart';
 import 'package:rooklab/design/woodpecker_icon.dart';
 import 'package:rooklab/features/training/own_puzzle_words.dart';
 import 'package:rooklab/features/training/own_puzzles_entry.dart';
+import 'package:rooklab/features/training/spaced_words.dart';
 import 'package:rooklab/features/training/streak_and_storm.dart';
 import 'package:rooklab/features/training/today_card.dart';
 import 'package:rooklab/features/training/woodpecker_words.dart';
@@ -15,6 +16,7 @@ import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/own_puzzles/own_puzzles.dart';
 import 'package:rooklab/storage/training_table.dart';
 import 'package:rooklab/training/due.dart';
+import 'package:rooklab/training/spaced_repetition.dart';
 import 'package:rooklab/training/training.dart';
 import 'package:rooklab/training/traps.dart';
 import 'package:rooklab/training/woodpecker.dart';
@@ -93,6 +95,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
     }
 
     final woodpecker = statusOf(ref.watch(woodpeckerProvider), l10n, state);
+    final spaced = spacedStatusOf(ref.watch(spacedProvider), l10n, state.today);
     final groups = [
       _Group(l10n.puzzles, [
         entry(
@@ -112,6 +115,15 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
           status: woodpecker?.text,
           isDue: woodpecker?.isWaiting ?? false,
           path: setsLocation,
+        ),
+        _Entry(
+          icon: Icons.event_repeat,
+          accent: Accent.green,
+          title: l10n.spaced,
+          text: l10n.spacedIntro,
+          status: spaced?.text,
+          isDue: spaced?.isWaiting ?? false,
+          path: spacedLocation,
         ),
         if (hasAnalysedGames)
           const OwnPuzzlesEntry()

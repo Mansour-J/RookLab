@@ -40,6 +40,7 @@ import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/puzzle_source.dart';
+import 'package:rooklab/training/spaced_repetition.dart';
 import 'package:rooklab/training/training.dart';
 import 'package:rooklab/training/woodpecker.dart';
 import 'package:rooklab/updates/updates.dart';
@@ -55,6 +56,7 @@ import '../support/games.dart';
 import '../support/own_puzzles.dart';
 import '../support/post_hog.dart';
 import '../support/puzzles.dart';
+import '../support/spaced.dart';
 import '../support/web.dart';
 import '../support/woodpecker.dart';
 
@@ -947,6 +949,32 @@ void main() {
     expect(await tester.takeTold(), isEmpty);
   });
 
+  testWidgets('a puzzle that comes back is an exercise of its own kind, and counts once', (
+    tester,
+  ) async {
+    await tester.startCounted();
+    addSpacedSet(
+      tester.container().read(databaseProvider),
+      [shortPuzzle('a', rating: 900)],
+      now: DateTime(2026),
+      id: 'set',
+    );
+    tester.container().invalidate(spacedProvider);
+    await tester.openAt('/training/spaced/set/train');
+    await tester.letOtherSideMove();
+    await tester.tapAndSettle(find.text('Hint'));
+    expect(await tester.takeTold(), [
+      'app:area_use {area: spaced}',
+      'training:exercise_finish {kind: spaced, is_solved: false, level: 0-999, place: training}',
+    ]);
+    // The rest of it, and what comes once more, is only to understand it.
+    await tester.solve();
+    await tester.tapAndSettle(find.text('Next puzzle'));
+    await tester.letOtherSideMove();
+    await tester.solve();
+    expect(await tester.takeTold(), isEmpty);
+  });
+
   _testEvent(EventKind.openingLearn, 'says which way was found', (tester) async {
     await tester.startCounted();
     await tester.openAt('/training/openings');
@@ -1016,6 +1044,7 @@ void main() {
       ('/training/traps/legal', Area.traps),
       ('/training/own/other/puzzle', Area.ownPuzzles),
       ('/training/woodpecker/1/train', Area.woodpecker),
+      ('/training/spaced/1/train', Area.spaced),
     ]) {
       expect(UsageWatcher.areaAt(location), area, reason: location);
     }

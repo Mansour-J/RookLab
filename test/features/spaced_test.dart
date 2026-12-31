@@ -1,0 +1,567 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/design/column_chart.dart';
+import 'package:rooklab/design/day_grid.dart';
+import 'package:rooklab/features/training/spaced_words.dart';
+import 'package:rooklab/l10n/app_localizations_en.dart';
+import 'package:rooklab/storage/database.dart';
+import 'package:rooklab/storage/spaced_table.dart';
+import 'package:rooklab/training/puzzles.dart';
+import 'package:rooklab/training/spaced_repetition.dart';
+import 'package:rooklab/training/training.dart';
+
+import '../support/app.dart';
+import '../support/exercises.dart';
+import '../support/puzzles.dart';
+import '../support/spaced.dart';
+
+/// The time on the device. It only passes when a test says so.
+late DateTime _now;
+
+final _three = [
+  shortPuzzle('a', rating: 900),
+  shortPuzzle('b', rating: 1000),
+  shortPuzzle('c', rating: 1100),
+];
+
+extension on WidgetTester {
+  Future<void> startWith({List<Puzzle> puzzles = const [], Size screen = Screens.phone}) =>
+      startApp(
+        screen: screen,
+        onBoard: false,
+        overrides: [
+          clockProvider.overrideWithValue(() => _now),
+          puzzlesProvider.overrideWith((ref) async => puzzles),
+        ],
+      );
+
+  SpacedSet get set => container().read(spacedProvider).single;
+
+  /// Adds a set with the identifier `set`, and opens its page, or one [below] it.
+  Future<void> openSet(
+    Map<String, List<Happened>> log, {
+    List<Puzzle>? puzzles,
+    Set<PuzzleTheme> themes = const {PuzzleTheme.fork},
+    SpacedPlan plan = const SpacedPlan(),
+    String below = '',
+  }) async {
+    addSpacedSet(
+      container().read(databaseProvider),
+      puzzles ?? _three,
+      log: log,
+      themes: themes,
+      plan: plan,
+      now: _now,
+      id: 'set',
+    );
+    container().invalidate(spacedProvider);
+    await openAt('/training/spaced/set$below');
+    if (below != '') await letOtherSideMove();
+  }
+
+  Future<void> scrollTo(Finder finder) async {
+    await scrollUntilVisible(finder, 150, scrollable: find.byType(Scrollable).last);
+    await pumpAndSettle();
+  }
+
+  Future<void> tapButton(String text) async {
+    await tapAndSettle(find.text(text));
+    await letOtherSideMove();
+  }
+
+  Finder button(String text) => find.widgetWithText(FilledButton, text);
+}
+
+void main() {
+  // A Thursday.
+  setUp(() => _now = DateTime(2026, 12, 31, 12));
+
+  testWidgets('starts with an explanation, and leads to the first set', (tester) async {
+    // There is room for the whole page.
+    await tester.startWith(
+      screen: const Size(412, 2400),
+      puzzles: [
+        for (var i = 0; i < 20; i++) shortPuzzle('s$i'),
+        for (var i = 0; i < 20; i++) longPuzzle('l$i'),
+      ],
+    );
+    await tester.openAt('/training');
+    await tester.scrollTo(find.text('Spaced repetition'));
+    await tester.tapAndSettle(find.text('Spaced repetition'));
+    expect(find.text('You have no sets of puzzles yet.'), findsOneWidget);
+    expect(find.textContaining('just before you would forget it'), findsOneWidget);
+
+    await tester.tapAndSettle(find.text('Create a set'));
+    await tester.tapAndSettle(find.text('Choose themes'));
+    await tester.tapAndSettle(find.text('Mate in 1'));
+    await tester.tapAndSettle(find.text('Mate in 2'));
+    expect(find.text('Only 40 puzzles fit, so the set gets no more.'), findsOneWidget);
+    await tester.tapAndSettle(find.text('25'));
+    expect(find.textContaining('About 8 puzzles a day'), findsOneWidget);
+    expect(find.textContaining('after 5, 15, 37 and 80 days'), findsOneWidget);
+    for (final (index, step) in [(0, 1), (1, 1), (2, 4)]) {
+      final slider = tester.widget<Slider>(find.byType(Slider).at(index));
+      slider.onChanged!(step.toDouble());
+      await tester.pumpAndSettle();
+      slider.onChangeEnd!(step.toDouble());
+      await tester.pumpAndSettle();
+    }
+    expect(find.textContaining('after 5, 15'), findsNothing);
+    await tester.tapAndSettle(tester.button('Create a set'));
+
+    expect(tester.set.name, 'Mate in 1, Mate in 2');
+    expect(tester.set.themes, {PuzzleTheme.mateIn1, PuzzleTheme.mateIn2});
+    expect(tester.set.size, 25);
+    expect(tester.set.plan, const SpacedPlan(atOnce: 20, inOneGo: 10, recall: 90));
+    expect(find.text('20 new'), findsOneWidget);
+    expect(find.textContaining('10 at a time'), findsOneWidget);
+    // There is nothing to say yet about how it goes.
+    expect(find.text('How much you remember'), findsNothing);
+  });
+
+  testWidgets('goes through what is due, and then new puzzles', (tester) async {
+    await tester.startWith();
+    await tester.openSet({
+      'c': [knew(6)],
+    });
+    expect(find.text('1 to repeat, 2 new'), findsOneWidget);
+    await tester.tapButton('Start');
+    expect(find.text('1 of 3 · seen once'), findsOneWidget);
+    expect(find.text('A wrong move or a hint counts as missed.'), findsOneWidget);
+    expect(find.byIcon(Icons.timer_outlined), findsOneWidget);
+    await tester.solve();
+    expect(find.textContaining('That is quick, so it stays away for longer.'), findsOneWidget);
+    expect(find.textContaining('It comes back in'), findsOneWidget);
+    // It stays until the user has read that.
+    await tester.pump(const Duration(seconds: 5));
+    expect(find.text('1 of 3 · seen once'), findsOneWidget);
+    await tester.tapButton('Next puzzle');
+
+    expect(find.text('2 of 3 · new'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 70));
+    await tester.solve();
+    expect(find.textContaining('That is slow, so it comes back sooner.'), findsOneWidget);
+    expect(find.text('It comes back in 2 days.'), findsOneWidget);
+    await tester.tapButton('Next puzzle');
+
+    // A wrong move counts at once.
+    await tester.tapMoves(['d1d7']);
+    expect(tester.set['b']!.last!.event, SpacedEvent.missed);
+    expect(find.text('It comes once more in this training, and again tomorrow.'), findsOneWidget);
+    await tester.tapAndSettle(find.text('Try again'));
+    await tester.solve();
+    expect(find.text('That is how it goes.'), findsOneWidget);
+    await tester.tapButton('Next puzzle');
+
+    expect(find.text('4 of 4 · once more'), findsOneWidget);
+    await tester.solve();
+    expect(find.text('It comes back tomorrow.'), findsOneWidget);
+    // That was only to try it again.
+    expect(tester.set['b']!.log, hasLength(1));
+    await tester.tapButton('Finish');
+
+    expect(find.text('You knew 2 of 3 at once.'), findsOneWidget);
+    expect(find.text('New puzzles'), findsOneWidget);
+    expect(find.text('Tomorrow'), findsOneWidget);
+    expect(find.text('In 2 to 7 days'), findsOneWidget);
+    expect(find.text('Later'), findsOneWidget);
+    await tester.tapAndSettle(tester.button('Finish'));
+    expect(find.text('Nothing to repeat today'), findsOneWidget);
+    expect(find.text('1 comes back tomorrow.'), findsOneWidget);
+    expect(find.text('You have begun all puzzles of this set.'), findsOneWidget);
+  });
+
+  testWidgets('a hint counts as missed, and closing changes nothing about that', (tester) async {
+    await tester.startWith();
+    await tester.openSet({}, below: '/train');
+    await tester.tapAndSettle(find.text('Hint'));
+    expect(tester.set['a']!.last!.event, SpacedEvent.missed);
+    await tester.solve();
+    expect(find.text('Found, but with a hint, so it counts as missed.'), findsOneWidget);
+    await tester.tapAndSettle(find.byTooltip('Stop training'));
+    expect(find.text('2 new'), findsOneWidget);
+    expect(tester.set['a']!.log, hasLength(1));
+  });
+
+  testWidgets('has an end, and goes on if the user wants that', (tester) async {
+    await tester.startWith();
+    await tester.openSet({}, plan: const SpacedPlan(inOneGo: 1, atOnce: 2), below: '/train');
+    await tester.solve();
+    await tester.tapButton('Finish');
+    expect(find.text('You knew 1 of 1 at once.'), findsOneWidget);
+    await tester.tapButton('1 more');
+    expect(find.text('1 of 1 · new'), findsOneWidget);
+    await tester.solve();
+    await tester.tapButton('Finish');
+    // Two are being learned, and that is enough.
+    await tester.tapAndSettle(tester.button('Finish'));
+    expect(find.textContaining('You are learning 2 puzzles at the moment.'), findsOneWidget);
+    await tester.tapAndSettle(find.widgetWithText(OutlinedButton, 'Learn 1 new one now'));
+    await tester.letOtherSideMove();
+    expect(find.text('1 of 1 · new'), findsOneWidget);
+    await tester.solve();
+    await tester.tapButton('Finish');
+    expect(tester.set.fresh, isEmpty);
+
+    // Whoever comes back to that page has nothing to do there.
+    await tester.openAt('/training');
+    await tester.openAt('/training/spaced/set/more');
+    expect(find.text('Nothing to repeat today. Well done!'), findsOneWidget);
+    await tester.tapAndSettle(tester.button('Finish'));
+    expect(find.text('Nothing to repeat today'), findsOneWidget);
+  });
+
+  testWidgets('goes on by itself, and has no clock, if the user wants that', (tester) async {
+    await tester.startWith();
+    await tester.container().read(spacedGoesOnProvider.notifier).select(true);
+    await tester.container().read(spacedClockProvider.notifier).select(false);
+    await tester.openSet({}, below: '/train');
+    expect(find.byIcon(Icons.timer_outlined), findsNothing);
+    await tester.solve();
+    await tester.pump(const Duration(seconds: 2));
+    await tester.letOtherSideMove();
+    expect(find.text('2 of 3 · new'), findsOneWidget);
+  });
+
+  testWidgets('what takes too long counts as missed', (tester) async {
+    await tester.startWith();
+    await tester.openSet({}, plan: const SpacedPlan(limit: 90), below: '/train');
+    await tester.pump(const Duration(seconds: 100));
+    await tester.solve();
+    expect(find.textContaining('More than 1 min 30 s counts as missed.'), findsOneWidget);
+    expect(find.text('It comes once more in this training, and again tomorrow.'), findsOneWidget);
+    expect(tester.set['a']!.last!.event, SpacedEvent.missed);
+  });
+
+  testWidgets('says what keeps slipping, and lets the user leave it out', (tester) async {
+    await tester.startWith();
+    await tester.openSet(
+      {
+        'a': [knew(9), missed(8), knew(7)],
+      },
+      plan: const SpacedPlan(slips: 2),
+      below: '/train',
+    );
+    await tester.tapMoves(['d1d7']);
+    expect(find.textContaining('You have forgotten it 2 times.'), findsOneWidget);
+    await tester.tapAndSettle(find.text('Leave it out'));
+    expect(tester.set['a']!.isLeftOut, isTrue);
+    expect(find.textContaining('it is left out from now on'), findsOneWidget);
+    expect(find.text('Leave it out'), findsNothing);
+    // Then it does not come once more either.
+    await tester.tapAndSettle(find.text('Try again'));
+    await tester.solve();
+    for (final (number, next) in [(2, 'Next puzzle'), (3, 'Next puzzle')]) {
+      await tester.tapButton(next);
+      expect(find.text('$number of 3 · new'), findsOneWidget);
+      await tester.solve();
+    }
+    await tester.tapButton('Finish');
+    expect(find.text('You knew 2 of 3 at once.'), findsOneWidget);
+    expect(find.text('Left out'), findsOneWidget);
+    expect(find.text('Tomorrow'), findsNothing);
+  });
+
+  testWidgets('leaves out by itself what keeps slipping, if the user wants that', (tester) async {
+    await tester.startWith();
+    await tester.openSet(
+      {
+        'a': [knew(9), missed(8), knew(7)],
+      },
+      puzzles: [_three.first],
+      plan: const SpacedPlan(slips: 2, leavesOut: true),
+      below: '/train',
+    );
+    await tester.tapMoves(['d1d7']);
+    expect(find.textContaining('You have forgotten it 2 times, so it is left out'), findsOneWidget);
+    await tester.tapAndSettle(find.text('Try again'));
+    await tester.solve();
+    // It does not come once more.
+    await tester.tapButton('Finish');
+    expect(find.text('Left out'), findsOneWidget);
+    await tester.tapAndSettle(tester.button('Finish'));
+    expect(find.text('Nothing to repeat today'), findsOneWidget);
+    await tester.openAt('/training/spaced');
+    expect(find.text('Nothing comes back any more'), findsOneWidget);
+  });
+
+  testWidgets('shows whether it works', (tester) async {
+    await tester.startWith(screen: Screens.desktop);
+    final puzzles = [
+      for (var i = 0; i < 30; i++) shortPuzzle('s$i', rating: 1000 + i),
+      longPuzzle('l', rating: 1500),
+    ];
+    await tester.openSet(
+      {
+        for (var i = 0; i < 10; i++) 's$i': [knew(40), knew(34), knew(19), knew(i)],
+        for (var i = 10; i < 20; i++) 's$i': [knew(9), i.isEven ? missed(3) : knew(3)],
+        'l': [knew(170), knew(2), knew(1), knew(0)],
+      },
+      puzzles: puzzles,
+      themes: const {},
+    );
+    expect(find.textContaining('Mixed · 31 puzzles'), findsOneWidget);
+    // Those that were missed three days ago are due.
+    expect(find.text('5 to repeat, 10 new'), findsOneWidget);
+    for (final (label, count) in [
+      ('Mastered', '1'),
+      ('Known  away for 3 weeks or more', '10'),
+      ('Being learned  back within 3 weeks', '10'),
+      ('New', '10'),
+    ]) {
+      expect(
+        find.descendant(
+          of: find.ancestor(
+            of: find.textContaining(label, findRichText: true),
+            matching: find.byType(Row),
+          ),
+          matching: find.text(count),
+        ),
+        findsWidgets,
+        reason: label,
+      );
+    }
+    expect(find.byType(ColumnChart, skipOffstage: false), findsNWidgets(2));
+    expect(find.bySemanticsLabel('Today: 5 puzzles', skipOffstage: false), findsOneWidget);
+    expect(find.byType(DayGrid, skipOffstage: false), findsOneWidget);
+    // 28 of 33 is 85%, and that is the aim.
+    expect(find.textContaining('That is what you aim for', skipOffstage: false), findsOneWidget);
+    expect(find.bySemanticsLabel('8–21 days: 20 of 20 known', skipOffstage: false), findsOneWidget);
+    expect(find.text('91+', skipOffstage: false), findsOneWidget);
+    expect(find.textContaining('There are none.', skipOffstage: false), findsOneWidget);
+    expect(find.text('By theme', skipOffstage: false), findsOneWidget);
+    expect(find.text('Mate in 2', skipOffstage: false), findsOneWidget);
+
+    // Every sentence about it has its turn.
+    void aimFor(int recall) => tester
+        .container()
+        .read(spacedProvider.notifier)
+        .change(
+          'set',
+          name: 'Set',
+          plan: SpacedPlan(recall: recall),
+        );
+    aimFor(92);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('less than you aim for', skipOffstage: false), findsOneWidget);
+    aimFor(75);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('more than you aim for', skipOffstage: false), findsOneWidget);
+  });
+
+  testWidgets('says that there is too little to say something', (tester) async {
+    await tester.startWith(screen: Screens.desktop);
+    await tester.openSet({
+      'a': [knew(0)],
+    });
+    expect(find.textContaining('As soon as puzzles come back'), findsOneWidget);
+    expect(find.byType(ColumnChart), findsOneWidget);
+    await tester.openAt('/training/spaced');
+    tester.container().read(spacedProvider.notifier).delete('set');
+    await tester.pumpAndSettle();
+    addSpacedSet(
+      tester.container().read(databaseProvider),
+      [shortPuzzle('x')],
+      now: _now,
+      id: 'other',
+      log: {
+        'x': [knew(120), knew(0)],
+      },
+    );
+    tester.container().invalidate(spacedProvider);
+    await tester.openAt('/training/spaced/other');
+    expect(find.text('100% (1 of 1)'), findsOneWidget);
+    expect(find.text('A few more, and this number means something.'), findsOneWidget);
+    // It is away for longer than that.
+    expect(find.text('Nothing comes back in the next seven days.'), findsOneWidget);
+  });
+
+  testWidgets('lets the user decide about puzzles that keep slipping', (tester) async {
+    await tester.startWith(screen: Screens.desktop);
+    final slips = [knew(9), missed(8), knew(7), missed(6)];
+    await tester.openSet({'a': slips, 'b': slips}, plan: const SpacedPlan(slips: 2));
+    expect(find.text('Forgotten twice', skipOffstage: false), findsNWidgets(2));
+    Future<void> choose(String action) async {
+      await tester.tapAndSettle(find.byTooltip('More').first);
+      await tester.tapAndSettle(find.widgetWithText(MenuItemButton, action));
+    }
+
+    await choose('Leave it out');
+    expect(tester.set.leftOut.single.puzzle.id, 'a');
+    // It says so, and the list below has a title.
+    expect(find.text('Left out'), findsNWidgets(2));
+    await tester.tapAndSettle(find.text('Undo'));
+    expect(tester.set.leftOut, isEmpty);
+
+    await choose('Begin again as a new puzzle');
+    expect(tester.set['a']!.stage, SpacedStage.fresh);
+    expect(find.text('Forgotten twice'), findsOneWidget);
+    await choose('Leave it out');
+    await choose('Take it in again');
+    expect(tester.set['b']!.isLeftOut, isFalse);
+    expect(tester.set['b']!.slips, 0);
+    expect(find.textContaining('There are none.'), findsOneWidget);
+  });
+
+  testWidgets('shows such a puzzle again without the clock', (tester) async {
+    await tester.startWith();
+    await tester.openSet({
+      'a': [knew(9), missed(8)],
+      'b': [knew(9), (1, SpacedEvent.paused, seconds: 0)],
+    }, plan: const SpacedPlan(slips: 1));
+    await tester.scrollTo(find.text('Forgotten once'));
+    await tester.tapAndSettle(find.text('Forgotten once'));
+    await tester.letOtherSideMove();
+    expect(find.text('Puzzle 1 of 1'), findsOneWidget);
+    expect(find.byIcon(Icons.timer_outlined), findsNothing);
+    await tester.solve();
+    expect(tester.set['a']!.log, hasLength(2));
+    await tester.tapAndSettle(tester.button('Back to the set'));
+    expect(find.text('Forks'), findsOneWidget);
+    await tester.scrollTo(find.text('Forgotten once'));
+    await tester.tapAndSettle(find.text('Forgotten once'));
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    // Back leads to the page of the set, and not away from it.
+    expect(find.text('Puzzle 1 of 1'), findsNothing);
+    expect(find.text('Forgotten once'), findsOneWidget);
+    await tester.scrollTo(find.text('Left out').last);
+  });
+
+  testWidgets('everything about a set can be changed later', (tester) async {
+    await tester.startWith(screen: const Size(700, 2400));
+    await tester.openSet({
+      'a': [knew(0)],
+    });
+    await tester.tapAndSettle(find.byTooltip('More'));
+    await tester.tapAndSettle(find.text('Options'));
+    SpacedPlan plan() => tester.set.plan;
+    await tester.enterText(find.byType(TextField), ' ');
+    await tester.enterText(find.byType(TextField), 'Every morning');
+
+    await tester.tapAndSettle(find.text('Tuesday'));
+    expect(plan().daysOff, [DateTime.tuesday]);
+    expect(tester.set['a']!.dueOn!.weekday, DateTime.wednesday);
+    for (final day in ['Sunday', 'Monday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']) {
+      await tester.tapAndSettle(find.text(day));
+    }
+    // One of them has to stay.
+    expect(plan().daysOff, [1, 2, 3, 4, 5, 7]);
+    await tester.tapAndSettle(find.text('Monday'));
+    expect(plan().daysOff, [2, 3, 4, 5, 7]);
+
+    await tester.tapAndSettle(find.text('Easiest first'));
+    await tester.tapAndSettle(find.text('In between'));
+    expect((plan().order, plan().newPlace), (DueOrder.easiestFirst, NewPlace.between));
+
+    for (final (index, step) in [(3, 1), (4, 3), (5, 3), (6, 0), (7, 0)]) {
+      final slider = tester.widget<Slider>(find.byType(Slider).at(index));
+      slider.semanticFormatterCallback!(step.toDouble());
+      slider.onChangeEnd!(step.toDouble());
+      await tester.pumpAndSettle();
+    }
+    expect((plan().quick, plan().slow, plan().limit), (5, 90, 120));
+    expect((plan().longest, plan().slips), (30, 3));
+    for (final text in [
+      'up to 5 s',
+      'more than 1 min 30 s',
+      'more than 2 min',
+      '1 month',
+      'when it was forgotten 3 times',
+    ]) {
+      expect(find.textContaining(text, findRichText: true), findsOneWidget, reason: text);
+    }
+    await tester.tapAndSettle(find.text('Leave out what keeps slipping'));
+    expect(plan().leavesOut, isTrue);
+    await tester.tapAndSettle(find.textContaining('Go on by itself'));
+    await tester.tapAndSettle(find.textContaining('Show the clock'));
+    expect(tester.container().read(spacedGoesOnProvider), isTrue);
+    expect(tester.container().read(spacedClockProvider), isFalse);
+
+    await tester.tapAndSettle(find.byTooltip('Back to the set'));
+    expect(find.text('Every morning'), findsOneWidget);
+  });
+
+  testWidgets('a set can be deleted, and comes back if that was a mistake', (tester) async {
+    await tester.startWith();
+    await tester.openSet({
+      'a': [knew(1)],
+    });
+    await tester.tapAndSettle(find.byTooltip('More'));
+    await tester.tapAndSettle(find.text('Delete the set'));
+    expect(find.text('You have no sets of puzzles yet.'), findsOneWidget);
+    await tester.tapAndSettle(find.text('Undo'));
+    expect(find.text('Forks'), findsOneWidget);
+    expect(find.text('2 new puzzles to learn'), findsOneWidget);
+    await tester.tapAndSettle(find.text('New set'));
+    expect(find.text('Create a set'), findsWidgets);
+    await tester.tapAndSettle(find.byTooltip('Back to your sets'));
+    await tester.tapAndSettle(find.text('Forks'));
+    await tester.tapAndSettle(find.byTooltip('Back to your sets'));
+
+    for (final path in ['', '/options', '/train']) {
+      await tester.openAt('/training/spaced/gone$path');
+      expect(find.text('This set is no longer there.'), findsOneWidget);
+      await tester.tapAndSettle(find.byTooltip('Back to your sets'));
+      expect(find.text('Forks'), findsOneWidget);
+    }
+  });
+
+  testWidgets('what is due is trained with everything else that is due today', (tester) async {
+    await tester.startWith(screen: const Size(412, 1600));
+    await tester.openSet({
+      'a': [knew(9)],
+      'b': [knew(8)],
+    });
+    await tester.openAt('/training');
+    expect(find.text('2 to repeat today'), findsNWidgets(2));
+    expect(find.text('2 puzzles'), findsOneWidget);
+    await tester.tapButton('Start');
+    expect(find.text('1 of 2 · Spaced repetition'), findsOneWidget);
+    await tester.tapMoves(['d1d7']);
+    // Here, it does not come once more.
+    expect(find.text('It comes back tomorrow.'), findsOneWidget);
+    await tester.tapAndSettle(find.text('Try again'));
+    await tester.solve();
+    await tester.tapButton('Next');
+    await tester.solve();
+    await tester.tapButton('Finish');
+    expect(find.textContaining('You knew 1 of 2 at once.'), findsOneWidget);
+    await tester.tapAndSettle(tester.button('Finish'));
+    expect(find.text('1 new puzzle to learn'), findsOneWidget);
+  });
+
+  testWidgets('the page of all sets says how far each is', (tester) async {
+    await tester.startWith();
+    await tester.openSet({
+      for (final puzzle in _three) puzzle.id: [knew(60), knew(55), knew(40), knew(3)],
+    });
+    await tester.openAt('/training/spaced');
+    expect(find.text('100%'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('3 of 3 known')), findsOneWidget);
+    expect(find.textContaining(RegExp('back in [23] months')), findsOneWidget);
+  });
+
+  test('says when something comes back as somebody would say it', () {
+    final l10n = AppLocalizationsEn();
+    expect(
+      [
+        for (final days in [0, 1, 2, 20, 21, 45, 63, 365, 699, 720, 1100]) whenInWords(l10n, days),
+      ],
+      [
+        'today',
+        'tomorrow',
+        'in 2 days',
+        'in 20 days',
+        'in 3 weeks',
+        'in 6 weeks',
+        'in 2 months',
+        'in 12 months',
+        'in 23 months',
+        'in 2 years',
+        'in 3 years',
+      ],
+    );
+  });
+}

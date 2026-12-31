@@ -3,17 +3,17 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/messages.dart';
 import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/design/two_columns.dart';
 import 'package:rooklab/features/training/cycle_statistics.dart';
 import 'package:rooklab/features/training/reviewed_puzzles.dart';
 import 'package:rooklab/features/training/set_options_screen.dart';
+import 'package:rooklab/features/training/set_parts.dart';
 import 'package:rooklab/features/training/training_page.dart';
-import 'package:rooklab/features/training/training_words.dart';
 import 'package:rooklab/features/training/woodpecker_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/training/puzzles.dart';
 import 'package:rooklab/training/training.dart';
 import 'package:rooklab/training/woodpecker.dart';
 
@@ -31,6 +31,9 @@ class _WoodpeckerSetScreenState extends ConsumerState<WoodpeckerSetScreen> {
   /// The puzzles to look at again, once one of them is open. They stay the same until it is closed.
   List<ReviewedPuzzle> _reviewed = const [];
   int? _open;
+
+  /// With fewer puzzles about a theme, one of them alone would decide.
+  static const _enoughOfTheme = 3;
 
   void _review(int? index) => setState(() => _open = index);
 
@@ -64,7 +67,7 @@ class _WoodpeckerSetScreenState extends ConsumerState<WoodpeckerSetScreen> {
     final l10n = AppLocalizations.of(context);
     final set = ref.watch(woodpeckerSetProvider(widget.id));
     void close() => context.go(setsLocation);
-    if (set == null) return const SetGone();
+    if (set == null) return const WoodpeckerSetGone();
     if (_open case final index?) {
       return PopScope(
         canPop: false,
@@ -88,43 +91,26 @@ class _WoodpeckerSetScreenState extends ConsumerState<WoodpeckerSetScreen> {
       onBack: close,
       backLabel: l10n.backToSets,
       actions: [
-        MenuAnchor(
-          menuChildren: [
-            AsButton(
-              child: MenuItemButton(
-                onPressed: () => context.go('${setLocation(set.id)}/options'),
-                leadingIcon: const Icon(Icons.tune),
-                child: Text(l10n.setOptions),
-              ),
-            ),
-            if (set.open != null)
-              AsButton(
-                child: MenuItemButton(
-                  onPressed: () => unawaited(_endCycle(set)),
-                  leadingIcon: const Icon(Icons.skip_next),
-                  child: Text(l10n.endCycle),
-                ),
-              ),
-            AsButton(
-              child: MenuItemButton(
-                onPressed: () => _delete(set),
-                leadingIcon: const Icon(Icons.delete_outline),
-                child: Text(l10n.deleteSet),
-              ),
-            ),
-          ],
-          builder: (context, menu, _) => IconButton(
-            onPressed: () => menu.isOpen ? menu.close() : menu.open(),
-            tooltip: l10n.moreActions,
-            icon: const Icon(Icons.more_vert),
+        MoreMenu([
+          (
+            icon: Icons.tune,
+            label: l10n.setOptions,
+            onPressed: () => context.go('${setLocation(set.id)}/options'),
           ),
-        ),
+          if (set.open != null)
+            (
+              icon: Icons.skip_next,
+              label: l10n.endCycle,
+              onPressed: () => unawaited(_endCycle(set)),
+            ),
+          (icon: Icons.delete_outline, label: l10n.deleteSet, onPressed: () => _delete(set)),
+        ]),
       ],
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
           Text(
-            set.contents(l10n),
+            set.contents(l10n, most: PuzzleTheme.values.length),
             style: Theme.of(context).textTheme.bodyMedium
                 ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
@@ -153,7 +139,12 @@ class _WoodpeckerSetScreenState extends ConsumerState<WoodpeckerSetScreen> {
                     _review(index);
                   },
                 ),
-              if (last != null && set.theme == null) _Themes(history, last.number),
+              // About a single theme, that would say the same again.
+              if (last != null && set.themes.length != 1)
+                ThemeStatistics([
+                  for (final result in history.byTheme(last.number))
+                    if (result.count >= _enoughOfTheme) result,
+                ], title: l10n.byThemeInCycle(last.number)),
             ],
           ),
         ],
@@ -314,32 +305,6 @@ class _StubbornState extends State<_Stubborn> {
               child: Text(l10n.showAllOf(puzzles.length)),
             ),
           ),
-      ],
-    );
-  }
-}
-
-/// How a cycle went with each theme, the worst first.
-class _Themes extends StatelessWidget {
-  const _Themes(this.history, this.number);
-
-  final SetHistory history;
-  final int number;
-
-  /// With fewer puzzles, one of them alone would decide.
-  static const _enough = 3;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final themes = history.byTheme(number).where((it) => it.count >= _enough).toList();
-    if (themes.isEmpty) return const SizedBox();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        StatisticsTitle(l10n.byThemeInCycle(number)),
-        for (final (:theme, :solved, :count) in themes)
-          StatisticsRow(theme.label(l10n), l10n.solvedOf(solved, count)),
       ],
     );
   }

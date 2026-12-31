@@ -4,6 +4,7 @@ import 'package:rooklab/library/game_report.dart';
 import 'package:rooklab/storage/backup.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/new_id.dart';
+import 'package:rooklab/storage/spaced_table.dart';
 import 'package:rooklab/storage/training_table.dart';
 import 'package:rooklab/storage/woodpecker_table.dart';
 import 'package:rooklab/training/openings.dart';
@@ -24,7 +25,7 @@ final class TrainingState {
     required this._reviews,
     required this.attempts,
     this.themes = const {},
-    this.inWoodpecker = const [],
+    this.inSets = const [],
     required DateTime now,
   }) : today = dayOf(now);
 
@@ -36,9 +37,9 @@ final class TrainingState {
   /// The oldest first.
   final List<AttemptRow> attempts;
 
-  /// When puzzles were done in Woodpecker, and how many. They are no [attempts], because most of them come again
-  /// and again, and say nothing about how good the user is.
-  final List<({DateTime at, int count})> inWoodpecker;
+  /// When puzzles of sets were done, and how many: in Woodpecker and by spaced repetition. They are no [attempts],
+  /// because most of them come again and again, and say nothing about how good the user is.
+  final List<({DateTime at, int count})> inSets;
 
   /// The start of the current day.
   final DateTime today;
@@ -84,11 +85,11 @@ final class TrainingState {
   late final int puzzleRating = puzzles.lastOrNull?.rating ?? initialPuzzleRating;
 
   /// Whether the user has trained anything yet.
-  bool get isEmpty => attempts.isEmpty && inWoodpecker.isEmpty;
+  bool get isEmpty => attempts.isEmpty && inSets.isEmpty;
 
   late final int doneToday =
       attempts.where((it) => !it.doneAt.isBefore(today)).length +
-      inWoodpecker.fold(0, (sum, it) => it.at.isBefore(today) ? sum : sum + it.count);
+      inSets.fold(0, (sum, it) => it.at.isBefore(today) ? sum : sum + it.count);
 
   /// Whether the user solved each of the puzzles from their games the last time they tried it.
   late final Map<String, bool> ownPuzzles = {
@@ -100,7 +101,7 @@ final class TrainingState {
   late final int daysInARow = () {
     final days = {
       for (final attempt in attempts) dayOf(attempt.doneAt),
-      for (final (:at, count: _) in inWoodpecker) dayOf(at),
+      for (final (:at, count: _) in inSets) dayOf(at),
     };
     var day = days.contains(today) ? today : dayAfter(today, -1);
     var count = 0;
@@ -117,6 +118,13 @@ DateTime dayOf(DateTime time) => DateTime(time.year, time.month, time.day);
 
 /// Not a number of hours, because some days have 23 or 25.
 DateTime dayAfter(DateTime day, int days) => DateTime(day.year, day.month, day.day + days);
+
+/// How many days there are from the day of [one] to that of the [other].
+int daysBetween(DateTime one, DateTime other) => DateTime.utc(
+  other.year,
+  other.month,
+  other.day,
+).difference(DateTime.utc(one.year, one.month, one.day)).inDays;
 
 /// A mistake from one of the games of the user.
 typedef Mistake = ({ReviewRow review, LibraryGame source, ReviewedMove move, GameReport report});
@@ -141,7 +149,10 @@ class Training extends Notifier<TrainingState> {
     reviews: {for (final kind in TrainingKind.values) kind: _table.readReviews(kind)},
     attempts: _table.readAttempts(),
     themes: _table.readThemes(),
-    inWoodpecker: WoodpeckerTable(ref.read(databaseProvider)).readTimes(),
+    inSets: [
+      ...WoodpeckerTable(ref.read(databaseProvider)).readTimes(),
+      ...SpacedTable(ref.read(databaseProvider)).readTimes(),
+    ],
     now: _now,
   );
 

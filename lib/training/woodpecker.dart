@@ -7,18 +7,13 @@ import 'package:rooklab/storage/new_id.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/storage/setting.dart';
 import 'package:rooklab/storage/woodpecker_table.dart';
+import 'package:rooklab/training/puzzle_sets.dart';
 import 'package:rooklab/training/puzzle_source.dart';
 import 'package:rooklab/training/puzzles.dart';
 import 'package:rooklab/training/training.dart';
 
 /// How a set is trained unless the user wants something else.
 const WoodpeckerPlan usualPlan = (cycles: 7, goal: 50, breakDays: 1, order: CycleOrder.same);
-
-/// How many puzzles a set can have.
-const setSizes = [25, 50, 100, 200, 500, 1000];
-
-/// Nobody thinks about a puzzle for longer. Whoever was away must not spoil the average.
-const longestTime = Duration(minutes: 15);
 
 /// Whether the next puzzle of a set comes by itself after one that was solved.
 final woodpeckerGoesOnProvider = SettingProvider<bool>(
@@ -112,8 +107,8 @@ final class WoodpeckerSet {
   int get highest => _row.highest;
   WoodpeckerPlan get plan => _row.plan;
 
-  /// Null if the puzzles are mixed.
-  PuzzleTheme? get theme => PuzzleTheme.values.asNameMap()[_row.theme];
+  /// Each puzzle is about at least one of them. Empty if they are mixed.
+  Set<PuzzleTheme> get themes => themesOf(_row.themes);
 
   /// The cycle that the user is in.
   Cycle? get open => switch (cycles.lastOrNull) {
@@ -237,24 +232,15 @@ final class SetHistory {
   }
 
   /// How the puzzles about each theme went in the cycle with this [number], those that went worst first.
-  List<({PuzzleTheme theme, int solved, int count})> byTheme(int number) {
+  List<ThemeResult> byTheme(int number) {
     final solved = {
       for (final attempt in attempts)
         if (attempt.cycle == number) attempt.puzzle: attempt.isSolved,
     };
-    final all = [
-      for (final theme in PuzzleTheme.values)
-        if ([
-              for (final puzzle in puzzles)
-                if (puzzle.themes.contains(theme)) ?solved[puzzle.id],
-            ]
-            case final results when results.isNotEmpty)
-          (theme: theme, solved: results.where((it) => it).length, count: results.length),
-    ];
-    return all..sort((a, b) {
-      final byShare = (a.solved / a.count).compareTo(b.solved / b.count);
-      return byShare != 0 ? byShare : b.count.compareTo(a.count);
-    });
+    return resultsByTheme([
+      for (final puzzle in puzzles)
+        if (solved[puzzle.id] case final isSolved?) (puzzle: puzzle, isSolved: isSolved),
+    ]);
   }
 
   /// The cycle with this [number] and the one [before] it, by the puzzles that were done in both. Null if there are none.
@@ -292,9 +278,6 @@ final class SetHistory {
     return sum;
   }
 }
-
-/// Which puzzles a set is made from.
-typedef PuzzleChoice = ({PuzzleTheme? theme, int lowest, int highest});
 
 final woodpeckerProvider = NotifierProvider<Woodpecker, List<WoodpeckerSet>>(Woodpecker.new);
 
@@ -365,29 +348,14 @@ class Woodpecker extends Notifier<List<WoodpeckerSet>> {
     required WoodpeckerPlan plan,
     required math.Random random,
   }) async {
-    final (:theme, :lowest, :highest) = choice;
-    final puzzles = <Puzzle>[];
-    for (final except in [_table.readNames(), const <String>{}]) {
-      if (puzzles.length == count) break;
-      puzzles.addAll(
-        await source.choose(
-          lowest: lowest,
-          highest: highest,
-          count: count - puzzles.length,
-          random: random,
-          theme: theme,
-          except: {...except, for (final puzzle in puzzles) puzzle.id},
-        ),
-      );
-    }
+    final puzzles = await choosePuzzlesOfSet(ref, source, choice, count: count, random: random);
     if (puzzles.isEmpty) return null;
-    puzzles.sort((a, b) => a.rating.compareTo(b.rating));
     final id = newId();
     _table.add(
       (
         id: id,
         name: name,
-        theme: theme?.name,
+        themes: namesOf(choice.themes),
         plan: plan,
         size: puzzles.length,
         lowest: puzzles.first.rating,

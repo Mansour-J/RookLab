@@ -53,10 +53,12 @@ import 'package:rooklab/own_puzzles/own_puzzles.dart';
 import 'package:rooklab/own_puzzles/puzzle_finder.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/own_puzzle_table.dart';
+import 'package:rooklab/storage/spaced_table.dart';
 import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/puzzles.dart';
 import 'package:rooklab/training/repertoire.dart';
 import 'package:rooklab/training/saved_repertoires.dart';
+import 'package:rooklab/training/spaced_repetition.dart';
 import 'package:rooklab/training/storm.dart';
 import 'package:rooklab/training/training.dart';
 import 'package:rooklab/training/woodpecker.dart';
@@ -71,6 +73,7 @@ import 'games.dart';
 import 'own_puzzles.dart';
 import 'post_hog.dart';
 import 'puzzles.dart';
+import 'spaced.dart';
 import 'updates.dart';
 import 'web.dart';
 import 'woodpecker.dart';
@@ -398,8 +401,11 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await check('woodpecker, empty');
   await go('woodpecker/new');
   await check('woodpecker, new set');
-  await tester.tapAndSettle(find.text('One theme'));
-  await check('woodpecker, new set about a theme');
+  await tester.tapAndSettle(find.text('Choose themes'));
+  await check('woodpecker, new set without a theme');
+  await tester.tapAndSettle(find.text('Fork'));
+  await tester.tapAndSettle(find.text('Pin'));
+  await check('woodpecker, new set about some themes');
   await tester.drag(find.byType(ListView).last, const Offset(0, -5000));
   await tester.pumpAndSettle();
   await check('woodpecker, plan of a new set');
@@ -427,7 +433,7 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   final resting = addSet(
     database,
     puzzles,
-    theme: PuzzleTheme.fork,
+    themes: {PuzzleTheme.fork},
     cycles: [for (var number = 1; number < 7; number++) cycle(700 / number, misses: 7 - number)],
     now: now,
   );
@@ -462,6 +468,79 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await check('woodpecker, a puzzle, missed');
   await go('woodpecker/gone');
   await check('woodpecker, no such set');
+
+  await go('spaced');
+  await check('spaced repetition, empty');
+  await go('spaced/new');
+  await check('spaced repetition, new set');
+  await tester.drag(find.byType(ListView).last, const Offset(0, -5000));
+  await tester.pumpAndSettle();
+  await check('spaced repetition, plan of a new set');
+  final slips = [
+    for (var i = 0; i < 4; i++) ...[knew(19 - 2 * i), missed(18 - 2 * i)],
+  ];
+  addSpacedSet(database, puzzles, name: 'New', now: now, id: 'new');
+  addSpacedSet(
+    database,
+    puzzles,
+    name: 'A set with quite a long name, as somebody might call it',
+    themes: {PuzzleTheme.fork, PuzzleTheme.pin, PuzzleTheme.skewer, PuzzleTheme.hangingPiece},
+    log: {
+      for (var i = 0; i < 6; i++) 's$i': [knew(100), knew(95), knew(80), knew(43), missed(i)],
+      's6': slips,
+      's7': [...slips, (0, SpacedEvent.paused, seconds: 0)],
+      'l0': [knew(9), knew(4, seconds: 700)],
+    },
+    plan: const SpacedPlan(slips: 4, inOneGo: 5),
+    now: now,
+    id: 'begun',
+  );
+  addSpacedSet(
+    database,
+    puzzles,
+    log: {
+      for (final puzzle in puzzles) puzzle.id: [knew(3)],
+    },
+    now: now,
+    id: 'waiting',
+  );
+  tester.container().invalidate(spacedProvider);
+  await go('spaced');
+  await check('spaced repetition, sets');
+  for (final id in ['new', 'begun', 'waiting']) {
+    await go('spaced/$id');
+    await check('spaced repetition, $id');
+    for (final part in ['in the middle', 'at the end']) {
+      await tester.drag(find.byType(ListView).last, Offset(0, part == 'at the end' ? -5000 : -600));
+      await tester.pumpAndSettle();
+      await check('spaced repetition, $id, $part');
+    }
+  }
+  await go('spaced/begun/options');
+  await check('spaced repetition, options');
+  for (final part in ['in the middle', 'at the end']) {
+    await tester.drag(find.byType(ListView).last, Offset(0, part == 'at the end' ? -5000 : -700));
+    await tester.pumpAndSettle();
+    await check('spaced repetition, options, $part');
+  }
+  addSpacedSet(database, [shortPuzzle('x')], now: now, id: 'one');
+  tester.container().invalidate(spacedProvider);
+  await go('spaced/one/train');
+  await check('spaced repetition, a puzzle');
+  await tester.tapAndSettle(find.text('Hint'));
+  await check('spaced repetition, a hint');
+  await tester.tapAndSettle(find.text('Show the move'));
+  await check('spaced repetition, a puzzle, missed');
+  await tester.tapAndSettle(find.text('Next puzzle'));
+  await tester.pump(const Duration(seconds: 1));
+  await tester.pumpAndSettle();
+  await check('spaced repetition, once more');
+  await tester.tapAndSettle(find.text('Hint'));
+  await tester.tapAndSettle(find.text('Show the move'));
+  await tester.tapAndSettle(find.text('Finish'));
+  await check('spaced repetition, at the end');
+  await go('spaced/gone');
+  await check('spaced repetition, no such set');
   await go('');
   await check('training, with sets');
 

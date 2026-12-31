@@ -30,10 +30,12 @@ import 'package:rooklab/online/players.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/files.dart';
 import 'package:rooklab/storage/preferences.dart';
+import 'package:rooklab/storage/spaced_table.dart';
 import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/puzzles.dart';
 import 'package:rooklab/training/repertoire.dart';
 import 'package:rooklab/training/saved_repertoires.dart';
+import 'package:rooklab/training/spaced_repetition.dart';
 import 'package:rooklab/training/training.dart';
 import 'package:rooklab/training/traps.dart';
 import 'package:rooklab/training/woodpecker.dart';
@@ -45,6 +47,7 @@ import '../test/support/books.dart';
 import '../test/support/engine.dart';
 import '../test/support/games.dart';
 import '../test/support/own_puzzles.dart';
+import '../test/support/spaced.dart';
 import '../test/support/web.dart';
 import '../test/support/woodpecker.dart';
 
@@ -245,6 +248,41 @@ class _Use {
       );
     }
     app.invalidate(woodpeckerProvider);
+    // One that is not begun, one with something of everything, and one with nothing to do for now.
+    const slips = SpacedPlan(slips: 3, inOneGo: 4, atOnce: 10);
+    for (final (name, plan, log) in <(String, SpacedPlan, List<List<Happened>>)>[
+      ('Not begun', const SpacedPlan(limit: 60, order: DueOrder.shuffled), []),
+      (
+        'Under way',
+        slips,
+        [
+          [knew(60), knew(55), knew(40), knew(8)],
+          [knew(20), missed(12), knew(11), missed(8), knew(7), missed(5), knew(4)],
+          [knew(9), missed(8), knew(3, seconds: 90)],
+          [missed(1)],
+          [knew(30), (3, SpacedEvent.paused, seconds: 0)],
+        ],
+      ),
+      (
+        'Waiting',
+        const SpacedPlan(newPlace: NewPlace.between, daysOff: [6, 7]),
+        [
+          for (var i = 0; i < 9; i++) [knew(0, seconds: 4)],
+        ],
+      ),
+    ]) {
+      final set = [for (var i = 0; i < 9; i++) puzzles[3000 + 200 * log.length + 11 * i]];
+      addSpacedSet(
+        app.read(databaseProvider),
+        set,
+        name: name,
+        themes: log.isEmpty ? {PuzzleTheme.fork, PuzzleTheme.pin, PuzzleTheme.skewer} : const {},
+        plan: plan,
+        log: {for (final (i, events) in log.indexed) set[i].id: events},
+        now: DateTime.now(),
+      );
+    }
+    app.invalidate(spacedProvider);
     database.execute('UPDATE reviews SET due_at = 1');
     training.refresh();
     await _settle();

@@ -12,7 +12,9 @@ import 'package:rooklab/storage/own_puzzle_table.dart';
 import 'package:rooklab/storage/people_table.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/storage/repertoire_table.dart';
+import 'package:rooklab/storage/spaced_table.dart';
 import 'package:rooklab/storage/woodpecker_table.dart';
+import 'package:rooklab/training/puzzles.dart';
 import 'package:rooklab/training/woodpecker.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
@@ -21,6 +23,7 @@ import 'package:sqlite3/sqlite3.dart';
 import '../support/files.dart';
 import '../support/own_puzzles.dart';
 import '../support/puzzles.dart';
+import '../support/spaced.dart';
 import '../support/woodpecker.dart';
 
 /// A device with the app on it.
@@ -195,6 +198,60 @@ void main() {
       expect((cycle.solved, cycle.missed, cycle.time), (1, 1, const Duration(seconds: 13)));
       expect(cycle.startedAt, now.subtract(const Duration(hours: 1)));
       expect(cycle.isEnded, isTrue);
+    }
+  });
+
+  test('puts sets for spaced repetition together', () async {
+    final now = DateTime(2026, 5, 20, 12);
+    final puzzles = [shortPuzzle('a'), shortPuzzle('b')];
+    final (there, here) = (await _Device.make(), await _Device.make());
+    for (final name in ['deleted here', 'deleted there', 'changed there', 'changed here']) {
+      for (final (device, log) in [
+        (there, [knew(9), missed(4)]),
+        (here, [knew(9), knew(2)]),
+      ]) {
+        addSpacedSet(
+          device.database,
+          puzzles,
+          name: name,
+          id: name,
+          themes: {PuzzleTheme.fork, PuzzleTheme.pin},
+          log: {'a': log},
+          now: now,
+        );
+      }
+    }
+    final (theirs, ours) = (SpacedTable(there.database), SpacedTable(here.database));
+    final soon = now.add(const Duration(days: 1));
+    final later = now.add(const Duration(days: 2));
+    const plan = SpacedPlan(atOnce: 10, daysOff: [7]);
+    addSpacedSet(there.database, [shortPuzzle('c')], name: 'New', id: 'only there', now: now);
+    ours
+      ..delete('deleted here', now: soon)
+      ..change('changed there', name: 'Early', plan: const SpacedPlan(), now: soon)
+      ..change('changed here', name: 'Late', plan: const SpacedPlan(), now: later);
+    theirs
+      ..delete('deleted there', now: soon)
+      ..change('changed there', name: 'Late', plan: plan, now: later)
+      ..change('changed here', name: 'Early', plan: plan, now: soon);
+
+    final bytes = there.backup.make();
+    for (final _ in ['once', 'twice']) {
+      await here.backup.restore(bytes);
+      expect(
+        {for (final set in ours.readSets()) set.id: (set.name, set.themes, set.plan)},
+        {
+          'changed there': ('Late', 'fork pin', plan),
+          'changed here': ('Late', 'fork pin', const SpacedPlan()),
+          'only there': ('New', null, const SpacedPlan()),
+        },
+      );
+      expect(here.read('SELECT count(*) FROM spaced_puzzles'), [5]);
+      // Everything that happened on either device, once, in its order.
+      expect(
+        [for (final row in ours.readLog('changed there')) (row.at.day, row.event)],
+        [(11, SpacedEvent.solved), (16, SpacedEvent.missed), (18, SpacedEvent.solved)],
+      );
     }
   });
 
