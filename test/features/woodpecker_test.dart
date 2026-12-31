@@ -487,7 +487,7 @@ void main() {
   testWidgets('its name, its plan and what holds for all sets can change', (tester) async {
     await tester.startWith();
     await tester.openSet([]);
-    await tester.tapAndSettle(find.byTooltip('Options'));
+    await tester.chooseFromMenu('Options');
     await tester.enterText(find.byType(TextField), 'Knights');
     tester.widget<Slider>(find.byType(Slider).first).onChangeEnd!(2);
     await tester.pumpAndSettle();
@@ -499,7 +499,7 @@ void main() {
     expect(tester.container().read(woodpeckerClockProvider), isFalse);
 
     // Without a name, it keeps its own.
-    await tester.tapAndSettle(find.byTooltip('Options'));
+    await tester.chooseFromMenu('Options');
     await tester.enterText(find.byType(TextField), ' ');
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();

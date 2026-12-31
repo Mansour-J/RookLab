@@ -87,13 +87,15 @@ class _WoodpeckerSetScreenState extends ConsumerState<WoodpeckerSetScreen> {
       onBack: close,
       backLabel: l10n.backToSets,
       actions: [
-        IconButton(
-          onPressed: () => context.go('${setLocation(set.id)}/options'),
-          tooltip: l10n.setOptions,
-          icon: const Icon(Icons.tune),
-        ),
         MenuAnchor(
           menuChildren: [
+            AsButton(
+              child: MenuItemButton(
+                onPressed: () => context.go('${setLocation(set.id)}/options'),
+                leadingIcon: const Icon(Icons.tune),
+                child: Text(l10n.setOptions),
+              ),
+            ),
             if (set.open != null)
               AsButton(
                 child: MenuItemButton(
