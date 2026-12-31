@@ -64,7 +64,7 @@ final playerEntriesProvider = Provider.autoDispose.family<List<PlayerEntry>, Gam
       if (ref.watch(playerGamesProvider(account).exists))
         for (final game in ref.watch(playerGamesProvider(account).select((it) => it.games)))
           (account: account, game: game),
-  ];
+  ]..sort((a, b) => b.game.playedAt.compareTo(a.game.playedAt));
   final library = ref.watch(groupedGamesProvider(group));
   final byLink = {for (final game in library) ?game.row.link: game.row};
   final onlineLinks = {for (final (:game, account: _) in online) game.link};
@@ -82,7 +82,7 @@ final playerEntriesProvider = Provider.autoDispose.family<List<PlayerEntry>, Gam
         PlayerEntry(row: row, side: side, date: _knownDate(row.date)),
   ];
   if (group is OtherGames) return entries;
-  // Those of one day stay in the order that they have.
+  // Those of one day stay in the order that they have. Only the sites say at what time a game was played.
   final order = [for (var i = 0; i < entries.length; i++) i]
     ..sort(
       (a, b) => switch (entries[b].date.compareTo(entries[a].date)) {

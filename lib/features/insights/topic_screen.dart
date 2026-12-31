@@ -26,6 +26,7 @@ class TopicScreen extends ConsumerWidget {
     required this.group,
     required this.path,
     required this.parent,
+    this.isAboutAll = false,
   });
 
   final GameGroup group;
@@ -36,10 +37,13 @@ class TopicScreen extends ConsumerWidget {
 
   final String topicId;
 
+  /// Whether all games count, as on the page that led here.
+  final bool isAboutAll;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final insights = ref.watch(insightsProvider(group));
+    final insights = ref.watch(isAboutAll ? allInsightsProvider(group) : insightsProvider(group));
     final isComplete = ref.watch(insightGamesProvider(group).select((state) => state.isComplete));
     final topic = insights.topic(topicId);
     final occurrences = topic == null ? const <Occurrence>[] : insights.of(topic);
@@ -76,7 +80,8 @@ class TopicScreen extends ConsumerWidget {
                           if (topic.isAboutMistakes) ...[
                             const SizedBox(height: 12),
                             FilledButton.icon(
-                              onPressed: () => practise(context, ref, group: group, topic: topic),
+                              onPressed: () =>
+                                  practise(context, ref, insights: insights, topic: topic),
                               icon: const Icon(Icons.replay),
                               label: Text(l10n.practiseThese),
                             ),

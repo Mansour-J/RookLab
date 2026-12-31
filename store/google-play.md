@@ -76,7 +76,7 @@ BOARD AND ENGINE
 • More than 180 boards and 140 sets of pieces, light and dark
 • Made for phones and tablets
 
-Most of the app works without the internet. It needs a connection to get games from Lichess and Chess.com, and to download Maia, more puzzles or free books, which it only does when you say so.
+Most of the app works without the internet. It needs a connection to get games from Lichess and Chess.com, when you look at them, and to download Maia, more puzzles or free books, which it only does when you say so.
 
 RookLab is free software under the GNU General Public License, version 3: https://github.com/Mansour-J/RookLab
 

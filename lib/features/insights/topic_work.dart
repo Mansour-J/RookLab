@@ -5,10 +5,8 @@ import 'package:rooklab/chessboard/play_from.dart';
 import 'package:rooklab/engine/engine_limit.dart';
 import 'package:rooklab/exercises/practice_view.dart';
 import 'package:rooklab/insights/insights.dart';
-import 'package:rooklab/insights/insights_provider.dart';
 import 'package:rooklab/insights/topic.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
-import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/library/game_report.dart';
 import 'package:rooklab/notation/game_title.dart';
@@ -67,16 +65,15 @@ extension TopicWork on Topic {
 ({String label, VoidCallback start})? workOn(
   BuildContext context,
   WidgetRef ref, {
-  required GameGroup group,
+  required Insights insights,
   required Finding finding,
 }) {
   final l10n = AppLocalizations.of(context);
-  final insights = ref.watch(insightsProvider(group));
   switch (finding) {
     case Finding.oneMistake || Finding.missedMates || Finding.hurry || Finding.weakPart:
       return (
         label: l10n.practiseThese,
-        start: () => practise(context, ref, group: group, topic: finding),
+        start: () => practise(context, ref, insights: insights, topic: finding),
       );
     case Finding.opening:
       final key = insights.weakOpening?.key;
@@ -111,11 +108,10 @@ const _maxPractice = 10;
 void practise(
   BuildContext context,
   WidgetRef ref, {
-  required GameGroup group,
+  required Insights insights,
   required Topic topic,
 }) {
   final l10n = AppLocalizations.of(context);
-  final insights = ref.read(insightsProvider(group));
   final sides = {for (final game in insights.games) game.row.id: game.side};
   final moments = <PracticeMoment>[];
   for (final occurrence in insights.of(topic)) {

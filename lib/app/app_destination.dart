@@ -1,17 +1,20 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/window_size.dart';
+import 'package:rooklab/features/board/board_location.dart';
 import 'package:rooklab/features/board/board_menu.dart';
 import 'package:rooklab/features/books/book_reader_screen.dart';
 import 'package:rooklab/features/books/book_screen.dart';
 import 'package:rooklab/features/books/books_screen.dart';
 import 'package:rooklab/features/games/games_screen.dart';
 import 'package:rooklab/features/games/group_location.dart';
+import 'package:rooklab/features/games/own_games_screen.dart';
 import 'package:rooklab/features/games/player_icon.dart';
 import 'package:rooklab/features/games/player_screen.dart';
 import 'package:rooklab/features/games/report_screen.dart';
 import 'package:rooklab/features/games/who_are_you.dart';
 import 'package:rooklab/features/insights/insights_tab.dart';
+import 'package:rooklab/features/insights/main_finding.dart';
 import 'package:rooklab/features/insights/topic_screen.dart';
 import 'package:rooklab/features/openings/openings_screen.dart';
 import 'package:rooklab/features/openings/played_tab.dart';
@@ -26,10 +29,13 @@ import 'package:rooklab/features/settings/marks_introduction.dart';
 import 'package:rooklab/features/settings/marks_screen.dart';
 import 'package:rooklab/features/settings/settings_part.dart';
 import 'package:rooklab/features/settings/settings_screen.dart';
-import 'package:rooklab/features/training/mistakes_screen.dart';
+import 'package:rooklab/features/training/mistakes_card.dart';
 import 'package:rooklab/features/training/new_set_screen.dart';
+import 'package:rooklab/features/training/own_games_progress.dart';
+import 'package:rooklab/features/training/own_games_words.dart';
 import 'package:rooklab/features/training/own_puzzle_list.dart';
 import 'package:rooklab/features/training/own_puzzle_screen.dart';
+import 'package:rooklab/features/training/own_puzzle_words.dart' show ownPuzzlesLocation;
 import 'package:rooklab/features/training/own_puzzles_screen.dart';
 import 'package:rooklab/features/training/progress_parts.dart';
 import 'package:rooklab/features/training/progress_screen.dart';
@@ -52,6 +58,7 @@ import 'package:rooklab/features/training/woodpecker_train_screen.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/online/online_game.dart';
+import 'package:rooklab/training/due.dart';
 import 'package:rooklab/training/puzzles.dart';
 
 /// The places the main navigation leads to, in order. The app starts with the first, and going back leads
@@ -77,7 +84,7 @@ enum AppDestination {
   String label(AppLocalizations l10n) => switch (this) {
     play => l10n.destinationPlay,
     games => l10n.destinationGames,
-    training => l10n.destinationTraining,
+    training => l10n.destinationToday,
     books => l10n.destinationBooks,
     settings => l10n.destinationSettings,
   };
@@ -85,7 +92,10 @@ enum AppDestination {
   Widget get screen => switch (this) {
     play => const PlayScreen(),
     games => _games(null, PlayerTab.games),
-    training => const TrainingScreen(boardMenu: BoardMenu()),
+    training => TrainingScreen(
+      boardMenu: const BoardMenu(),
+      openBoard: (context) => context.go(boardLocation),
+    ),
     books => const BooksScreen(boardMenu: BoardMenu()),
     settings => _settings(null),
   };
@@ -182,9 +192,9 @@ enum AppDestination {
   ];
 
   /// All games of the user, wherever they were played. They are below every page that leads there, so that going back
-  /// leads to where the user was.
-  static List<GoRoute> _insightsBelow(AppDestination destination) {
-    final location = '${destination.path}/insights';
+  /// leads to where the user was. That page is at [parent].
+  static List<GoRoute> _insightsBelow(String parent) {
+    final location = '$parent/insights';
     return _tabsOf(
       path: 'insights',
       isOfUser: true,
@@ -196,8 +206,8 @@ enum AppDestination {
           group,
           tab,
           location: location,
-          parent: destination.path,
-          // The training leads here, and is no reason to ask the sites.
+          parent: parent,
+          // The page before this one has asked the sites already, or was no reason to.
           isChosen: false,
         ),
       ),
@@ -296,7 +306,7 @@ enum AppDestination {
       ..._pageAbout(path: 'players/:site/:name', groupOf: _playerIn),
       ..._pageAbout(path: 'people/:person', groupOf: _personIn),
       ..._pageAbout(path: 'other', groupOf: (_) => const OtherGames()),
-      ..._insightsBelow(games),
+      ..._insightsBelow(games.path),
       _report(),
     ],
     training => [
@@ -369,21 +379,64 @@ enum AppDestination {
         ],
       ),
       GoRoute(
-        path: 'own',
-        builder: (_, _) => OwnPuzzlesScreen(
-          iconOf: (player) => PlayerIcon(site: player.site, name: player.name),
-          whoAreYou: const WhoAreYou(),
+        path: 'today',
+        builder: (_, _) => const TodayScreen(part: DuePart.withoutMistakes),
+      ),
+      GoRoute(
+        path: 'games',
+        builder: (_, _) => OwnGamesScreen(
+          location: ownGamesLocation,
+          puzzlesLocation: ownPuzzlesLocation,
+          mistakes: ({required shape, required boardSize, required analyse}) =>
+              MistakesCard(shape: shape, boardSize: boardSize, analyse: analyse),
+          finding: const MainFinding(
+            UserGames(),
+            path: '$ownGamesLocation/finding',
+            isAboutAll: true,
+          ),
+          accuracy: const GamesAccuracy(),
         ),
         routes: [
-          _ownPuzzles('other', (_) => const OtherGames()),
-          _ownPuzzles('players/:site/:name', _playerIn),
+          GoRoute(
+            path: 'mistakes',
+            builder: (_, _) => const TodayScreen(part: DuePart.mistakes, parent: ownGamesLocation),
+          ),
+          _report('game/:id'),
+          GoRoute(
+            path: 'own',
+            builder: (_, _) => OwnPuzzlesScreen(
+              iconOf: (player) => PlayerIcon(site: player.site, name: player.name),
+              whoAreYou: const WhoAreYou(),
+            ),
+            routes: [
+              _ownPuzzles('other', (_) => const OtherGames()),
+              _ownPuzzles('players/:site/:name', _playerIn),
+            ],
+          ),
+          ..._insightsBelow(ownGamesLocation),
+          // What the page itself says about the games, so that going back leads there, and not to everything else.
+          GoRoute(
+            path: 'finding/:topic',
+            builder: (_, state) => TopicScreen(
+              state.pathParameters['topic']!,
+              group: const UserGames(),
+              path: '$ownGamesLocation/finding',
+              parent: ownGamesLocation,
+              isAboutAll: true,
+            ),
+            routes: [_report()],
+          ),
         ],
       ),
-      GoRoute(path: 'today', builder: (_, _) => const TodayScreen()),
-      GoRoute(
-        path: 'mistakes',
-        builder: (_, _) => const MistakesScreen(whoAreYou: WhoAreYou()),
-      ),
+      // The first page led to each of these once. Now they are below the page about the games of the user, so that going
+      // back leads there.
+      for (final moved in const ['mistakes', 'own', 'insights'])
+        for (final rest in const ['', '/:rest(.*)'])
+          GoRoute(
+            path: '$moved$rest',
+            redirect: (_, state) =>
+                '${state.uri}'.replaceFirst('/training/$moved', '$ownGamesLocation/$moved'),
+          ),
       GoRoute(
         path: 'openings',
         builder: (_, _) => const OpeningsScreen(),
@@ -434,7 +487,6 @@ enum AppDestination {
           ),
         ],
       ),
-      ..._insightsBelow(training),
     ],
     books => [
       GoRoute(

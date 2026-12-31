@@ -36,12 +36,13 @@ class AppShell extends StatefulWidget {
     ['board', ...] => true,
     ['games' || 'training', ..., 'game', _] => true,
     ['games' || 'training', ..., 'insights', _, _] => true,
-    ['training', 'puzzles' || 'streak' || 'storm' || 'today' || 'mistakes' || 'openings', ...] =>
-      true,
+    ['training', 'games', 'finding', _, _] => true,
+    ['training', 'puzzles' || 'streak' || 'storm' || 'today' || 'openings', ...] => true,
+    ['training', 'games', 'mistakes'] => true,
+    ['training', 'games', 'own', ..., 'puzzle'] => true,
     ['training', 'repertoire' || 'traps', _, ...] => true,
     ['training', 'progress', 'puzzles'] => true,
     ['training', 'woodpecker' || 'spaced', _, 'train' || 'more'] => true,
-    ['training', 'own', ..., 'puzzle'] => true,
     ['books', _, _] => true,
     _ => false,
   };
@@ -49,13 +50,14 @@ class AppShell extends StatefulWidget {
   /// Whether the page at an address is for exercises. It stays without the bar from before the first of them is there
   /// until the user has seen how it went, so that nothing moves in between.
   static bool isForExercises(String location) => switch (Uri.parse(location).pathSegments) {
-    ['training', 'puzzles' || 'streak' || 'storm' || 'today' || 'mistakes', ...] => true,
+    ['training', 'puzzles' || 'streak' || 'storm' || 'today', ...] => true,
+    ['training', 'games', 'mistakes'] => true,
+    ['training', 'games', 'own', ..., 'puzzle'] => true,
     ['training', 'openings', 'repeat'] => true,
     ['training', 'repertoire', _, 'train' || 'lines'] => true,
     ['training', 'traps', _] => true,
     ['training', 'progress', 'puzzles'] => true,
     ['training', 'woodpecker' || 'spaced', _, 'train' || 'more'] => true,
-    ['training', 'own', ..., 'puzzle'] => true,
     _ => false,
   };
 

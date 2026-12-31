@@ -117,8 +117,7 @@ void main() {
 
   testWidgets('from no set to the end of its first cycle', (tester) async {
     await tester.startWith(puzzles: _three);
-    await tester.openAt('/training');
-    await tester.tapAndSettle(find.text('Puzzle sets'));
+    await tester.openAt('/training/sets');
     expect(find.text('You have no sets of puzzles yet.'), findsOneWidget);
     await tester.tapAndSettle(tester.button('Create a set'));
 

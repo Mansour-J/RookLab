@@ -8,6 +8,7 @@ import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/spaced_table.dart';
 import 'package:rooklab/storage/training_table.dart';
 import 'package:rooklab/training/due.dart';
+import 'package:rooklab/training/memory.dart';
 import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/puzzles.dart';
 import 'package:rooklab/training/repertoire.dart';
@@ -75,7 +76,9 @@ void main() {
     return id;
   }
 
-  Waiting waiting([DuePart part = DuePart.all]) => container.read(waitingProvider(part));
+  Waiting waiting([DuePart part = DuePart.withoutMistakes]) =>
+      container.read(waitingProvider(part));
+  List<Due> allDue() => container.read(dueProvider);
   List<Due> due(DuePart part) => container.read(duePartProvider(part));
   void answer(String set, String puzzle, {bool isSolved = true}) => container
       .read(spacedProvider.notifier)
@@ -85,11 +88,10 @@ void main() {
     addMistakes();
     training().addOpening(const OpeningLine(Side.white, 'e4 e5 Nf3'));
     addSpaced('set', due: 2);
-    expect(due(DuePart.all), container.read(dueProvider));
-    expect(due(DuePart.all), hasLength(5));
+    expect(allDue(), hasLength(5));
     expect(due(DuePart.mistakes), everyElement(isA<DueMistake>()));
     expect(due(DuePart.mistakes), hasLength(2));
-    expect(due(DuePart.withoutMistakes), due(DuePart.all).sublist(2));
+    expect(due(DuePart.withoutMistakes), allDue().sublist(2));
   });
 
   group('the new puzzles of a set for today', () {
@@ -108,6 +110,19 @@ void main() {
       now = now.add(const Duration(days: 1));
       training().refresh();
       expect(waiting().fresh, isNotNull);
+    });
+
+    test('are no more than the user wants in one go, and then come the others', () {
+      final plan = withDaily(const SpacedPlan(), 8).change(inOneGo: 5);
+      final daily = dailyWith(plan);
+      expect(daily, inExclusiveRange(5, 10));
+      addSpaced('set', plan: plan);
+      final first = waiting().fresh!.puzzles;
+      expect(first, hasLength(5));
+      for (final it in first) {
+        answer('set', it.puzzle.id);
+      }
+      expect(waiting().fresh!.puzzles, hasLength(daily - 5));
     });
 
     test('are none while too many are being learned', () {
@@ -153,7 +168,6 @@ void main() {
     }
     container.invalidate(woodpeckerProvider);
     expect(waiting().cycle!.name, 'later');
-    expect(waiting(DuePart.withoutMistakes).cycle!.name, 'later');
     expect(waiting(DuePart.mistakes), (fresh: null, cycle: null));
   });
 
@@ -168,7 +182,7 @@ void main() {
     answer('set', 'set1');
     expect(tomorrow().whereType<DuePuzzle>().map((it) => it.puzzle.puzzle.id), ['set0']);
     expect(tomorrow().whereType<DueTrap>(), hasLength(1));
-    expect(due(DuePart.all), isEmpty);
+    expect(allDue(), isEmpty);
   });
 
   group('the board with which something begins', () {
@@ -189,7 +203,7 @@ void main() {
 
     test('has the first move of the other side on it, as the user will see it', () async {
       addSpaced('set', due: 1);
-      final puzzle = (await boardOf(due(DuePart.all).single))!;
+      final puzzle = (await boardOf(allDue().single))!;
       expect(puzzle.fen, startsWith('6k1/5ppp/8/8/8/8/1r3PPP/3R2K1 w'));
       expect((puzzle.lastMove!.uci, puzzle.side), ('a2b2', Side.white));
 

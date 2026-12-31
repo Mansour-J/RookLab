@@ -129,9 +129,10 @@ void main() {
     expect(tester.mistakes, before);
   });
 
+  const insights = '/training/games/insights';
   for (final (page, path, analyse) in [
-    ('Your mistakes', '/training/mistakes', (int count) => 'Analyse $count games'),
-    ('What your games say', '/training/insights', (int count) => '$count games not analysed'),
+    ('Learn from your own games', '/training/games', 'Analyse 3 games'),
+    ('What your games say', insights, '3 games not analysed'),
   ]) {
     group('the page “$page”', () {
       testWidgets('lists the players that the user could be', (tester) async {
@@ -174,36 +175,37 @@ void main() {
           Side.white,
         ]);
         // They are not analysed yet, so that is what comes next.
-        expect(find.text(analyse(3)), findsOneWidget);
-      });
-
-      testWidgets('asks for a player if there is nobody', (tester) async {
-        await tester.startApp(onBoard: false);
-        addSite('ada');
-        await tester.openAt(path);
-        expect(find.text('Which of these is you?'), findsNothing);
-        await tester.tapAndSettle(find.text('Add yourself'));
-        await tester.answer('ada');
-        expect(tester.player('ada')!.isUser, isTrue);
-
-        // Its games were loaded already, so they can be analysed from there.
-        await tester.openAt(path);
-        await tester.tap(find.textContaining('Analyse'));
-        await tester.pump(const Duration(seconds: 1));
-        await tester.pump(const Duration(seconds: 1));
-        expect(find.textContaining('Analysing. '), findsOneWidget);
-        expect(tester.library.state, hasLength(2));
-      });
-
-      testWidgets('leads to somebody else than those', (tester) async {
-        await tester.startApp(onBoard: false);
-        tester.container().read(playersProvider.notifier).see(GameSite.lichess, 'magnus');
-        await tester.openAt(path);
-        await tester.tapAndSettle(find.text('Somebody else'));
-        expect(find.byType(AlertDialog), findsOneWidget);
-        await tester.tapAndSettle(find.text('Cancel'));
-        expect(tester.player('magnus')!.isUser, isFalse);
+        expect(find.text(analyse), findsOneWidget);
       });
     });
   }
+
+  // On the page about the own games, there is a field for the name instead.
+  testWidgets('the insights ask for a player if there is nobody', (tester) async {
+    await tester.startApp(onBoard: false);
+    addSite('ada');
+    await tester.openAt(insights);
+    expect(find.text('Which of these is you?'), findsNothing);
+    await tester.tapAndSettle(find.text('Add yourself'));
+    await tester.answer('ada');
+    expect(tester.player('ada')!.isUser, isTrue);
+
+    // Its games were loaded already, so they can be analysed from there.
+    await tester.openAt(insights);
+    await tester.tap(find.textContaining('Analyse'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining('Analysing. '), findsOneWidget);
+    expect(tester.library.state, hasLength(2));
+  });
+
+  testWidgets('the insights lead to somebody else than those', (tester) async {
+    await tester.startApp(onBoard: false);
+    tester.container().read(playersProvider.notifier).see(GameSite.lichess, 'magnus');
+    await tester.openAt(insights);
+    await tester.tapAndSettle(find.text('Somebody else'));
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tester.tapAndSettle(find.text('Cancel'));
+    expect(tester.player('magnus')!.isUser, isFalse);
+  });
 }

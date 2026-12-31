@@ -80,8 +80,6 @@ final class DuePuzzle extends Due {
 
 /// What a page that repeats things is about.
 enum DuePart {
-  all,
-
   /// Only the mistakes from the user's own games.
   mistakes,
 
@@ -89,7 +87,6 @@ enum DuePart {
   withoutMistakes;
 
   bool _has(Due due) => switch (this) {
-    all => true,
     mistakes => due is DueMistake,
     withoutMistakes => due is! DueMistake,
   };
@@ -140,7 +137,7 @@ const maxAtOnce = 20;
 
 /// What the user can go on with once all that is due is done. Nobody has to, so none of it is [Due].
 typedef Waiting = ({
-  /// The new puzzles of a set for today.
+  /// The new puzzles of a set for today, but no more than the user wants in one go. The others wait until these are done.
   ({SpacedSet set, List<SpacedPuzzle> puzzles})? fresh,
 
   /// A set with a cycle that the user is in.
@@ -158,7 +155,9 @@ final waitingProvider = Provider.family<Waiting, DuePart>((ref, part) {
   final fresh = [
     // What the user has begun comes before a set that they have only made.
     for (final set in [...sets.where((it) => it.isBegun), ...sets.where((it) => !it.isBegun)])
-      if (set.newOn(today) case final puzzles when puzzles.isNotEmpty) (set: set, puzzles: puzzles),
+      if (set.newOn(today).take(set.plan.inOneGo).toList() case final puzzles
+          when puzzles.isNotEmpty)
+        (set: set, puzzles: puzzles),
   ];
   final open = ref.watch(woodpeckerProvider).where((set) => set.open != null).toList()
     // The one that they worked on last.

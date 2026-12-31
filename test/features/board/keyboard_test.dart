@@ -30,7 +30,7 @@ final _iconNames = {
   Icons.query_stats: 'analyse',
   Icons.list_alt: 'Games',
   Icons.menu_book_outlined: 'Books',
-  Icons.school: 'Training',
+  Icons.school: 'Today',
   Icons.settings_outlined: 'Settings',
 };
 
@@ -220,7 +220,7 @@ void main() {
       'end',
       'flip',
       'engine',
-      'Training',
+      'Today',
       'Play',
       'Games',
       'Books',

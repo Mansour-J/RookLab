@@ -234,10 +234,10 @@ void main() {
       ('/training/puzzles', 'puzzles'),
       ('/training/streak', 'streak'),
       ('/training/storm', 'storm'),
-      ('/training/mistakes', 'mistakes'),
+      ('/training/games/mistakes', 'mistakes'),
       ('/training/openings', 'openings'),
       ('/training/traps', 'traps'),
-      ('/training/own', 'own_puzzles'),
+      ('/training/games/own', 'own_puzzles'),
     ]) {
       await tester.openAt(location);
       expect(await tester.takeTold(), ['app:area_use {area: $area}'], reason: location);
@@ -252,7 +252,7 @@ void main() {
     'names the engine, a game, a book and the look when they are used',
     (tester) async {
       await tester.startCounted();
-      for (final destination in ['Play', 'Books', 'Settings', 'Games', 'Training']) {
+      for (final destination in ['Play', 'Books', 'Settings', 'Games', 'Today']) {
         await tester.openScreen(destination);
       }
       expect(await tester.takeTold(), isEmpty);
@@ -660,7 +660,7 @@ void main() {
   _testEvent(EventKind.changeUndo, 'is also counted for a decision about a puzzle', (tester) async {
     await tester.startCounted(screen: Screens.desktop);
     await tester.addOwnPuzzles(2);
-    await tester.openAt('/training/own/other/puzzle?id=0');
+    await tester.openAt('/training/games/own/other/puzzle?id=0');
     await tester.takeTold();
     await tester.pressKey(LogicalKeyboardKey.keyL);
     await tester.tapAndSettle(find.byTooltip('Undo'));
@@ -684,10 +684,10 @@ void main() {
   ) async {
     await tester.startCounted(screen: Screens.desktop);
     await tester.addOwnPuzzles(2);
-    await tester.openAt('/training/own/other/puzzle?id=0');
+    await tester.openAt('/training/games/own/other/puzzle?id=0');
     await tester.takeTold();
     await tester.pressKey(LogicalKeyboardKey.keyL);
-    await tester.openAt('/training/own/other/puzzle?show=leftOut&id=0');
+    await tester.openAt('/training/games/own/other/puzzle?show=leftOut&id=0');
     await tester.pressKey(LogicalKeyboardKey.keyL);
     expect(await tester.takeTold(), [
       'training:puzzle_decide {decision: leave_out}',
@@ -1050,11 +1050,17 @@ void main() {
       ('/games/insights/cause-tactic', Area.insights),
       ('/games/insights/games', Area.games),
       ('/games/insights/games/game/1', Area.games),
-      ('/training/insights/plays', Area.games),
-      ('/training/insights/ratings', Area.games),
+      ('/training/games/insights/plays', Area.games),
+      ('/training/games/insights/ratings', Area.games),
+      ('/training/games/insights/games/game/1', Area.games),
+      ('/training/games/insights', Area.insights),
+      ('/training/games/game/1', Area.games),
+      ('/training/games/finding/cause-tactic', Area.insights),
+      ('/training/games/mistakes', Area.mistakes),
+      ('/training/games', null),
       ('/training/openings/repeat', Area.openings),
       ('/training/traps/legal', Area.traps),
-      ('/training/own/other/puzzle', Area.ownPuzzles),
+      ('/training/games/own/other/puzzle', Area.ownPuzzles),
       ('/training/woodpecker/1/train', Area.woodpecker),
       ('/training/spaced/1/train', Area.spaced),
     ]) {

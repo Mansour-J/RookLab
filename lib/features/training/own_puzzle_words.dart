@@ -1,13 +1,15 @@
 import 'package:dartchess/dartchess.dart' show Side;
+import 'package:rooklab/features/training/own_games_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/notation/date_words.dart';
 import 'package:rooklab/own_puzzles/own_puzzle.dart';
+import 'package:rooklab/own_puzzles/own_puzzles.dart';
 import 'package:rooklab/storage/game_table.dart';
 import 'package:rooklab/storage/own_puzzle_table.dart';
 
 /// The page with the players whose games there are puzzles from.
-const ownPuzzlesLocation = '/training/own';
+const ownPuzzlesLocation = '$ownGamesLocation/own';
 
 /// What is shown of somebody's puzzles.
 enum PuzzleLane {
@@ -64,10 +66,6 @@ extension PuzzlesToTrain on Iterable<OwnPuzzle> {
           if (results[puzzle.id] == result) puzzle,
     ];
   }
-
-  /// How many were not solved the last time, or never tried.
-  int unsolved(Map<String, bool> results) =>
-      inLane(PuzzleLane.training).where((puzzle) => !(results[puzzle.id] ?? false)).length;
 
   String statusInWords(AppLocalizations l10n, Map<String, bool> results) =>
       l10n.ownPuzzlesStatus(inLane(PuzzleLane.training).length, unsolved(results));

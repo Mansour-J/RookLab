@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/accents.dart';
 import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/theme.dart';
+import 'package:rooklab/features/training/own_games_words.dart';
 import 'package:rooklab/features/training/own_puzzle_words.dart';
 import 'package:rooklab/features/training/puzzle_search.dart';
 import 'package:rooklab/features/training/training_page.dart';
@@ -28,6 +29,8 @@ class OwnPuzzlesScreen extends ConsumerWidget {
     final players = ref.watch(puzzlePlayersProvider);
     return TrainingPage(
       title: l10n.ownPuzzles,
+      onBack: () => context.go(ownGamesLocation),
+      backLabel: l10n.back,
       child: players.isEmpty
           ? TrainingMessage(l10n.noAnalysedGames, icon: Icons.lightbulb_outline, action: whoAreYou)
           : ListView(

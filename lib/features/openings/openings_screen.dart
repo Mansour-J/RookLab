@@ -73,7 +73,7 @@ class _Header extends ConsumerWidget {
         children: [
           IconButton(
             onPressed: () => context.go('/training'),
-            tooltip: l10n.backToTraining,
+            tooltip: l10n.backToToday,
             icon: const Icon(Icons.arrow_back),
           ),
           const SizedBox(width: 4),

@@ -271,7 +271,9 @@ void main() {
       await tester.start(screen: screen);
       tester.addSpaced('Mixed', due: 2);
       await tester.openAt('/training');
-      expect(find.text('2 to repeat today'), findsWidgets);
+      // The card and the row of the sets say the same.
+      expect(find.text('2 to repeat'), findsOneWidget);
+      expect(find.text('2 to repeat, 4 new'), findsOneWidget);
       expect(
         find.textContaining('Then 4 new ones, if you want', findRichText: true),
         findsOneWidget,

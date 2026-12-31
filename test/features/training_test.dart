@@ -1,4 +1,5 @@
 import 'package:dartchess/dartchess.dart';
+import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,19 +28,10 @@ import '../support/games.dart';
 import '../support/puzzles.dart';
 import '../support/texts.dart';
 
-/// As wide as a phone, and high enough to see everything at once.
-const _highPhone = Size(412, 1400);
-
 extension on WidgetTester {
-  Future<void> openTraining(String entry) async {
-    await openScreen('Training');
-    // What is further down is not there before somebody scrolls. A group can have the same name as its first entry.
-    if (find.text(entry).evaluate().isEmpty) {
-      await scrollUntilVisible(find.text(entry), 200, scrollable: find.byType(Scrollable).last);
-    }
-    await ensureVisible(find.text(entry).last);
-    await pumpAndSettle();
-    await tapAndSettle(find.text(entry).last);
+  /// Opens a page of the training. How the first page leads there is in `first_page_test.dart`.
+  Future<void> openTraining(String path) async {
+    await openAt('/training/$path');
     await letOtherSideMove();
   }
 
@@ -64,21 +56,21 @@ void main() {
           ),
         ],
       );
-      await tester.openTraining('Puzzles');
+      await tester.openTraining('puzzles');
       expect(tester.takeException(), isFormatException);
       expect(find.text('The puzzles could not be read.'), findsOneWidget);
     });
 
     testWidgets('can be left', (tester) async {
       await tester.startApp();
-      await tester.openTraining('Puzzles');
+      await tester.openTraining('puzzles');
       await tester.tapAndSettle(find.byTooltip('Stop training'));
       expect(find.byType(TrainingScreen), findsOneWidget);
     });
 
     testWidgets('are solved one after the other, and change the rating', (tester) async {
       await tester.startApp(screen: Screens.desktop);
-      await tester.openTraining('Puzzles');
+      await tester.openTraining('puzzles');
       for (var i = 1; i <= 5; i++) {
         final id = tester.widget(find.byType(ExerciseView)).key;
         await tester.solve();
@@ -99,7 +91,7 @@ void main() {
       const finding = 'RookLab is still finding your level. Your rating comes after';
       Finder rating() => find.textContaining(RegExp('[Rr]ating:? [0-9]'));
 
-      await tester.openTraining('Puzzles');
+      await tester.openTraining('puzzles');
       expect(find.text('$finding 10 more puzzles.'), findsOneWidget);
       while (find.text('Next puzzle').evaluate().isEmpty) {
         await tester.tapAndSettle(find.text('Hint'));
@@ -138,7 +130,7 @@ void main() {
           ),
         ],
       );
-      await tester.openTraining('Puzzles');
+      await tester.openTraining('puzzles');
       Key? puzzle() => tester.widget(find.byType(ExerciseView, skipOffstage: false)).key;
       Future<void> solve() async {
         await tester.letOtherSideMove();
@@ -185,7 +177,7 @@ void main() {
 
     testWidgets('a wrong move can be taken back, but counts', (tester) async {
       await tester.startApp(screen: Screens.desktop);
-      await tester.openTraining('Puzzles');
+      await tester.openTraining('puzzles');
       final exercise = tester.exercise.answer();
       final wrong = [
         for (final MapEntry(key: from, value: targets) in exercise.game.position.legalMoves.entries)
@@ -206,7 +198,7 @@ void main() {
 
     testWidgets('can be about one theme', (tester) async {
       await tester.startApp();
-      await tester.openTraining('Puzzles');
+      await tester.openTraining('puzzles');
       await tester.tapAndSettle(find.text('All themes'));
       await tester.tapAndSettle(find.text('Mate in 1'));
       await tester.letOtherSideMove();
@@ -221,15 +213,11 @@ void main() {
 
   testWidgets('own mistakes come back until they are known', (tester) async {
     await tester.startApp(screen: Screens.desktop);
-    await tester.openTraining('Your mistakes');
-    expect(find.textContaining('Your mistakes come from your own games'), findsOneWidget);
-
     tester.library.setSide(tester.addOperaGame(), Side.black);
-    await tester.openScreen('Training');
-    // All that is due, and the entry about these.
-    expect(find.text('2 to repeat today'), findsNWidgets(2));
-    expect(find.text('2 mistakes'), findsOneWidget);
-    await tester.openTraining('Your mistakes');
+    await tester.openTraining('games');
+    expect(find.text('2 mistakes to repeat'), findsOneWidget);
+    expect(find.text('2 in all, none known yet'), findsOneWidget);
+    await tester.tapAndSettle(find.text('Start'));
     expect(find.text('1 of 2'), findsOneWidget);
     await tester.tapMoves(['d8f6']);
     expect(find.text('6… ♛f6: That is the best move!'), findsOneWidget);
@@ -237,26 +225,22 @@ void main() {
     await tester.pressButton('Hint');
     await tester.pressButton('Show the answer');
     await tester.pressButton('Finish');
-    expect(find.byType(TrainingScreen), findsOneWidget);
+    expect(find.textContaining('You knew 1 of 2'), findsOneWidget);
+    // The first moments are for whoever taps twice.
+    await tester.pump(kDoubleTapTimeout);
+    await tester.tapAndSettle(find.byTooltip('Back'));
+    expect(find.text('Nothing to repeat today'), findsOneWidget);
 
     expect(tester.training.due(TrainingKind.mistake), isEmpty);
     expect(tester.training.reviews(TrainingKind.mistake).map((it) => it.level).toSet(), {0, 1});
-    await tester.openTraining('Your mistakes');
+    await tester.openTraining('games/mistakes');
     expect(find.text('Nothing to repeat today. Well done!'), findsOneWidget);
-  });
-
-  testWidgets('without games, the page about mistakes asks for a player', (tester) async {
-    await tester.startApp();
-    await tester.openTraining('Your mistakes');
-    await tester.tapAndSettle(find.text('Add yourself'));
-    expect(find.text('Whose games are these?'), findsNothing, reason: 'that is known here');
-    expect(find.widgetWithText(FilledButton, 'Add'), findsOneWidget);
   });
 
   group('openings', () {
     testWidgets('the explorer says what people play, and names the opening', (tester) async {
       await tester.startApp(screen: Screens.desktop);
-      await tester.openTraining('Opening explorer');
+      await tester.openTraining('openings');
       expect(find.text('Starting position'), findsOneWidget);
       await tester.tapAndSettle(find.text('e4'));
       expect(find.text('B00'), findsOneWidget);
@@ -270,7 +254,7 @@ void main() {
       tester,
     ) async {
       await tester.startApp(screen: Screens.desktop);
-      await tester.openTraining('Opening explorer');
+      await tester.openTraining('openings');
       await tester.tapMoves(['e2e4', 'c7c5']);
       await tester.tapAndSettle(find.byTooltip('To the start'));
       expect(find.text('Starting position'), findsOneWidget);
@@ -289,13 +273,13 @@ void main() {
       expect(tester.orientation, Side.black);
       expect(tester.container().read(boardControllerProvider).game.moves, hasLength(3));
       await tester.openAt('/training/openings');
-      await tester.tapAndSettle(find.byTooltip('Back to the training'));
+      await tester.tapAndSettle(find.byTooltip('Back to Today'));
       expect(find.byType(TrainingScreen), findsOneWidget);
     });
 
     testWidgets('the explorer says where the book ends', (tester) async {
       await tester.startApp(screen: Screens.desktop);
-      await tester.openTraining('Opening explorer');
+      await tester.openTraining('openings');
       await tester.tapMoves(['a2a4', 'h7h5', 'h2h4', 'a7a5', 'a1a3', 'h8h6']);
       expect(find.text('The book ends here.'), findsOneWidget);
     });
@@ -329,7 +313,7 @@ void main() {
           .addOpening(const OpeningLine(Side.black, 'e4 c5'));
       database.execute('UPDATE reviews SET due_at = NULL');
       await tester.startApp(screen: Screens.desktop);
-      await tester.openTraining('Opening explorer');
+      await tester.openTraining('openings');
       await tester.scrollUntilVisible(
         find.text('As Black, known'),
         200,
@@ -344,7 +328,7 @@ void main() {
 
     testWidgets('can be found by their name', (tester) async {
       await tester.startApp();
-      await tester.openTraining('Opening explorer');
+      await tester.openTraining('openings');
       await tester.tapAndSettle(find.byTooltip('Search for an opening'));
       await tester.enterText(find.byType(TextField), 'nonsense');
       await tester.pumpAndSettle();
@@ -358,7 +342,7 @@ void main() {
     testWidgets('can be learnt without looking for it in a menu', (tester) async {
       final semantics = tester.ensureSemantics();
       await tester.startApp();
-      await tester.openTraining('Opening explorer');
+      await tester.openTraining('openings');
       // Nothing was played yet.
       expect(find.text('Learn it as'), findsNothing);
       await tester.tapMoves(['e2e4']);
@@ -375,7 +359,7 @@ void main() {
 
     testWidgets('can be learnt, repeated, and forgotten again', (tester) async {
       await tester.startApp(screen: Screens.desktop);
-      await tester.openTraining('Opening explorer');
+      await tester.openTraining('openings');
       tester
           .container()
           .read(explorerProvider.notifier)
@@ -412,7 +396,7 @@ void main() {
 
   testWidgets('a trap is set, explained, and marked as learnt', (tester) async {
     await tester.startApp(screen: Screens.desktop);
-    await tester.openTraining('Opening traps');
+    await tester.openTraining('traps');
     expect(find.text('None learnt yet'), findsOneWidget);
     expect(find.text('Philidor Defence · Mate without the queen'), findsOneWidget);
     // Its name says which opening it is.
@@ -428,7 +412,7 @@ void main() {
     await tester.tapAndSettle(find.byTooltip('Stop training'));
     expect(find.byIcon(Icons.check_circle), findsOneWidget);
     expect(find.text('1 of 22 learnt'), findsOneWidget);
-    await tester.openScreen('Training');
+    await tester.openScreen('Today');
     expect(find.text('1 of 22 learnt'), findsOneWidget);
   });
 
@@ -444,34 +428,19 @@ void main() {
     expect(find.text('Légal’s Mate'), findsOneWidget);
   });
 
-  testWidgets('has three groups below what is due today', (tester) async {
-    for (final screen in [_highPhone, Screens.desktop]) {
-      await tester.startApp(screen: screen, onBoard: false);
-      final headings = [
-        for (final name in ['Puzzles', 'Your games', 'Openings'])
-          tester.getTopLeft(find.text(name).first),
-      ];
-      final today = tester.getBottomLeft(find.text('Solve puzzles')).dy;
-      expect(headings.map((it) => it.dy), everyElement(greaterThan(today)));
-      // Side by side where there is room.
-      expect({for (final it in headings) it.dy}, hasLength(screen == _highPhone ? 3 : 1));
-      expect({for (final it in headings) it.dx}, hasLength(screen == _highPhone ? 1 : 3));
-    }
-  });
-
   testWidgets('is still there when the app starts again', (tester) async {
     await tester.startApp();
     final puzzle = (await tester.container().read(puzzlesProvider.future)).first;
     final training = tester.container().read(trainingProvider.notifier)
       ..finishPuzzle(puzzle, isSolved: true);
-    await tester.openScreen('Training');
+    await tester.openScreen('Today');
     expect(find.text('Finding your level'), findsOneWidget);
     for (var i = 1; i < settlingPuzzles; i++) {
       training.finishPuzzle(puzzle, isSolved: i.isEven);
     }
     final rating = tester.training.puzzleRating;
     await tester.startApp();
-    await tester.openScreen('Training');
+    await tester.openScreen('Today');
     expect(find.text('Rating $rating'), findsOneWidget);
   });
 
@@ -483,8 +452,8 @@ void main() {
   });
 
   testWidgets('sees that a new day has begun when the app comes back', (tester) async {
-    await tester.startApp(screen: _highPhone);
-    await tester.openScreen('Training');
+    await tester.startApp();
+    await tester.openScreen('Today');
     tester
         .container()
         .read(trainingProvider.notifier)
@@ -495,13 +464,14 @@ void main() {
       tester.binding.handleAppLifecycleStateChanged(state);
     }
     await tester.pumpAndSettle();
-    expect(find.text('Nothing to repeat today'), findsWidgets);
-    expect(find.text('1 to repeat today'), findsNothing);
+    expect(find.text('Nothing to repeat today'), findsOneWidget);
+    expect(find.text('1 to repeat'), findsNothing);
     database.execute('UPDATE reviews SET due_at = 1');
     for (final state in [AppLifecycleState.inactive, AppLifecycleState.resumed]) {
       tester.binding.handleAppLifecycleStateChanged(state);
     }
     await tester.pumpAndSettle();
-    expect(find.text('1 to repeat today'), findsNWidgets(2));
+    // On the card, and in the row of the explorer.
+    expect(find.text('1 to repeat'), findsNWidgets(2));
   });
 }

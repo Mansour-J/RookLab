@@ -114,7 +114,7 @@ void main() {
     await tester.tapAndSettle(find.text('Stay on the old version'));
     expect(find.text(title), findsNothing);
     await tester.openScreen('Settings');
-    await tester.openScreen('Training');
+    await tester.openScreen('Today');
     expect(find.text(title), findsNothing);
     expect(find.byType(Blinking), findsNothing);
     await start(tester);

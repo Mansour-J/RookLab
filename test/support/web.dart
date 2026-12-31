@@ -17,6 +17,9 @@ class FakeWeb {
   /// The fields of every form, whether it was taken or not.
   final sent = <Map<String, String>>[];
 
+  /// Holds back the answer to a question until it is complete.
+  Completer<void>? answering;
+
   /// Holds back the answer to a form until it is complete.
   Completer<void>? sending;
 
@@ -25,6 +28,7 @@ class FakeWeb {
 
   Future<String> getText(Uri address, {String accept = ''}) async {
     asked.add(address);
+    await answering?.future;
     if (problem case final problem?) throw OnlineException(problem);
     for (final MapEntry(key: start, value: text) in pages.entries) {
       if ('$address'.startsWith(start)) return text;
@@ -94,11 +98,12 @@ Map<String, Object> chessComGame({
   String whiteResult = 'win',
   String blackResult = 'checkmated',
   String rules = 'chess',
+  int? endTime,
 }) => {
   // Not the address that is in the PGN.
   'url': 'https://www.chess.com/game/live/$id',
   'rules': rules,
-  'end_time': 1766700000 + id,
+  'end_time': endTime ?? 1766700000 + id,
   'white': {'username': white, 'rating': 900, 'result': whiteResult},
   'black': {'username': black, 'rating': 950, 'result': blackResult},
   'pgn':

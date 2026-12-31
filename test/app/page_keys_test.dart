@@ -81,7 +81,7 @@ void main() {
   testWidgets('an exercise goes on with Enter', variant: windows, (tester) async {
     await tester.startApp(screen: Screens.desktop, onBoard: false);
     await tester.addOwnPuzzles(2);
-    await tester.openAt('/training/own/other/puzzle?id=0');
+    await tester.openAt('/training/games/own/other/puzzle?id=0');
     expect(await tester.listKeys(), ['L Leave out']);
     await tester.solve();
     expect(await tester.listKeys(), ['Enter Next puzzle', 'L Leave out']);

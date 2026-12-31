@@ -11,20 +11,23 @@ import 'package:rooklab/library/game_group.dart';
 /// What costs the player the most, with a button for what helps against it. Can stand on any page. Takes no room if
 /// the games of the [group] say nothing like that, or not yet.
 class MainFinding extends ConsumerWidget {
-  const MainFinding(this.group, {super.key, required this.path});
+  const MainFinding(this.group, {super.key, required this.path, this.isAboutAll = false});
 
   final GameGroup group;
 
   /// Where the pages of the topics are. That about the finding has the games.
   final String path;
 
+  /// Whether all games count, for a page that does not show the filter.
+  final bool isAboutAll;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final insights = ref.watch(insightsProvider(group));
+    final insights = ref.watch(isAboutAll ? allInsightsProvider(group) : insightsProvider(group));
     final finding = insights.mainFinding;
     if (finding == null) return const SizedBox();
     final l10n = AppLocalizations.of(context);
-    final work = workOn(context, ref, group: group, finding: finding);
+    final work = workOn(context, ref, insights: insights, finding: finding);
     void seeGames() => context.go('$path/${finding.id}');
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
@@ -35,6 +38,8 @@ class MainFinding extends ConsumerWidget {
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
+          // Beside a card that is higher, the button is at the bottom.
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             MergeSemantics(
@@ -62,21 +67,23 @@ class MainFinding extends ConsumerWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 4,
-              runSpacing: 8,
-              children: [
-                if (work case (:final label, :final start)?) ...[
-                  FilledButton(onPressed: start, child: Text(label)),
-                  TextButton(
-                    onPressed: seeGames,
-                    style: TextButton.styleFrom(foregroundColor: onCard),
-                    child: Text(l10n.seeGames),
-                  ),
-                ] else
-                  FilledButton(onPressed: seeGames, child: Text(l10n.seeGames)),
-              ],
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Wrap(
+                spacing: 4,
+                runSpacing: 8,
+                children: [
+                  if (work case (:final label, :final start)?) ...[
+                    FilledButton(onPressed: start, child: Text(label)),
+                    TextButton(
+                      onPressed: seeGames,
+                      style: TextButton.styleFrom(foregroundColor: onCard),
+                      child: Text(l10n.seeGames),
+                    ),
+                  ] else
+                    FilledButton(onPressed: seeGames, child: Text(l10n.seeGames)),
+                ],
+              ),
             ),
           ],
         ),

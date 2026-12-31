@@ -22,9 +22,10 @@ import 'package:rooklab/training/exercise.dart';
 import 'package:rooklab/training/spaced_repetition.dart';
 import 'package:rooklab/training/training.dart';
 
-/// One training for all that is due today, whatever kind it is. After that, the new puzzles of a set can follow.
+/// One training for all that is due today, or for a part of it, whatever kind it is. After that, the new puzzles of a
+/// set can follow.
 class TodayScreen extends ConsumerStatefulWidget {
-  const TodayScreen({super.key, this.part = DuePart.all, this.parent = '/training'});
+  const TodayScreen({super.key, required this.part, this.parent = '/training'});
 
   /// Which of it.
   final DuePart part;
@@ -57,6 +58,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
   /// How many there are, with those that are done.
   int _count = 0;
 
+  /// How many are left for another time.
+  int _later = 0;
+
   @override
   void initState() {
     super.initState();
@@ -65,7 +69,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
 
   /// With nothing to repeat, it begins with the new puzzles that would come after that.
   void _begin() {
-    _start(ref.read(duePartProvider(widget.part)).take(maxAtOnce).toList(), areNew: false);
+    final due = ref.read(duePartProvider(widget.part));
+    _start(due.take(maxAtOnce).toList(), areNew: false);
+    _later = math.max(0, due.length - maxAtOnce);
     if (_task == null) _learn();
   }
 
@@ -77,6 +83,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
 
   void _start(List<Due> tasks, {required bool areNew}) {
     _waiting = tasks;
+    _later = 0;
     _areNew = areNew;
     _done.clear();
     _results.clear();
@@ -133,6 +140,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       number: number,
       count: _count,
       results: [..._results],
+      later: _later,
     );
     final training = ref.read(trainingProvider.notifier);
     return switch (task.due) {
@@ -215,6 +223,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
       title: widget.part == DuePart.mistakes ? l10n.yourMistakes : l10n.today,
       width: hasMore ? PageWidth.full : PageWidth.text,
       onBack: _close,
+      backLabel: widget.parent == '/training' ? null : l10n.back,
       child: hasDone || hasMore
           ? TodayEnd(
               title: switch (null) {

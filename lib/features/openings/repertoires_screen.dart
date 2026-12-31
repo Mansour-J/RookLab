@@ -113,7 +113,7 @@ class RepertoiresScreen extends ConsumerWidget {
       width: PageWidth.text,
       leading: IconButton(
         onPressed: () => context.go('/training'),
-        tooltip: l10n.backToTraining,
+        tooltip: l10n.backToToday,
         icon: const Icon(Icons.arrow_back),
       ),
       title: Text(l10n.repertoires),

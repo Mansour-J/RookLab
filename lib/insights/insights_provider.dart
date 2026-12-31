@@ -269,6 +269,11 @@ class InsightFilterChoice extends Notifier<InsightFilter> {
   void select(InsightFilter filter) => state = filter;
 }
 
+/// What all games say, whatever the filter is. For pages that do not show the filter.
+final allInsightsProvider = Provider.autoDispose.family<Insights, GameGroup>(
+  (ref, group) => Insights(ref.watch(insightGamesProvider(group)).games),
+);
+
 /// What the games say that the filter lets through.
 final insightsProvider = Provider.autoDispose.family<Insights, GameGroup>((ref, group) {
   final filter = ref.watch(insightFilterProvider(group));

@@ -61,11 +61,6 @@ extension on WidgetTester {
     if (below != '') await letOtherSideMove();
   }
 
-  Future<void> scrollTo(Finder finder) async {
-    await scrollUntilVisible(finder, 150, scrollable: find.byType(Scrollable).last);
-    await pumpAndSettle();
-  }
-
   Future<void> tapButton(String text) async {
     await tapAndSettle(find.text(text));
     await letOtherSideMove();
@@ -85,9 +80,7 @@ void main() {
         for (var i = 0; i < 20; i++) longPuzzle('l$i'),
       ],
     );
-    await tester.openAt('/training');
-    await tester.scrollTo(find.text('Puzzle sets'));
-    await tester.tapAndSettle(find.text('Puzzle sets'));
+    await tester.openAt('/training/sets');
     expect(find.text('You have no sets of puzzles yet.'), findsOneWidget);
     expect(find.textContaining('until you remember them for good'), findsOneWidget);
 
@@ -629,7 +622,7 @@ void main() {
       'b': [knew(8)],
     });
     await tester.openAt('/training');
-    expect(find.text('2 to repeat today'), findsOneWidget);
+    expect(find.text('2 to repeat'), findsOneWidget);
     expect(find.text('2 to repeat, 1 new'), findsOneWidget);
     expect(find.text('2 puzzles from your sets'), findsOneWidget);
     await tester.tapButton('Start');

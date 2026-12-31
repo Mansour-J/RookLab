@@ -232,7 +232,12 @@ void main() {
         final route = MaterialPageRoute<void>(
           builder: (_) => Consumer(
             builder: (context, ref, _) {
-              final work = workOn(context, ref, group: const UserGames(), finding: finding)!;
+              final work = workOn(
+                context,
+                ref,
+                insights: ref.watch(insightsProvider(const UserGames())),
+                finding: finding,
+              )!;
               return Scaffold(
                 body: FilledButton(onPressed: work.start, child: Text(work.label)),
               );
@@ -260,7 +265,7 @@ void main() {
             MaterialPageRoute<void>(
               builder: (_) => const Scaffold(
                 body: SingleChildScrollView(
-                  child: MainFinding(UserGames(), path: '/training/insights'),
+                  child: MainFinding(UserGames(), path: '/training/games/insights'),
                 ),
               ),
             ),
@@ -277,7 +282,7 @@ void main() {
       await tester.tapAndSettle(find.text('See the games'));
       expect(
         '${tester.container().read(routerProvider).routeInformationProvider.value.uri}',
-        '/training/insights/finding-opening',
+        '/training/games/insights/finding-opening',
       );
     });
 

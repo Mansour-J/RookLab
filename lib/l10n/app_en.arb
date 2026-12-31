@@ -892,19 +892,145 @@
   "goOn": "Right! Go on.",
   "showMove": "Show the move",
   "stopTraining": "Stop training",
-  "destinationTraining": "Training",
+  "destinationToday": "Today",
+  "whereToStart": "Where do you want to start?",
+  "startWithOwnGames": "Try again at the moments that decided them",
+  "startWithPuzzle": "Solve a puzzle",
+  "startWithPuzzleIntro": "Finds your level in about ten",
+  "startWithGame": "Play a game",
+  "startWithGameIntro": "Against Maia, which plays like people do",
+  "startWithOpening": "Learn an opening",
+  "startWithOpeningIntro": "See what people play, and train your lines",
+  "startWithBoard": "Open the board",
+  "startWithBoardIntro": "Analyse any game or position",
+  "groupTrain": "Train",
+  "ownGamesTitle": "Learn from your own games",
+  "ownGamesIntro": "The moments that decided them",
+  "mistakesToRepeat": "{count, plural, one{1 mistake to repeat} other{{count} mistakes to repeat}}",
+  "@mistakesToRepeat": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "nothingDueInSets": "Nothing to repeat from sets or openings",
+  "whoAreYou": "Who are you?",
+  "oneNameIsEnough": "Your name on one of these sites is enough.",
+  "yourNameThere": "Your name there",
+  "findMyGames": "Find my games",
+  "explainOwnName": "Sends this name to {site}, and nothing else, now and when you open this page. You need no account here.",
+  "@explainOwnName": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "orChooseFile": "Or choose a PGN file",
+  "staysHere": "It stays on this device",
+  "puzzlesOfOthers": "From the games that are analysed",
+  "playOnSite": "Do you play on Lichess or Chess.com?",
+  "thenYouFind": "Then you find here",
+  "whatToWorkOn": "What to work on first",
+  "allYourGames": "All your games",
+  "allYourGamesIntro": "With your openings and ratings",
+  "mistakesInAll": "{count} in all, {known, plural, =0{none known yet} other{{known} known}}",
+  "@mistakesInAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "known": {
+        "type": "int"
+      }
+    }
+  },
+  "yourLastGame": "Your last game",
+  "wonAgainst": "Won against {name}",
+  "@wonAgainst": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "lostTo": "Lost to {name}",
+  "@lostTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "drewWith": "Drew with {name}",
+  "@drewWith": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "playedAgainst": "Against {name}",
+  "@playedAgainst": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "seeWhereItTurned": "See where it turned",
+  "analyseLastGame": "Analyse this game",
+  "allGames": "All games",
+  "lookingForGames": "Looking for your games",
+  "noGamesThere": "No games found yet",
+  "gamesNotLoaded": "Your games could not be loaded",
+  "siteNoAnswer": "{site} did not answer",
+  "@siteNoAnswer": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "moreAboutGames": "More about your games",
+  "whatTheySay": "What they say",
+  "countToSolve": "{count} to solve",
+  "@countToSolve": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "allSolved": "All solved",
+  "noneYet": "None yet",
+  "countPlayed": "{count} played",
+  "@countPlayed": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "accuracyIs": "{percent}% accuracy",
+  "@accuracyIs": {
+    "placeholders": {
+      "percent": {
+        "type": "String"
+      }
+    }
+  },
   "puzzles": "Puzzles",
-  "puzzlesIntro": "Find the winning move",
   "puzzleRatingLabel": "Your puzzle rating",
   "yourMistakes": "Your mistakes",
-  "mistakesIntro": "Moments from your own games, until you know better",
+  "mistakesIntro": "Try the moments again that decided a game",
   "noMistakesYet": "Your mistakes come from your own games. Once some of them are analysed, the mistakes wait here until you know better.",
   "nothingDue": "Nothing to repeat today. Well done!",
   "openingsTitle": "Openings",
-  "openingsIntro": "See what people play, and learn your lines",
   "trapsTitle": "Opening traps",
-  "trapsIntro": "Lines in which a natural move loses at once",
   "progressTitle": "Progress",
+  "progressIntro": "How you are doing",
   "allThemes": "All themes",
   "themesMates": "Mates",
   "themesTactics": "Tactics",
@@ -915,6 +1041,8 @@
   "noPuzzles": "The puzzles could not be read.",
   "nextPuzzle": "Next puzzle",
   "explorer": "Opening explorer",
+  "explorerShort": "Explorer",
+  "whatPeoplePlay": "What people play",
   "practiseOpenings": "Repeat",
   "searchOpenings": "Search for an opening",
   "noOpeningFound": "No opening has that name.",
@@ -940,7 +1068,7 @@
   "dueNow": "due",
   "lineKnown": "known",
   "trapWhereWrong": "This is where it goes wrong.",
-  "backToTraining": "Back to the training",
+  "backToToday": "Back to Today",
   "nextTrap": "Next trap",
   "setTrap": "Set the trap",
   "noProgressYet": "Your puzzle rating, what is worth practising and what you know will be here. It begins with your first puzzle.",
@@ -1571,7 +1699,7 @@
   },
   "playerName": "Name of the player",
   "notAName": "A name has letters, digits, - and _ only.",
-  "explainOnline": "RookLab asks the site you choose for the public games and the picture of this player. It sends the name and nothing else, and only when you ask for it.",
+  "explainOnline": "RookLab asks the site you choose for the public games and the picture of this player. It sends the name and nothing else, and only when you open a page with these games or ask for more.",
   "forgetPlayer": "Remove {name}",
   "@forgetPlayer": {
     "placeholders": {
@@ -2872,7 +3000,7 @@
   "chooseCollection": "Where the puzzles come from",
   "aboutCollections": "Train with the puzzles that come with the app, or download more. The download is optional, and works without the internet afterwards.",
   "ownPuzzles": "Puzzles from your games",
-  "ownPuzzlesIntro": "The chances that were missed, to find them now",
+  "ownPuzzlesIntro": "The chances that were missed",
   "analysedGamesOf": "{count, plural, =1{1 analysed game} other{{count} analysed games}}",
   "@analysedGamesOf": {
     "placeholders": {
@@ -3278,7 +3406,8 @@
     }
   },
   "repertoires": "Your repertoire",
-  "repertoiresIntro": "Decide what you play, find the gaps, and learn it",
+  "repertoireShort": "Repertoire",
+  "whatYouPlay": "What you play",
   "newRepertoire": "New repertoire",
   "repertoireName": "Name",
   "create": "Create",
@@ -3290,6 +3419,17 @@
   "@covered": {
     "placeholders": {
       "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "coveredFromTo": "{lowest} to {highest}% covered",
+  "@coveredFromTo": {
+    "placeholders": {
+      "lowest": {
+        "type": "int"
+      },
+      "highest": {
         "type": "int"
       }
     }
@@ -3585,14 +3725,6 @@
       }
     }
   },
-  "dueMistakes": "{count, plural, one{1 mistake} other{{count} mistakes}}",
-  "@dueMistakes": {
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "dueOpenings": "{count, plural, one{1 opening} other{{count} openings}}",
   "@dueOpenings": {
     "placeholders": {
@@ -3714,7 +3846,7 @@
   "gotIt": "Got it",
   "backToPuzzlePlayers": "Back to the players",
   "getGames": "Get the games",
-  "puzzleSetsIntro": "Puzzles that come back until you know them",
+  "puzzleSetsIntro": "Ones that come back",
   "aboutSets": "The puzzles of a set come back, until you remember them for good, or see the answers at once.",
   "setMethodAndSize": "{method}, {count, plural, =1{1 puzzle} other{{count} puzzles}}",
   "@setMethodAndSize": {

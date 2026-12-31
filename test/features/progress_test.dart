@@ -100,7 +100,7 @@ extension on WidgetTester {
 void main() {
   testWidgets('says what will be here as long as nothing is, and how to begin', (tester) async {
     await tester.start(screen: Screens.phone);
-    await tester.tapAndSettle(find.text('Progress'));
+    await tester.openAt('/training/progress');
     expect(find.textContaining('It begins with your first puzzle.'), findsOneWidget);
     expect(find.textContaining('0'), findsNothing);
     await tester.tapAndSettle(find.text('Solve puzzles'));
@@ -156,7 +156,8 @@ void main() {
     expect(find.text('7 of 12 solved'), findsOneWidget);
     expect(find.text('1 day in a row'), findsOneWidget);
     expect(find.text('22 December'), findsOneWidget);
-    expect(find.text('Today'), findsOneWidget);
+    // The other is in the main navigation.
+    expect(find.text('Today'), findsNWidgets(2));
     expect(find.textContaining('oldest'), findsNothing);
     expect(find.bySemanticsLabel(RegExp('Chart of your puzzle rating')), findsOneWidget);
     // It begins with the tenth puzzle. Nine days are between that and the others, and those of one day are side by side.
@@ -174,7 +175,8 @@ void main() {
     await tester.start();
     tester.addTries(PuzzleTheme.fork, 2, 12);
     await tester.openAt('/training/progress');
-    expect(find.text('Today'), findsOneWidget);
+    // The other is in the main navigation.
+    expect(find.text('Today'), findsNWidgets(2));
     // From the tenth puzzle on.
     expect(tester.places, hasLength(3));
     expect(tester.places!.toSet(), hasLength(3));
@@ -293,31 +295,15 @@ void main() {
     expect(find.text('Puzzle sets'), findsNothing);
   });
 
-  testWidgets('has the own games at the end, in the order in which they were played', (
-    tester,
-  ) async {
+  testWidgets('says nothing about the own games, which have a page', (tester) async {
     await tester.start();
     tester.addManyGames(3);
     await tester.openAt('/training/progress');
-    // The user has trained nothing yet, but their games say something.
     expect(find.textContaining('It begins with your first puzzle.'), findsOneWidget);
-    expect(tester.valueOf('Your mistakes'), '0 of 6');
-    expect(tester.valueOf('Your accuracy in games'), endsWith('%'));
-    expect(find.text('2 November 2025'), findsOneWidget);
-    expect(find.text('3 December 2025'), findsOneWidget);
-    await tester.tapAndSettle(find.text('Solve puzzles'));
-    expect(find.byType(PuzzleScreen), findsOneWidget);
-  });
-
-  testWidgets('leaves the days out if not every game has one', (tester) async {
-    await tester.start();
-    tester
-      ..addManyGames(1)
-      ..library.setSide(tester.addOperaGame(), Side.black);
+    tester.addTries(PuzzleTheme.fork, 1, 1);
     await tester.openAt('/training/progress');
-    expect(find.byType(LineChart), findsOneWidget);
-    expect(tester.places, isNull);
-    expect(find.textContaining('December'), findsNothing);
+    expect(find.text('Your mistakes'), findsNothing);
+    expect(find.text('Your accuracy in games'), findsNothing);
   });
 
   for (final MapEntry(key: name, value: screen) in Screens.all.entries) {
@@ -338,7 +324,7 @@ void main() {
       final row = find.byType(StatisticsRow);
       await tester.scrollUntilVisible(row, 100, scrollable: find.byType(Scrollable).last);
       expect(tester.getSize(row).width, lessThan(760));
-      await tester.tapAndSettle(find.byTooltip('Back to the training'));
+      await tester.tapAndSettle(find.byTooltip('Back to Today'));
       expect(find.byType(TrainingScreen), findsOneWidget);
     });
   }

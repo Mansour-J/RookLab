@@ -22,6 +22,11 @@ class UsageWatcher extends ConsumerStatefulWidget {
   /// The part of the app at this address. Null for a page that only leads to others, and for a game against
   /// the computer, which is not always there.
   static Area? areaAt(String location) => switch (Uri.parse(location).pathSegments) {
+    // What is below the page about the games of the user counts as it did before it was there. That page leads to others.
+    ['training', 'games'] => null,
+    ['training', 'games', 'game', ...] => Area.games,
+    ['training', 'games', 'finding', ...] => Area.insights,
+    ['training', 'games', ...final rest] => areaAt('/training/${rest.join('/')}'),
     ['board', ...] => Area.board,
     ['games' || 'training', 'insights', 'games' || 'plays' || 'ratings', ...] => Area.games,
     ['games' || 'training', 'insights', ...] ||

@@ -179,7 +179,7 @@ void main() {
     await tester.chooseGames();
     await tester.tapAndSettle(find.text('Choose all 45'));
     await tester.tap(analyse);
-    await tester.tap(find.text('Training'));
+    await tester.tap(find.text('Today'));
     await tester.pump();
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 300));
@@ -779,8 +779,8 @@ void main() {
       ..setIsUser(GameSite.lichess, 'ada', isUser: true)
       ..see(GameSite.chessCom, 'adele')
       ..setIsUser(GameSite.chessCom, 'adele', isUser: true);
-    // The training leads here, and that is no reason to ask the sites.
-    await tester.openAt('/training/insights');
+    // The page that leads here asks the sites. This address alone is no reason to.
+    await tester.openAt('/training/games/insights');
     expect(web.asked, isEmpty);
     expect(find.text('Your games'), findsOneWidget);
     await tester.tapAndSettle(find.text('Get the games'));
@@ -815,7 +815,7 @@ void main() {
 
   testWidgets('nothing uses the internet before the user asks for it', (tester) async {
     await tester.startApp();
-    for (final screen in ['Play', 'Games', 'Training', 'Settings']) {
+    for (final screen in ['Play', 'Games', 'Today', 'Settings']) {
       await tester.openScreen(screen);
     }
     expect(web.asked, isEmpty);

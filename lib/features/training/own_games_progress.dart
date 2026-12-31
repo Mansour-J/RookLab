@@ -7,23 +7,6 @@ import 'package:rooklab/features/training/progress_parts.dart';
 import 'package:rooklab/features/training/set_parts.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_library.dart';
-import 'package:rooklab/storage/training_table.dart';
-import 'package:rooklab/training/training.dart';
-
-/// How many of the mistakes from their own games the user knows by now. Nothing at all without any.
-class KnownMistakes extends ConsumerWidget {
-  const KnownMistakes({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final state = ref.watch(trainingProvider);
-    final count = state.reviews(TrainingKind.mistake).length;
-    return count == 0
-        ? const SizedBox()
-        : StatisticsRow(l10n.yourMistakes, l10n.solvedOf(state.known(TrainingKind.mistake), count));
-  }
-}
 
 /// How accurate the user was in each of their analysed games, the oldest first.
 final ownAccuraciesProvider = Provider.autoDispose<List<({DateTime? at, double value})>>((ref) {
@@ -55,8 +38,7 @@ class GamesAccuracy extends ConsumerWidget {
     if (all.length < 2) return const SizedBox();
     final l10n = AppLocalizations.of(context);
     final average = all.fold(0.0, (sum, it) => sum + it.value) / all.length;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return ProgressPart(
       children: [
         StatisticsRow(l10n.gamesAccuracy, l10n.accuracyOf('${average.round()}')),
         const SizedBox(height: 8),
