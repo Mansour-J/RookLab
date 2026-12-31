@@ -101,6 +101,6 @@ Left out on purpose:
 6. **What there is to say about it** (`lib/training/spaced_statistics.dart`).
 7. **The pages**, which share with Woodpecker what is the same: making a set, the clock, the bars.
 8. **What is due today** takes the puzzles in.
-9. **Usage counts**: a puzzle here is an exercise of its own kind, and the pages are an area of their own. The privacy
-   policy says so.
+9. **Usage counts**: a puzzle here is an exercise of its own kind, and the pages are an area of their own. What the
+   privacy policy says covers both already.
 10. **Documents**: changelog, README, website, ROADMAP, ARCHITECTURE, STATISTICS.

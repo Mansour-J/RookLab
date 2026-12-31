@@ -296,7 +296,7 @@ void main() {
       {
         for (var i = 0; i < 10; i++) 's$i': [knew(40), knew(34), knew(19), knew(i)],
         for (var i = 10; i < 20; i++) 's$i': [knew(9), i.isEven ? missed(3) : knew(3)],
-        'l': [knew(2), knew(1), knew(0)],
+        'l': [knew(170), knew(2), knew(1), knew(0)],
       },
       puzzles: puzzles,
       themes: const {},
@@ -305,9 +305,9 @@ void main() {
     // Those that were missed three days ago are due.
     expect(find.text('5 to repeat, 10 new'), findsOneWidget);
     for (final (label, count) in [
-      ('Mastered', '0'),
+      ('Mastered', '1'),
       ('Known  away for 3 weeks or more', '10'),
-      ('Being learned  back within 3 weeks', '11'),
+      ('Being learned  back within 3 weeks', '10'),
       ('New', '10'),
     ]) {
       expect(
@@ -325,9 +325,10 @@ void main() {
     expect(find.byType(ColumnChart, skipOffstage: false), findsNWidgets(2));
     expect(find.bySemanticsLabel('Today: 5 puzzles', skipOffstage: false), findsOneWidget);
     expect(find.byType(DayGrid, skipOffstage: false), findsOneWidget);
-    // 27 of 32 is 84%, and 85% is the aim.
+    // 28 of 33 is 85%, and that is the aim.
     expect(find.textContaining('That is what you aim for', skipOffstage: false), findsOneWidget);
     expect(find.bySemanticsLabel('8–21 days: 20 of 20 known', skipOffstage: false), findsOneWidget);
+    expect(find.text('91+', skipOffstage: false), findsOneWidget);
     expect(find.textContaining('There are none.', skipOffstage: false), findsOneWidget);
     expect(find.text('By theme', skipOffstage: false), findsOneWidget);
     expect(find.text('Mate in 2', skipOffstage: false), findsOneWidget);
@@ -365,7 +366,7 @@ void main() {
       now: _now,
       id: 'other',
       log: {
-        'x': [knew(20), knew(0)],
+        'x': [knew(120), knew(0)],
       },
     );
     tester.container().invalidate(spacedProvider);
@@ -418,6 +419,13 @@ void main() {
     expect(tester.set['a']!.log, hasLength(2));
     await tester.tapAndSettle(tester.button('Back to the set'));
     expect(find.text('Forks'), findsOneWidget);
+    await tester.scrollTo(find.text('Forgotten once'));
+    await tester.tapAndSettle(find.text('Forgotten once'));
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    // Back leads to the page of the set, and not away from it.
+    expect(find.text('Puzzle 1 of 1'), findsNothing);
+    expect(find.text('Forgotten once'), findsOneWidget);
     await tester.scrollTo(find.text('Left out').last);
   });
 
