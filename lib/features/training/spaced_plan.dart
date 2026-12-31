@@ -147,8 +147,11 @@ class MoreSpacedPlanFields extends StatelessWidget {
           steps: _limits,
           selected: plan.limit,
           labelOf: limit,
-          titleOf: (seconds) =>
-              SettingTitle(l10n.limitTitle, value: limit(seconds), explanation: l10n.aboutLimit),
+          titleOf: (seconds) => SettingTitle(
+            l10n.limitTitle,
+            value: limit(seconds),
+            explanation: seconds == null ? null : l10n.aboutLimit,
+          ),
           onSelected: (seconds) => onChanged(plan.change(limit: (seconds,))),
         ),
         const SizedBox(height: 12),

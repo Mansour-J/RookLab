@@ -29,6 +29,7 @@ class SpacedExercise extends ConsumerStatefulWidget {
     this.comesOnceMore = false,
     this.hint,
     required this.onFinished,
+    this.onLeftOut,
     required this.nextLabel,
     required this.onNext,
     required this.onClose,
@@ -49,6 +50,9 @@ class SpacedExercise extends ConsumerStatefulWidget {
 
   /// Called once, with the puzzle as it is now.
   final ValueChanged<SpacedPuzzle> onFinished;
+
+  /// Called if the user leaves it out after that.
+  final ValueChanged<SpacedPuzzle>? onLeftOut;
 
   final String nextLabel;
   final VoidCallback onNext;
@@ -120,7 +124,9 @@ class _SpacedExerciseState extends ConsumerState<SpacedExercise> with ThinkingTi
   void _leaveOut(SpacedPuzzle after) {
     ref.read(spacedProvider.notifier).note(widget.set.id, after.puzzle, SpacedEvent.paused);
     final now = ref.read(spacedSetProvider(widget.set.id))?[after.puzzle.id];
-    if (now != null) setState(() => _after = now);
+    if (now == null) return;
+    setState(() => _after = now);
+    widget.onLeftOut?.call(now);
   }
 
   @override
@@ -136,7 +142,7 @@ class _SpacedExerciseState extends ConsumerState<SpacedExercise> with ThinkingTi
       subtitle: widget.subtitle,
       action: ref.watch(spacedClockProvider) ? PuzzleClock(watch) : null,
       question: l10n.puzzleQuestion(_exercise.side.name),
-      seenText: l10n.missedComesBack,
+      seenText: l10n.puzzleSeen,
       helpedText: l10n.hintInCycle,
       detailsOf: (exercise) => [
         const SizedBox(height: 12),

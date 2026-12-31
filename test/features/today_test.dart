@@ -185,7 +185,7 @@ void main() {
 
   testWidgets('traps that are due are on the page before theirs', (tester) async {
     // High enough to see everything at once.
-    await tester.startApp(screen: const Size(412, 1400), onBoard: false);
+    await tester.startApp(screen: const Size(412, 1600), onBoard: false);
     tester.training.finishTrap(Trap.legal, isSolved: true);
     await tester.pumpAndSettle();
     expect(find.text('1 of 22 learnt'), findsOneWidget);

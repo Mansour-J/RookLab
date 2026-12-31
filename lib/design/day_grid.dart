@@ -101,9 +101,10 @@ class DayGrid extends StatelessWidget {
               runSpacing: 4,
               children: [
                 Text(startLabel(first), style: small),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   spacing: _gap,
+                  runSpacing: _gap,
                   children: [
                     Text(less, style: small),
                     for (final strength in _strengths) _square(theme.colorScheme.shade(strength)),

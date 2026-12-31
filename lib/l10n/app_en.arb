@@ -4049,7 +4049,7 @@
   "spaced": "Spaced repetition",
   "spacedIntro": "Each puzzle comes back just before you forget it",
   "aboutSpaced": "Choose a set of puzzles. Each one comes back after a few days, then after weeks, then after months: just before you would forget it. What you know well comes rarely, and what you forget comes more often.",
-  "spacedSizeHint": "A bigger set takes longer, but it is not more on a day.",
+  "spacedSizeHint": "A bigger set takes longer, but there is no more to do each day.",
   "newToLearn": "{count, plural, =1{1 new puzzle to learn} other{{count} new puzzles to learn}}",
   "@newToLearn": {
     "placeholders": {
@@ -4123,7 +4123,6 @@
     }
   },
   "onceMore": "once more",
-  "missedComesBack": "That is how it goes. It comes back soon.",
   "comesBack": "It comes back {when}.",
   "@comesBack": {
     "placeholders": {

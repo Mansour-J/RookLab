@@ -34,11 +34,8 @@ class _SpacedTrainScreenState extends ConsumerState<SpacedTrainScreen> {
   /// How many are done, also those that came once more.
   int _done = 0;
 
-  /// How the puzzles are now that were done, without those that came once more.
-  late List<SpacedPuzzle> _results;
-
-  /// How many of them were new.
-  int _new = 0;
+  /// How the puzzles are now that were done, by their names.
+  late Map<String, SpacedPuzzle> _results;
 
   @override
   void initState() {
@@ -52,24 +49,26 @@ class _SpacedTrainScreenState extends ConsumerState<SpacedTrainScreen> {
       for (final puzzle in set == null ? const <SpacedPuzzle>[] : _trainingOf(set))
         (puzzle: puzzle, isOnceMore: false),
     ];
-    _done = _new = 0;
-    _results = [];
+    _done = 0;
+    _results = {};
   }
 
   List<SpacedPuzzle> _trainingOf(SpacedSet set) =>
       set.trainingOn(dayOf(ref.read(clockProvider)()), more: widget.wantsMore);
 
-  void _onFinished(SpacedPuzzle after) {
-    final (:puzzle, :isOnceMore) = _left.first;
-    if (isOnceMore) return;
-    setState(() {
-      _results.add(after);
-      if (puzzle.last == null) _new++;
-      if (!after.last!.event.isSolved && !after.isLeftOut) {
-        _left = [..._left, (puzzle: after, isOnceMore: true)];
-      }
-    });
-  }
+  /// After the answer, and again if the user leaves it out then. In that case, it does not come once more.
+  void _remember(SpacedPuzzle after) => setState(() {
+    final id = after.puzzle.id;
+    final current = _left.first;
+    _results[id] = after;
+    _left = [
+      current,
+      for (final it in _left.skip(1))
+        if (it.puzzle.puzzle.id != id) it,
+      if (!current.isOnceMore && !after.last!.event.isSolved && !after.isLeftOut)
+        (puzzle: after, isOnceMore: true),
+    ];
+  });
 
   void _next() => setState(() {
     _done++;
@@ -95,8 +94,7 @@ class _SpacedTrainScreenState extends ConsumerState<SpacedTrainScreen> {
                 action: FilledButton(onPressed: _close, child: Text(l10n.finish)),
               )
             : _Summary(
-                _results,
-                begun: _new,
+                [..._results.values],
                 more: _trainingOf(set).length,
                 onGoOn: () => setState(_begin),
                 onClose: _close,
@@ -120,7 +118,8 @@ class _SpacedTrainScreenState extends ConsumerState<SpacedTrainScreen> {
             : l10n.timesSeen(puzzle.answers),
       ),
       hint: _done == 0 ? l10n.woodpeckerRules : null,
-      onFinished: _onFinished,
+      onFinished: _remember,
+      onLeftOut: _remember,
       nextLabel: _left.length == 1 ? l10n.finish : l10n.nextPuzzle,
       onNext: _next,
       onClose: _close,
@@ -130,18 +129,9 @@ class _SpacedTrainScreenState extends ConsumerState<SpacedTrainScreen> {
 
 /// How the training went, and when its puzzles come back.
 class _Summary extends StatelessWidget {
-  const _Summary(
-    this.results, {
-    required this.begun,
-    required this.more,
-    required this.onGoOn,
-    required this.onClose,
-  });
+  const _Summary(this.results, {required this.more, required this.onGoOn, required this.onClose});
 
   final List<SpacedPuzzle> results;
-
-  /// How many of them were new.
-  final int begun;
 
   /// How many more there are to do now.
   final int more;
@@ -153,6 +143,7 @@ class _Summary extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
+    final begun = results.where((it) => it.answers == 1).length;
     final known = results.where((it) => it.last!.event.isSolved).length;
     final time = results.fold(Duration.zero, (sum, it) => sum + it.last!.time);
     final away = [for (final puzzle in results) ?puzzle.daysAway];

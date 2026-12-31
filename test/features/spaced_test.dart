@@ -151,7 +151,7 @@ void main() {
     expect(find.text('It comes once more in this training, and again tomorrow.'), findsOneWidget);
     await tester.tapAndSettle(find.text('Try again'));
     await tester.solve();
-    expect(find.text('That is how it goes. It comes back soon.'), findsOneWidget);
+    expect(find.text('That is how it goes.'), findsOneWidget);
     await tester.tapButton('Next puzzle');
 
     expect(find.text('4 of 4 · once more'), findsOneWidget);
@@ -249,6 +249,18 @@ void main() {
     expect(tester.set['a']!.isLeftOut, isTrue);
     expect(find.textContaining('it is left out from now on'), findsOneWidget);
     expect(find.text('Leave it out'), findsNothing);
+    // Then it does not come once more either.
+    await tester.tapAndSettle(find.text('Try again'));
+    await tester.solve();
+    for (final (number, next) in [(2, 'Next puzzle'), (3, 'Next puzzle')]) {
+      await tester.tapButton(next);
+      expect(find.text('$number of 3 · new'), findsOneWidget);
+      await tester.solve();
+    }
+    await tester.tapButton('Finish');
+    expect(find.text('You knew 2 of 3 at once.'), findsOneWidget);
+    expect(find.text('Left out'), findsOneWidget);
+    expect(find.text('Tomorrow'), findsNothing);
   });
 
   testWidgets('leaves out by itself what keeps slipping, if the user wants that', (tester) async {
@@ -489,7 +501,7 @@ void main() {
   });
 
   testWidgets('what is due is trained with everything else that is due today', (tester) async {
-    await tester.startWith(screen: const Size(412, 1400));
+    await tester.startWith(screen: const Size(412, 1600));
     await tester.openSet({
       'a': [knew(9)],
       'b': [knew(8)],
