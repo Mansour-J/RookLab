@@ -51,6 +51,7 @@ TRAINING
 • 12,000 puzzles from Lichess that fit your strength, and up to 6.2 million more to download
 • Puzzle Streak: ever harder puzzles until the first mistake
 • Puzzle Storm: as many as you can solve in three minutes
+• Woodpecker: your own set of puzzles again and again, faster each time, until you see the answers
 • Openings with the moves that people really play, and the traps to know
 • What you or your next opponent plays in every position
 • Your own mistakes come back until you know better

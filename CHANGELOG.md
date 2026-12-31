@@ -4,6 +4,22 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.13.0] - 2026-12-31
+
+After this update, an older version of RookLab can no longer open your games. If you may want to go back, make a
+backup first.
+
+### Added
+
+- Woodpecker, a new training: solve the same set of puzzles again and again, faster each time, until you see the
+  answers at once
+- Your own sets of 25 to 1,000 puzzles, from the 12,000 of the app or a collection that you have downloaded. Mixed or
+  about one theme, and as hard as you like
+- A page for each set shows whether it works: how many you solved at once, how long a puzzle took and how that changed
+  from cycle to cycle, and the puzzles that do not get better yet
+- A plan for each set, with seven cycles, half the time in each and a day of rest in between, unless you choose
+  something else
+
 ## [1.12.0] - 2026-12-31
 
 ### Added

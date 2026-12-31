@@ -3522,7 +3522,7 @@
     }
   },
   "setSizeTitle": "How many",
-  "setSizeHint": "100 are a good start. With more, a cycle takes longer, and more stays.",
+  "setSizeHint": "100 are a good start. With more you learn more patterns, but every cycle takes longer.",
   "setName": "Name of the set",
   "setPlanTitle": "The plan",
   "puzzlesToChooseFrom": "{count, plural, =0{No puzzle fits. Choose something else.} =1{1 puzzle fits.} other{{count} puzzles fit.}}",
@@ -3559,7 +3559,9 @@
       }
     }
   },
-  "planBreak": "{days, plural, =0{No break between cycles} =1{The next cycle begins a day later} other{The next cycle begins {days} days later}}",
+  "cyclesTitle": "Cycles",
+  "breakTitle": "Break between cycles",
+  "planBreak": "{days, plural, =0{None} =1{1 day} other{{days} days}}",
   "@planBreak": {
     "placeholders": {
       "days": {

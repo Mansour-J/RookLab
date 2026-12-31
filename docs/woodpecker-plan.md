@@ -19,9 +19,10 @@ set that stays, cycles through it, and a clock that says whether they get faster
 4. **Train it**, one puzzle after the other, with a clock. Below the board is how long this puzzle took last time. You
    can stop after any puzzle, and go on there another day.
 5. **The page of a set**: which cycle you are in, what to do next, and what has changed:
-   - solved at once, time for each puzzle and total time, compared with the cycle before and with the first
+   - solved at once, time for each puzzle and total time, compared with the cycle before
+   - how long a puzzle took in the first cycle, and how long it takes now
    - a chart of the time for each puzzle by cycle, with your goal, and one of how many you solved
-   - all cycles in a table
+   - all cycles in a list
    - puzzles that do not get better: missed the last time, or no faster than the first time. They can be looked at again
    - for a mixed set, how it goes with each theme
 6. **A plan for each set**, which can change at any time: how many cycles, how much faster, how long a break, and in
@@ -32,7 +33,7 @@ set that stays, cycles through it, and a clock that says whether they get faster
 | What | Rule | Why |
 | --- | --- | --- |
 | Solved | Every move right at once, without a hint | As everywhere in RookLab. A cycle measures what you see without help |
-| Missed | The first wrong move, or a shown move. It counts at that moment | Whoever closes the page after a mistake has made it all the same |
+| Missed | The first wrong move, or a hint. It counts at that moment | Whoever closes the page after a mistake has made it all the same |
 | Time | From the moment you can move until the puzzle is solved or missed | Looking at the answer is no solving |
 | | The clock stands while the page is hidden, or something is in front of it | |
 | | At most 15 minutes for a puzzle | Somebody who was away must not spoil the average |
@@ -84,7 +85,8 @@ Left out on purpose:
 5. **The pages**, in `lib/features/training`: the sets, a new set, one set, and the training. `ExerciseView` tells about
    every step, so that the clock can stop at the first wrong move.
 
-6. **Charts.** `LineChart` learns to have a goal as a dashed line, and names below its points.
+6. **Charts.** Two with columns, one for the time and one for how many were solved, because one chart cannot have two
+   scales. The goal is a dashed line across each column, since each cycle has another.
 
 7. **Statistics.** Whether it is used, whether puzzles in it are solved, and how many cycles people finish. These are
    one part and one kind more, and a new event `training:cycle_finish`. `STATISTICS.md` and the privacy policy say so.

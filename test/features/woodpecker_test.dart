@@ -231,7 +231,7 @@ void main() {
         slider.onChangeEnd!(step.toDouble());
         await tester.pumpAndSettle();
       }
-      expect(find.text('Any time will do', skipOffstage: false), findsOneWidget);
+      expect(find.textContaining('Any time will do', skipOffstage: false), findsOneWidget);
       await tester.tapAndSettle(tester.button('Create a set'));
       final set = tester.sets.single;
       expect(set.name, 'Every morning');

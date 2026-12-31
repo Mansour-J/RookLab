@@ -279,6 +279,17 @@ class CycleCharts extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         StatisticsTitle(l10n.timeByCycle),
+        // Once all are done, this stands at the top of the page.
+        if (cycles.length < set.plan.cycles) ...[
+          Text(
+            l10n.fromFirstToLast(
+              cycles.first.average.inWords(l10n),
+              cycles.last.average.inWords(l10n),
+              cycles.last.number,
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         ColumnChart([
           for (final (index, cycle) in cycles.indexed)
             (

@@ -39,12 +39,12 @@ class _WoodpeckerPainter extends CustomPainter {
     ..cubicTo(11.4, 18.4, 14, 15.4, 14.2, 11.6)
     ..cubicTo(14.25, 10.6, 14.1, 9.7, 13.9, 8.8)
     ..close()
-    // The foot.
+    // The foot. It goes round in the same direction, or there would be a hole where it meets the bird.
     ..addPolygon(const [
-      Offset(12.2, 14.6),
-      Offset(19.6, 13.4),
-      Offset(19.6, 15),
       Offset(11.4, 16.2),
+      Offset(19.6, 15),
+      Offset(19.6, 13.4),
+      Offset(12.2, 14.6),
     ], true);
 
   static final _icon = Path.combine(

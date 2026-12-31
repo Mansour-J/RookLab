@@ -26,6 +26,8 @@ RookLab is being built one [release](ROADMAP.md) at a time. **This is what it do
 - puzzles from your own analysed games, made from the chances that you missed
 - 12,000 puzzles that adapt to your level, and up to 6.2 million more to download
 - Puzzle Streak and Puzzle Storm
+- Woodpecker: your own sets of puzzles, solved again and again until you see the answers at once, with charts of how much
+  faster you get
 - an opening explorer, opening lines to learn by heart, and 22 traps
 - your own opening repertoire: build it, see where an answer is missing, and train it
 - what you or any other player plays in each position, and all games in which a position occurred

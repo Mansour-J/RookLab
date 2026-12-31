@@ -46,7 +46,7 @@ screens.
 | 28. Languages | 1.16.0 | planned |
 | 29. Reference games | 1.17.0 | planned |
 | 30. Finding your way | 1.12.0 | done |
-| 31. Woodpecker | 1.13.0 | planned |
+| 31. Woodpecker | 1.13.0 | done |
 
 ## Release 7: What your games tell you
 
