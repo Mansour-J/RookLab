@@ -3,47 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/chess_colors.dart';
 import 'package:rooklab/design/column_chart.dart';
 import 'package:rooklab/design/page_frame.dart';
+import 'package:rooklab/design/share_bar.dart';
+import 'package:rooklab/features/training/set_parts.dart';
 import 'package:rooklab/features/training/woodpecker_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/training/woodpecker.dart';
-
-/// Above a part of the statistics.
-class StatisticsTitle extends StatelessWidget {
-  const StatisticsTitle(this.text, {super.key});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 28, bottom: 8),
-    child: Semantics(
-      header: true,
-      child: Text(text, style: Theme.of(context).textTheme.titleMedium),
-    ),
-  );
-}
-
-/// Something and its number.
-class StatisticsRow extends StatelessWidget {
-  const StatisticsRow(this.label, this.value, {super.key});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(
-        children: [
-          Expanded(child: Text(label)),
-          const SizedBox(width: 16),
-          Text(value, style: Theme.of(context).textTheme.titleSmall),
-        ],
-      ),
-    ),
-  );
-}
 
 /// The cycles of the plan as a row of circles: those that are done, the one that the user is in, and those to come.
 class CycleSteps extends StatelessWidget {
@@ -109,8 +73,7 @@ class CycleSteps extends StatelessWidget {
   }
 }
 
-/// How many puzzles were solved and missed in a cycle, and how many are left, as a bar. The numbers are always next to
-/// it, so it says nothing to screen readers.
+/// How many puzzles were solved and missed in a cycle, and how many are left.
 class CycleBar extends StatelessWidget {
   const CycleBar(this.cycle, {super.key, required this.size});
 
@@ -122,27 +85,11 @@ class CycleBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(4),
-      child: SizedBox(
-        height: 8,
-        child: Row(
-          spacing: 2,
-          children: [
-            for (final (count, color) in [
-              (cycle.solved, colors.goodMove),
-              (cycle.missed, colors.blunder),
-              (size - cycle.done, colors.surfaceContainerHighest),
-            ])
-              if (count > 0)
-                Expanded(
-                  flex: count,
-                  child: ColoredBox(color: color, child: const SizedBox.expand()),
-                ),
-          ],
-        ),
-      ),
-    );
+    return ShareBar([
+      (count: cycle.solved, color: colors.goodMove),
+      (count: cycle.missed, color: colors.blunder),
+      (count: size - cycle.done, color: colors.surfaceContainerHighest),
+    ]);
   }
 }
 

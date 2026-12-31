@@ -39,6 +39,20 @@ extension PuzzleThemeWords on PuzzleTheme {
   };
 }
 
+extension PuzzleThemesWords on Set<PuzzleTheme> {
+  /// What puzzles are about, with no more than the first [most] themes.
+  String inWords(AppLocalizations l10n, {int most = 2}) {
+    final names = [
+      for (final theme in PuzzleTheme.values)
+        if (contains(theme)) theme.label(l10n),
+    ];
+    if (names.isEmpty) return l10n.mixedThemes;
+    return names.length <= most
+        ? names.join(', ')
+        : l10n.themesAndMore(names.take(most).join(', '), names.length - most);
+  }
+}
+
 extension TrapWords on Trap {
   /// Why it works.
   String idea(AppLocalizations l10n) => switch (this) {

@@ -4,6 +4,7 @@ import 'package:rooklab/storage/training_table.dart';
 import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/repertoire.dart';
 import 'package:rooklab/training/saved_repertoires.dart';
+import 'package:rooklab/training/spaced_repetition.dart';
 import 'package:rooklab/training/training.dart';
 import 'package:rooklab/training/traps.dart';
 
@@ -63,8 +64,20 @@ final class DueTrap extends Due {
   String get _name => trap.name;
 }
 
+/// A [puzzle] of a [set] that comes back by spaced repetition.
+final class DuePuzzle extends Due {
+  const DuePuzzle(this.set, this.puzzle);
+
+  final SpacedSet set;
+  final SpacedPuzzle puzzle;
+
+  @override
+  String get _name => '${set.id} ${puzzle.puzzle.id}';
+}
+
 /// All that is due today, in the order in which it is trained: the mistakes, the openings, the positions from the
-/// repertoires, and the traps. Of each kind, that which has been waiting the longest comes first.
+/// repertoires, the traps, and the puzzles. Of each kind, that which has been waiting the longest comes first, but the
+/// puzzles of a set are in the order that the user has chosen.
 ///
 /// What cannot be trained is not there, so a number on a page is that of the exercises that follow it.
 final dueProvider = Provider<List<Due>>((ref) {
@@ -87,6 +100,8 @@ final dueProvider = Provider<List<Due>>((ref) {
     for (final review in state.due(TrainingKind.repertoire)) ?positions[review.item],
     for (final review in state.due(TrainingKind.trap))
       if (traps[review.item] case final trap?) DueTrap(trap),
+    for (final set in ref.watch(spacedProvider))
+      for (final puzzle in set.dueOn(state.today)) DuePuzzle(set, puzzle),
   ]);
 });
 

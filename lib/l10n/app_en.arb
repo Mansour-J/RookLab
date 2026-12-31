@@ -3496,7 +3496,6 @@
   },
   "mixedThemes": "Mixed",
   "mixedPuzzles": "Mixed puzzles",
-  "oneTheme": "One theme",
   "setThemeTitle": "What the puzzles are about",
   "setDifficultyTitle": "How hard they are",
   "setDifficulty": "{range, select, all{Easy to very hard} upTo{Up to {highest}} from{From {lowest}} other{From {lowest} to {highest}}}",
@@ -4032,5 +4031,456 @@
       }
     }
   },
-  "allSetsDone": "All cycles are done"
+  "allSetsDone": "All cycles are done",
+  "someThemes": "Choose themes",
+  "aboutSomeThemes": "One or several. Each puzzle is about at least one of them.",
+  "chooseSomeTheme": "Choose at least one theme.",
+  "themesAndMore": "{themes} and {count} more",
+  "@themesAndMore": {
+    "placeholders": {
+      "themes": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "spaced": "Spaced repetition",
+  "spacedIntro": "Each puzzle comes back just before you forget it",
+  "aboutSpaced": "Choose a set of puzzles. Each one comes back after a few days, then after weeks, then after months: just before you would forget it. What you know well comes rarely, and what you forget comes more often.",
+  "spacedSizeHint": "A bigger set takes longer, but it is not more on a day.",
+  "newToLearn": "{count, plural, =1{1 new puzzle to learn} other{{count} new puzzles to learn}}",
+  "@newToLearn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "comesBackCount": "{count, plural, =1{1 comes back {when}} other{{count} come back {when}}}",
+  "@comesBackCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "nothingComesBack": "Nothing comes back any more",
+  "knownShare": "{known} of {count} known",
+  "@knownShare": {
+    "placeholders": {
+      "known": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inDays": "{days, plural, =0{today} =1{tomorrow} other{in {days} days}}",
+  "@inDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "inWeeks": "in {weeks} weeks",
+  "@inWeeks": {
+    "placeholders": {
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "inMonths": "in {months} months",
+  "@inMonths": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "inYears": "{years, plural, =1{in a year} other{in {years} years}}",
+  "@inYears": {
+    "placeholders": {
+      "years": {
+        "type": "int"
+      }
+    }
+  },
+  "newPuzzle": "new",
+  "timesSeen": "{count, plural, =1{seen once} =2{seen twice} other{seen {count} times}}",
+  "@timesSeen": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "onceMore": "once more",
+  "missedComesBack": "That is how it goes. It comes back soon.",
+  "comesBack": "It comes back {when}.",
+  "@comesBack": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "comesBackToday": "It comes once more in this training, and again {when}.",
+  "@comesBackToday": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "solvedQuickly": "Solved in {time}. That is quick, so it stays away for longer.",
+  "@solvedQuickly": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "solvedSlowly": "Solved in {time}. That is slow, so it comes back sooner.",
+  "@solvedSlowly": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "solvedIn": "Solved in {time}.",
+  "@solvedIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "solvedTooLate": "Solved in {time}. More than {limit} counts as missed.",
+  "@solvedTooLate": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "forgottenTimes": "{count, plural, =1{Forgotten once} =2{Forgotten twice} other{Forgotten {count} times}}",
+  "@forgottenTimes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "nowLeftOut": "You have forgotten it {count} times, so it is left out from now on. On the page of the set, you can take it in again.",
+  "@nowLeftOut": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "keepsSlipping": "You have forgotten it {count} times. If it only costs you time, leave it out.",
+  "@keepsSlipping": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "leaveOut": "Leave it out",
+  "takeIn": "Take it in again",
+  "beginAgain": "Begin again as a new puzzle",
+  "leftOut": "Left out",
+  "isLeftOut": "This puzzle is left out.",
+  "isTakenIn": "This puzzle comes back again.",
+  "isBegunAgain": "This puzzle is new again.",
+  "newLearned": "New puzzles",
+  "whatComesNext": "When these puzzles come back",
+  "tomorrow": "Tomorrow",
+  "inTwoToSeven": "In 2 to 7 days",
+  "later": "Later",
+  "toRepeat": "{count} to repeat",
+  "@toRepeat": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "newOnes": "{count} new",
+  "@newOnes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "atATime": "{count} at a time. You can stop after any puzzle, and the rest waits.",
+  "@atATime": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "learningNow": "You are learning {count, plural, =1{1 puzzle} other{{count} puzzles}} at the moment. New ones begin as soon as some of them stay away for three weeks.",
+  "@learningNow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "allBegun": "You have begun all puzzles of this set.",
+  "learnMore": "{count, plural, =1{Learn 1 new one now} other{Learn {count} new ones now}}",
+  "@learnMore": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "stagesTitle": "How far you are",
+  "stageFresh": "New",
+  "stageLearning": "Being learned",
+  "stageKnown": "Known",
+  "stageMastered": "Mastered",
+  "aboutLearning": "back within 3 weeks",
+  "aboutKnown": "away for 3 weeks or more",
+  "aboutMastered": "away for 3 months or more",
+  "weekTitle": "The next seven days",
+  "aboutWeek": "What comes back on each day. What you do in the meantime comes on top.",
+  "emptyWeek": "Nothing comes back in the next seven days.",
+  "dayAndCount": "{day}: {count, plural, =1{1 puzzle} other{{count} puzzles}}",
+  "@dayAndCount": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recallTitle": "How much you remember",
+  "noRecall": "As soon as puzzles come back, you see here how many of them you still know.",
+  "recallRecent": "Known in the last 30 days",
+  "recallValue": "{percent}% ({known} of {count})",
+  "@recallValue": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "known": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recallAim": "Your aim",
+  "recallTooFew": "A few more, and this number means something.",
+  "recallAsPlanned": "That is what you aim for, so the breaks are right.",
+  "recallAbove": "That is more than you aim for. You could aim for less, and would have less to repeat.",
+  "recallBelow": "That is less than you aim for. More of them stay if you learn fewer at the same time, or aim for more.",
+  "byBreakTitle": "After how long a break",
+  "aboutByBreak": "How many you still knew, by the days since the last time.",
+  "daysFromTo": "{from}–{to}",
+  "@daysFromTo": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      },
+      "to": {
+        "type": "int"
+      }
+    }
+  },
+  "daysFrom": "{from}+",
+  "@daysFrom": {
+    "placeholders": {
+      "from": {
+        "type": "int"
+      }
+    }
+  },
+  "breakAndRecall": "{days} days: {known} of {count} known",
+  "@breakAndRecall": {
+    "placeholders": {
+      "days": {
+        "type": "String"
+      },
+      "known": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "calendarTitle": "Your days with this set",
+  "calendarSummary": "{days, plural, =1{1 day} other{{days} days}} in the last {weeks, plural, =1{week} other{{weeks} weeks}}",
+  "@calendarSummary": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "weeks": {
+        "type": "int"
+      }
+    }
+  },
+  "less": "Less",
+  "more": "More",
+  "slippingTitle": "Keep slipping",
+  "noneSlipping": "Puzzles that you have forgotten {count} times or more. There are none.",
+  "@noneSlipping": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aboutSlippingPuzzles": "Forgotten {count} times or more. Look at them without the clock, until you see why the move works. Then begin again with them, or leave them out.",
+  "@aboutSlippingPuzzles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "leftOutTitle": "Left out",
+  "byThemeOfSet": "By theme",
+  "atOnceTitle": "Learned at the same time",
+  "aboutAtOnce": "About {count, plural, =1{1 puzzle} other{{count} puzzles}} a day, if you train every day. New ones begin only while fewer than this come back within three weeks.",
+  "@aboutAtOnce": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "inOneGoTitle": "In one go",
+  "recallAimTitle": "How many you want to remember",
+  "recallAimValue": "{count} of 100",
+  "@recallAimValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aboutRecallAim": "More means shorter breaks, and more to repeat. A puzzle that you always know comes back after {breaks} days.",
+  "@aboutRecallAim": {
+    "placeholders": {
+      "breaks": {
+        "type": "String"
+      }
+    }
+  },
+  "breaksList": "{first}, {second}, {third} and {fourth}",
+  "@breaksList": {
+    "placeholders": {
+      "first": {
+        "type": "int"
+      },
+      "second": {
+        "type": "int"
+      },
+      "third": {
+        "type": "int"
+      },
+      "fourth": {
+        "type": "int"
+      }
+    }
+  },
+  "moreOptionsLater": "Days off, the order, and what counts as quick or slow are in the options of the set. All of it can change at any time.",
+  "daysOffTitle": "Days off",
+  "aboutDaysOff": "Nothing comes back on these days. It moves to a day near by.",
+  "dueOrderTitle": "What is due comes",
+  "dueWeakest": "Weakest first",
+  "dueShuffled": "Mixed",
+  "dueEasiest": "Easiest first",
+  "newPlaceTitle": "New puzzles come",
+  "newLast": "At the end",
+  "newFirst": "At the start",
+  "newBetween": "In between",
+  "speedTitle": "What your time says",
+  "quickTitle": "Quick",
+  "slowTitle": "Slow",
+  "limitTitle": "Missed",
+  "upToTime": "up to {time}",
+  "@upToTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "moreThanTime": "more than {time}",
+  "@moreThanTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "neverByTime": "never because of the time",
+  "aboutQuick": "Such a puzzle stays away for longer.",
+  "aboutSlow": "Such a puzzle comes back sooner.",
+  "aboutLimit": "Even if it is solved in the end.",
+  "longestTitle": "Longest break",
+  "noLongest": "as long as it takes",
+  "monthsLong": "{months, plural, =1{1 month} other{{months} months}}",
+  "@monthsLong": {
+    "placeholders": {
+      "months": {
+        "type": "int"
+      }
+    }
+  },
+  "yearsLong": "{years, plural, =1{1 year} other{{years} years}}",
+  "@yearsLong": {
+    "placeholders": {
+      "years": {
+        "type": "int"
+      }
+    }
+  },
+  "slipsTitle": "A puzzle keeps slipping",
+  "slipsValue": "when it was forgotten {count} times",
+  "@slipsValue": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "leavesOut": "Leave out what keeps slipping",
+  "showSpacedClock": "Show the clock. The time counts in any case.",
+  "wholeTime": "{minutes, plural, =0{{seconds} s} other{{minutes} min {seconds} s}}",
+  "@wholeTime": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "seconds": {
+        "type": "int"
+      }
+    }
+  }
 }

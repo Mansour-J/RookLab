@@ -89,6 +89,8 @@ enum PreferenceKey {
   nextPuzzleByItself('training.nextPuzzleByItself'),
   woodpeckerByItself('training.woodpeckerByItself'),
   woodpeckerClock('training.woodpeckerClock'),
+  spacedByItself('training.spacedByItself'),
+  spacedClock('training.spacedClock'),
   countsUse('statistics.countsUse');
 
   const PreferenceKey(this.storageKey, {this.isOnlyHere = false});

@@ -31,6 +31,7 @@ import 'package:rooklab/features/settings/settings_part.dart';
 import 'package:rooklab/features/settings/settings_screen.dart';
 import 'package:rooklab/features/training/mistakes_screen.dart';
 import 'package:rooklab/features/training/new_set_screen.dart';
+import 'package:rooklab/features/training/new_spaced_set_screen.dart';
 import 'package:rooklab/features/training/own_puzzle_list.dart';
 import 'package:rooklab/features/training/own_puzzle_screen.dart';
 import 'package:rooklab/features/training/own_puzzles_screen.dart';
@@ -38,6 +39,10 @@ import 'package:rooklab/features/training/progress_screen.dart';
 import 'package:rooklab/features/training/puzzle_screen.dart';
 import 'package:rooklab/features/training/repeat_openings_screen.dart';
 import 'package:rooklab/features/training/set_options_screen.dart';
+import 'package:rooklab/features/training/spaced_options_screen.dart';
+import 'package:rooklab/features/training/spaced_screen.dart';
+import 'package:rooklab/features/training/spaced_set_screen.dart';
+import 'package:rooklab/features/training/spaced_train_screen.dart';
 import 'package:rooklab/features/training/storm_screen.dart';
 import 'package:rooklab/features/training/streak_screen.dart';
 import 'package:rooklab/features/training/today_screen.dart';
@@ -295,6 +300,32 @@ enum AppDestination {
               GoRoute(
                 path: 'train',
                 builder: (_, state) => WoodpeckerTrainScreen(state.pathParameters['id']!),
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: 'spaced',
+        builder: (_, _) => const SpacedScreen(),
+        routes: [
+          GoRoute(path: 'new', builder: (_, _) => const NewSpacedSetScreen()),
+          GoRoute(
+            path: ':id',
+            builder: (_, state) => SpacedSetScreen(state.pathParameters['id']!),
+            routes: [
+              GoRoute(
+                path: 'options',
+                builder: (_, state) => SpacedOptionsScreen(state.pathParameters['id']!),
+              ),
+              GoRoute(
+                path: 'train',
+                builder: (_, state) => SpacedTrainScreen(state.pathParameters['id']!),
+              ),
+              GoRoute(
+                path: 'more',
+                builder: (_, state) =>
+                    SpacedTrainScreen(state.pathParameters['id']!, wantsMore: true),
               ),
             ],
           ),

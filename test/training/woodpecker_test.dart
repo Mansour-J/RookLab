@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/woodpecker_table.dart';
+import 'package:rooklab/training/puzzle_sets.dart';
 import 'package:rooklab/training/puzzle_source.dart';
 import 'package:rooklab/training/puzzles.dart';
 import 'package:rooklab/training/training.dart';
@@ -44,15 +45,18 @@ void main() {
     return only();
   }
 
-  Future<String?> create(List<Puzzle> puzzles, {int count = 25, PuzzleTheme? theme}) =>
-      woodpecker().create(
-        name: 'Set',
-        source: PuzzlesInMemory(() async => puzzles),
-        choice: (theme: theme, lowest: 1000, highest: 2000),
-        count: count,
-        plan: usualPlan,
-        random: Random(1),
-      );
+  Future<String?> create(
+    List<Puzzle> puzzles, {
+    int count = 25,
+    Set<PuzzleTheme> themes = const {},
+  }) => woodpecker().create(
+    name: 'Set',
+    source: PuzzlesInMemory(() async => puzzles),
+    choice: PuzzleChoice(themes: themes, lowest: 1000, highest: 2000),
+    count: count,
+    plan: usualPlan,
+    random: Random(1),
+  );
 
   List<String> names(Iterable<Puzzle> puzzles) => [for (final puzzle in puzzles) puzzle.id];
 
@@ -68,13 +72,18 @@ void main() {
       expect((only().lowest, only().highest, only().size), (1100, 1900, 3));
       expect(only().stageOn(now), SetStage.fresh);
       expect(only().currentNumber, 1);
-      expect(only().theme, isNull);
+      expect(only().themes, isEmpty);
     });
 
-    test('knows its theme', () async {
-      await create([shortPuzzle('a'), longPuzzle('b')], theme: PuzzleTheme.mateIn2);
-      expect(only().theme, PuzzleTheme.mateIn2);
+    test('knows its themes', () async {
+      final puzzles = [shortPuzzle('a'), longPuzzle('b')];
+      await create(puzzles, themes: {PuzzleTheme.mateIn2});
+      expect(only().themes, {PuzzleTheme.mateIn2});
       expect(names(history().puzzles), ['b']);
+      final id = (await create(puzzles, themes: {PuzzleTheme.mateIn2, PuzzleTheme.mateIn1}))!;
+      final set = container.read(woodpeckerSetProvider(id))!;
+      expect(set.themes, {PuzzleTheme.mateIn1, PuzzleTheme.mateIn2});
+      expect(set.size, 2);
     });
 
     test('is not made if there is nothing', () async {

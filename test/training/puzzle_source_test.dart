@@ -28,7 +28,7 @@ void main() {
 
   Future<Set<String>> choose({
     int count = 9,
-    PuzzleTheme? theme,
+    Set<PuzzleTheme> themes = const {},
     Set<String> except = const {},
   }) async {
     final puzzles = await source.choose(
@@ -36,7 +36,7 @@ void main() {
       highest: 700,
       count: count,
       random: Random(1),
-      theme: theme,
+      themes: themes,
       except: except,
     );
     return {for (final puzzle in puzzles) puzzle.id};
@@ -45,11 +45,13 @@ void main() {
   test('chooses by rating, theme, and what was there before', () async {
     expect(await choose(), {'a', 'b', 'c'});
     expect(await choose(count: 2), hasLength(2));
-    expect(await choose(theme: PuzzleTheme.fork), {'a', 'c'});
+    expect(await choose(themes: {PuzzleTheme.fork}), {'a', 'c'});
+    expect(await choose(themes: {PuzzleTheme.fork, PuzzleTheme.pin}), {'a', 'b', 'c'});
+    expect(await choose(themes: {PuzzleTheme.skewer}), isEmpty);
     expect(await choose(except: {'a', 'c'}), {'b'});
     expect(await choose(except: {'a', 'b', 'c'}), isEmpty);
     expect(await source.count(lowest: 500, highest: 700), 3);
-    expect(await source.count(lowest: 500, highest: 700, theme: PuzzleTheme.fork), 2);
+    expect(await source.count(lowest: 500, highest: 700, themes: {PuzzleTheme.fork}), 2);
   });
 
   group('the collection that was chosen', () {
@@ -72,9 +74,9 @@ void main() {
       addTearDown(container.dispose);
     }
 
-    Future<List<Puzzle>> choose([PuzzleTheme? theme]) => container
+    Future<List<Puzzle>> choose([Set<PuzzleTheme> themes = const {}]) => container
         .read(puzzleSourceProvider)
-        .choose(lowest: 0, highest: 3000, count: 9, random: Random(1), theme: theme);
+        .choose(lowest: 0, highest: 3000, count: 9, random: Random(1), themes: themes);
 
     PuzzleRow row(String id, List<String> themes) => (
       id: id,
@@ -100,10 +102,10 @@ void main() {
       downloads.finish(Download.puzzles1m);
       await pumpEventQueue();
       expect(container.read(usedCollectionProvider), Download.puzzles1m);
-      final chosen = (await choose(PuzzleTheme.pin)).single;
+      final chosen = (await choose({PuzzleTheme.pin, PuzzleTheme.fork})).single;
       expect(chosen.id, 'file');
       expect(chosen.themes, {PuzzleTheme.pin});
-      expect(queries.single.theme, 'pin');
+      expect(queries.single.themes, {'pin', 'fork'});
       expect(queries.single.path, Download.puzzles1m.folder);
 
       // Whoever deletes it still has puzzles.

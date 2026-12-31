@@ -121,7 +121,7 @@ Future<Puzzle?> choosePuzzle(
         highest: rating + range,
         count: 1,
         random: random,
-        theme: theme,
+        themes: {?theme},
         except: except,
       );
       if (found.isNotEmpty) return found.single;

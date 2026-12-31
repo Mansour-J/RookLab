@@ -33,6 +33,7 @@ class UsageWatcher extends ConsumerStatefulWidget {
     ['training', 'streak', ...] => Area.streak,
     ['training', 'storm', ...] => Area.storm,
     ['training', 'woodpecker', ...] => Area.woodpecker,
+    ['training', 'spaced', ...] => Area.spaced,
     ['training', 'mistakes', ...] => Area.mistakes,
     ['training', 'openings', ...] => Area.openings,
     ['training', 'traps', ...] => Area.traps,

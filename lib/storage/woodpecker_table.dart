@@ -3,6 +3,9 @@ import 'package:rooklab/storage/deleted_rows.dart';
 import 'package:rooklab/storage/puzzle_file.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+/// A quarter of an hour, in milliseconds.
+const quarter = 15 * 60 * 1000;
+
 /// In which order the puzzles of a cycle come. The names are stored. Never change them.
 enum CycleOrder {
   /// The easiest first, the same in every cycle.
@@ -33,8 +36,8 @@ typedef WoodpeckerSetRow = ({
   String id,
   String name,
 
-  /// What all of its puzzles are about, as Lichess calls it. Null if they are mixed.
-  String? theme,
+  /// What its puzzles are about, as Lichess calls it, separated by spaces. Null if they are mixed.
+  String? themes,
   WoodpeckerPlan plan,
 
   /// How many puzzles it has, and how hard they are.
@@ -81,7 +84,7 @@ class WoodpeckerTable {
       (
         id: row['id'] as String,
         name: row['name'] as String,
-        theme: row['theme'] as String?,
+        themes: row['theme'] as String?,
         plan: (
           cycles: row['cycles'] as int,
           goal: row['goal'] as int?,
@@ -156,15 +159,13 @@ class WoodpeckerTable {
   /// everywhere in the world, so that is as exact as it has to be.
   List<({DateTime at, int count})> readTimes() => [
     for (final row in _database.select(
-      'SELECT done_at / $_quarter AS quarter, count(*) AS count FROM woodpecker_attempts GROUP BY quarter',
+      'SELECT done_at / $quarter AS quarter, count(*) AS count FROM woodpecker_attempts GROUP BY quarter',
     ))
       (
-        at: DateTime.fromMillisecondsSinceEpoch((row['quarter'] as int) * _quarter),
+        at: DateTime.fromMillisecondsSinceEpoch((row['quarter'] as int) * quarter),
         count: row['count'] as int,
       ),
   ];
-
-  static const _quarter = 15 * 60 * 1000;
 
   /// Adds a set with its [puzzles]. How many they are, and how hard, follows from them.
   void add(WoodpeckerSetRow row, List<PuzzleRow> puzzles, {required DateTime now}) =>
@@ -175,7 +176,7 @@ class WoodpeckerTable {
           [
             row.id,
             row.name,
-            row.theme,
+            row.themes,
             row.plan.cycles,
             row.plan.goal,
             row.plan.breakDays,

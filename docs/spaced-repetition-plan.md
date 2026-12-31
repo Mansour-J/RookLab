@@ -46,7 +46,7 @@ know it, and how hard it is for you, from 1 to 10. Both change with each answer.
 | Known again | The number of days grows. More for an easy puzzle, more if it was nearly forgotten, less the longer it is already | That is how memory works, and what FSRS, a public model of it, has measured with many learners |
 | Missed | The number of days falls to 40 per cent. The puzzle comes back once at the end, and tomorrow | One slip does not undo months, but it has to be checked soon |
 | The break | As long as it takes until you would still know 85 of 100. From 80 to 92, if you want | Less means fewer repetitions and more slips |
-| | With the usual settings: 5 days, 2 weeks, 5 weeks, 3 months | |
+| | With the usual settings: 5 days, 2 weeks, 5 weeks, 11 weeks, 5 months | |
 | | From three days on, up to 5 per cent longer or shorter | So that puzzles learned on one day do not come back together for ever |
 | Days off | On these days nothing comes back. It moves by up to three days | Not everybody trains every day |
 | New ones | Only while fewer than 50 are being learned, that is, come back within three weeks | A big set takes longer, but it is not more on a day |

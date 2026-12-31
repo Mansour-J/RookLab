@@ -256,6 +256,37 @@ const _steps = [
     PRIMARY KEY (set_id, number, puzzle)
   ) STRICT, WITHOUT ROWID;
   ''',
+  // Sets of which each puzzle comes back when it is due. The log says what happened to each of them, and everything else
+  // follows from that. As above, a deleted set stays here without its puzzles.
+  '''
+  CREATE TABLE spaced_sets (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    themes TEXT,
+    plan TEXT NOT NULL,
+    is_deleted INTEGER NOT NULL DEFAULT 0,
+    added_at INTEGER NOT NULL,
+    changed_at INTEGER NOT NULL
+  ) STRICT;
+  CREATE TABLE spaced_puzzles (
+    set_id TEXT NOT NULL,
+    place INTEGER NOT NULL,
+    puzzle TEXT NOT NULL,
+    rating INTEGER NOT NULL,
+    fen TEXT NOT NULL,
+    moves TEXT NOT NULL,
+    themes TEXT NOT NULL,
+    PRIMARY KEY (set_id, place)
+  ) STRICT;
+  CREATE TABLE spaced_log (
+    set_id TEXT NOT NULL,
+    puzzle TEXT NOT NULL,
+    event TEXT NOT NULL,
+    time INTEGER NOT NULL,
+    done_at INTEGER NOT NULL,
+    UNIQUE (set_id, puzzle, done_at, event)
+  ) STRICT;
+  ''',
 ];
 
 /// The version that this app makes.

@@ -123,6 +123,8 @@ void main() {
         'nextPuzzleByItself': 'training.nextPuzzleByItself',
         'woodpeckerByItself': 'training.woodpeckerByItself',
         'woodpeckerClock': 'training.woodpeckerClock',
+        'spacedByItself': 'training.spacedByItself',
+        'spacedClock': 'training.spacedClock',
         'countsUse': 'statistics.countsUse',
       },
     );

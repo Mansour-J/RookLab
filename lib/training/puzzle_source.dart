@@ -13,18 +13,22 @@ import 'package:rooklab/training/puzzles.dart';
 /// A collection of puzzles. It may be far too large to be read at once.
 abstract interface class PuzzleSource {
   /// Up to [count] different puzzles rated from [lowest] to [highest], in no particular order, and none of
-  /// [except]. Fewer if there are no more. With a [theme], all of them are about it.
+  /// [except]. Fewer if there are no more. With [themes], each is about at least one of them.
   Future<List<Puzzle>> choose({
     required int lowest,
     required int highest,
     required int count,
     required math.Random random,
-    PuzzleTheme? theme,
+    Set<PuzzleTheme> themes = const {},
     Set<String> except = const {},
   });
 
   /// How many puzzles there are to choose from.
-  Future<int> count({required int lowest, required int highest, PuzzleTheme? theme});
+  Future<int> count({
+    required int lowest,
+    required int highest,
+    Set<PuzzleTheme> themes = const {},
+  });
 }
 
 /// The collection that the user has chosen, or null for the one that comes with the app.
@@ -78,24 +82,27 @@ class PuzzlesInMemory implements PuzzleSource {
     required int highest,
     required int count,
     required math.Random random,
-    PuzzleTheme? theme,
+    Set<PuzzleTheme> themes = const {},
     Set<String> except = const {},
   }) async {
     final fitting = [
       for (final puzzle in await _read())
-        if (_fits(puzzle, lowest, highest, theme) && !except.contains(puzzle.id)) puzzle,
+        if (_fits(puzzle, lowest, highest, themes) && !except.contains(puzzle.id)) puzzle,
     ]..shuffle(random);
     return fitting.take(count).toList();
   }
 
   @override
-  Future<int> count({required int lowest, required int highest, PuzzleTheme? theme}) async =>
-      (await _read()).where((puzzle) => _fits(puzzle, lowest, highest, theme)).length;
+  Future<int> count({
+    required int lowest,
+    required int highest,
+    Set<PuzzleTheme> themes = const {},
+  }) async => (await _read()).where((puzzle) => _fits(puzzle, lowest, highest, themes)).length;
 
-  static bool _fits(Puzzle puzzle, int lowest, int highest, PuzzleTheme? theme) =>
+  static bool _fits(Puzzle puzzle, int lowest, int highest, Set<PuzzleTheme> themes) =>
       puzzle.rating >= lowest &&
       puzzle.rating <= highest &&
-      (theme == null || puzzle.themes.contains(theme));
+      (themes.isEmpty || themes.any(puzzle.themes.contains));
 }
 
 typedef PuzzleReader = Future<List<PuzzleRow>> Function(PuzzleQuery query);
@@ -135,7 +142,7 @@ class PuzzlesInFile implements PuzzleSource {
     required int highest,
     required int count,
     required math.Random random,
-    PuzzleTheme? theme,
+    Set<PuzzleTheme> themes = const {},
     Set<String> except = const {},
   }) async {
     try {
@@ -145,7 +152,7 @@ class PuzzlesInFile implements PuzzleSource {
         highest: highest,
         count: count,
         seed: random.nextInt(1 << 32),
-        theme: theme?.name,
+        themes: {for (final theme in themes) theme.name},
         except: except,
       ));
       return [for (final row in rows) Puzzle.fromRow(row)];
@@ -156,14 +163,18 @@ class PuzzlesInFile implements PuzzleSource {
         highest: highest,
         count: count,
         random: random,
-        theme: theme,
+        themes: themes,
         except: except,
       );
     }
   }
 
   @override
-  Future<int> count({required int lowest, required int highest, PuzzleTheme? theme}) async {
+  Future<int> count({
+    required int lowest,
+    required int highest,
+    Set<PuzzleTheme> themes = const {},
+  }) async {
     try {
       return await _count((
         path: _path,
@@ -171,12 +182,12 @@ class PuzzlesInFile implements PuzzleSource {
         highest: highest,
         count: 0,
         seed: 0,
-        theme: theme?.name,
+        themes: {for (final theme in themes) theme.name},
         except: const {},
       ));
     } on Object catch (error, stackTrace) {
       reportStorageError(error, stackTrace, 'while counting puzzles that were downloaded');
-      return _otherwise.count(lowest: lowest, highest: highest, theme: theme);
+      return _otherwise.count(lowest: lowest, highest: highest, themes: themes);
     }
   }
 }

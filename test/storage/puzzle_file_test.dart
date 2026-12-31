@@ -27,7 +27,7 @@ void main() {
     int highest = 9999,
     int count = 100,
     int seed = 1,
-    String? theme,
+    Set<String> themes = const {},
     Set<String> except = const {},
   }) => choosePuzzles((
     path: path,
@@ -35,7 +35,7 @@ void main() {
     highest: highest,
     count: count,
     seed: seed,
-    theme: theme,
+    themes: themes,
     except: except,
   ));
 
@@ -48,10 +48,12 @@ void main() {
   test('finds everything that fits, each once', () {
     expect(ids(choose()), {for (var i = 0; i < 60; i++) i});
     expect(ids(choose(lowest: 1002, highest: 1003)), {for (var i = 20; i < 40; i++) i});
-    expect(ids(choose(theme: 'pin')), {for (var i = 0; i < 60; i += 2) i});
-    expect(ids(choose(theme: 'pin', lowest: 1005)), {50, 52, 54, 56, 58});
+    expect(ids(choose(themes: {'pin'})), {for (var i = 0; i < 60; i += 2) i});
+    expect(ids(choose(themes: {'pin'}, lowest: 1005)), {50, 52, 54, 56, 58});
     expect(ids(choose(lowest: 1005, except: {'50', '51'})), {for (var i = 52; i < 60; i++) i});
-    final row = choose(theme: 'rare').single;
+    expect(ids(choose(themes: {'pin', 'rare', 'unknown'})), {7, for (var i = 0; i < 60; i += 2) i});
+    expect(ids(choose(themes: {'fork', 'pin', 'rare'})), {for (var i = 0; i < 60; i++) i});
+    final row = choose(themes: {'rare'}).single;
     expect(row.id, '7');
     expect(row.rating, 1000);
     expect(row.fen, startsWith('5rk1/'));
@@ -60,20 +62,25 @@ void main() {
   });
 
   test('counts everything that fits', () {
-    int count({int lowest = 0, int highest = 9999, String? theme}) => countPuzzles((
+    int count({int lowest = 0, int highest = 9999, Set<String> themes = const {}}) => countPuzzles((
       path: path,
       lowest: lowest,
       highest: highest,
       count: 1,
       seed: 0,
-      theme: theme,
+      themes: themes,
       except: const {'1'},
     ));
     expect(count(), 60);
     expect(count(lowest: 1002, highest: 1003), 20);
-    expect(count(theme: 'pin'), 30);
-    expect(count(theme: 'pin', lowest: 1005), 5);
-    expect(count(theme: 'unknown'), 0);
+    expect(count(themes: {'pin'}), 30);
+    expect(count(themes: {'pin'}, lowest: 1005), 5);
+    expect(count(themes: {'unknown'}), 0);
+    expect(count(themes: {'unknown', 'other'}), 0);
+    // A puzzle about several of the themes is still one puzzle.
+    expect(count(themes: {'pin', 'rare'}), 31);
+    expect(count(themes: {'pin', 'fork', 'rare'}), 60);
+    expect(count(themes: {'fork', 'pin'}, lowest: 1002, highest: 1003), 20);
     expect(count(lowest: 2000), 0);
   });
 
@@ -84,16 +91,29 @@ void main() {
     final seen = {for (var seed = 0; seed < 400; seed++) choose(count: 1, seed: seed).single.id};
     expect(seen.length, greaterThan(55));
     final pins = {
-      for (var seed = 0; seed < 300; seed++) choose(count: 1, seed: seed, theme: 'pin').single.id,
+      for (var seed = 0; seed < 300; seed++)
+        choose(count: 1, seed: seed, themes: {'pin'}).single.id,
     };
     expect(pins, hasLength(30));
+  });
+
+  test('a puzzle about several of the themes is as likely as the others', () {
+    // Of those with these themes, each other one has both.
+    final counts = {for (var i = 0; i < 60; i++) '$i': 0};
+    for (var seed = 0; seed < 3000; seed++) {
+      final id = choose(count: 1, seed: seed, themes: {'pin', 'fork'}).single.id;
+      counts[id] = counts[id]! + 1;
+    }
+    final withBoth = [for (var i = 0; i < 60; i += 2) counts['$i']!].reduce((a, b) => a + b);
+    expect(withBoth, inInclusiveRange(1350, 1650));
+    expect(counts.values, everyElement(inInclusiveRange(20, 90)));
   });
 
   test('finds nothing where there is nothing', () {
     expect(choose(lowest: 2000), isEmpty);
     expect(choose(highest: 100), isEmpty);
-    expect(choose(theme: 'unknown'), isEmpty);
-    expect(choose(theme: 'rare', lowest: 1001), isEmpty);
+    expect(choose(themes: {'unknown'}), isEmpty);
+    expect(choose(themes: {'rare'}, lowest: 1001), isEmpty);
   });
 
   test('says if the file is no good, and never writes to it', () {

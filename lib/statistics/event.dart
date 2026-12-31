@@ -112,6 +112,7 @@ enum Property {
       ..._names(TrainingKind.values),
       ..._names(RunKind.values),
       _woodpecker,
+      _spaced,
     }..remove(TrainingKind.repertoire.name),
     level => _ratings.names,
     minutes => {for (final mark in Event.visitMarks) '$mark'},
@@ -149,6 +150,7 @@ enum Area {
   streak,
   storm,
   woodpecker,
+  spaced,
   mistakes,
   openings,
   traps,
@@ -283,8 +285,15 @@ final class Event {
 
   /// A puzzle in a set that comes again and again.
   Event.woodpeckerPuzzle({required bool isSolved, required int rating})
+    : this._ofSet(_woodpecker, isSolved: isSolved, rating: rating);
+
+  /// A puzzle in a set of which each comes back when it is due.
+  Event.spacedPuzzle({required bool isSolved, required int rating})
+    : this._ofSet(_spaced, isSolved: isSolved, rating: rating);
+
+  Event._ofSet(String kind, {required bool isSolved, required int rating})
     : this._(EventKind.exerciseFinish, {
-        Property.kind: _woodpecker,
+        Property.kind: kind,
         Property.isSolved: isSolved,
         Property.level: _ratings.of(rating),
         Property.place: _nameOf(ExercisePlace.training),
@@ -352,6 +361,7 @@ extension on PuzzleStatus {
 
 /// The kind of an exercise that is not among the [TrainingKind]s, because it has a table of its own.
 const _woodpecker = 'woodpecker';
+const _spaced = 'spaced';
 
 const _cycles = _Ranges([1, 2, 3, 4, 5, 6, 7, 8]);
 const _days = _Ranges([0, 1, 7, 30]);

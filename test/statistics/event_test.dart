@@ -58,7 +58,10 @@ void main() {
     for (final kind in RunKind.values)
       for (final score in [0, 4, 5, 9, 10, 20, 40, 90])
         for (final end in RunEnd.values) Event.runFinish(kind, score: score, end: end),
-    for (final isSolved in [true, false]) Event.woodpeckerPuzzle(isSolved: isSolved, rating: 1500),
+    for (final isSolved in [true, false]) ...[
+      Event.woodpeckerPuzzle(isSolved: isSolved, rating: 1500),
+      Event.spacedPuzzle(isSolved: isSolved, rating: 1500),
+    ],
     for (var number = 1; number <= 12; number++) Event.cycleFinish(number),
     for (final way in LearnWay.values) Event.openingLearn(way),
     for (final status in PuzzleStatus.values) Event.puzzleDecide(status),

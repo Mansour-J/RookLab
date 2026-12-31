@@ -1,5 +1,6 @@
 import 'package:rooklab/storage/new_id.dart';
 import 'package:rooklab/storage/woodpecker_table.dart';
+import 'package:rooklab/training/puzzle_sets.dart';
 import 'package:rooklab/training/puzzles.dart';
 import 'package:rooklab/training/woodpecker.dart';
 import 'package:sqlite3/sqlite3.dart';
@@ -13,7 +14,7 @@ String addSet(
   Database database,
   List<Puzzle> puzzles, {
   String name = 'Forks',
-  PuzzleTheme? theme,
+  Set<PuzzleTheme> themes = const {},
   WoodpeckerPlan plan = usualPlan,
   List<List<Went>> cycles = const [],
   required DateTime now,
@@ -25,7 +26,7 @@ String addSet(
     (
       id: setId,
       name: name,
-      theme: theme?.name,
+      themes: namesOf(themes),
       plan: plan,
       size: puzzles.length,
       lowest: 0,

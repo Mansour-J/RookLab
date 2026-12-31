@@ -1,13 +1,12 @@
 import 'dart:async';
-import 'dart:math' as math;
 
-import 'package:clock/clock.dart' as time;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/in_front.dart';
 import 'package:rooklab/exercises/exercise_view.dart';
 import 'package:rooklab/features/training/set_options_screen.dart';
+import 'package:rooklab/features/training/thinking_time.dart';
 import 'package:rooklab/features/training/training_words.dart';
 import 'package:rooklab/features/training/woodpecker_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -33,7 +32,7 @@ class WoodpeckerTrainScreen extends ConsumerStatefulWidget {
 /// How the current puzzle went. What comes next does not follow from this, so the board stays as it is.
 typedef _Result = ({bool isSolved, Duration time});
 
-class _WoodpeckerTrainScreenState extends ConsumerState<WoodpeckerTrainScreen> {
+class _WoodpeckerTrainScreenState extends ConsumerState<WoodpeckerTrainScreen> with ThinkingTime {
   late final int _cycle;
   late final DateTime _startedAt;
   late final SetHistory _history;
@@ -46,17 +45,6 @@ class _WoodpeckerTrainScreenState extends ConsumerState<WoodpeckerTrainScreen> {
 
   /// Null until it is solved or missed.
   _Result? _result;
-
-  /// How long the user has thought about the current puzzle.
-  final Stopwatch _watch = time.clock.stopwatch();
-
-  /// Whether it is up to the user, so that the time counts.
-  bool _isThinking = false;
-
-  /// Whether the user has turned to something else, so that it does not.
-  bool _isAway = false;
-
-  late final AppLifecycleListener _lifecycle;
 
   /// Leads to the next puzzle by itself, if the user wants that.
   Timer? _goingOn;
@@ -74,48 +62,26 @@ class _WoodpeckerTrainScreenState extends ConsumerState<WoodpeckerTrainScreen> {
     _left = _history.left(_cycle, order: set?.plan.order ?? CycleOrder.same, id: widget.id);
     _solved = set?.open?.solved ?? 0;
     _missed = set?.open?.missed ?? 0;
-    _lifecycle = AppLifecycleListener(
-      onInactive: () => _setAway(isAway: true),
-      onResume: () => _setAway(isAway: false),
-    );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _updateWatch();
   }
 
   @override
   void dispose() {
-    _lifecycle.dispose();
     _goingOn?.cancel();
     super.dispose();
   }
 
-  void _setAway({required bool isAway}) {
-    _isAway = isAway;
-    _updateWatch();
-  }
-
-  /// Lets the time run only while the user can see the puzzle, and think about it.
-  void _updateWatch() =>
-      _isThinking && !_isAway && InFront.of(context) ? _watch.start() : _watch.stop();
-
   void _onChanged(Exercise exercise) {
-    // Not while the other side moves.
-    _isThinking = exercise.isUsersTurn && _result == null;
     // It counts now, and not when the user goes on: whoever leaves here has missed it all the same.
     if (exercise.hasFailed || exercise.hasHelp) _finish(isSolved: false);
-    _updateWatch();
+    // Not while the other side moves.
+    think(isThinking: exercise.isUsersTurn && _result == null);
   }
 
   void _finish({required bool isSolved}) {
     if (_result != null) return;
-    _isThinking = false;
-    _updateWatch();
+    think(isThinking: false);
     final puzzle = _left.first;
-    final spent = _watch.elapsed > longestTime ? longestTime : _watch.elapsed;
+    final time = spent;
     ref
         .read(woodpeckerProvider.notifier)
         .finish(
@@ -123,14 +89,14 @@ class _WoodpeckerTrainScreenState extends ConsumerState<WoodpeckerTrainScreen> {
           puzzle,
           cycle: _cycle,
           isSolved: isSolved,
-          time: spent,
+          time: time,
           startedAt: _startedAt,
         );
     final count = ref.read(countProvider);
     count(Event.woodpeckerPuzzle(isSolved: isSolved, rating: puzzle.rating));
     if (_left.length == 1) count(Event.cycleFinish(_cycle));
     setState(() {
-      _result = (isSolved: isSolved, time: spent);
+      _result = (isSolved: isSolved, time: time);
       isSolved ? _solved++ : _missed++;
     });
   }
@@ -148,13 +114,10 @@ class _WoodpeckerTrainScreenState extends ConsumerState<WoodpeckerTrainScreen> {
   void _next() {
     _goingOn?.cancel();
     if (_left.length == 1) return _close();
-    _watch
-      ..stop()
-      ..reset();
+    resetTime();
     setState(() {
       _left = _left.sublist(1);
       _result = null;
-      _isThinking = false;
     });
   }
 
@@ -164,7 +127,7 @@ class _WoodpeckerTrainScreenState extends ConsumerState<WoodpeckerTrainScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final set = ref.watch(woodpeckerSetProvider(widget.id));
-    if (set == null || _left.isEmpty) return const SetGone();
+    if (set == null || _left.isEmpty) return const WoodpeckerSetGone();
     final theme = Theme.of(context);
     final faint = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     final puzzle = _left.first;
@@ -177,7 +140,7 @@ class _WoodpeckerTrainScreenState extends ConsumerState<WoodpeckerTrainScreen> {
       exercise: exercise,
       title: set.name,
       subtitle: l10n.cycleAndPuzzle(_cycle, set.size - _left.length + 1, set.size),
-      action: showsTime ? _Clock(_watch) : null,
+      action: showsTime ? PuzzleClock(watch) : null,
       question: l10n.puzzleQuestion(exercise.side.name),
       seenText: l10n.missedInCycle,
       helpedText: l10n.hintInCycle,
@@ -226,63 +189,5 @@ class _WoodpeckerTrainScreenState extends ConsumerState<WoodpeckerTrainScreen> {
     return difference.isNegative
         ? l10n.fasterThanLast(spent, (-difference).inWords(l10n))
         : l10n.slowerThanLast(spent, difference.inWords(l10n));
-  }
-}
-
-/// The time for the current puzzle. Follows it without rebuilding the whole page.
-class _Clock extends StatefulWidget {
-  const _Clock(this.watch);
-
-  final Stopwatch watch;
-
-  @override
-  State<_Clock> createState() => _ClockState();
-}
-
-class _ClockState extends State<_Clock> {
-  late final Timer _timer;
-  int _seconds = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _seconds = widget.watch.elapsed.inSeconds;
-    _timer = Timer.periodic(const Duration(milliseconds: 200), (_) {
-      final seconds = widget.watch.elapsed.inSeconds;
-      if (seconds != _seconds) setState(() => _seconds = seconds);
-    });
-  }
-
-  @override
-  void dispose() {
-    _timer.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final seconds = math.min(_seconds, longestTime.inSeconds);
-    return Semantics(
-      label: '${l10n.spokenClock}: ${Duration(seconds: seconds).inWords(l10n)}',
-      excludeSemantics: true,
-      child: Padding(
-        padding: const EdgeInsetsDirectional.only(end: 12),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.timer_outlined, size: 20, color: theme.colorScheme.onSurfaceVariant),
-            const SizedBox(width: 6),
-            Text(
-              '${seconds ~/ 60}:${'${seconds % 60}'.padLeft(2, '0')}',
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }

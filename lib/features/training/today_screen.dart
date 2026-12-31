@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/exercises/exercise_view.dart';
 import 'package:rooklab/exercises/practice_view.dart';
 import 'package:rooklab/features/training/opening_exercise.dart';
+import 'package:rooklab/features/training/spaced_exercise.dart';
 import 'package:rooklab/features/training/training_page.dart';
 import 'package:rooklab/features/training/training_words.dart';
 import 'package:rooklab/features/training/trap_exercise.dart';
@@ -74,9 +75,11 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
 
   void _close() => context.go('/training');
 
-  void _finish(ExerciseOutcome outcome) {
+  void _finish(ExerciseOutcome outcome) => _add(isSolved: outcome.isSolved);
+
+  void _add({required bool isSolved}) {
     _done++;
-    if (outcome.isSolved) _solved++;
+    if (isSolved) _solved++;
   }
 
   @override
@@ -136,6 +139,16 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
         trap: trap,
         subtitle: subtitle(l10n.trapsTitle),
         onFinished: _finish,
+        nextLabel: nextLabel,
+        onNext: _next,
+        onClose: _close,
+      ),
+      DuePuzzle(:final set, :final puzzle) => SpacedExercise(
+        key: key,
+        set: set,
+        puzzle: puzzle,
+        subtitle: subtitle(l10n.spaced),
+        onFinished: (after) => _add(isSolved: after.last!.event.isSolved),
         nextLabel: nextLabel,
         onNext: _next,
         onClose: _close,

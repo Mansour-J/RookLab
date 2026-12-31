@@ -22,11 +22,17 @@ void main() {
 
   test('keeps a set with its puzzles as they were', () {
     const plan = (cycles: 5, goal: null, breakDays: 3, order: CycleOrder.hardestFirst);
-    final id = addSet(database, puzzles, theme: PuzzleTheme.fork, plan: plan, now: now);
+    final id = addSet(
+      database,
+      puzzles,
+      themes: {PuzzleTheme.pin, PuzzleTheme.fork},
+      plan: plan,
+      now: now,
+    );
     expect(table.readSets().single, (
       id: id,
       name: 'Forks',
-      theme: 'fork',
+      themes: 'fork pin',
       plan: plan,
       size: 2,
       lowest: 900,
