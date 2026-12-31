@@ -18,7 +18,7 @@ app, is behind the eighth entry, and the last game is not mentioned at all.
 
 | Now | Sketch: the first start | Sketch: the page, at first |
 |---|---|---|
-| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/1-now.webp" width="260" alt="Now"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/1-first-start-sketch.webp" width="260" alt="Sketch: the first start"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/1-page-at-first-sketch.webp" width="260" alt="Sketch: the page, at first"> |
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/1-now.webp" width="260" alt="Now"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/1-first-start-sketch.webp" width="260" alt="Sketch: the first start"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/1-page-at-first-sketch.webp" width="260" alt="Sketch: the page, at first"> |
 
 1. One row among the others, which leads to the page "Learn from your own games". Nothing else about your games is on
    the first page, now or later.
@@ -27,7 +27,7 @@ app, is behind the eighth entry, and the last game is not mentioned at all.
 
 | Sketch: the page, later |
 |---|
-| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/1-page-later-sketch.webp" width="260" alt="Sketch: the page, later"> |
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/1-page-later-sketch.webp" width="260" alt="Sketch: the page, later"> |
 
 1. Your mistakes, with a "Start" of their own. They are no longer part of "Start" on the first page.
 2. Your last game, one tap from its report. If it is not analysed yet, the button does that and opens it.
@@ -37,7 +37,7 @@ app, is behind the eighth entry, and the last game is not mentioned at all.
 
 Sketch for a desktop, "Learn from your own games":
 
-<img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/1-page-desktop-sketch.webp" width="820" alt="Sketch, desktop: Learn from your own games">
+<img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/1-page-desktop-sketch.webp" width="820" alt="Sketch, desktop: Learn from your own games">
 
 ## 2. The first page is short, and the same every day
 
@@ -47,7 +47,7 @@ from those with everything else.
 
 | Now | Sketch: the first page |
 |---|---|
-| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/2-now.webp" width="260" alt="Now"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/2-first-page-sketch.webp" width="260" alt="Sketch: the first page"> |
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/2-now.webp" width="260" alt="Now"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/2-first-page-sketch.webp" width="260" alt="Sketch: the first page"> |
 
 1. What is due stays first, with the board you will see: puzzles from your sets, openings, your repertoire and traps.
    The mistakes from your games are repeated on their own page. New puzzles could follow (part 6).
@@ -58,7 +58,7 @@ from those with everything else.
 
 Sketch for a desktop, the first page:
 
-<img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/2-first-page-desktop-sketch.webp" width="820" alt="Sketch, desktop: the first page">
+<img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/2-first-page-desktop-sketch.webp" width="820" alt="Sketch, desktop: the first page">
 
 ## 3. A player's page starts with the games
 
@@ -67,7 +67,7 @@ it is not on the screen at all. In "What your games say", three rows of buttons 
 
 | Now | Sketch: Games |
 |---|---|
-| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/3-games-now.webp" width="260" alt="Now"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/3-games-sketch.webp" width="260" alt="Sketch: Games"> |
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/3-games-now.webp" width="260" alt="Now"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/3-games-sketch.webp" width="260" alt="Sketch: Games"> |
 
 1. Four tabs replace two buttons and a separate page. They are the same for you and for anybody else.
 2. One filter button instead of four menus. It shows how many are set.
@@ -76,7 +76,7 @@ it is not on the screen at all. In "What your games say", three rows of buttons 
 
 | Now | Sketch: Insights |
 |---|---|
-| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/3-insights-now.webp" width="260" alt="Now"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/3-insights-sketch.webp" width="260" alt="Sketch: Insights"> |
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/3-insights-now.webp" width="260" alt="Now"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/3-insights-sketch.webp" width="260" alt="Sketch: Insights"> |
 
 1. The advice is the first thing on the page. Its sentence "Look up its usual moves in the training for openings" goes,
    because the button does that.
@@ -92,16 +92,16 @@ mistake, the only button is "Next", although the report has a tab "Why?" for the
 
 | Now | Sketch: the question | Sketch: the answer |
 |---|---|---|
-| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/4-exercise-now.webp" width="260" alt="Now"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/4-question-sketch.webp" width="260" alt="Sketch: the question"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/4-answer-sketch.webp" width="260" alt="Sketch: the answer"> |
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/4-exercise-now.webp" width="260" alt="Now"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/4-question-sketch.webp" width="260" alt="Sketch: the question"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/4-answer-sketch.webp" width="260" alt="Sketch: the answer"> |
 
 | Now, desktop panel | Sketch, desktop panel |
 |---|---|
-| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/4-desktop-now.webp" width="260" alt="Now, desktop panel"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/4-desktop-sketch.webp" width="260" alt="Sketch, desktop panel"> |
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/4-desktop-now.webp" width="260" alt="Now, desktop panel"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/4-desktop-sketch.webp" width="260" alt="Sketch, desktop panel"> |
 
 1. The question is right below the board, on every size.
 2. The button is where the thumb is, as wide as it can be. It still turns into "Show the answer". The bar with the five
-   destinations gives way, as it does on tablets. In a test build that made the board 360 instead of 332 wide for
-   puzzles on a small phone, and 348 instead of 292 for openings.
+   destinations gives way, as it does for puzzles on tablets. In a test build that made the board 360 instead of 332
+   wide for puzzles on a small phone, and 348 instead of 292 for openings.
 3. The answers from the report's "Why?" are shown here, where the mistake is being repaired, with the way to the whole
    game.
 4. On a desktop the button follows the question. The space below shows how far you are.
@@ -114,7 +114,7 @@ it says "Puzzles solved: 0 of 0".
 
 | Now | Sketch |
 |---|---|
-| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/5-progress-now.webp" width="260" alt="Now"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/5-progress-sketch.webp" width="260" alt="Sketch"> |
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/5-progress-now.webp" width="260" alt="Now"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/5-progress-sketch.webp" width="260" alt="Sketch"> |
 
 1. Dates below the chart, as the page with ratings has. The line "The oldest is on the left" goes.
 2. The three weakest themes with at least five tries, each with a button. All themes are one tap further.
@@ -130,7 +130,7 @@ the puzzles they began in the set.
 
 | Now, at the end of "Start" | Sketch |
 |---|---|
-| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/6-end-now.webp" width="260" alt="Now, at the end of Start"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/6-end-sketch.webp" width="260" alt="Sketch"> |
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/6-end-now.webp" width="260" alt="Now, at the end of Start"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/6-end-sketch.webp" width="260" alt="Sketch"> |
 
 1. The end offers what is waiting, the new puzzles before the open cycle. There are as many new ones as the set itself
    would give, 20 in one go with the 12 that were due, so nobody learns more than their plan says.
@@ -144,11 +144,11 @@ the size differs. The whole page is 1,380 to 1,490 px long, although every choic
 
 | Now: a new set for Woodpecker | Now: for spaced repetition |
 |---|---|
-| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/7-woodpecker-now.webp" width="260" alt="Now: a new set for Woodpecker"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/7-spaced-now.webp" width="260" alt="Now: for spaced repetition"> |
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/7-woodpecker-now.webp" width="260" alt="Now: a new set for Woodpecker"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/7-spaced-now.webp" width="260" alt="Now: for spaced repetition"> |
 
 | Sketch: all sets | Sketch: a new set |
 |---|---|
-| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/7-sets-sketch.webp" width="260" alt="Sketch: all sets"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/7-new-set-sketch.webp" width="260" alt="Sketch: a new set"> |
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/7-sets-sketch.webp" width="260" alt="Sketch: all sets"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/7-new-set-sketch.webp" width="260" alt="Sketch: a new set"> |
 
 1. One list, with the method in each row, and what to do next as a button.
 2. The first question is what you want, with the name of the method below it. This is where somebody needs help to
@@ -165,7 +165,7 @@ px down.
 
 | Now | Sketch |
 |---|---|
-| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/8-set-now.webp" width="260" alt="Now"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/8-set-sketch.webp" width="260" alt="Sketch"> |
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/8-set-now.webp" width="260" alt="Now"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/8-set-sketch.webp" width="260" alt="Sketch"> |
 
 1. As many new ones as belong to today, not all 34 that are ready. The number should not look like a debt.
 2. What keeps slipping comes right after, and only if there is something. Now the part also stands there to say "There
@@ -181,11 +181,71 @@ Right after the tap it says when the puzzle comes back, but not why.
 
 | Now, after "Hint" | Sketch: the question | Sketch: after the hint |
 |---|---|---|
-| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/9-hint-now.webp" width="260" alt="Now, after Hint"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/9-question-sketch.webp" width="260" alt="Sketch: the question"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/9-hint-sketch.webp" width="260" alt="Sketch: after the hint"> |
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/9-hint-now.webp" width="260" alt="Now, after Hint"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/9-question-sketch.webp" width="260" alt="Sketch: the question"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/9-hint-sketch.webp" width="260" alt="Sketch: after the hint"> |
 
 1. What it costs stands on the button, before somebody taps it.
 2. And after it, why the puzzle comes back. What comes once more is counted apart, so "1 of 20" does not turn into "1 of
    21".
+
+## 10. The same on tablets, small phones and sideways
+
+Nothing above is only for one size. The pages have the same parts in the same order everywhere. What changes is how many
+of them stand side by side, and where the button is.
+
+| Tablet: the first page | Tablet: your own games |
+|---|---|
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/10-tablet-first-page.webp" width="400" alt="Tablet: the first page"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/10-tablet-own-games.webp" width="400" alt="Tablet: your own games"> |
+
+| Tablet: a player | Tablet: an exercise |
+|---|---|
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/10-tablet-player.webp" width="400" alt="Tablet: a player"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/10-tablet-exercise.webp" width="400" alt="Tablet: an exercise"> |
+
+- **Now,** "Hint" is between the board and the question here too, with the rest of the screen empty below. The first
+  game of a player starts at about 650 px, and the numbers in Progress are more than 600 px away from their names.
+- **One column, with room.** The board that comes next is big enough to think about, and what belongs together stands
+  side by side.
+- **In an exercise** the board takes the whole width, and the question and one wide button follow it.
+
+| Tablet, sideways: the first page | Tablet, sideways: your own games |
+|---|---|
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/10-tablet-sideways-first-page.webp" width="400" alt="Tablet, sideways: the first page"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/10-tablet-sideways-own-games.webp" width="400" alt="Tablet, sideways: your own games"> |
+
+| Tablet, sideways: a player | Tablet, sideways: an exercise |
+|---|---|
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/10-tablet-sideways-player.webp" width="400" alt="Tablet, sideways: a player"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/10-tablet-sideways-exercise.webp" width="400" alt="Tablet, sideways: an exercise"> |
+
+- **Now,** "Hint" is 660 px below the question. The numbers in Progress are about 1,000 px away from their names, and
+  the first page has three columns of very different length.
+- **Two columns:** on the left what to do next, on the right the rest. The list of players stays beside the games, as
+  now.
+- **In an exercise** the button follows the question, as on a desktop, and the space below shows how far you are.
+
+| Tablet, sideways: a set | Tablet, sideways: progress |
+|---|---|
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/10-tablet-sideways-set.webp" width="400" alt="Tablet, sideways: a set"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/10-tablet-sideways-progress.webp" width="400" alt="Tablet, sideways: progress"> |
+
+| Phone, sideways: the first page | Phone, sideways: your own games |
+|---|---|
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/10-phone-sideways-first-page.webp" width="400" alt="Phone, sideways: the first page"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/10-phone-sideways-own-games.webp" width="400" alt="Phone, sideways: your own games"> |
+
+| Phone, sideways: a player | Phone, sideways: an exercise |
+|---|---|
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/10-phone-sideways-player.webp" width="400" alt="Phone, sideways: a player"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/10-phone-sideways-exercise.webp" width="400" alt="Phone, sideways: an exercise"> |
+
+- **Now,** one column is used on a screen that is only 412 px high. The first page is 1,290 px long, a player's page
+  shows no game at all, and in "What your games say" the button of the advice is below the screen.
+- **Two columns here too,** so that the first page fits without scrolling, and the games stand beside the filter.
+- **In an exercise** the bar at the side stays. The height limits the board, so it would not get larger.
+
+| Small phone: the first page | Small phone: your own games | Small phone: a player | Small phone: an exercise |
+|---|---|---|---|
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/10-small-phone-first-page.webp" width="200" alt="Small phone: the first page"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/10-small-phone-own-games.webp" width="200" alt="Small phone: your own games"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/10-small-phone-player.webp" width="200" alt="Small phone: a player"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/10-small-phone-exercise.webp" width="200" alt="Small phone: an exercise"> |
+
+- **Now,** the first page is 1,620 px long with 530 in sight, the first game is not on the screen, and "How many" in a
+  new set turns into a list of six rows, which makes that page 1,715 px long.
+- **One column.** What to do next always fits. Of the rest, a little may need a scroll.
+- **In an exercise** the bar at the bottom goes, and the board is as wide as the screen. For a new set, the closed rows
+  from part 7 are the answer.
 
 ## Wrong now, small to fix
 
@@ -196,10 +256,13 @@ Right after the tap it says when the puzzle comes back, but not why.
   them.
 - **One empty page has another way out.** "Your mistakes" and "What your games say" let you add yourself. "Puzzles from
   your analysed games" only leads to Games.
+- **Boards in sets are smaller on tablets.** For puzzles, the bar at the side gives way to the board. In Woodpecker and
+  spaced repetition it stays, because `hasBoardAndWayBack` in `app_shell.dart` does not list them. One more line there
+  made the board 772 instead of 692 px wide, and 772 instead of 708 sideways.
 - **Times run into each other.** In "Time for a puzzle, by cycle", six cycles leave 55 to 63 px for each on a phone, and
   "2 min 20 s" needs 70. So the end is cut off. "2:20" fits.
 
-<img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/10-times.webp" width="330" alt="Times that run into each other">
+<img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7cebf1ace28dfdf3f8ac28c9dca54c00e1f748ec/10-times.webp" width="330" alt="Times that run into each other">
 
 ## Smaller things
 
