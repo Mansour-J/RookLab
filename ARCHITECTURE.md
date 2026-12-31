@@ -10,7 +10,7 @@ lib/
   features/
     board/         the Board screen, which other pages open: the game on it, the move list, the commands
     games/         the list of games, importing, players online and their ratings, the report on a game,
-                   practising mistakes, the games in which a position occurred
+                   practising mistakes, the games in which a position occurred, the page about the user's own games
     openings/      the opening explorer, what somebody plays, and building and training a repertoire
     play/          games against the computer, between two people, and between two bots: the choices, the clock,
                    the opponents, hints
@@ -479,8 +479,29 @@ It has a tab for the games, for what they say, for the openings, and for the rat
   version had, with `about` in it, leads to where its page is now.
 - **One filter** (`insightFilterProvider`) is for all of them, for as long as the app is open. The openings leave out the
   side and the result, because that page is about both.
-- **The page of the user** is below the training and below the games. It starts with what the games say, and asks no site
-  by itself.
+- **The page of the user** is below the page about [their own games](#the-page-about-the-users-own-games) and below the
+  list of games. It starts with what the games say, and asks no site by itself.
+
+## The page about the user's own games
+
+On the first page, the user's own games are one row, like the puzzles. Everything about them is on `OwnGamesScreen`,
+at `/training/games`, and what it leads to is below that address, so that going back leads there: `mistakes`, `own`
+for the puzzles, `insights` with all tabs of the user's page, `finding/:topic` for what it says to work on first, and
+`game/:id` for the last game. Earlier versions had the first three right below `/training`, and those addresses still
+work.
+
+- **At first** it asks for a name on Lichess or Chess.com, right on the page (`OwnName`). Nobody is asked whether that
+  is them. The user is only marked when the site has answered (`PendingClaims`), so a wrong name leaves nothing
+  behind.
+- **Later** it has the mistakes, the last game, the first finding, and the way to the rest. The games feature does not
+  know the training or the insights, so `app` hands it their cards. Without an account, but with games from files or
+  against the computer, it is the same page with a row that asks for the name.
+- **It looks for new games** when it opens (`lookQuietlyProvider`), only for the accounts of the user, and not again
+  within ten minutes, whatever the answer was. Everything has its place before the answer comes, and a problem is said
+  in the line with the name, so nothing moves. The pages below it do not ask, even if somebody opens them by their
+  address.
+- **`_Layout`** says how the parts stand, by the width in letters and the height. The cards have no `LayoutBuilder`,
+  because those that stand beside each other are as high as the highest of them (`PictureCard`).
 
 ## Games from Lichess and Chess.com
 
@@ -492,7 +513,8 @@ Web                     one request at a time, waiting when told to        onlin
 
 - **Nothing is loaded unless the user asks.** `Web` is the only code that connects to anything, and a test goes
   through the app and checks that it was not used. Only two things happen by themselves: the app
-  [looks for a new version](#updates), and sends [statistics](#statistics). Opening a player asks for their games.
+  [looks for a new version](#updates), and sends [statistics](#statistics). Opening a player asks for their games, and so
+  does opening the page about the [user's own games](#the-page-about-the-users-own-games), but not at every visit.
   In a wide window, the page of the first player is there without that (`PlayerScreen.isChosen`). So it shows what is
   on the device, and has a button to get the rest.
 - **A page** is fifty games on Lichess and a month on Chess.com. The list of a player is kept until the app
@@ -582,7 +604,8 @@ opening and every move in the book.
 
 **Everything that is due** is one list, `dueProvider`, whatever kind it is. The first page, "Today", says how much
 that is, and `TodayScreen` goes through it. The list is made once at the start, so what comes back later that day does not
-join it. A position that is in two repertoires is there once. A page can also be about a part of the list (`DuePart`).
+join it. A position that is in two repertoires is there once. A page can also be about a part of the list (`DuePart`):
+the first page has everything but the mistakes, which are on the page about the user's own games.
 
 **What can follow** is in `waitingProvider`: the new puzzles that belong to today in one set (`SpacedSet.newOn`), and
 one open cycle of Woodpecker. There is never more than one of each, so nobody has to choose from a list. The end of
@@ -801,7 +824,8 @@ Changing the size of the window never loses anything: the navigation state moves
 changes shape.
 
 "Today" is the first destination, at `/training`, because it has something for everybody from the first minute, without
-games of their own, downloads or the internet, and because it says what is due today. The board is not a destination
+games of their own, downloads or the internet, and because it says what is due today. Whoever has done nothing yet is
+asked where to start instead (`FirstStart`). The board is not a destination
 but a place to work that other pages open: `BoardMenu` on Today and Games, and "Open on the board" in reports
 and exercises. It has a branch of its own in the router, so it stays as it was. The shell remembers which
 destination it was opened from, keeps that one marked, and leads back to the very page.
