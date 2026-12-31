@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chessboard/play_from.dart';
 import 'package:rooklab/exercises/explanation_words.dart';
+import 'package:rooklab/exercises/move_answers.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/insights/explanation.dart';
 import 'package:rooklab/insights/game_facts.dart';
@@ -64,27 +65,7 @@ class ExplainPanel extends ConsumerWidget {
             ),
           ],
         ],
-        for (final (index, (:question, :answer)) in questions.indexed)
-          MergeSemantics(
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    question,
-                    style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.primary),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    answer,
-                    semanticsLabel: spoken[index].answer,
-                    style: theme.textTheme.bodyLarge,
-                  ),
-                ],
-              ),
-            ),
-          ),
+        MoveAnswers(questions, spoken: spoken),
         if (isMistake)
           Align(
             alignment: AlignmentDirectional.centerStart,
