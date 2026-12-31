@@ -255,7 +255,7 @@ class _Book extends ConsumerWidget {
       context: context,
       builder: (_) => _RenameDialog(book.title),
     );
-    if (title != null && title.trim().isNotEmpty) {
+    if (title != null && title.trim().isNotEmpty && context.mounted) {
       ref.read(bookShelfProvider.notifier).rename(book.id, title.trim());
     }
   }
@@ -274,7 +274,7 @@ class _Book extends ConsumerWidget {
         ],
       ),
     );
-    if (isSure ?? false) ref.read(bookShelfProvider.notifier).delete(book.id);
+    if ((isSure ?? false) && context.mounted) ref.read(bookShelfProvider.notifier).delete(book.id);
   }
 
   @override

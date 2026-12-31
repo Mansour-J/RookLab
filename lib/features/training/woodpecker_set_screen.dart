@@ -48,6 +48,7 @@ class _WoodpeckerSetScreenState extends ConsumerState<WoodpeckerSetScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(l10n.endCycle),
+        scrollable: true,
         content: Text(l10n.aboutEndCycle(set.size - open.done, open.number)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
@@ -55,7 +56,7 @@ class _WoodpeckerSetScreenState extends ConsumerState<WoodpeckerSetScreen> {
         ],
       ),
     );
-    if (isSure ?? false) ref.read(woodpeckerProvider.notifier).endCycle(set);
+    if ((isSure ?? false) && mounted) ref.read(woodpeckerProvider.notifier).endCycle(set);
   }
 
   @override
