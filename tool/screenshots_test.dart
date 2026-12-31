@@ -427,12 +427,12 @@ void main() {
           ..finishTrap(Trap.legal, isSolved: true);
         await tester.openScreen('Today');
         await _save(tester, '$prefix-training');
-        Future<void> saveTraining(String path) async {
+        Future<void> saveTraining(String path, {String? name}) async {
           container.read(routerProvider).go('/training/$path');
           await tester.pumpAndSettle();
           await tester.pump(const Duration(seconds: 1));
           await tester.pumpAndSettle();
-          await _save(tester, '$prefix-${path.replaceAll('/', '-')}');
+          await _save(tester, '$prefix-${name ?? path.replaceAll('/', '-')}');
         }
 
         await saveTraining('puzzles');
@@ -468,7 +468,8 @@ void main() {
         await _save(tester, '$prefix-training-runs');
 
         container.read(explorerProvider.notifier).open(Opening.gameOf('e4 e5 Nf3 Nc6 Bc4'));
-        for (final path in ['games', 'openings', 'traps', 'traps/legal', 'progress']) {
+        await saveTraining('games', name: 'own-games');
+        for (final path in ['openings', 'traps', 'traps/legal', 'progress']) {
           await saveTraining(path);
         }
 
