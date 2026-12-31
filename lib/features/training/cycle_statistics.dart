@@ -263,7 +263,7 @@ class CycleCharts extends StatelessWidget {
             (
               label: '${cycle.number}',
               value: cycle.average.inMilliseconds.toDouble(),
-              text: cycle.average.inWords(l10n),
+              text: cycle.average.inShort(l10n),
               mark: goals[index]?.inMilliseconds.toDouble(),
               description: [
                 l10n.cycleNumber(cycle.number),

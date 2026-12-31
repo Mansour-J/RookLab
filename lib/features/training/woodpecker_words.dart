@@ -25,6 +25,12 @@ extension DurationWords on Duration {
         ? l10n.minutesOnly(minutes)
         : l10n.hoursAndMinutes(minutes ~/ 60, minutes % 60);
   }
+
+  /// The way a clock shows it.
+  String get asClock => '$inMinutes:${'${inSeconds % 60}'.padLeft(2, '0')}';
+
+  /// For where there is little room, which screen readers do not need: the words, unless a clock says it shorter.
+  String inShort(AppLocalizations l10n) => inMinutes == 0 ? inWords(l10n) : asClock;
 }
 
 extension WoodpeckerSetWords on WoodpeckerSet {

@@ -113,7 +113,7 @@ class _PuzzleClockState extends State<PuzzleClock> {
             Icon(Icons.timer_outlined, size: 20, color: theme.colorScheme.onSurfaceVariant),
             const SizedBox(width: 6),
             Text(
-              '${seconds ~/ 60}:${'${seconds % 60}'.padLeft(2, '0')}',
+              Duration(seconds: seconds).asClock,
               style: theme.textTheme.titleLarge?.copyWith(
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
