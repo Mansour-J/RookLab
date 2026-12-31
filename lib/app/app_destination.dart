@@ -389,7 +389,7 @@ enum AppDestination {
           puzzlesLocation: ownPuzzlesLocation,
           mistakes: ({required shape, required boardSize, required analyse}) =>
               MistakesCard(shape: shape, boardSize: boardSize, analyse: analyse),
-          finding: const MainFinding(UserGames(), path: '$ownGamesLocation/insights'),
+          finding: const MainFinding(UserGames(), path: '$ownGamesLocation/finding'),
           accuracy: const GamesAccuracy(),
         ),
         routes: [
@@ -410,6 +410,17 @@ enum AppDestination {
             ],
           ),
           ..._insightsBelow(ownGamesLocation),
+          // What the page itself says about the games, so that going back leads there, and not to everything else.
+          GoRoute(
+            path: 'finding/:topic',
+            builder: (_, state) => TopicScreen(
+              state.pathParameters['topic']!,
+              group: const UserGames(),
+              path: '$ownGamesLocation/finding',
+              parent: ownGamesLocation,
+            ),
+            routes: [_report()],
+          ),
         ],
       ),
       // The first page led to each of these once. Now they are below the page about the games of the user, so that going

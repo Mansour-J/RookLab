@@ -149,7 +149,7 @@ class _OwnGamesScreenState extends ConsumerState<OwnGamesScreen> {
             key: ValueKey(hasName || hasGames),
             padding: _padding,
             children: !hasName && !hasGames
-                ? [const _AtFirst()]
+                ? [_AtFirst(puzzlesLocation: widget.puzzlesLocation)]
                 : [
                     if (!hasName)
                       const Padding(
@@ -417,7 +417,9 @@ class _Even extends StatelessWidget {
 
 /// The name of the user, or a file, and what they get for it.
 class _AtFirst extends ConsumerWidget {
-  const _AtFirst();
+  const _AtFirst({required this.puzzlesLocation});
+
+  final String puzzlesLocation;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -436,6 +438,18 @@ class _AtFirst extends ConsumerWidget {
           hasArrow: true,
           onTap: () => unawaited(importGames(context, ref)),
         ),
+        // The games of others can have puzzles too, for whoever never says who they are.
+        if (ref.watch(puzzlePlayersProvider).isNotEmpty) ...[
+          const SizedBox(height: 8),
+          EntryTile(
+            icon: Icons.lightbulb_outline,
+            accent: Accent.petrol,
+            title: l10n.puzzles,
+            text: l10n.puzzlesOfOthers,
+            hasArrow: true,
+            onTap: () => context.go(puzzlesLocation),
+          ),
+        ],
       ],
       right: const [_WhatYouFind()],
     );

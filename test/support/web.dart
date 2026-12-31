@@ -17,6 +17,9 @@ class FakeWeb {
   /// The fields of every form, whether it was taken or not.
   final sent = <Map<String, String>>[];
 
+  /// Holds back the answer to a question until it is complete.
+  Completer<void>? answering;
+
   /// Holds back the answer to a form until it is complete.
   Completer<void>? sending;
 
@@ -25,6 +28,7 @@ class FakeWeb {
 
   Future<String> getText(Uri address, {String accept = ''}) async {
     asked.add(address);
+    await answering?.future;
     if (problem case final problem?) throw OnlineException(problem);
     for (final MapEntry(key: start, value: text) in pages.entries) {
       if ('$address'.startsWith(start)) return text;

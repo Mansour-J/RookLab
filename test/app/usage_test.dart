@@ -1055,6 +1055,7 @@ void main() {
       ('/training/games/insights/games/game/1', Area.games),
       ('/training/games/insights', Area.insights),
       ('/training/games/game/1', Area.games),
+      ('/training/games/finding/cause-tactic', Area.insights),
       ('/training/games/mistakes', Area.mistakes),
       ('/training/games', null),
       ('/training/openings/repeat', Area.openings),

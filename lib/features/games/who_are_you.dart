@@ -102,7 +102,13 @@ class AnalyseSomeGames extends ConsumerWidget {
     final games = ref.watch(groupedGamesProvider(const UserGames()));
     final waiting = ref.watch(gameAnalyserProvider.select((it) => it.waiting)).toSet();
     if (waiting.isNotEmpty) {
-      return Text(l10n.analysingGames(waiting.length), textAlign: TextAlign.center);
+      // As high as the button that it replaces.
+      return ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Center(
+          child: Text(l10n.analysingGames(waiting.length), textAlign: TextAlign.center),
+        ),
+      );
     }
     final kept = [
       for (final (:row, side: _) in games)

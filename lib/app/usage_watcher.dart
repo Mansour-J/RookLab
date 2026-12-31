@@ -25,6 +25,7 @@ class UsageWatcher extends ConsumerStatefulWidget {
     // What is below the page about the games of the user counts as it did before it was there. That page leads to others.
     ['training', 'games'] => null,
     ['training', 'games', 'game', ...] => Area.games,
+    ['training', 'games', 'finding', ...] => Area.insights,
     ['training', 'games', ...final rest] => areaAt('/training/${rest.join('/')}'),
     ['board', ...] => Area.board,
     ['games' || 'training', 'insights', 'games' || 'plays' || 'ratings', ...] => Area.games,
