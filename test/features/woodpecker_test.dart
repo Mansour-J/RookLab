@@ -109,11 +109,11 @@ void main() {
     final l10n = AppLocalizationsEn();
     expect(
       [
-        for (final seconds in [0.0, 6.44, 9.94, 9.96, 14.4, 59.6, 72, 599.4, 601, 3570, 4320])
+        for (final seconds in [0.0, 6.44, 9.94, 9.96, 14.6, 59.6, 72, 599.4, 601, 3570, 4320])
           Duration(milliseconds: (seconds * 1000).round()).inWords(l10n),
       ],
       [
-        ...['0.0 s', '6.4 s', '9.9 s', '10 s', '14 s', '1 min 0 s', '1 min 12 s', '9 min 59 s'],
+        ...['0.0 s', '6.4 s', '9.9 s', '9.9 s', '14 s', '59 s', '1 min 12 s', '9 min 59 s'],
         ...['10 min', '1 h 0 min', '1 h 12 min'],
       ],
     );

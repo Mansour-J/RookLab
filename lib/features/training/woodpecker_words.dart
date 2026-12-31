@@ -9,10 +9,11 @@ const setsLocation = '/training/woodpecker';
 String setLocation(String id) => '$setsLocation/$id';
 
 extension DurationWords on Duration {
-  /// As exact as somebody wants to know it: tenths of a second only for something fast.
+  /// As exact as somebody wants to know it: tenths of a second only for something fast. Like a clock, it counts the
+  /// seconds that are over.
   String inWords(AppLocalizations l10n) {
-    if (inMilliseconds < 9950) return l10n.seconds((inMilliseconds / 1000).toStringAsFixed(1));
-    final seconds = (inMilliseconds / 1000).round();
+    final seconds = inSeconds;
+    if (seconds < 10) return l10n.seconds((inMilliseconds ~/ 100 / 10).toStringAsFixed(1));
     if (seconds < 60) return l10n.seconds('$seconds');
     if (seconds < 600) return l10n.minutesAndSeconds(seconds ~/ 60, seconds % 60);
     final minutes = (seconds / 60).round();
