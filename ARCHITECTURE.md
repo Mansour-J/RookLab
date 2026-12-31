@@ -621,6 +621,14 @@ takes to go on with it.
   for the same reason as in Woodpecker. What was missed comes once more, but only the first answer is in the log.
 - What is due is also a `Due`, so "Start" on the training page has it. New puzzles are not, because nobody has to begin
   them today. They are offered once everything that is due is done.
+- `SpacedSet.newOn` says how many new puzzles belong to a day: as many as fit into one training, with what is due and
+  what was done already. More can be `ready`, for whoever asks for them.
+- People choose how much there is to do on a day. `withDaily` finds out how many puzzles they learn at the same time
+  then, which is what the plan has.
+
+**All sets are on one page**, `/training/sets`, and a new one is made on `/training/sets/new`. The addresses of single
+sets still begin with their method, `/training/woodpecker` or `/training/spaced`. Those two show the same page of all
+sets, with the same key, so that going back from a set looks like going back.
 
 **Choosing puzzles by several themes** is in `puzzle_file.dart`. A file has a list of places for each theme, and a
 puzzle about two of them is in two lists. It counts only in the first one that was asked for. So none comes twice, and

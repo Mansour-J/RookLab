@@ -12,6 +12,7 @@ import 'package:rooklab/bots/bot.dart';
 import 'package:rooklab/chess/chess960.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chessboard/play_from.dart';
+import 'package:rooklab/design/folding_line.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/download_store.dart';
 import 'package:rooklab/downloads/downloads.dart';
@@ -397,18 +398,26 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await tester.tapAndSettle(find.text('Not finished'));
   await check('storm, a puzzle again');
 
-  await go('woodpecker');
-  await check('woodpecker, empty');
-  await go('woodpecker/new');
-  await check('woodpecker, new set');
-  await tester.tapAndSettle(find.text('Choose themes'));
-  await check('woodpecker, new set without a theme');
-  await tester.tapAndSettle(find.text('Fork'));
-  await tester.tapAndSettle(find.text('Pin'));
-  await check('woodpecker, new set about some themes');
+  await go('sets');
+  await check('sets, empty');
+  await go('sets/new');
+  await check('new set');
+  for (final line in ['About', 'How hard', 'How many', 'Each day']) {
+    await tester.tapLine(line);
+    await check('new set, $line');
+  }
+  await tester.tapLine('More: name, where they come from, the plan');
+  await check('new set, more');
   await tester.drag(find.byType(ListView).last, const Offset(0, -5000));
   await tester.pumpAndSettle();
-  await check('woodpecker, plan of a new set');
+  await check('new set, the end of the plan');
+  await go('sets/new?method=woodpecker');
+  await check('new set for Woodpecker');
+  await tester.tapLine('How often');
+  await tester.tapLine('More: name, where they come from, the plan');
+  await tester.drag(find.byType(ListView).last, const Offset(0, -5000));
+  await tester.pumpAndSettle();
+  await check('new set for Woodpecker, the end of the plan');
   final puzzles = [
     for (var i = 0; i < 9; i++) shortPuzzle('s$i', rating: 1000 + i),
     for (var i = 0; i < 3; i++) longPuzzle('l$i', rating: 1100 + i),
@@ -444,11 +453,24 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
     now: now,
   );
   tester.container().invalidate(woodpeckerProvider);
-  await go('woodpecker');
-  await check('woodpecker, sets');
+  await go('sets');
+  await check('sets of Woodpecker');
   for (final (name, id) in [('open', open), ('resting', resting), ('through', through)]) {
     await go('woodpecker/$id');
     await check('woodpecker, $name');
+    if (find.text('Show which ones').evaluate().isNotEmpty) {
+      await tester.tapLine('Show which ones');
+      await check('woodpecker, $name, not getting better yet');
+    }
+    for (final line in ['By theme', 'Solved at once, by cycle', 'All cycles', 'Cycle ']) {
+      final label = find.descendant(
+        of: find.byType(FoldingLines),
+        matching: find.textContaining(line),
+      );
+      if (label.evaluate().isEmpty) continue;
+      await tester.tapLine(tester.widget<Text>(label.first).data!);
+      await check('woodpecker, $name, $line');
+    }
     await tester.drag(find.byType(ListView).last, const Offset(0, -5000));
     await tester.pumpAndSettle();
     await check('woodpecker, $name, at the end');
@@ -469,17 +491,10 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await go('woodpecker/gone');
   await check('woodpecker, no such set');
 
-  await go('spaced');
-  await check('spaced repetition, empty');
-  await go('spaced/new');
-  await check('spaced repetition, new set');
-  await tester.drag(find.byType(ListView).last, const Offset(0, -5000));
-  await tester.pumpAndSettle();
-  await check('spaced repetition, plan of a new set');
   final slips = [
     for (var i = 0; i < 4; i++) ...[knew(19 - 2 * i), missed(18 - 2 * i)],
   ];
-  addSpacedSet(database, puzzles, name: 'New', now: now, id: 'new');
+  addSpacedSet(database, puzzles, name: 'New', now: now, id: 'fresh');
   addSpacedSet(
     database,
     puzzles,
@@ -505,11 +520,27 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
     id: 'waiting',
   );
   tester.container().invalidate(spacedProvider);
-  await go('spaced');
-  await check('spaced repetition, sets');
-  for (final id in ['new', 'begun', 'waiting']) {
+  await go('sets');
+  await check('sets of both kinds');
+  for (final id in ['fresh', 'begun', 'waiting']) {
     await go('spaced/$id');
     await check('spaced repetition, $id');
+    final howFar = find.textContaining(' being learned, ', findRichText: true);
+    await tester.ensureVisible(howFar);
+    await tester.pumpAndSettle();
+    await tester.tapAndSettle(howFar);
+    await check('spaced repetition, $id, how far');
+    for (final line in [
+      'Leave it out, or begin again',
+      'How much you remember',
+      'By theme',
+      'Your days with this set',
+      'Left out',
+    ]) {
+      if (find.widgetWithText(FoldingLine, line).evaluate().isEmpty) continue;
+      await tester.tapLine(line);
+      await check('spaced repetition, $id, $line');
+    }
     for (final part in ['in the middle', 'at the end']) {
       await tester.drag(find.byType(ListView).last, Offset(0, part == 'at the end' ? -5000 : -600));
       await tester.pumpAndSettle();
@@ -518,6 +549,7 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   }
   await go('spaced/begun/options');
   await check('spaced repetition, options');
+  await tester.tapLine('More: days off, the order, your time');
   for (final part in ['in the middle', 'at the end']) {
     await tester.drag(find.byType(ListView).last, Offset(0, part == 'at the end' ? -5000 : -700));
     await tester.pumpAndSettle();

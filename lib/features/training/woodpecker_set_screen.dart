@@ -3,17 +3,17 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/design/folding_line.dart';
 import 'package:rooklab/design/messages.dart';
 import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/design/two_columns.dart';
 import 'package:rooklab/features/training/cycle_statistics.dart';
 import 'package:rooklab/features/training/reviewed_puzzles.dart';
-import 'package:rooklab/features/training/set_options_screen.dart';
 import 'package:rooklab/features/training/set_parts.dart';
+import 'package:rooklab/features/training/set_words.dart';
 import 'package:rooklab/features/training/training_page.dart';
 import 'package:rooklab/features/training/woodpecker_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
-import 'package:rooklab/training/puzzles.dart';
 import 'package:rooklab/training/training.dart';
 import 'package:rooklab/training/woodpecker.dart';
 
@@ -66,8 +66,7 @@ class _WoodpeckerSetScreenState extends ConsumerState<WoodpeckerSetScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final set = ref.watch(woodpeckerSetProvider(widget.id));
-    void close() => context.go(setsLocation);
-    if (set == null) return const WoodpeckerSetGone();
+    if (set == null) return const SetGone();
     if (_open case final index?) {
       return PopScope(
         canPop: false,
@@ -85,10 +84,25 @@ class _WoodpeckerSetScreenState extends ConsumerState<WoodpeckerSetScreen> {
 
     final history = ref.watch(setHistoryProvider(widget.id));
     final last = set.finished.lastOrNull;
+    final stubborn = last == null
+        ? const <ReviewedPuzzle>[]
+        : _reviewedOf(history.stubborn(average: last.average), l10n);
+    final byTheme = [
+      if (last != null)
+        for (final result in history.byTheme(last.number))
+          if (result.count >= _enoughOfTheme) result,
+    ];
+    final faint = Theme.of(context).textTheme.bodyMedium
+        ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    void open(List<ReviewedPuzzle> puzzles, int index) {
+      _reviewed = puzzles;
+      _review(index);
+    }
+
     return TrainingPage(
       title: set.name,
       width: PageWidth.full,
-      onBack: close,
+      onBack: () => context.go(setsLocation),
       backLabel: l10n.backToSets,
       actions: [
         MoreMenu([
@@ -107,50 +121,103 @@ class _WoodpeckerSetScreenState extends ConsumerState<WoodpeckerSetScreen> {
         ]),
       ],
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          Text(
-            set.contents(l10n, most: PuzzleTheme.values.length),
-            style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 12),
           TwoColumns(
-            gap: 32,
+            minWidth: setColumnWidth,
+            between: 16,
             left: [
               _NextStep(set, history),
-              if (set.cycles.isNotEmpty)
-                CycleNumbers(set.cycles.last, first: set.cycles.first, history: history),
-              if (set.finished.length > 1)
-                CycleCharts(set)
-              else if (last != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  child: Text(l10n.chartsLater),
+              if (stubborn.isNotEmpty)
+                LookAgain(
+                  title: l10n.notBetterYet(stubborn.length),
+                  count: stubborn.length,
+                  onLook: () => open(stubborn, 0),
+                  listLabel: l10n.showThem,
+                  list: _Stubborn(stubborn, onSelected: (index) => open(stubborn, index)),
                 ),
             ],
             right: [
-              if (set.cycles.isNotEmpty) CycleList(set),
-              if (last != null)
-                _Stubborn(
-                  history.stubborn(average: last.average),
-                  onSelected: (puzzles, index) {
-                    _reviewed = puzzles;
-                    _review(index);
-                  },
+              SetPart(
+                l10n.stagesTitle,
+                isFirst: true,
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 12,
+                    children: [
+                      CycleSteps(set),
+                      // The circles say that to screen readers.
+                      ExcludeSemantics(
+                        child: Text(l10n.cyclesDoneOf(set.finished.length, set.plan.cycles)),
+                      ),
+                      if (set.finished.length == 1) Text(l10n.chartsLater, style: faint),
+                    ],
+                  ),
                 ),
-              // About a single theme, that would say the same again.
-              if (last != null && set.themes.length != 1)
-                ThemeStatistics([
-                  for (final result in history.byTheme(last.number))
-                    if (result.count >= _enoughOfTheme) result,
-                ], title: l10n.byThemeInCycle(last.number)),
+              ),
+              if (set.finished.length > 1)
+                SetPart(
+                  l10n.timeByCycle,
+                  child: Padding(padding: const EdgeInsets.all(16), child: TimeByCycle(set)),
+                ),
+            ],
+            last: [
+              if (set.cycles.lastOrNull case final current?) ...[
+                const SizedBox(height: 12),
+                FoldingLines([
+                  (
+                    label: l10n.cycleNumber(current.number),
+                    value: [
+                      l10n.percent((current.accuracy * 100).round()),
+                      current.average.inWords(l10n),
+                    ].join(' · '),
+                    builder: (_) =>
+                        CycleNumbers(current, first: set.cycles.first, history: history),
+                  ),
+                  if (last != null && set.finished.length > 1)
+                    (
+                      label: l10n.solvedByCycle,
+                      value: l10n.percent((last.accuracy * 100).round()),
+                      builder: (_) => SolvedByCycle(set.finished),
+                    ),
+                  // About a single theme, that would say the same again.
+                  if (last != null && byTheme.isNotEmpty && set.themes.length != 1)
+                    (
+                      label: l10n.byThemeInCycle(last.number),
+                      value: ThemeStatistics.inShort(l10n, byTheme),
+                      builder: (_) => ThemeStatistics(byTheme),
+                    ),
+                  (
+                    label: l10n.allCycles,
+                    value: '${set.cycles.length}',
+                    builder: (_) => CycleList(set),
+                  ),
+                ]),
+              ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 16, 4, 0),
+                child: Text(set.contents(l10n), style: faint),
+              ),
             ],
           ),
         ],
       ),
     );
   }
+
+  /// The [puzzles] as something to look at again, and why.
+  static List<ReviewedPuzzle> _reviewedOf(List<PuzzleHistory> puzzles, AppLocalizations l10n) => [
+    for (final PuzzleHistory(:puzzle, :attempts) in puzzles)
+      (
+        puzzle: puzzle,
+        reason: attempts.last.isSolved
+            ? l10n.noFaster(attempts.last.time.inWords(l10n), attempts.first.time.inWords(l10n))
+            : l10n.missedTimes(attempts.where((it) => !it.isSolved).length, attempts.length),
+        isSolved: attempts.last.isSolved,
+      ),
+  ];
 }
 
 /// Where the user is in the plan, and the button that leads on.
@@ -172,7 +239,7 @@ class _NextStep extends ConsumerWidget {
 
     final text = switch (stage) {
       SetStage.fresh => l10n.aboutFirstCycle,
-      SetStage.open => _whatIsLeft(l10n, open!),
+      SetStage.open => set.timeOfRest(l10n, history),
       SetStage.resting => l10n.restUntil(set.daysUntilNext(today)),
       SetStage.ready => switch (set.plan.goal) {
         final goal? => l10n.goalForCycle(
@@ -198,64 +265,46 @@ class _NextStep extends ConsumerWidget {
       SetStage.fresh || SetStage.ready => l10n.startCycle(number),
     };
     void start() => context.go('${setLocation(set.id)}/train');
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Semantics(
-              header: true,
-              child: Text(switch (stage) {
-                SetStage.resting => l10n.cycleDone(last!.number),
-                SetStage.through => l10n.allCyclesDone(set.finished.length),
-                _ when number > set.plan.cycles => l10n.cycleNumber(number),
-                _ => l10n.cycleOf(number, set.plan.cycles),
-              }, style: theme.textTheme.titleLarge),
+    return NextStepCard(
+      title: switch (stage) {
+        SetStage.resting => l10n.cycleDone(last!.number),
+        SetStage.through => l10n.allCyclesDone(set.finished.length),
+        _ when number > set.plan.cycles => l10n.cycleNumber(number),
+        _ => l10n.cycleOf(number, set.plan.cycles),
+      },
+      // Whoever should rest can go on all the same, but is not asked to.
+      button: stage == SetStage.resting || stage == SetStage.through
+          ? OutlinedButton(onPressed: start, child: Text(label))
+          : FilledButton.icon(
+              onPressed: start,
+              icon: const Icon(Icons.play_arrow),
+              label: Text(label),
             ),
-            const SizedBox(height: 12),
-            CycleSteps(set),
-            if (open != null) ...[
-              const SizedBox(height: 16),
-              CycleBar(open, size: set.size),
-              const SizedBox(height: 6),
-              Text(l10n.puzzlesDoneOf(open.done, set.size), style: theme.textTheme.labelLarge),
-            ],
-            if (text != null) ...[const SizedBox(height: 12), Text(text)],
-            const SizedBox(height: 16),
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              // Whoever should rest can go on all the same, but is not asked to.
-              child: stage == SetStage.resting || stage == SetStage.through
-                  ? OutlinedButton(onPressed: start, child: Text(label))
-                  : FilledButton.icon(
-                      onPressed: start,
-                      icon: const Icon(Icons.play_arrow),
-                      label: Text(label),
-                    ),
-            ),
-          ],
-        ),
-      ),
+      children: [
+        if (open != null) ...[
+          const SizedBox(height: 12),
+          CycleBar(open, size: set.size),
+          const SizedBox(height: 6),
+          Text(l10n.puzzlesDoneOf(open.done, set.size), style: theme.textTheme.labelLarge),
+        ],
+        if (text != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            text,
+            style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+        ],
+      ],
     );
-  }
-
-  /// How long the rest took in the cycle before, if there was one.
-  String? _whatIsLeft(AppLocalizations l10n, Cycle open) {
-    final left = history.left(open.number, order: set.plan.order, id: set.id);
-    final time = history.timeBefore(open.number, left);
-    return time == null || left.isEmpty
-        ? null
-        : l10n.restTookBefore(left.length, time.inWords(l10n), open.number - 1);
   }
 }
 
-/// The puzzles that do not get better, to look at them again.
+/// The puzzles that do not get better, one by one.
 class _Stubborn extends StatefulWidget {
   const _Stubborn(this.puzzles, {required this.onSelected});
 
-  final List<PuzzleHistory> puzzles;
-  final void Function(List<ReviewedPuzzle> puzzles, int index) onSelected;
+  final List<ReviewedPuzzle> puzzles;
+  final ValueChanged<int> onSelected;
 
   @override
   State<_Stubborn> createState() => _StubbornState();
@@ -267,36 +316,22 @@ class _StubbornState extends State<_Stubborn> {
   /// More than this is no help to begin with.
   static const _few = 5;
 
-  String _reasonOf(PuzzleHistory history, AppLocalizations l10n) {
-    final attempts = history.attempts;
-    final missed = attempts.where((it) => !it.isSolved).length;
-    return attempts.last.isSolved
-        ? l10n.noFaster(attempts.last.time.inWords(l10n), attempts.first.time.inWords(l10n))
-        : l10n.missedTimes(missed, attempts.length);
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final faint = Theme.of(context).textTheme.bodyMedium
-        ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
-    final puzzles = [
-      for (final history in widget.puzzles)
-        (
-          puzzle: history.puzzle,
-          reason: _reasonOf(history, l10n),
-          isSolved: history.attempts.last.isSolved,
-        ),
-    ];
+    final puzzles = widget.puzzles;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        StatisticsTitle(l10n.stubbornTitle),
-        Text(puzzles.isEmpty ? l10n.nothingStubborn : l10n.aboutStubborn, style: faint),
+        Text(
+          l10n.aboutStubborn,
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+        ),
         const SizedBox(height: 4),
         for (final (index, puzzle) in puzzles.indexed)
           if (_showsAll || index < _few)
-            ReviewedPuzzleRow(puzzle, onTap: () => widget.onSelected(puzzles, index)),
+            ReviewedPuzzleRow(puzzle, onTap: () => widget.onSelected(index)),
         if (!_showsAll && puzzles.length > _few)
           Align(
             alignment: AlignmentDirectional.centerStart,

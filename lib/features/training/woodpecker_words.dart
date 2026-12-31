@@ -3,10 +3,8 @@ import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/training/training.dart';
 import 'package:rooklab/training/woodpecker.dart';
 
-const setsLocation = '/training/woodpecker';
-
 /// The address of a set.
-String setLocation(String id) => '$setsLocation/$id';
+String setLocation(String id) => '/training/woodpecker/$id';
 
 extension DurationWords on Duration {
   /// The same for a time that somebody has chosen, which has no tenths of a second.
@@ -34,9 +32,9 @@ extension DurationWords on Duration {
 }
 
 extension WoodpeckerSetWords on WoodpeckerSet {
-  /// What it is made of, with no more than the first [most] themes.
-  String contents(AppLocalizations l10n, {int most = 2}) => [
-    themes.inWords(l10n, most: most),
+  /// What it is made of.
+  String contents(AppLocalizations l10n) => [
+    themes.inWords(l10n, most: themes.length),
     l10n.puzzlesInSet(size),
     l10n.ratedBetween(lowest, highest),
   ].join(' · ');
@@ -46,7 +44,8 @@ extension WoodpeckerSetWords on WoodpeckerSet {
 
   /// What there is to do with it.
   String status(AppLocalizations l10n, DateTime today) => switch (stageOn(today)) {
-    SetStage.fresh || SetStage.ready => l10n.setIsReadyHere(currentNumber),
+    SetStage.fresh => l10n.setNotBegun,
+    SetStage.ready => l10n.setIsReadyHere(currentNumber),
     SetStage.open => '${l10n.cycleNumber(currentNumber)}: ${l10n.puzzlesDoneOf(open!.done, size)}',
     SetStage.resting => l10n.setRests(daysUntilNext(today), currentNumber),
     SetStage.through => l10n.allCyclesDone(finished.length),
@@ -66,30 +65,5 @@ extension WoodpeckerSetWords on WoodpeckerSet {
   bool isWaiting(DateTime today) => switch (stageOn(today)) {
     SetStage.fresh || SetStage.open || SetStage.ready => true,
     SetStage.resting || SetStage.through => false,
-  };
-}
-
-/// The most important thing to know about all sets, and whether one is waiting. Null without any.
-({String text, bool isWaiting})? statusOf(
-  List<WoodpeckerSet> sets,
-  AppLocalizations l10n,
-  TrainingState training,
-) {
-  final today = training.today;
-  final waiting = sets.where((set) => set.isWaiting(today)).toList();
-  final resting = sets.where((set) => set.stageOn(today) == SetStage.resting).toList()
-    ..sort((a, b) => a.nextOn!.compareTo(b.nextOn!));
-  return switch ((waiting, resting)) {
-    _ when sets.isEmpty => null,
-    ([final set], _) => (
-      text: switch (set.open) {
-        final open? => l10n.setInCycle(set.name, open.number, open.done, set.size),
-        null => l10n.setIsReady(set.name, set.currentNumber),
-      },
-      isWaiting: true,
-    ),
-    ([_, ...], _) => (text: l10n.setsWaiting(waiting.length), isWaiting: true),
-    (_, [final next, ...]) => (text: '${next.name}: ${next.status(l10n, today)}', isWaiting: false),
-    _ => (text: l10n.allSetsDone, isWaiting: false),
   };
 }

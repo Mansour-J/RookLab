@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/selection_feedback.dart';
 import 'package:rooklab/exercises/puzzle_collections.dart';
+import 'package:rooklab/features/training/theme_chips.dart';
 import 'package:rooklab/features/training/training_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/storage/preferences.dart';
@@ -34,6 +34,11 @@ class _PuzzleChoice extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    Widget chipOf(PuzzleTheme? theme) => ChoiceChip(
+      label: Text(theme?.label(l10n) ?? l10n.allThemes),
+      selected: theme == selected,
+      onSelected: (_) => Navigator.pop(context, (theme,)),
+    );
     return SimpleDialog(
       title: Text(l10n.chooseTheme),
       // A phone has no room for wide margins.
@@ -53,24 +58,16 @@ class _PuzzleChoice extends ConsumerWidget {
               unawaited(showDialog<void>(context: context, builder: (_) => const _Collections())),
         ),
         const Divider(),
-        for (final theme in [null, ...PuzzleTheme.values])
-          AsButton(
-            child: SimpleDialogOption(
-              onPressed: () => Navigator.pop(context, (theme,)),
-              child: Semantics(
-                selected: theme == selected,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Row(
-                    children: [
-                      Expanded(child: Text(theme?.label(l10n) ?? l10n.allThemes)),
-                      if (theme == selected) const Icon(Icons.check, size: 20),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              chipOf(null),
+              ThemeChips(chipOf: chipOf),
+            ],
           ),
+        ),
       ],
     );
   }

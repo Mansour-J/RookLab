@@ -3,10 +3,8 @@ import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/training/spaced_repetition.dart';
 import 'package:rooklab/training/training.dart';
 
-const spacedLocation = '/training/spaced';
-
 /// The address of a set.
-String spacedSetLocation(String id) => '$spacedLocation/$id';
+String spacedSetLocation(String id) => '/training/spaced/$id';
 
 /// After so many [days], as somebody would say it.
 String whenInWords(AppLocalizations l10n, int days) => switch (days) {
@@ -16,36 +14,41 @@ String whenInWords(AppLocalizations l10n, int days) => switch (days) {
   _ => l10n.inYears((days / 365).round()),
 };
 
-/// What there is to do with some sets, and whether something is waiting.
-typedef SpacedStatus = ({String text, bool isWaiting});
+/// What there is to do, such as "12 to repeat, 8 new". Null if there is nothing.
+String? toDoInWords(AppLocalizations l10n, {required int due, required int fresh}) =>
+    due + fresh == 0
+    ? null
+    : [if (due > 0) l10n.toRepeat(due), if (fresh > 0) l10n.newOnes(fresh)].join(', ');
+
+/// The next day after [today] on which something comes back from some [sets], and how many puzzles that are.
+({DateTime day, int count})? comingBack(List<SpacedSet> sets, DateTime today) {
+  final next = [for (final set in sets) ?set.nextAfter(today)];
+  if (next.isEmpty) return null;
+  final day = next.map((it) => it.day).reduce((a, b) => b.isBefore(a) ? b : a);
+  return (day: day, count: next.where((it) => it.day == day).fold(0, (sum, it) => sum + it.count));
+}
 
 extension SpacedSetWords on SpacedSet {
-  /// What it is made of, with no more than the first [most] themes.
-  String contents(AppLocalizations l10n, {int most = 2}) => [
-    themes.inWords(l10n, most: most),
+  /// What it is made of.
+  String contents(AppLocalizations l10n) => [
+    themes.inWords(l10n, most: themes.length),
     l10n.puzzlesInSet(size),
     l10n.ratedBetween(lowest, highest),
   ].join(' · ');
 
-  SpacedStatus status(AppLocalizations l10n, DateTime today) => _statusOf([this], l10n, today);
-}
-
-/// The most important thing to know about all [sets]. Null without any.
-SpacedStatus? spacedStatusOf(List<SpacedSet> sets, AppLocalizations l10n, DateTime today) =>
-    sets.isEmpty ? null : _statusOf(sets, l10n, today);
-
-SpacedStatus _statusOf(List<SpacedSet> sets, AppLocalizations l10n, DateTime today) {
-  final due = sets.fold(0, (sum, set) => sum + set.dueOn(today).length);
-  if (due > 0) return (text: l10n.dueCount(due), isWaiting: true);
-  final ready = sets.fold(0, (sum, set) => sum + set.ready.length);
-  if (ready > 0) return (text: l10n.newToLearn(ready), isWaiting: true);
-  final next = [for (final set in sets) ?set.nextAfter(today)]
-    ..sort((a, b) => a.day.compareTo(b.day));
-  if (next.isEmpty) return (text: l10n.nothingComesBack, isWaiting: false);
-  final day = next.first.day;
-  final count = next.where((it) => it.day == day).fold(0, (sum, it) => sum + it.count);
-  return (
-    text: l10n.comesBackCount(count, whenInWords(l10n, daysBetween(today, day))),
-    isWaiting: false,
-  );
+  /// What there is to do with it.
+  String status(AppLocalizations l10n, DateTime today) =>
+      switch (toDoInWords(l10n, due: dueOn(today).length, fresh: newOn(today).length)) {
+        _ when !isBegun => l10n.setNotBegun,
+        final toDo? => toDo,
+        // There are new ones, but they do not belong to today.
+        null when ready.isNotEmpty => l10n.enoughForToday,
+        null => switch (nextAfter(today)) {
+          (:final day, :final count) => l10n.comesBackCount(
+            count,
+            whenInWords(l10n, daysBetween(today, day)),
+          ),
+          null => l10n.nothingComesBack,
+        },
+      };
 }

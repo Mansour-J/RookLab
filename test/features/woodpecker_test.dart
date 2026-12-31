@@ -82,11 +82,6 @@ extension on WidgetTester {
     await letOtherSideMove();
   }
 
-  Future<void> scrollTo(Finder finder) async {
-    await scrollUntilVisible(finder, 150, scrollable: find.byType(Scrollable).last);
-    await pumpAndSettle();
-  }
-
   Future<void> send(List<AppLifecycleState> states) async {
     states.forEach(binding.handleAppLifecycleStateChanged);
     await pump();
@@ -123,18 +118,16 @@ void main() {
   testWidgets('from no set to the end of its first cycle', (tester) async {
     await tester.startWith(puzzles: _three);
     await tester.openAt('/training');
-    await tester.tapAndSettle(find.text('Woodpecker'));
+    await tester.tapAndSettle(find.text('Puzzle sets'));
     expect(find.text('You have no sets of puzzles yet.'), findsOneWidget);
     await tester.tapAndSettle(tester.button('Create a set'));
 
+    await tester.tapAndSettle(find.text('See them at once'));
     // Nobody has a rating yet, so all three fit.
     expect(find.text('Only 3 puzzles fit, so the set gets no more.'), findsOneWidget);
-    await tester.tapAndSettle(tester.button('Create a set'));
+    await tester.tapAndSettle(tester.button('Create and start'));
     expect(tester.sets.single.name, 'Mixed puzzles');
-    expect(find.text('Cycle 1 of 7'), findsOneWidget);
-    expect(find.text('Mixed · 3 puzzles · rated 900 to 1100'), findsOneWidget);
-
-    await tester.tapAndSettle(tester.button('Start cycle 1'));
+    // That leads straight into it.
     await tester.letOtherSideMove();
     expect(find.text('Cycle 1 · 1 of 3'), findsOneWidget);
     expect(find.text('A wrong move or a hint counts as missed.'), findsOneWidget);
@@ -151,7 +144,9 @@ void main() {
     expect(find.text('Cycle 1 is done'), findsOneWidget);
     expect(find.textContaining('Let it rest until tomorrow.'), findsOneWidget);
     expect(find.widgetWithText(OutlinedButton, 'Start cycle 2 now'), findsOneWidget);
-    expect(find.text('100%'), findsWidgets);
+    expect(find.textContaining('100% · '), findsOneWidget);
+    expect(find.text('Mixed · 3 puzzles · rated 900 to 1100'), findsOneWidget);
+    expect(find.textContaining('After the second cycle'), findsOneWidget);
     expect(tester.sets.single.finished.single.solved, 3);
     expect(tester.container().read(trainingProvider).doneToday, 3);
 
@@ -170,54 +165,58 @@ void main() {
           for (var i = 0; i < 30; i++) longPuzzle('long$i', rating: 2900 + i),
         ],
       );
-      await tester.openAt('/training/woodpecker/new');
+      await tester.openAt('/training/sets/new?method=woodpecker');
       expect(find.text('No puzzle fits. Choose something else.'), findsOneWidget);
-      expect(tester.isEnabled(tester.button('Create a set')), isFalse);
+      expect(tester.isEnabled(tester.button('Create and start')), isFalse);
+
+      await tester.tapLine('How hard');
+      Future<void> choose(double lowest, double highest) async {
+        tester.widget<RangeSlider>(find.byType(RangeSlider)).onChanged!(
+          RangeValues(lowest, highest),
+        );
+        await tester.pumpAndSettle();
+      }
 
       // As far as it goes on both sides, which means everything.
-      final slider = find.byType(RangeSlider);
-      await tester.scrollTo(slider);
-      tester.widget<RangeSlider>(slider).onChanged!(const RangeValues(400, 2800));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Easy to very hard'), findsOneWidget);
+      await choose(400, 2800);
+      expect(find.text('Easy to very hard'), findsOneWidget);
       expect(find.text('Only 70 puzzles fit, so the set gets no more.'), findsOneWidget);
 
-      await tester.drag(find.byType(ListView), const Offset(0, 3000));
-      await tester.pumpAndSettle();
-      await tester.tapAndSettle(find.text('Choose themes'));
-      expect(find.text('Choose at least one theme.'), findsOneWidget);
-      expect(tester.isEnabled(tester.button('Create a set')), isFalse);
+      await tester.tapLine('About');
+      // One line is open at a time.
+      expect(find.byType(RangeSlider), findsNothing);
       await tester.tapAndSettle(find.text('Mate in 2'));
       expect(find.text('Only 30 puzzles fit, so the set gets no more.'), findsOneWidget);
-      await tester.scrollTo(find.text('25'));
+      await tester.tapLine('How many');
       await tester.tapAndSettle(find.text('25'));
-      expect(find.text('30 puzzles fit.'), findsOneWidget);
-      await tester.drag(find.byType(ListView), const Offset(0, 300));
-      await tester.pumpAndSettle();
+      expect(find.text('25 puzzles'), findsOneWidget);
+      expect(find.text('30 puzzles fit'), findsOneWidget);
 
-      tester.widget<RangeSlider>(slider).onChanged!(const RangeValues(700, 700));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('From 600 to 700'), findsOneWidget);
-      tester.widget<RangeSlider>(slider).onChanged!(const RangeValues(400, 700));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Up to 700'), findsOneWidget);
-      tester.widget<RangeSlider>(slider).onChanged!(const RangeValues(2000, 2800));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('From 2000'), findsOneWidget);
+      await tester.tapLine('How hard');
+      await choose(700, 700);
+      expect(find.text('600 to 700'), findsOneWidget);
+      await choose(400, 700);
+      expect(find.text('Up to 700'), findsOneWidget);
+      await choose(2000, 2800);
+      expect(find.text('From 2000'), findsOneWidget);
+      await tester.tapLine('How hard');
+      expect(find.byType(RangeSlider), findsNothing);
 
-      await tester.tapAndSettle(tester.button('Create a set'));
+      await tester.tapAndSettle(tester.button('Create and start'));
+      await tester.letOtherSideMove();
       final set = tester.sets.single;
       expect((set.name, set.size), ('Mate in 2', 25));
       expect(set.themes, {PuzzleTheme.mateIn2});
       expect(set.plan, usualPlan);
 
       // The next one has another name.
-      await tester.openAt('/training/woodpecker/new');
-      tester.widget<RangeSlider>(find.byType(RangeSlider)).onChanged!(const RangeValues(400, 2800));
-      await tester.pumpAndSettle();
-      await tester.tapAndSettle(find.text('Choose themes'));
+      await tester.openAt('/training/sets/new?method=woodpecker');
+      await tester.tapLine('How hard');
+      await choose(400, 2800);
+      await tester.tapLine('About');
       await tester.tapAndSettle(find.text('Mate in 2'));
-      await tester.tapAndSettle(tester.button('Create a set'));
+      await tester.tapAndSettle(tester.button('Create and start'));
+      await tester.letOtherSideMove();
       expect(tester.sets.last.name, 'Mate in 2 2');
     });
 
@@ -228,47 +227,71 @@ void main() {
           for (var i = 0; i < 2; i++) longPuzzle('l$i'),
         ],
       );
-      await tester.openAt('/training/woodpecker/new');
-      await tester.tapAndSettle(find.text('Choose themes'));
+      await tester.openAt('/training/sets/new?method=woodpecker');
+      await tester.tapLine('About');
       for (final (theme, count) in [('Mate in 1', 3), ('Mate in 2', 5), ('Fork', 5)]) {
-        await tester.tapAndSettle(find.text(theme));
+        await tester.tapAndSettle(find.widgetWithText(FilterChip, theme));
         expect(find.text('Only $count puzzles fit, so the set gets no more.'), findsOneWidget);
       }
       // Tapped again, a theme is no longer chosen.
-      await tester.tapAndSettle(find.text('Mate in 1'));
+      await tester.tapAndSettle(find.widgetWithText(FilterChip, 'Mate in 1'));
       expect(find.text('Only 2 puzzles fit, so the set gets no more.'), findsOneWidget);
-      await tester.tapAndSettle(find.text('Mate in 1'));
+      await tester.tapAndSettle(find.widgetWithText(FilterChip, 'Mate in 1'));
 
-      await tester.tapAndSettle(tester.button('Create a set'));
+      await tester.tapAndSettle(tester.button('Create and start'));
+      await tester.letOtherSideMove();
       final set = tester.sets.single;
       expect(set.themes, {PuzzleTheme.mateIn1, PuzzleTheme.mateIn2, PuzzleTheme.fork});
       expect((set.name, set.size), ('Mate in 1, Mate in 2 and 1 more', 5));
-      // There is room for all of them here, but not in the list.
+      // There is room for all of them here, but not in the name.
+      await tester.openAt('/training/woodpecker/${set.id}');
       expect(find.textContaining('Mate in 1, Mate in 2, Fork · 5 puzzles'), findsOneWidget);
-      await tester.openAt('/training/woodpecker');
-      expect(find.textContaining('Mate in 1, Mate in 2 and 1 more · 5 puzzles'), findsOneWidget);
+    });
+
+    testWidgets('is mixed again when that is chosen', (tester) async {
+      await tester.startWith(puzzles: [..._three, longPuzzle('l')]);
+      await tester.openAt('/training/sets/new?method=woodpecker');
+      await tester.tapLine('About');
+      await tester.tapAndSettle(find.widgetWithText(FilterChip, 'Mate in 1'));
+      expect(find.text('Only 3 puzzles fit, so the set gets no more.'), findsOneWidget);
+      await tester.tapAndSettle(find.widgetWithText(FilterChip, 'Mixed'));
+      expect(tester.widget<FilterChip>(find.widgetWithText(FilterChip, 'Mixed')).selected, isTrue);
+      await tester.tapAndSettle(tester.button('Create and start'));
+      await tester.letOtherSideMove();
+      expect(tester.sets.single.themes, isEmpty);
     });
 
     testWidgets('has the name and the plan that the user wants', (tester) async {
       await tester.startWith(puzzles: _three);
-      await tester.openAt('/training/woodpecker/new');
-      await tester.scrollTo(find.byType(TextField));
-      await tester.enterText(find.byType(TextField), '  Every morning ');
-      await tester.scrollTo(find.text('Hardest first'));
-      await tester.tapAndSettle(find.text('Hardest first'));
-      expect(find.textContaining('First what you missed in the last cycle'), findsOneWidget);
-      for (final (index, step) in [(0, 0), (1, 0), (2, 3)]) {
+      await tester.openAt('/training/sets/new?method=woodpecker');
+      Future<void> slide(int index, int step) async {
         final slider = tester.widget<Slider>(find.byType(Slider, skipOffstage: false).at(index));
         slider.onChanged!(step.toDouble());
         slider.onChangeEnd!(step.toDouble());
         await tester.pumpAndSettle();
       }
+
+      expect(find.text('7 times'), findsOneWidget);
+      await tester.tapLine('How often');
+      await slide(0, 0);
+      expect(find.text('3 times'), findsOneWidget);
+      await tester.tapLine('How often');
+
+      await tester.tapLine('More: name, where they come from, the plan');
+      await tester.enterText(find.byType(TextField), '  Every morning ');
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Hardest first'));
+      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.text('Hardest first'));
+      expect(find.textContaining('First what you missed in the last cycle'), findsOneWidget);
+      await slide(0, 0);
+      await slide(1, 3);
       expect(find.textContaining('Any time will do', skipOffstage: false), findsOneWidget);
-      await tester.tapAndSettle(tester.button('Create a set'));
+      await tester.tapAndSettle(tester.button('Create and start'));
+      await tester.letOtherSideMove();
       final set = tester.sets.single;
       expect(set.name, 'Every morning');
       expect(set.plan, (cycles: 3, goal: null, breakDays: 3, order: CycleOrder.hardestFirst));
-      expect(find.text('Cycle 1 of 3'), findsOneWidget);
     });
 
     testWidgets('can come from a collection that was downloaded', (tester) async {
@@ -295,14 +318,16 @@ void main() {
           ),
         ],
       );
-      await tester.openAt('/training/woodpecker/new');
+      await tester.openAt('/training/sets/new?method=woodpecker');
       expect(find.text('Only 3 puzzles fit, so the set gets no more.'), findsOneWidget);
+      await tester.tapLine('More: name, where they come from, the plan');
       tester
           .widget<PuzzleCollections>(find.byType(PuzzleCollections, skipOffstage: false))
           .onSelected(Download.puzzles100k);
       await tester.pumpAndSettle();
-      expect(find.text('5000 puzzles fit.'), findsOneWidget);
-      await tester.tapAndSettle(tester.button('Create a set'));
+      expect(find.text('5000 puzzles fit'), findsOneWidget);
+      await tester.tapAndSettle(tester.button('Create and start'));
+      await tester.letOtherSideMove();
       expect(asked.first.path, Download.puzzles100k.folder);
       expect(tester.sets.single.size, 3);
       // The other exercises still use what they used before.
@@ -420,7 +445,8 @@ void main() {
       await tester.openSet([
         for (final seconds in [140, 130, 119, 95, 61, 59]) [seconds, seconds, seconds],
       ]);
-      await tester.scrollTo(find.text('Time for a puzzle, by cycle'));
+      await tester.ensureVisible(find.byType(ColumnChart).first);
+      await tester.pumpAndSettle();
       Rect? before;
       for (final time in ['2:20', '2:10', '1:59', '1:35', '1:01', '59 s']) {
         final text = find.descendant(of: find.byType(ColumnChart).first, matching: find.text(time));
@@ -448,23 +474,22 @@ void main() {
     expect(find.text('A puzzle took 40 s in cycle 1, and 28 s in cycle 3.'), findsOneWidget);
     expect(find.widgetWithText(OutlinedButton, 'One more cycle'), findsOneWidget);
 
+    expect(find.byType(ColumnChart), findsOneWidget);
+    expect(find.bySemanticsLabel('Cycle 2: 12 s, and the goal was 20 s'), findsOneWidget);
     expect(find.text('67%'), findsWidgets);
+    await tester.tapLine('Cycle 3');
     expect(find.text('33 points less than in cycle 2'), findsOneWidget);
     expect(find.text('133% more than in cycle 2'), findsOneWidget);
     expect(find.text('2 min 0 s in cycle 1'), findsOneWidget);
     expect(find.textContaining('done in both cycles'), findsNothing);
-    expect(find.byType(ColumnChart), findsNWidgets(2));
-    expect(
-      find.bySemanticsLabel('Cycle 2: 12 s, and the goal was 20 s', skipOffstage: false),
-      findsOneWidget,
-    );
-    expect(
-      find.bySemanticsLabel('Cycle 1: 2 solved, 1 missed', skipOffstage: false),
-      findsOneWidget,
-    );
+    await tester.tapLine('Solved at once, by cycle');
+    expect(find.bySemanticsLabel('Cycle 1: 2 solved, 1 missed'), findsOneWidget);
+    await tester.tapLine('All cycles');
+    expect(find.textContaining('2 solved, 1 missed'), findsNWidgets(2));
 
     // One was missed, one is slower than ever, and one is better.
-    await tester.scrollTo(find.text('Not getting better yet'));
+    expect(find.text('2 puzzles are not getting better yet'), findsOneWidget);
+    await tester.tapLine('Show which ones');
     expect(find.textContaining('Missed twice in 3 cycles'), findsOneWidget);
     expect(find.textContaining('1 min 10 s, and 1 min 0 s the first time'), findsOneWidget);
     await tester.tapAndSettle(find.textContaining('Missed twice in 3 cycles'));
@@ -476,6 +501,12 @@ void main() {
     await tester.solve();
     await tester.tapAndSettle(find.text('Back to the set'));
     expect(find.byType(ExerciseView), findsNothing);
+    // The button leads to all of them.
+    await tester.tapAndSettle(tester.button('Look'));
+    expect(find.text('Puzzle 1 of 2'), findsOneWidget);
+    await tester.letOtherSideMove();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     // This was only to look at them.
     expect(tester.sets.single.cycles, hasLength(3));
     expect(tester.sets.single.open, isNull);
@@ -498,15 +529,18 @@ void main() {
     expect(find.text('Cycle 2 of 7'), findsOneWidget);
     expect(find.text('2 of 12 done'), findsOneWidget);
     expect(find.text('The other 10 took 30 s in cycle 1.'), findsOneWidget);
+    expect(find.textContaining('After the second cycle'), findsOneWidget);
+    await tester.tapLine('Cycle 2');
     // Those two were missed the first time.
     expect(find.text('100 points more than in cycle 1'), findsOneWidget);
     expect(find.text('67% less than in cycle 1'), findsOneWidget);
     expect(find.text('Compared by the 2 puzzles that were done in both cycles'), findsOneWidget);
-    expect(find.textContaining('After the second cycle'), findsOneWidget);
-    await tester.scrollTo(find.text('By theme, in cycle 1'));
+    expect(find.text('Weakest: Mate in 1'), findsOneWidget);
+    await tester.tapLine('By theme, in cycle 1');
     expect(find.text('0 of 8'), findsOneWidget);
     expect(find.text('4 of 4'), findsOneWidget);
     // Six were missed the last time, five of them can be seen.
+    await tester.tapLine('Show which ones');
     expect(find.textContaining('Missed once in 1 cycle'), findsNWidgets(5));
     await tester.tapAndSettle(find.text('Show all 6'));
     expect(find.textContaining('Missed once in 1 cycle'), findsNWidgets(6));
@@ -537,9 +571,9 @@ void main() {
         );
     await tester.pumpAndSettle();
     expect(find.textContaining('In cycle 1 a puzzle took 20 s.'), findsOneWidget);
-    // One that was missed and not a single one that is slow.
-    await tester.scrollTo(find.text('Not getting better yet'));
-    expect(find.textContaining('You solved every puzzle the last time'), findsOneWidget);
+    // Nothing was missed and nothing is slow, so there is nothing to look at.
+    expect(find.textContaining('not getting better yet'), findsNothing);
+    expect(find.text('Look'), findsNothing);
   });
 
   testWidgets('its name, its plan and what holds for all sets can change', (tester) async {
@@ -635,18 +669,17 @@ void main() {
     await tester.openSet([], name: 'New');
     await expectStatus('2 sets are waiting');
 
-    await tester.tapAndSettle(find.text('Woodpecker'));
+    await tester.tapAndSettle(find.text('Puzzle sets'));
     expect(find.text('Done'), findsOneWidget);
     expect(find.text('All 1 cycles are done'), findsNothing);
     expect(find.text('The cycle is done'), findsOneWidget);
     expect(find.text('Cycle 1: 1 of 3 done'), findsOneWidget);
-    expect(find.text('Cycle 1 is ready'), findsOneWidget);
+    expect(find.text('Not begun'), findsOneWidget);
     await tester.tapAndSettle(find.text('Open'));
     expect(find.text('Cycle 1 of 7'), findsOneWidget);
     await tester.tapAndSettle(find.byTooltip('Back to your sets'));
-    await tester.scrollTo(find.text('New set'));
     await tester.tapAndSettle(find.text('New set'));
-    expect(find.text('What the puzzles are about'), findsOneWidget);
+    expect(find.text('What do you want?'), findsOneWidget);
 
     // Days later, all of them are.
     _now = DateTime(2027, 1, 5);
@@ -659,11 +692,11 @@ void main() {
       onBoard: false,
       overrides: [puzzlesOfProvider.overrideWith((ref, collection) => _Broken())],
     );
-    await tester.openAt('/training/woodpecker/new');
-    await tester.tapAndSettle(tester.button('Create a set'));
+    await tester.openAt('/training/sets/new?method=woodpecker');
+    await tester.tapAndSettle(tester.button('Create and start'));
     expect(tester.takeException(), isStateError);
     expect(find.text('The puzzles could not be read.'), findsOneWidget);
-    expect(tester.isEnabled(tester.button('Create a set')), isTrue);
+    expect(tester.isEnabled(tester.button('Create and start')), isTrue);
   });
 }
 

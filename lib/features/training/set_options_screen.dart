@@ -25,7 +25,7 @@ class SetOptionsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final set = ref.watch(woodpeckerSetProvider(id));
-    if (set == null) return const WoodpeckerSetGone();
+    if (set == null) return const SetGone();
     void change({String? name, WoodpeckerPlan? plan}) {
       // As it is by now, and not as it was when this was built.
       final now = ref.read(woodpeckerSetProvider(id)) ?? set;
@@ -61,15 +61,4 @@ class SetOptionsScreen extends ConsumerWidget {
       ),
     );
   }
-}
-
-/// Instead of a set that was deleted.
-class WoodpeckerSetGone extends StatelessWidget {
-  const WoodpeckerSetGone({super.key});
-
-  @override
-  Widget build(BuildContext context) => SetGone(
-    title: AppLocalizations.of(context).woodpecker,
-    onBack: () => context.go(setsLocation),
-  );
 }

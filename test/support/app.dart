@@ -10,6 +10,7 @@ import 'package:rooklab/app/load_app.dart';
 import 'package:rooklab/app/router.dart';
 import 'package:rooklab/bots/classics.dart';
 import 'package:rooklab/chess/game.dart';
+import 'package:rooklab/design/folding_line.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/download_store.dart';
 import 'package:rooklab/engine/engine_device.dart';
@@ -255,6 +256,24 @@ extension AppTester on WidgetTester {
   Future<void> tapAndSettle(FinderBase<Element> finder) async {
     await tap(finder);
     await pumpAndSettle();
+  }
+
+  /// Taps a line that shows more below it, or no longer does.
+  Future<void> tapLine(String label) async {
+    final line = find.widgetWithText(FoldingLine, label);
+    if (line.evaluate().isEmpty) {
+      // A field for text can be scrolled too, so the last of all may not be the page.
+      final page = find.descendant(
+        of: find.byType(ListView).last,
+        matching: find.byType(Scrollable),
+      );
+      await scrollUntilVisible(line, 150, scrollable: page.first);
+    }
+    // The line also has what is below it.
+    final text = find.descendant(of: line, matching: find.text(label)).first;
+    await ensureVisible(text);
+    await pumpAndSettle();
+    await tapAndSettle(text);
   }
 }
 

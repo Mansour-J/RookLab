@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/in_front.dart';
 import 'package:rooklab/exercises/exercise_view.dart';
-import 'package:rooklab/features/training/set_options_screen.dart';
+import 'package:rooklab/features/training/set_parts.dart';
 import 'package:rooklab/features/training/thinking_time.dart';
 import 'package:rooklab/features/training/training_words.dart';
 import 'package:rooklab/features/training/woodpecker_words.dart';
@@ -127,7 +127,7 @@ class _WoodpeckerTrainScreenState extends ConsumerState<WoodpeckerTrainScreen> w
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final set = ref.watch(woodpeckerSetProvider(widget.id));
-    if (set == null || _left.isEmpty) return const WoodpeckerSetGone();
+    if (set == null || _left.isEmpty) return const SetGone();
     final theme = Theme.of(context);
     final faint = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     final puzzle = _left.first;

@@ -9,7 +9,7 @@ import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/storage/spaced_table.dart';
 import 'package:rooklab/training/memory.dart';
 
-const _atOnce = [10, 20, 30, 40, 50, 75, 100, 150, 200];
+const _daily = [2, 3, 5, 8, 10, 15, 20, 25, 30, 40];
 const _inOneGo = [5, 10, 15, 20, 30, 40, 50, 75, 100];
 const _recalls = [80, 82, 85, 88, 90, 92];
 const _quick = [3, 5, 8, 10, 15, 20, 30];
@@ -18,12 +18,64 @@ const _limits = [30, 60, 90, 120, 180, 300, 600, null];
 const _longest = [30, 60, 90, 180, 365, 730, null];
 const _slips = [3, 4, 5, 6, 8, 10, 12, 15];
 
-/// What matters most about how a set is trained.
-class SpacedPlanFields extends StatelessWidget {
-  const SpacedPlanFields(this.plan, {super.key, required this.onChanged});
+/// The [plan] with about so many puzzles on a day. New ones only begin while one training has room for them, so it has to
+/// be long enough.
+SpacedPlan _withDaily(SpacedPlan plan, int daily) {
+  final other = withDaily(plan, daily);
+  return other.inOneGo >= daily
+      ? other
+      : other.change(inOneGo: _inOneGo.firstWhere((count) => count >= daily));
+}
+
+/// How much there is to do on a day. How many puzzles are learned at the same time follows from that.
+class DailySlider extends StatelessWidget {
+  const DailySlider(this.plan, {super.key, this.hasTitle = true, required this.onChanged});
 
   final SpacedPlan plan;
+
+  /// Whether it says what it is about, which can stand above it already.
+  final bool hasTitle;
+
   final ValueChanged<SpacedPlan> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final now = dailyWith(plan);
+    final (:least, :most) = dailyLimits(plan);
+    return StepSlider(
+      // What was chosen before may lie between them.
+      steps: {for (final daily in _daily) daily.clamp(least, most), now}.toList()..sort(),
+      selected: now,
+      labelOf: l10n.dailyValue,
+      titleOf: (daily) {
+        final atOnce = daily == now ? plan.atOnce : withDaily(plan, daily).atOnce;
+        final explanation = l10n.aboutDaily(atOnce);
+        return hasTitle
+            ? SettingTitle(l10n.dailyTitle, value: l10n.dailyValue(daily), explanation: explanation)
+            : SettingTitle(l10n.dailyValue(daily), explanation: explanation);
+      },
+      onSelected: (daily) {
+        if (daily != now) onChanged(_withDaily(plan, daily));
+      },
+    );
+  }
+}
+
+/// What matters most about how a set is trained.
+class SpacedPlanFields extends StatelessWidget {
+  const SpacedPlanFields(this.plan, {super.key, this.hasDaily = true, required this.onChanged});
+
+  final SpacedPlan plan;
+
+  /// Whether it asks how much there is on a day, which can stand somewhere else.
+  final bool hasDaily;
+
+  final ValueChanged<SpacedPlan> onChanged;
+
+  /// Whoever wants to remember more should not get more to do on a day than they have chosen.
+  SpacedPlan _withRecall(int recall) =>
+      recall == plan.recall ? plan : withDaily(plan.change(recall: recall), dailyWith(plan));
 
   @override
   Widget build(BuildContext context) {
@@ -32,17 +84,7 @@ class SpacedPlanFields extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 8,
       children: [
-        StepSlider(
-          steps: _atOnce,
-          selected: plan.atOnce,
-          labelOf: l10n.puzzlesInSet,
-          titleOf: (count) => SettingTitle(
-            l10n.atOnceTitle,
-            value: l10n.puzzlesInSet(count),
-            explanation: l10n.aboutAtOnce(dailyWith(plan.change(atOnce: count))),
-          ),
-          onSelected: (count) => onChanged(plan.change(atOnce: count)),
-        ),
+        if (hasDaily) DailySlider(plan, onChanged: onChanged),
         StepSlider(
           steps: _inOneGo,
           selected: plan.inOneGo,
@@ -62,7 +104,7 @@ class SpacedPlanFields extends StatelessWidget {
               explanation: l10n.aboutRecallAim(l10n.breaksList(first, second, third, fourth)),
             );
           },
-          onSelected: (recall) => onChanged(plan.change(recall: recall)),
+          onSelected: (recall) => onChanged(_withRecall(recall)),
         ),
       ],
     );

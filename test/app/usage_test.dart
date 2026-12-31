@@ -1025,6 +1025,8 @@ void main() {
       ('/training/progress', null),
       ('/training/progress/themes', null),
       ('/training/progress/puzzles', Area.puzzles),
+      ('/training/sets', null),
+      ('/training/sets/new', null),
       ('/books', null),
       ('/books/1', null),
       ('/books/1/2', Area.books),

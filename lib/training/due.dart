@@ -155,10 +155,9 @@ final waitingProvider = Provider.family<Waiting, DuePart>((ref, part) {
   if (part == DuePart.mistakes) return (fresh: null, cycle: null);
   final today = ref.watch(trainingProvider.select((state) => state.today));
   final sets = ref.watch(spacedProvider);
-  bool isBegun(SpacedSet set) => set.puzzles.any((it) => it.log.isNotEmpty);
   final fresh = [
     // What the user has begun comes before a set that they have only made.
-    for (final set in [...sets.where(isBegun), ...sets.where((set) => !isBegun(set))])
+    for (final set in [...sets.where((it) => it.isBegun), ...sets.where((it) => !it.isBegun)])
       if (set.newOn(today) case final puzzles when puzzles.isNotEmpty) (set: set, puzzles: puzzles),
   ];
   final open = ref.watch(woodpeckerProvider).where((set) => set.open != null).toList()

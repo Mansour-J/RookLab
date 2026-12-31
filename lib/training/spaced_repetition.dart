@@ -221,6 +221,9 @@ final class SpacedSet {
   /// Each puzzle is about at least one of them. Empty if they are mixed.
   Set<PuzzleTheme> get themes => themesOf(_row.themes);
 
+  /// Whether the user has done anything with it.
+  late final bool isBegun = puzzles.any((it) => it.log.isNotEmpty);
+
   /// Those that were not done yet.
   late final List<SpacedPuzzle> fresh = [
     for (final puzzle in puzzles)
@@ -260,11 +263,15 @@ final class SpacedSet {
     return sortedBy(due, keyOf);
   }
 
-  /// What to do in one go on a [day]: what is due, and as many new puzzles as there is room for. For somebody who wants
-  /// [more], only new ones, however many are being learned.
+  /// What to do in one go on a [day]: what is due, and the new puzzles that belong to it. For somebody who wants [more],
+  /// only new ones: first those that are [ready], and then any, however many are being learned.
   List<SpacedPuzzle> trainingOn(DateTime day, {bool more = false}) {
     final due = more ? const <SpacedPuzzle>[] : dueOn(day).take(plan.inOneGo).toList();
-    final begun = (more ? fresh : ready).take(plan.inOneGo - due.length).toList();
+    final begun = switch (more) {
+      false => newOn(day),
+      true when ready.isNotEmpty => ready,
+      true => fresh,
+    }.take(plan.inOneGo - due.length).toList();
     return switch (plan.newPlace) {
       NewPlace.last => [...due, ...begun],
       NewPlace.first => [...begun, ...due],

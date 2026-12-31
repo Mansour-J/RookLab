@@ -115,4 +115,23 @@ void main() {
     expect(dailyWith(plan.change(recall: 92)), greaterThan(dailyWith(plan)));
     expect(breaksWith(plan.change(longest: (30,)), 4), [5, 15, 30, 30]);
   });
+
+  test('learns as many at the same time as there is to do on a day', () {
+    // Whoever changes nothing gets what is usual.
+    expect(withDaily(plan, 8), plan);
+    expect(withDaily(plan, 15).atOnce, 100);
+    // With more to remember, each comes back sooner, so there is room for fewer.
+    expect(withDaily(plan.change(recall: 92), 8).atOnce, lessThan(plan.atOnce));
+    for (var daily = 2; daily <= 30; daily++) {
+      expect(dailyWith(withDaily(plan, daily)), daily);
+    }
+  });
+
+  test('has the limits that there are for learning at the same time', () {
+    final (:least, :most) = dailyLimits(plan);
+    expect((least, most), (2, 30));
+    expect(withDaily(plan, least).atOnce, 10);
+    expect(withDaily(plan, most).atOnce, 200);
+    expect(withDaily(plan, 500).atOnce, 200);
+  });
 }

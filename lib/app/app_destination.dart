@@ -31,17 +31,17 @@ import 'package:rooklab/features/settings/settings_part.dart';
 import 'package:rooklab/features/settings/settings_screen.dart';
 import 'package:rooklab/features/training/mistakes_screen.dart';
 import 'package:rooklab/features/training/new_set_screen.dart';
-import 'package:rooklab/features/training/new_spaced_set_screen.dart';
 import 'package:rooklab/features/training/own_puzzle_list.dart';
 import 'package:rooklab/features/training/own_puzzle_screen.dart';
 import 'package:rooklab/features/training/own_puzzles_screen.dart';
 import 'package:rooklab/features/training/progress_parts.dart';
 import 'package:rooklab/features/training/progress_screen.dart';
 import 'package:rooklab/features/training/puzzle_screen.dart';
+import 'package:rooklab/features/training/puzzle_sets_screen.dart';
 import 'package:rooklab/features/training/repeat_openings_screen.dart';
 import 'package:rooklab/features/training/set_options_screen.dart';
+import 'package:rooklab/features/training/set_words.dart';
 import 'package:rooklab/features/training/spaced_options_screen.dart';
-import 'package:rooklab/features/training/spaced_screen.dart';
 import 'package:rooklab/features/training/spaced_set_screen.dart';
 import 'package:rooklab/features/training/spaced_train_screen.dart';
 import 'package:rooklab/features/training/storm_screen.dart';
@@ -50,7 +50,6 @@ import 'package:rooklab/features/training/themes_screen.dart';
 import 'package:rooklab/features/training/today_screen.dart';
 import 'package:rooklab/features/training/training_screen.dart';
 import 'package:rooklab/features/training/traps_screen.dart';
-import 'package:rooklab/features/training/woodpecker_screen.dart';
 import 'package:rooklab/features/training/woodpecker_set_screen.dart';
 import 'package:rooklab/features/training/woodpecker_train_screen.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -274,6 +273,15 @@ enum AppDestination {
         ],
       );
 
+  /// All sets of puzzles. It is the same page below the sets of either kind, so going back from one of them looks like
+  /// going back.
+  static Page<void> _allSets(BuildContext _, GoRouterState _) =>
+      const MaterialPage(key: ValueKey(setsLocation), child: PuzzleSetsScreen());
+
+  /// Each kind had a page of its own once. The addresses of the sets still begin with it.
+  static String? _toAllSets(BuildContext _, GoRouterState state) =>
+      state.uri.path == state.matchedLocation ? setsLocation : null;
+
   /// The pages that the [screen] leads to.
   List<RouteBase> get pages => switch (this) {
     games => [
@@ -288,10 +296,27 @@ enum AppDestination {
       GoRoute(path: 'streak', builder: (_, _) => const StreakScreen()),
       GoRoute(path: 'storm', builder: (_, _) => const StormScreen()),
       GoRoute(
-        path: 'woodpecker',
-        builder: (_, _) => const WoodpeckerScreen(),
+        path: 'sets',
+        pageBuilder: _allSets,
         routes: [
-          GoRoute(path: 'new', builder: (_, _) => const NewSetScreen()),
+          GoRoute(
+            path: 'new',
+            builder: (_, state) => NewSetScreen(
+              // Another address is another choice, even while the page is open.
+              key: ValueKey(state.uri),
+              method:
+                  SetMethod.values.asNameMap()[state.uri.queryParameters['method']] ??
+                  SetMethod.spaced,
+            ),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: 'woodpecker',
+        redirect: _toAllSets,
+        pageBuilder: _allSets,
+        routes: [
+          GoRoute(path: 'new', redirect: (_, _) => newSetLocation(SetMethod.woodpecker)),
           GoRoute(
             path: ':id',
             builder: (_, state) => WoodpeckerSetScreen(state.pathParameters['id']!),
@@ -310,9 +335,10 @@ enum AppDestination {
       ),
       GoRoute(
         path: 'spaced',
-        builder: (_, _) => const SpacedScreen(),
+        redirect: _toAllSets,
+        pageBuilder: _allSets,
         routes: [
-          GoRoute(path: 'new', builder: (_, _) => const NewSpacedSetScreen()),
+          GoRoute(path: 'new', redirect: (_, _) => newSetLocation(SetMethod.spaced)),
           GoRoute(
             path: ':id',
             builder: (_, state) => SpacedSetScreen(state.pathParameters['id']!),

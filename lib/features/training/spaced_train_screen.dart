@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/features/training/set_parts.dart';
 import 'package:rooklab/features/training/spaced_exercise.dart';
-import 'package:rooklab/features/training/spaced_screen.dart';
 import 'package:rooklab/features/training/spaced_words.dart';
 import 'package:rooklab/features/training/training_page.dart';
 import 'package:rooklab/features/training/woodpecker_words.dart';
@@ -81,7 +80,7 @@ class _SpacedTrainScreenState extends ConsumerState<SpacedTrainScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final set = ref.watch(spacedSetProvider(widget.id));
-    if (set == null) return const SpacedSetGone();
+    if (set == null) return const SetGone();
     final current = _left.firstOrNull;
     if (current == null) {
       return TrainingPage(
