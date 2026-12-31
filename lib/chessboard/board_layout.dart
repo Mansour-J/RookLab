@@ -28,7 +28,7 @@ class BoardLayout extends StatelessWidget {
     super.key,
     required this.board,
     required this.header,
-    required this.controls,
+    this.controls,
     this.controlsBelow,
     this.controlsHeight = _barHeight,
     required this.moves,
@@ -45,8 +45,8 @@ class BoardLayout extends StatelessWidget {
   /// As high as it wants to be.
   final Widget header;
 
-  /// As high as they want to be.
-  final Widget controls;
+  /// As high as they want to be. Null if the [moves] have them, because they belong somewhere else.
+  final Widget? controls;
 
   /// Takes the place of the [controls] below the board, where there is another shape to fill than in
   /// the panel beside it.
@@ -160,10 +160,11 @@ class BoardLayout extends StatelessWidget {
               child: _Bar(child: header),
             ),
             LayoutId(id: _Part.board, child: board),
-            LayoutId(
-              id: _Part.controls,
-              child: _Bar(child: isBeside ? controls : controlsBelow ?? controls),
-            ),
+            if (isBeside ? controls : controlsBelow ?? controls case final controls?)
+              LayoutId(
+                id: _Part.controls,
+                child: _Bar(child: controls),
+              ),
             if (engine case final engine? when isBeside || hasEngineBelow)
               LayoutId(
                 id: _Part.engine,
@@ -176,7 +177,10 @@ class BoardLayout extends StatelessWidget {
                 child: DecoratedBox(
                   position: DecorationPosition.foreground,
                   decoration: BoxDecoration(
-                    border: Border(top: line, bottom: isBeside ? line : BorderSide.none),
+                    border: Border(
+                      top: line,
+                      bottom: isBeside && controls != null ? line : BorderSide.none,
+                    ),
                   ),
                   child: Material(
                     type: MaterialType.transparency,
@@ -249,12 +253,14 @@ class _BoardLayoutDelegate extends MultiChildLayoutDelegate {
     _place(_Part.board, Rect.fromLTWH(left, top, board, board));
 
     final panel = _place(_Part.panel, Rect.fromLTWH(left + board + gap, top, panelWidth, board));
-    final controls = _layOutBar(_Part.controls, panelWidth, panel.height);
-    final header = _layOutBar(_Part.header, panelWidth, panel.height - controls);
+    final controls = _layOutControls(panelWidth, panel.height);
+    final header = _layOutBar(_Part.header, panelWidth, panel.height - (controls ?? 0));
     positionChild(_Part.header, panel.topLeft);
-    positionChild(_Part.controls, Offset(panel.left, panel.bottom - controls));
+    if (controls != null) {
+      positionChild(_Part.controls, Offset(panel.left, panel.bottom - controls));
+    }
 
-    final bottom = panel.bottom - controls;
+    final bottom = panel.bottom - (controls ?? 0);
     final engine = _layOutEngine(panelWidth, bottom - panel.top - header);
     if (engine != null) positionChild(_Part.engine, Offset(panel.left, bottom - engine));
     _place(
@@ -274,7 +280,8 @@ class _BoardLayoutDelegate extends MultiChildLayoutDelegate {
     final Size(:width, :height) = size;
     // Side by side, the buttons would not fit in a window that is narrower than a board should be.
     final isNarrow = width < BoardLayout._comfortableBoard;
-    final controls = _layOutBar(_Part.controls, width, isNarrow ? 0 : height / 2);
+    final placedControls = _layOutControls(width, isNarrow ? 0 : height / 2);
+    final controls = placedControls ?? 0;
     final hasHeader = !isNarrow && BoardLayout._hasHeader(size, controls);
     final header = _layOutBar(_Part.header, width, hasHeader ? height / 3 : 0);
     final board = BoardLayout._boardBelow(
@@ -286,7 +293,7 @@ class _BoardLayoutDelegate extends MultiChildLayoutDelegate {
     );
     positionChild(_Part.header, Offset.zero);
     final placed = _place(_Part.board, Rect.fromLTWH((width - board) / 2, header, board, board));
-    positionChild(_Part.controls, Offset(0, placed.bottom));
+    if (placedControls != null) positionChild(_Part.controls, Offset(0, placed.bottom));
     if (hasChild(_Part.evaluationBar)) {
       final barHeight = math.min(BoardLayout._flatBarHeight, placed.top);
       _place(
@@ -300,6 +307,10 @@ class _BoardLayoutDelegate extends MultiChildLayoutDelegate {
     end += engine ?? 0;
     _place(_Part.moves, Rect.fromLTRB(0, end, width, math.max(end, height)));
   }
+
+  /// Returns how high the controls are, or null if there are none.
+  double? _layOutControls(double width, double maxHeight) =>
+      hasChild(_Part.controls) ? _layOutBar(_Part.controls, width, maxHeight) : null;
 
   /// Returns how high the engine's part is, or null if there is none. The moves get what is left of
   /// [room], which should be enough for what they need.

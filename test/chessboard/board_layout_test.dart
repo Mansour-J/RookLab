@@ -104,6 +104,38 @@ void main() {
     }
   });
 
+  testWidgets('gives the panel all the room if there are no controls', (tester) async {
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(4000, 2000);
+    addTearDown(tester.view.reset);
+    const boardKey = Key('board');
+    const movesKey = Key('moves');
+    for (final (room, moves) in const [
+      (Size(400, 800), Rect.fromLTRB(0, 456, 400, 800)),
+      (Size(744, 400), Rect.fromLTRB(424, 56, 744, 400)),
+    ]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: SizedBox.fromSize(
+              size: room,
+              child: const BoardLayout(
+                header: SizedBox(height: 56),
+                board: SizedBox.expand(key: boardKey),
+                controlsHeight: 0,
+                moves: SizedBox.expand(key: movesKey),
+              ),
+            ),
+          ),
+        ),
+      );
+      final origin = tester.getTopLeft(find.byType(BoardLayout));
+      expect(tester.getSize(find.byKey(boardKey)), const Size(400, 400));
+      expect(tester.getRect(find.byKey(movesKey)).shift(-origin), moves);
+    }
+  });
+
   testWidgets('gives up the moves first when it gets really small, and then the header', (
     tester,
   ) async {
