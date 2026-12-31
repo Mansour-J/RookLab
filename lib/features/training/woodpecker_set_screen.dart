@@ -9,9 +9,9 @@ import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/design/two_columns.dart';
 import 'package:rooklab/features/training/cycle_statistics.dart';
 import 'package:rooklab/features/training/reviewed_puzzles.dart';
+import 'package:rooklab/features/training/set_options_screen.dart';
 import 'package:rooklab/features/training/training_page.dart';
 import 'package:rooklab/features/training/training_words.dart';
-import 'package:rooklab/features/training/woodpecker_plan.dart';
 import 'package:rooklab/features/training/woodpecker_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/training/training.dart';
@@ -63,14 +63,7 @@ class _WoodpeckerSetScreenState extends ConsumerState<WoodpeckerSetScreen> {
     final l10n = AppLocalizations.of(context);
     final set = ref.watch(woodpeckerSetProvider(widget.id));
     void close() => context.go(setsLocation);
-    if (set == null) {
-      return TrainingPage(
-        title: l10n.woodpecker,
-        onBack: close,
-        backLabel: l10n.backToSets,
-        child: TrainingMessage(l10n.setGone, icon: Icons.error_outline),
-      );
-    }
+    if (set == null) return const SetGone();
     if (_open case final index?) {
       return PopScope(
         canPop: false,
@@ -95,7 +88,7 @@ class _WoodpeckerSetScreenState extends ConsumerState<WoodpeckerSetScreen> {
       backLabel: l10n.backToSets,
       actions: [
         IconButton(
-          onPressed: () => unawaited(showSetOptions(context, set)),
+          onPressed: () => context.go('${setLocation(set.id)}/options'),
           tooltip: l10n.setOptions,
           icon: const Icon(Icons.tune),
         ),

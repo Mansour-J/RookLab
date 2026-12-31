@@ -7,7 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/in_front.dart';
 import 'package:rooklab/exercises/exercise_view.dart';
-import 'package:rooklab/features/training/training_page.dart';
+import 'package:rooklab/features/training/set_options_screen.dart';
 import 'package:rooklab/features/training/training_words.dart';
 import 'package:rooklab/features/training/woodpecker_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -103,10 +103,10 @@ class _WoodpeckerTrainScreenState extends ConsumerState<WoodpeckerTrainScreen> {
       _isThinking && !_isAway && InFront.of(context) ? _watch.start() : _watch.stop();
 
   void _onChanged(Exercise exercise) {
-    // The other side has made its first move, or its answer.
-    if (exercise.isUsersTurn) _isThinking = _result == null;
+    // Not while the other side moves.
+    _isThinking = exercise.isUsersTurn && _result == null;
     // It counts now, and not when the user goes on: whoever leaves here has missed it all the same.
-    if (exercise.hasFailed) _finish(isSolved: false);
+    if (exercise.hasFailed || exercise.hasHelp) _finish(isSolved: false);
     _updateWatch();
   }
 
@@ -164,14 +164,7 @@ class _WoodpeckerTrainScreenState extends ConsumerState<WoodpeckerTrainScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final set = ref.watch(woodpeckerSetProvider(widget.id));
-    if (set == null || _left.isEmpty) {
-      return TrainingPage(
-        title: l10n.woodpecker,
-        onBack: () => context.go(setsLocation),
-        backLabel: l10n.backToSets,
-        child: TrainingMessage(l10n.setGone, icon: Icons.error_outline),
-      );
-    }
+    if (set == null || _left.isEmpty) return const SetGone();
     final theme = Theme.of(context);
     final faint = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     final puzzle = _left.first;

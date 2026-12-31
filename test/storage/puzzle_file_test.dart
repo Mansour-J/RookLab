@@ -59,6 +59,24 @@ void main() {
     expect(row.themes.toSet(), {'fork', 'rare'});
   });
 
+  test('counts everything that fits', () {
+    int count({int lowest = 0, int highest = 9999, String? theme}) => countPuzzles((
+      path: path,
+      lowest: lowest,
+      highest: highest,
+      count: 1,
+      seed: 0,
+      theme: theme,
+      except: const {'1'},
+    ));
+    expect(count(), 60);
+    expect(count(lowest: 1002, highest: 1003), 20);
+    expect(count(theme: 'pin'), 30);
+    expect(count(theme: 'pin', lowest: 1005), 5);
+    expect(count(theme: 'unknown'), 0);
+    expect(count(lowest: 2000), 0);
+  });
+
   test('chooses at random, and the same for the same seed', () {
     final first = choose(count: 5);
     expect(first, hasLength(5));

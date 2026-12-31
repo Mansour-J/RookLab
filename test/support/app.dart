@@ -171,6 +171,7 @@ extension AppTester on WidgetTester {
           if (postHog != null) statisticsTargetProvider.overrideWithValue(FakePostHog.target),
           classicsProvider.overrideWithValue(classics.choose),
           puzzleReaderProvider.overrideWithValue((query) async => choosePuzzles(query)),
+          puzzleCounterProvider.overrideWithValue((query) async => countPuzzles(query)),
           splitBookProvider.overrideWithValue((bytes) async => splitBook(bytes)),
           ...overrides,
         ],

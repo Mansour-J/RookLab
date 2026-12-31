@@ -12,12 +12,16 @@ import 'package:rooklab/storage/own_puzzle_table.dart';
 import 'package:rooklab/storage/people_table.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/storage/repertoire_table.dart';
+import 'package:rooklab/storage/woodpecker_table.dart';
+import 'package:rooklab/training/woodpecker.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import '../support/files.dart';
 import '../support/own_puzzles.dart';
+import '../support/puzzles.dart';
+import '../support/woodpecker.dart';
 
 /// A device with the app on it.
 class _Device {
@@ -143,6 +147,54 @@ void main() {
         (true, true),
       ]);
       expect(fresh.read('SELECT count(*) FROM book_games'), [2]);
+    }
+  });
+
+  test('puts sets for Woodpecker together', () async {
+    final now = DateTime(2026, 5);
+    final puzzles = [shortPuzzle('a'), shortPuzzle('b')];
+    // The same four sets on both devices.
+    void addSets(_Device device, List<Went> cycle, {required DateTime now}) {
+      for (final name in ['deleted here', 'deleted there', 'changed there', 'changed here']) {
+        addSet(device.database, puzzles, name: name, id: name, cycles: [cycle], now: now);
+      }
+    }
+
+    final (there, here) = (await _Device.make(), await _Device.make());
+    addSets(there, [5, 6], now: now);
+    addSets(here, [-7, null], now: now.subtract(const Duration(hours: 1)));
+    final (theirs, ours) = (WoodpeckerTable(there.database), WoodpeckerTable(here.database));
+    final soon = now.add(const Duration(days: 1));
+    final later = now.add(const Duration(days: 2));
+    const plan = (cycles: 4, goal: null, breakDays: 2, order: CycleOrder.shuffled);
+    addSet(there.database, [shortPuzzle('c')], name: 'only there', id: 'only there', now: now);
+    ours
+      ..delete('deleted here', now: soon)
+      ..change('changed there', name: 'Early', plan: usualPlan, now: soon)
+      ..change('changed here', name: 'Late', plan: usualPlan, now: later);
+    theirs
+      ..delete('deleted there', now: soon)
+      ..change('changed there', name: 'Late', plan: plan, now: later)
+      ..change('changed here', name: 'Early', plan: plan, now: soon)
+      ..endCycle('changed there', 1, now: soon);
+
+    final bytes = there.backup.make();
+    for (final _ in ['once', 'twice']) {
+      await here.backup.restore(bytes);
+      expect(
+        {for (final set in ours.readSets()) set.id: (set.name, set.plan, set.size)},
+        {
+          'changed there': ('Late', plan, 2),
+          'changed here': ('Late', usualPlan, 2),
+          'only there': ('only there', usualPlan, 1),
+        },
+      );
+      expect(here.read('SELECT count(*) FROM woodpecker_puzzles'), [5]);
+      // What was done first counts, and the rest is added.
+      final cycle = ours.readCycles().firstWhere((it) => it.setId == 'changed there');
+      expect((cycle.solved, cycle.missed, cycle.time), (1, 1, const Duration(seconds: 13)));
+      expect(cycle.startedAt, now.subtract(const Duration(hours: 1)));
+      expect(cycle.isEnded, isTrue);
     }
   });
 

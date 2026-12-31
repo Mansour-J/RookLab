@@ -48,6 +48,8 @@ void main() {
     expect(await choose(theme: PuzzleTheme.fork), {'a', 'c'});
     expect(await choose(except: {'a', 'c'}), {'b'});
     expect(await choose(except: {'a', 'b', 'c'}), isEmpty);
+    expect(await source.count(lowest: 500, highest: 700), 3);
+    expect(await source.count(lowest: 500, highest: 700, theme: PuzzleTheme.fork), 2);
   });
 
   group('the collection that was chosen', () {
@@ -118,6 +120,9 @@ void main() {
       read = (query) async => choosePuzzles(query);
       expect((await choose()).single.id, 'app');
       expect(errors, hasLength(1));
+      final source = container.read(puzzleSourceProvider);
+      expect(await source.count(lowest: 0, highest: 3000), 1);
+      expect(errors, hasLength(2));
     });
 
     test('is that of the app if nothing was chosen', () async {

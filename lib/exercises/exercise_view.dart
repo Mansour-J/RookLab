@@ -61,7 +61,7 @@ class ExerciseView extends ConsumerStatefulWidget {
   /// What there is to say besides, which can depend on how far the user is.
   final List<Widget> Function(Exercise exercise)? detailsOf;
 
-  /// Called after every move of either side, right or wrong, with how it stands.
+  /// Called with how it stands: after every move of either side, right or wrong, and after a hint.
   final ValueChanged<Exercise>? onChanged;
 
   /// Called once, with how it went.
@@ -102,6 +102,11 @@ class _ExerciseViewState extends ConsumerState<ExerciseView> {
 
   void _answerSoon() {
     if (_exercise.isAnswerDue) _answer = Timer(_pause, () => _continue(_exercise.answer()));
+  }
+
+  void _hint() {
+    setState(() => _exercise = _exercise.hint());
+    widget.onChanged?.call(_exercise);
   }
 
   void _continue(Exercise exercise) {
@@ -180,10 +185,7 @@ class _ExerciseViewState extends ConsumerState<ExerciseView> {
             child: Text(l10n.showMove),
           )
         else
-          TextButton(
-            onPressed: canAsk ? () => setState(() => _exercise = _exercise.hint()) : null,
-            child: Text(l10n.hint),
-          ),
+          TextButton(onPressed: canAsk ? _hint : null, child: Text(l10n.hint)),
       ],
       children: [
         ExerciseMessage(

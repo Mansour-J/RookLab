@@ -37,6 +37,7 @@ import 'package:rooklab/features/training/own_puzzles_screen.dart';
 import 'package:rooklab/features/training/progress_screen.dart';
 import 'package:rooklab/features/training/puzzle_screen.dart';
 import 'package:rooklab/features/training/repeat_openings_screen.dart';
+import 'package:rooklab/features/training/set_options_screen.dart';
 import 'package:rooklab/features/training/storm_screen.dart';
 import 'package:rooklab/features/training/streak_screen.dart';
 import 'package:rooklab/features/training/today_screen.dart';
@@ -287,6 +288,10 @@ enum AppDestination {
             path: ':id',
             builder: (_, state) => WoodpeckerSetScreen(state.pathParameters['id']!),
             routes: [
+              GoRoute(
+                path: 'options',
+                builder: (_, state) => SetOptionsScreen(state.pathParameters['id']!),
+              ),
               GoRoute(
                 path: 'train',
                 builder: (_, state) => WoodpeckerTrainScreen(state.pathParameters['id']!),

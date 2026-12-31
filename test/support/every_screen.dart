@@ -51,12 +51,15 @@ import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/online/players.dart';
 import 'package:rooklab/own_puzzles/own_puzzles.dart';
 import 'package:rooklab/own_puzzles/puzzle_finder.dart';
+import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/own_puzzle_table.dart';
 import 'package:rooklab/training/openings.dart';
+import 'package:rooklab/training/puzzles.dart';
 import 'package:rooklab/training/repertoire.dart';
 import 'package:rooklab/training/saved_repertoires.dart';
 import 'package:rooklab/training/storm.dart';
 import 'package:rooklab/training/training.dart';
+import 'package:rooklab/training/woodpecker.dart';
 import 'package:rooklab/updates/update_installer.dart';
 import 'package:rooklab/updates/updates.dart';
 
@@ -70,6 +73,7 @@ import 'post_hog.dart';
 import 'puzzles.dart';
 import 'updates.dart';
 import 'web.dart';
+import 'woodpecker.dart';
 
 /// A game with everything that the move list can show.
 const _annotatedPgn = r'''
@@ -389,6 +393,77 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await check('storm, puzzles to look at');
   await tester.tapAndSettle(find.text('Not finished'));
   await check('storm, a puzzle again');
+
+  await go('woodpecker');
+  await check('woodpecker, empty');
+  await go('woodpecker/new');
+  await check('woodpecker, new set');
+  await tester.tapAndSettle(find.text('One theme'));
+  await check('woodpecker, new set about a theme');
+  await tester.drag(find.byType(ListView).last, const Offset(0, -5000));
+  await tester.pumpAndSettle();
+  await check('woodpecker, plan of a new set');
+  final puzzles = [
+    for (var i = 0; i < 9; i++) shortPuzzle('s$i', rating: 1000 + i),
+    for (var i = 0; i < 3; i++) longPuzzle('l$i', rating: 1100 + i),
+  ];
+  // Long times, because those need the most room.
+  List<Went> cycle(num seconds, {int misses = 3}) => [
+    for (var i = 0; i < 12; i++) i < misses ? -seconds : seconds + i,
+  ];
+  final now = tester.container().read(clockProvider)();
+  final database = tester.container().read(databaseProvider);
+  addSet(database, puzzles, name: 'New', now: now);
+  final open = addSet(
+    database,
+    puzzles,
+    name: 'A set with quite a long name, as somebody might call it',
+    cycles: [
+      cycle(75),
+      [40, -30, for (var i = 2; i < 12; i++) null],
+    ],
+    now: now,
+  );
+  final resting = addSet(
+    database,
+    puzzles,
+    theme: PuzzleTheme.fork,
+    cycles: [for (var number = 1; number < 7; number++) cycle(700 / number, misses: 7 - number)],
+    now: now,
+  );
+  final through = addSet(
+    database,
+    puzzles,
+    cycles: [for (var number = 1; number < 15; number++) cycle(80 / number)],
+    now: now,
+  );
+  tester.container().invalidate(woodpeckerProvider);
+  await go('woodpecker');
+  await check('woodpecker, sets');
+  for (final (name, id) in [('open', open), ('resting', resting), ('through', through)]) {
+    await go('woodpecker/$id');
+    await check('woodpecker, $name');
+    await tester.drag(find.byType(ListView).last, const Offset(0, -5000));
+    await tester.pumpAndSettle();
+    await check('woodpecker, $name, at the end');
+  }
+  await go('woodpecker/$open/options');
+  await check('woodpecker, options');
+  await go('woodpecker/$open');
+  await tester.tapAndSettle(find.byTooltip('More'));
+  await check('woodpecker, menu');
+  await tester.tapAndSettle(find.widgetWithText(MenuItemButton, 'End this cycle'));
+  await check('woodpecker, end the cycle');
+  await tester.tapAndSettle(find.text('Cancel'));
+  await go('woodpecker/$open/train');
+  await check('woodpecker, a puzzle');
+  await tester.tapAndSettle(find.text('Hint'));
+  await tester.tapAndSettle(find.text('Show the move'));
+  await check('woodpecker, a puzzle, missed');
+  await go('woodpecker/gone');
+  await check('woodpecker, no such set');
+  await go('');
+  await check('training, with sets');
 
   final streak = tester.container().read(streakProvider.notifier);
   await go('streak');
