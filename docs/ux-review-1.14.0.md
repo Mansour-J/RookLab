@@ -12,46 +12,53 @@ Sizes are in logical pixels.
 ## 1. Your own games get a page of their own
 
 A new user is greeted with "Nothing to repeat today". The best thing RookLab does, learning from your own games, is
-spread over three entries, the sixth to eighth, and each of them opens an empty page. And they are lower now: "Your
-mistakes" was at 615 px in 1.12.0, and is at 775.
+spread over three entries, the sixth to eighth, and each of them opens an empty page. They are lower now: "Your
+mistakes" was at 615 px in 1.12.0, and is at 775. For a returning user, "Work on this first", the best advice in the
+app, is behind the eighth entry, and the last game is not mentioned at all.
 
 | Now | Sketch: the first start | Sketch: the page, at first |
 |---|---|---|
-| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/1ec67102bdb7a8d260bf671d1c569b83bbf75165/1-now.webp" width="260" alt="Now"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/1ec67102bdb7a8d260bf671d1c569b83bbf75165/1-first-start-sketch.webp" width="260" alt="Sketch: the first start"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/1ec67102bdb7a8d260bf671d1c569b83bbf75165/1-page-at-first-sketch.webp" width="260" alt="Sketch: the page, at first"> |
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/1-now.webp" width="260" alt="Now"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/1-first-start-sketch.webp" width="260" alt="Sketch: the first start"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/1-page-at-first-sketch.webp" width="260" alt="Sketch: the page, at first"> |
 
-1. One card on the first page, with one button. It leads to the page "Learn from your own games".
-2. Four more ways in. Only the game needs a download first. Everything else appears after the first visit, when it means
-   something.
-3. The name goes in here, on the page itself. No dialog, no "Mine or somebody else's": on this page it is always yours.
-4. The page says what it will be, instead of being empty.
+1. One row among the others, which leads to the page "Learn from your own games". Nothing else about your games is on
+   the first page, now or later.
+2. The name goes in here, on the page itself. No dialog, no "Mine or somebody else's": on this page it is always yours.
+3. The page says what it will be, instead of being empty.
 
-## 2. The first page says what to do today
+| Sketch: the page, later |
+|---|
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/1-page-later-sketch.webp" width="260" alt="Sketch: the page, later"> |
 
-"Work on this first" is the best advice in the app, but it is on another page, behind the eighth entry. Your last game
-is not mentioned at all. With the two new ones there are eleven entries in three styles, on 1,235 px, so none stands
-out, and the openings are no longer on the first screen of a phone.
-
-| Now | Sketch: the first page | Sketch: the page, later |
-|---|---|---|
-| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/1ec67102bdb7a8d260bf671d1c569b83bbf75165/2-now.webp" width="260" alt="Now"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/1ec67102bdb7a8d260bf671d1c569b83bbf75165/2-first-page-sketch.webp" width="260" alt="Sketch: the first page"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/1ec67102bdb7a8d260bf671d1c569b83bbf75165/2-page-later-sketch.webp" width="260" alt="Sketch: the page, later"> |
-
-1. What is due stays first, with the board you will see, and how many new ones could follow (part 6).
-2. All about your own games is behind one card. It says what is new there: the last game, what there is to solve, and
-   what to work on.
-3. One style for everything else, and all of it fits on the screen, with Progress as one of them. "Puzzle sets" is both
-   Woodpecker and spaced repetition (part 7).
-4. The page begins with what comes back. This "Start" is only about your mistakes, the one on the first page about
-   everything.
-5. Your last game, one tap from its report. If it is not analysed yet, the button does that and opens it.
-6. The first finding from "What your games say", with the button it has there. The two pages below stay as they are.
-
-Sketch for a desktop, the first page:
-
-<img src="https://raw.githubusercontent.com/Mansour-J/RookLab/1ec67102bdb7a8d260bf671d1c569b83bbf75165/2-first-page-desktop-sketch.webp" width="820" alt="Sketch, desktop: the first page">
+1. Your mistakes, with a "Start" of their own. They are no longer part of "Start" on the first page.
+2. Your last game, one tap from its report. If it is not analysed yet, the button does that and opens it.
+3. The first finding from "What your games say", with the button it has there.
+4. Everything else about your games. The openings that you played and your ratings are on the page "What your games say"
+   now.
 
 Sketch for a desktop, "Learn from your own games":
 
-<img src="https://raw.githubusercontent.com/Mansour-J/RookLab/1ec67102bdb7a8d260bf671d1c569b83bbf75165/2-page-desktop-sketch.webp" width="820" alt="Sketch, desktop: Learn from your own games">
+<img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/1-page-desktop-sketch.webp" width="820" alt="Sketch, desktop: Learn from your own games">
+
+## 2. The first page is short, and the same every day
+
+With the two new ones there are eleven entries in three styles, on 1,235 px, so none stands out, and the openings are no
+longer on the first screen of a phone. Three of the entries are about your own games, and "Start" mixes the mistakes
+from those with everything else.
+
+| Now | Sketch: the first page |
+|---|---|
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/2-now.webp" width="260" alt="Now"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/2-first-page-sketch.webp" width="260" alt="Sketch: the first page"> |
+
+1. What is due stays first, with the board you will see: puzzles from your sets, openings, your repertoire and traps.
+   The mistakes from your games are repeated on their own page. New puzzles could follow (part 6).
+2. Your own games are one row, in the style of all the others. Like them, it says in small letters if something is
+   waiting.
+3. One style for everything else, and all of it fits on the screen, with Progress as one of them. "Puzzle sets" is both
+   Woodpecker and spaced repetition (part 7).
+
+Sketch for a desktop, the first page:
+
+<img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/2-first-page-desktop-sketch.webp" width="820" alt="Sketch, desktop: the first page">
 
 ## 3. A player's page starts with the games
 
@@ -60,7 +67,7 @@ it is not on the screen at all. In "What your games say", three rows of buttons 
 
 | Now | Sketch: Games |
 |---|---|
-| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/1ec67102bdb7a8d260bf671d1c569b83bbf75165/3-games-now.webp" width="260" alt="Now"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/1ec67102bdb7a8d260bf671d1c569b83bbf75165/3-games-sketch.webp" width="260" alt="Sketch: Games"> |
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/3-games-now.webp" width="260" alt="Now"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/3-games-sketch.webp" width="260" alt="Sketch: Games"> |
 
 1. Four tabs replace two buttons and a separate page. They are the same for you and for anybody else.
 2. One filter button instead of four menus. It shows how many are set.
@@ -69,7 +76,7 @@ it is not on the screen at all. In "What your games say", three rows of buttons 
 
 | Now | Sketch: Insights |
 |---|---|
-| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/1ec67102bdb7a8d260bf671d1c569b83bbf75165/3-insights-now.webp" width="260" alt="Now"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/1ec67102bdb7a8d260bf671d1c569b83bbf75165/3-insights-sketch.webp" width="260" alt="Sketch: Insights"> |
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/3-insights-now.webp" width="260" alt="Now"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/3-insights-sketch.webp" width="260" alt="Sketch: Insights"> |
 
 1. The advice is the first thing on the page. Its sentence "Look up its usual moves in the training for openings" goes,
    because the button does that.
@@ -85,11 +92,11 @@ mistake, the only button is "Next", although the report has a tab "Why?" for the
 
 | Now | Sketch: the question | Sketch: the answer |
 |---|---|---|
-| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/1ec67102bdb7a8d260bf671d1c569b83bbf75165/4-exercise-now.webp" width="260" alt="Now"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/1ec67102bdb7a8d260bf671d1c569b83bbf75165/4-question-sketch.webp" width="260" alt="Sketch: the question"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/1ec67102bdb7a8d260bf671d1c569b83bbf75165/4-answer-sketch.webp" width="260" alt="Sketch: the answer"> |
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/4-exercise-now.webp" width="260" alt="Now"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/4-question-sketch.webp" width="260" alt="Sketch: the question"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/4-answer-sketch.webp" width="260" alt="Sketch: the answer"> |
 
 | Now, desktop panel | Sketch, desktop panel |
 |---|---|
-| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/1ec67102bdb7a8d260bf671d1c569b83bbf75165/4-desktop-now.webp" width="260" alt="Now, desktop panel"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/1ec67102bdb7a8d260bf671d1c569b83bbf75165/4-desktop-sketch.webp" width="260" alt="Sketch, desktop panel"> |
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/4-desktop-now.webp" width="260" alt="Now, desktop panel"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/4-desktop-sketch.webp" width="260" alt="Sketch, desktop panel"> |
 
 1. The question is right below the board, on every size.
 2. The button is where the thumb is, as wide as it can be. It still turns into "Show the answer". The bar with the five
@@ -107,11 +114,12 @@ it says "Puzzles solved: 0 of 0".
 
 | Now | Sketch |
 |---|---|
-| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/1ec67102bdb7a8d260bf671d1c569b83bbf75165/5-progress-now.webp" width="260" alt="Now"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/1ec67102bdb7a8d260bf671d1c569b83bbf75165/5-progress-sketch.webp" width="260" alt="Sketch"> |
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/5-progress-now.webp" width="260" alt="Now"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/5-progress-sketch.webp" width="260" alt="Sketch"> |
 
 1. Dates below the chart, as the page with ratings has. The line "The oldest is on the left" goes.
 2. The three weakest themes with at least five tries, each with a button. All themes are one tap further.
-3. The repertoire and the sets are counted too. Now they are missing from this list.
+3. The repertoire and the sets are counted too. Now they are missing from this list. Your mistakes, and how accurate you
+   play, move to the page about your own games.
 
 ## 6. "Start" leads on to the new puzzles
 
@@ -122,7 +130,7 @@ the puzzles they began in the set.
 
 | Now, at the end of "Start" | Sketch |
 |---|---|
-| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/1ec67102bdb7a8d260bf671d1c569b83bbf75165/6-end-now.webp" width="260" alt="Now, at the end of Start"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/1ec67102bdb7a8d260bf671d1c569b83bbf75165/6-end-sketch.webp" width="260" alt="Sketch"> |
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/6-end-now.webp" width="260" alt="Now, at the end of Start"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/6-end-sketch.webp" width="260" alt="Sketch"> |
 
 1. The end offers what is waiting, the new puzzles before the open cycle. There are as many new ones as the set itself
    would give, 20 in one go with the 12 that were due, so nobody learns more than their plan says.
@@ -136,11 +144,11 @@ the size differs. The whole page is 1,380 to 1,490 px long, although every choic
 
 | Now: a new set for Woodpecker | Now: for spaced repetition |
 |---|---|
-| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/1ec67102bdb7a8d260bf671d1c569b83bbf75165/7-woodpecker-now.webp" width="260" alt="Now: a new set for Woodpecker"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/1ec67102bdb7a8d260bf671d1c569b83bbf75165/7-spaced-now.webp" width="260" alt="Now: for spaced repetition"> |
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/7-woodpecker-now.webp" width="260" alt="Now: a new set for Woodpecker"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/7-spaced-now.webp" width="260" alt="Now: for spaced repetition"> |
 
 | Sketch: all sets | Sketch: a new set |
 |---|---|
-| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/1ec67102bdb7a8d260bf671d1c569b83bbf75165/7-sets-sketch.webp" width="260" alt="Sketch: all sets"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/1ec67102bdb7a8d260bf671d1c569b83bbf75165/7-new-set-sketch.webp" width="260" alt="Sketch: a new set"> |
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/7-sets-sketch.webp" width="260" alt="Sketch: all sets"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/7-new-set-sketch.webp" width="260" alt="Sketch: a new set"> |
 
 1. One list, with the method in each row, and what to do next as a button.
 2. The first question is what you want, with the name of the method below it. This is where somebody needs help to
@@ -157,7 +165,7 @@ px down.
 
 | Now | Sketch |
 |---|---|
-| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/1ec67102bdb7a8d260bf671d1c569b83bbf75165/8-set-now.webp" width="260" alt="Now"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/1ec67102bdb7a8d260bf671d1c569b83bbf75165/8-set-sketch.webp" width="260" alt="Sketch"> |
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/8-set-now.webp" width="260" alt="Now"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/8-set-sketch.webp" width="260" alt="Sketch"> |
 
 1. As many new ones as belong to today, not all 34 that are ready. The number should not look like a debt.
 2. What keeps slipping comes right after, and only if there is something. Now the part also stands there to say "There
@@ -173,7 +181,7 @@ Right after the tap it says when the puzzle comes back, but not why.
 
 | Now, after "Hint" | Sketch: the question | Sketch: after the hint |
 |---|---|---|
-| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/1ec67102bdb7a8d260bf671d1c569b83bbf75165/9-hint-now.webp" width="260" alt="Now, after Hint"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/1ec67102bdb7a8d260bf671d1c569b83bbf75165/9-question-sketch.webp" width="260" alt="Sketch: the question"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/1ec67102bdb7a8d260bf671d1c569b83bbf75165/9-hint-sketch.webp" width="260" alt="Sketch: after the hint"> |
+| <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/9-hint-now.webp" width="260" alt="Now, after Hint"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/9-question-sketch.webp" width="260" alt="Sketch: the question"> | <img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/9-hint-sketch.webp" width="260" alt="Sketch: after the hint"> |
 
 1. What it costs stands on the button, before somebody taps it.
 2. And after it, why the puzzle comes back. What comes once more is counted apart, so "1 of 20" does not turn into "1 of
@@ -191,7 +199,7 @@ Right after the tap it says when the puzzle comes back, but not why.
 - **Times run into each other.** In "Time for a puzzle, by cycle", six cycles leave 55 to 63 px for each on a phone, and
   "2 min 20 s" needs 70. So the end is cut off. "2:20" fits.
 
-<img src="https://raw.githubusercontent.com/Mansour-J/RookLab/1ec67102bdb7a8d260bf671d1c569b83bbf75165/10-times.webp" width="330" alt="Times that run into each other">
+<img src="https://raw.githubusercontent.com/Mansour-J/RookLab/7ca7d14d97a9adfbd2ec95a04b989747403bfad3/10-times.webp" width="330" alt="Times that run into each other">
 
 ## Smaller things
 
@@ -217,8 +225,11 @@ cycles, and texts that never blame. The report's first screen on a phone is the 
 ## Order, and what you need to decide
 
 - **Order:** the small fixes and 6, then 4 with 9, 3, 1 with 2, 7 with 8, and 5. Part 6 is small, and decides whether
-  people ever get past their first puzzles. Part 4 touches one layout that every exercise shares. Part 3 has to come
-  before 1 and 2, because their cards lead there.
+  people ever get past their first puzzles. Part 4 touches one layout that every exercise shares. Part 3 comes before 1,
+  because that page leads there.
+- **Decided:** your own games are one row on the first page, and everything about them is on their own page. So "Start"
+  on the first page no longer repeats the mistakes from your games, as it does since 1.12.0. Their page has a "Start"
+  for them.
 - **Is the first tab still "Training"?** I recommend "Today", because that is what the page is about.
 - **May RookLab look for your new games when you open "Learn from your own games"?** The last game is only current if it
   does. The privacy policy says it asks a site when you open or refresh a player, so it would need half a sentence more.
