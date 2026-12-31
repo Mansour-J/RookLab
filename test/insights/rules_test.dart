@@ -2,6 +2,7 @@
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/engine/evaluation.dart';
+import 'package:rooklab/insights/danger.dart';
 import 'package:rooklab/insights/explanation.dart';
 import 'package:rooklab/insights/missed_chance.dart';
 import 'package:rooklab/insights/mistake_cause.dart';
@@ -24,6 +25,21 @@ ReviewedMove _reviewed(String fen, String played, String? answer, {Score? after}
 
 Punishment _punishment(String fen, String played, String? answer, {Score? after}) =>
     Punishment.of(_reviewed(fen, played, answer, after: after));
+
+/// What the last of these [moves] threatens, if the engine then sees [pawns] more for the side that made it.
+Danger? _dangerAfter(String moves, {String? fen, required double pawns}) {
+  var position = fen == null ? Chess.initial : positionFrom(fen);
+  final [...before, last] = moves.split(' ');
+  for (final san in before) {
+    position = position.play(position.parseSan(san)!);
+  }
+  final centipawns = (100 * pawns).round();
+  return Danger.of(
+    position,
+    position.parseSan(last),
+    PawnScore(position.turn == Side.white ? centipawns : -centipawns),
+  );
+}
 
 void main() {
   group('tactics', () {
@@ -61,6 +77,68 @@ void main() {
     ]) {
       test('$name has no name', () => expect(find(fen, uci), isNull));
     }
+  });
+
+  group('what comes a move later', () {
+    const opera = 'e4 e5 Nf3 d6 d4 Bg4 dxe5 Bxf3 Qxf3 dxe5 Bc4 Nf6 Qb3';
+    const pinned = '4k3/pp4pp/3p4/4n3/8/8/PP1P2PP/4R1K1 w - - 0 1';
+
+    for (final (name, moves, fen, targets) in [
+      ('two pawns, of which one falls', opera, null, ['b7', 'f7']),
+      ('two pawns, for Black', 'e4 e5 Nf3 Qf6 Bc4 Qg6', null, ['e4', 'g2']),
+      ('a knight that cannot leave', 'd4', pinned, ['e5']),
+      ('a pawn that nothing can help', 'Kb6', '7k/8/p7/P1K5/7p/8/8/8 w - - 0 1', ['a6']),
+      // After 5… b5 White takes that pawn.
+      (
+        'a pawn that can only be saved for another',
+        'd4 Nf6 c4 e6 Nf3 d5 Nc3 dxc4 e3',
+        null,
+        ['c4'],
+      ),
+    ]) {
+      test('is $name', () {
+        final danger = _dangerAfter(moves, fen: fen, pawns: 20)!;
+        expect(danger.isMate, isFalse);
+        expect(danger.targets.map((square) => square.name), unorderedEquals(targets));
+      });
+    }
+
+    test('is a mate', () {
+      for (final moves in ['e4 e5 Bc4 Nc6 Qh5', 'e4 e5 a3 Bc5 a4 Qf6']) {
+        expect(_dangerAfter(moves, pawns: 0)?.isMate, isTrue, reason: moves);
+      }
+    });
+
+    for (final (name, moves, fen) in [
+      ('one move protects both', 'Qb3', '4k3/pp3p1p/8/3q4/8/8/PP4PP/3Q2K1 w - - 0 1'),
+      ('the pawn can go on', 'Qb3', 'q3k3/1p6/8/8/8/8/6PP/3Q2K1 w - - 0 1'),
+      ('the knight can leave for a pawn', 'e4 e5 Nf3 Nc6 c3 Nf6 d4 Nxe4 d5', null),
+      ('the other side attacks something too', 'e4 e5 Nf3 Nc6 Bc4 Bc5 c3 Nf6 d4 exd4 e5', null),
+      ('the queens are exchanged', 'Rd8', 'r5k1/pp3pp1/1q5p/8/3Q4/1P6/P4PPK/3R4 b - - 0 1'),
+      ('it takes something', 'e4 d5 exd5', null),
+      ('it is a check', 'e4 f6 Qh5+', null),
+      ('it attacks nothing', 'e4 e5 Nc3', null),
+      ('it is stalemate', 'Kb6', 'k7/p7/P1K5/8/8/8/8/8 w - - 0 1'),
+    ]) {
+      test('is not said if $name', () {
+        expect(_dangerAfter(moves, fen: fen, pawns: 20), isNull);
+      });
+    }
+
+    test('is not said if the engine does not agree', () {
+      expect(_dangerAfter(opera, pawns: 0.4), isNull);
+      expect(_dangerAfter(opera, pawns: 1.5), isNotNull);
+      // White has a rook more already.
+      const ahead = '4k3/pp4pp/3p4/4n3/8/8/PP1P2PP/R3R1K1 w - - 0 1';
+      expect(_dangerAfter('d4', fen: ahead, pawns: 7), isNull);
+      expect(_dangerAfter('d4', fen: ahead, pawns: 9), isNotNull);
+    });
+
+    test('is nothing without an answer, or if the engine sees a mate', () {
+      final position = positionFrom(pinned);
+      expect(Danger.of(position, null, const PawnScore(500)), isNull);
+      expect(Danger.of(position, move('d2d4'), const MateScore(Side.white, 9)), isNull);
+    });
   });
 
   group('the cause of a mistake', () {

@@ -1889,6 +1889,28 @@
       }
     }
   },
+  "whyMateThreat": "{move} threatens mate on the next move.",
+  "@whyMateThreat": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "whyDanger": "After {move}, {pieces} can be taken, and there is no good way to save {count, plural, one{it} other{both}}.",
+  "@whyDanger": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      },
+      "pieces": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "whyPosition": "Nothing is lost at once. The position just got worse: a piece or the king stands less well than it could.",
   "whyUnguarded": "This move stopped protecting it.",
   "whyLoose": "It was attacked already, and nothing protected it.",

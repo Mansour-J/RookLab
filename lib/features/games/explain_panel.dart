@@ -30,13 +30,14 @@ class ExplainPanel extends ConsumerWidget {
     final isMainLine = state.game.isMainLine;
     final move = isMainLine && index > 0 ? report.moves[index - 1] : null;
     final isMistake = move?.judgement != null;
+    final explanation = isMistake ? Explanation(move!) : null;
     List<MoveQuestion> ask(String Function(MoveNode move) nameOf) => [
       if (move != null && !isMistake)
         if (MoveIdeas.of(move.positionBefore, move.node.move).inWords(l10n) case final ideas
             when ideas.isNotEmpty)
           (question: l10n.whatDoesItDo, answer: ideas.join(' ')),
-      if (isMistake)
-        ...ExplanationWords(l10n, Explanation(move!), user: state.side, nameOf: nameOf).questions,
+      if (explanation != null)
+        ...ExplanationWords(l10n, explanation, user: state.side, nameOf: nameOf).questions,
       if (isMainLine && index == report.moves.length) ?_resignation(l10n, state, report, nameOf),
     ];
     final spoken = ask((move) => move.inWords(l10n));

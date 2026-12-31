@@ -1,6 +1,7 @@
 import 'package:dartchess/dartchess.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/engine/evaluation.dart';
+import 'package:rooklab/insights/danger.dart';
 import 'package:rooklab/insights/mistake_cause.dart';
 import 'package:rooklab/insights/tactics.dart';
 import 'package:rooklab/library/game_report.dart';
@@ -183,6 +184,13 @@ final class Explanation {
   late final MoveIdeas? answerIdeas = answer == null
       ? null
       : MoveIdeas.of(move.node.position, answer!.move);
+
+  /// What the best answer wins one move later, if it takes nothing now.
+  late final Danger? danger = Danger.of(
+    move.node.position,
+    move.after.line.firstOrNull,
+    move.after.score,
+  );
 
   static int? _mateFor(Side side, Score score) => switch (score) {
     MateScore(:final winner, :final moves) when winner == side => moves,
