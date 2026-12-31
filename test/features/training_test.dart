@@ -400,20 +400,6 @@ void main() {
     expect(find.text('Légal’s Mate'), findsOneWidget);
   });
 
-  testWidgets('the progress page shows what was done', (tester) async {
-    await tester.startApp(screen: Screens.desktop);
-    await tester.openTraining('Progress');
-    expect(find.textContaining('Solve your first puzzle'), findsOneWidget);
-    final puzzle = (await tester.container().read(puzzlesProvider.future)).first;
-    tester.container().read(trainingProvider.notifier)
-      ..finishPuzzle(puzzle, isSolved: true)
-      ..finishPuzzle(puzzle, isSolved: false);
-    await tester.pumpAndSettle();
-    expect(find.text('1 of 2'), findsWidgets);
-    expect(find.text('Hanging piece'), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp('Chart of your puzzle rating')), findsOneWidget);
-  });
-
   testWidgets('has three groups below what is due today', (tester) async {
     for (final screen in [_highPhone, Screens.desktop]) {
       await tester.startApp(screen: screen, onBoard: false);

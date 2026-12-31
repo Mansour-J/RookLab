@@ -929,16 +929,39 @@
   "backToTraining": "Back to the training",
   "nextTrap": "Next trap",
   "setTrap": "Set the trap",
-  "noProgressYet": "Solve your first puzzle, and this page begins to fill.",
+  "noProgressYet": "Your puzzle rating, what is worth practising and what you know will be here. It begins with your first puzzle.",
   "solvedPuzzles": "Puzzles solved",
-  "daysInARow": "Days in a row",
-  "doneToday": "Done today",
   "ratingChartDescription": "Chart of your puzzle rating",
   "byTheme": "Your puzzles by theme",
+  "solvedOfAll": "{solved} of {count} solved",
+  "@solvedOfAll": {
+    "placeholders": {
+      "solved": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "worthPractising": "Worth practising",
+  "worthPractisingLater": "Once you have tried five puzzles about a theme, you see here how it goes.",
+  "trainTheme": "Train",
+  "trainThisTheme": "Train: {theme}",
+  "@trainThisTheme": {
+    "placeholders": {
+      "theme": {
+        "type": "String"
+      }
+    }
+  },
+  "goingWell": "Going well",
+  "hardlyTried": "Fewer than five tries",
+  "notTriedYet": "Not tried yet",
   "knownItems": "What you know",
+  "puzzleSets": "Puzzle sets",
   "gamesAccuracy": "Your accuracy in games",
   "accuracyChartDescription": "Chart of your accuracy in your analysed games",
-  "oldestFirst": "The oldest is on the left.",
   "themeMateIn1": "Mate in 1",
   "themeMateIn2": "Mate in 2",
   "themeMateIn3": "Mate in 3",
@@ -1085,17 +1108,6 @@
   "@solvedOf": {
     "placeholders": {
       "solved": {
-        "type": "int"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "knownOf": "{known} of {count} known",
-  "@knownOf": {
-    "placeholders": {
-      "known": {
         "type": "int"
       },
       "count": {

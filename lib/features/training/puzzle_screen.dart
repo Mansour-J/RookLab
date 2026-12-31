@@ -24,7 +24,13 @@ final puzzleRandomProvider = Provider<math.Random>((ref) => math.Random());
 
 /// One puzzle after the other, as hard as the user can handle.
 class PuzzleScreen extends ConsumerStatefulWidget {
-  const PuzzleScreen({super.key});
+  const PuzzleScreen({super.key, this.theme, this.parent = '/training'});
+
+  /// What the first ones are about. The user can change it. Null if that does not matter.
+  final PuzzleTheme? theme;
+
+  /// Where closing leads.
+  final String parent;
 
   @override
   ConsumerState<PuzzleScreen> createState() => _PuzzleScreenState();
@@ -32,7 +38,7 @@ class PuzzleScreen extends ConsumerStatefulWidget {
 
 class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
   Puzzle? _puzzle;
-  PuzzleTheme? _theme;
+  late PuzzleTheme? _theme = widget.theme;
 
   /// By how much the rating changed after the current puzzle. Null until it is done.
   int? _change;
@@ -113,6 +119,8 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
     unawaited(_next());
   }
 
+  void _close() => context.go(widget.parent);
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -120,6 +128,7 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
     if (_hasFailed) {
       return TrainingPage(
         title: l10n.puzzles,
+        onBack: _close,
         child: TrainingMessage(l10n.noPuzzles, icon: Icons.error_outline),
       );
     }
@@ -178,7 +187,7 @@ class _PuzzleScreenState extends ConsumerState<PuzzleScreen> {
       onFinished: _finish,
       nextLabel: l10n.nextPuzzle,
       onNext: () => unawaited(_next()),
-      onClose: () => context.go('/training'),
+      onClose: _close,
     );
   }
 }

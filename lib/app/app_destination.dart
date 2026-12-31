@@ -35,6 +35,7 @@ import 'package:rooklab/features/training/new_spaced_set_screen.dart';
 import 'package:rooklab/features/training/own_puzzle_list.dart';
 import 'package:rooklab/features/training/own_puzzle_screen.dart';
 import 'package:rooklab/features/training/own_puzzles_screen.dart';
+import 'package:rooklab/features/training/progress_parts.dart';
 import 'package:rooklab/features/training/progress_screen.dart';
 import 'package:rooklab/features/training/puzzle_screen.dart';
 import 'package:rooklab/features/training/repeat_openings_screen.dart';
@@ -45,6 +46,7 @@ import 'package:rooklab/features/training/spaced_set_screen.dart';
 import 'package:rooklab/features/training/spaced_train_screen.dart';
 import 'package:rooklab/features/training/storm_screen.dart';
 import 'package:rooklab/features/training/streak_screen.dart';
+import 'package:rooklab/features/training/themes_screen.dart';
 import 'package:rooklab/features/training/today_screen.dart';
 import 'package:rooklab/features/training/training_screen.dart';
 import 'package:rooklab/features/training/traps_screen.dart';
@@ -54,6 +56,7 @@ import 'package:rooklab/features/training/woodpecker_train_screen.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/online/online_game.dart';
+import 'package:rooklab/training/puzzles.dart';
 
 /// The places the main navigation leads to, in order. The app starts with the first, and going back leads
 /// there. That is the training, because it has something to do for everybody from the first minute on,
@@ -379,7 +382,23 @@ enum AppDestination {
           GoRoute(path: ':name', builder: (_, state) => TrapScreen(state.pathParameters['name']!)),
         ],
       ),
-      GoRoute(path: 'progress', builder: (_, _) => const ProgressScreen()),
+      GoRoute(
+        path: 'progress',
+        builder: (_, _) => const ProgressScreen(),
+        routes: [
+          GoRoute(path: 'themes', builder: (_, _) => const ThemesScreen()),
+          // The same page as from the training, so that going back leads here.
+          GoRoute(
+            path: 'puzzles',
+            builder: (_, state) => PuzzleScreen(
+              // Another theme is another page, even while one is open.
+              key: ValueKey(state.uri),
+              theme: PuzzleTheme.values.asNameMap()[state.uri.queryParameters['theme']],
+              parent: progressLocation,
+            ),
+          ),
+        ],
+      ),
       _insightsBelow(training),
     ],
     books => [

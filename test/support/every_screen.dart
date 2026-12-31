@@ -618,6 +618,8 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await check('trap');
   await go('progress');
   await check('progress');
+  await go('progress/themes');
+  await check('all themes');
 
   await _books(tester, check);
 

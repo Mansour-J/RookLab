@@ -1,188 +1,263 @@
 import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:rooklab/design/line_chart.dart';
+import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/design/two_columns.dart';
+import 'package:rooklab/features/training/own_games_progress.dart';
+import 'package:rooklab/features/training/progress_parts.dart';
+import 'package:rooklab/features/training/set_parts.dart';
 import 'package:rooklab/features/training/training_page.dart';
 import 'package:rooklab/features/training/training_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
-import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/storage/training_table.dart';
 import 'package:rooklab/training/puzzles.dart';
+import 'package:rooklab/training/saved_repertoires.dart';
+import 'package:rooklab/training/spaced_repetition.dart';
+import 'package:rooklab/training/theme_progress.dart';
 import 'package:rooklab/training/training.dart';
+import 'package:rooklab/training/woodpecker.dart';
 
-/// What the user has done, and how it went over time.
+/// What the user has done, how it went over time, and what is worth practising.
 class ProgressScreen extends ConsumerWidget {
   const ProgressScreen({super.key});
 
-  /// More than this says nothing about today, and does not fit.
-  static const _maxPoints = 200;
-
-  static List<double> _latest(List<double> values) =>
-      values.sublist(math.max(0, values.length - _maxPoints));
+  /// Room for one of the two columns.
+  static const _minWidth = 360.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    final state = ref.watch(trainingProvider);
-    final accuracies = [
-      // The list has the latest first.
-      for (final game in ref.watch(gameLibraryProvider).reversed)
-        if (game.userSide case final side?)
-          ?(side.name == 'white' ? game.whiteAccuracy : game.blackAccuracy),
-    ];
-    if (state.isEmpty && accuracies.isEmpty) {
+    final hasBegun = ref.watch(trainingProvider.select((state) => !state.isEmpty));
+    final hasMistakes = ref.watch(
+      trainingProvider.select((state) => state.reviews(TrainingKind.mistake).isNotEmpty),
+    );
+    final hasOwnGames = hasMistakes || ref.watch(ownAccuraciesProvider).length > 1;
+    final begin = FilledButton(
+      onPressed: () => context.go('/training/puzzles'),
+      child: Text(l10n.solvePuzzles),
+    );
+    if (!hasBegun && !hasOwnGames) {
       return TrainingPage(
         title: l10n.progressTitle,
-        child: TrainingMessage(l10n.noProgressYet, icon: Icons.show_chart),
+        child: TrainingMessage(l10n.noProgressYet, icon: Icons.show_chart, action: begin),
       );
     }
-
-    final puzzles = state.puzzles;
-    final solved = puzzles.where((puzzle) => puzzle.isSolved).length;
-    final known = [
-      (l10n.yourMistakes, TrainingKind.mistake),
-      (l10n.openingsTitle, TrainingKind.opening),
-      (l10n.trapsTitle, TrainingKind.trap),
-    ];
     return TrainingPage(
       title: l10n.progressTitle,
       width: PageWidth.full,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
         children: [
-          TwoColumns(
-            gap: 32,
-            left: [
-              _Row(l10n.doneToday, '${state.doneToday}'),
-              _Row(l10n.daysInARow, '${state.daysInARow}'),
-              _Row(l10n.solvedPuzzles, l10n.solvedOf(solved, puzzles.length)),
-              if (puzzles.isNotEmpty) ...[
-                _Title(l10n.puzzleRatingLabel, value: '${state.puzzleRating}'),
-                LineChart(
-                  _latest([
-                    initialPuzzleRating.toDouble(),
-                    for (final puzzle in puzzles) puzzle.rating!.toDouble(),
-                  ]),
-                  description: l10n.ratingChartDescription,
-                  minRange: 200,
-                ),
-              ],
-              if (accuracies.length > 1) ...[
-                _Title(
-                  l10n.gamesAccuracy,
-                  value: l10n.accuracyOf(
-                    (accuracies.reduce((a, b) => a + b) / accuracies.length).round().toString(),
-                  ),
-                ),
-                LineChart(
-                  _latest(accuracies),
-                  description: l10n.accuracyChartDescription,
-                  minRange: 20,
-                  max: 100,
-                ),
-              ],
-            ],
-            right: [
-              if (known.any((it) => state.reviews(it.$2).isNotEmpty)) ...[
-                _Title(l10n.knownItems),
-                for (final (label, kind) in known)
-                  if (state.reviews(kind).length case final count when count > 0)
-                    _Row(label, l10n.knownOf(state.known(kind), count)),
-              ],
-              if (puzzles.isNotEmpty) ...[_Title(l10n.byTheme), _Themes(puzzles)],
-            ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final isWide = columnsIn(context, constraints.maxWidth, minWidth: _minWidth) > 1;
+              return TwoColumns(
+                minWidth: _minWidth,
+                left: [
+                  if (hasBegun)
+                    const _Rating()
+                  else
+                    ProgressPart(
+                      children: [Text(l10n.noProgressYet), const SizedBox(height: 16), begin],
+                    ),
+                  if (isWide) const _Known(),
+                ],
+                right: [
+                  if (hasBegun) const _Themes(),
+                  // Below each other, what can be trained comes first.
+                  if (!isWide) const _Known(),
+                  if (hasOwnGames)
+                    ProgressPart(
+                      title: l10n.groupYourGames,
+                      children: const [KnownMistakes(), GamesAccuracy()],
+                    ),
+                ],
+              );
+            },
           ),
-          if (puzzles.isNotEmpty || accuracies.length > 1)
-            Padding(
-              padding: const EdgeInsets.only(top: 16),
-              child: Text(
-                l10n.oldestFirst,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
         ],
       ),
     );
   }
 }
 
-class _Title extends StatelessWidget {
-  const _Title(this.text, {this.value});
+/// The puzzle rating over time, how many puzzles were solved, and on how many days in a row.
+class _Rating extends ConsumerWidget {
+  const _Rating();
 
-  final String text;
-  final String? value;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 24, bottom: 8),
-    child: Row(
-      children: [
-        Expanded(child: Text(text, style: Theme.of(context).textTheme.titleSmall)),
-        if (value case final value?) Text(value, style: Theme.of(context).textTheme.titleLarge),
-      ],
-    ),
-  );
-}
-
-class _Row extends StatelessWidget {
-  const _Row(this.label, this.value);
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) => MergeSemantics(
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(
-        children: [
-          Expanded(child: Text(label)),
-          const SizedBox(width: 16),
-          Text(value, style: Theme.of(context).textTheme.titleSmall),
-        ],
-      ),
-    ),
-  );
-}
-
-/// How often the user solved puzzles of each theme, those that went worst first.
-class _Themes extends ConsumerWidget {
-  const _Themes(this.attempts);
-
-  final List<AttemptRow> attempts;
+  /// More than this says nothing about today, and does not fit.
+  static const _maxPoints = 200;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final puzzles = {
-      for (final puzzle in ref.watch(puzzlesProvider).value ?? const <Puzzle>[]) puzzle.id: puzzle,
-    };
-    final themes = ref.watch(trainingProvider).themes;
-    final names = PuzzleTheme.values.asNameMap();
-    final counts = <PuzzleTheme, ({int solved, int count})>{};
-    for (final attempt in attempts) {
-      final known = themes[attempt.item]?.split(' ').map((name) => names[name]).nonNulls;
-      for (final theme in known ?? puzzles[attempt.item]?.themes ?? const <PuzzleTheme>{}) {
-        final (:solved, :count) = counts[theme] ?? (solved: 0, count: 0);
-        counts[theme] = (solved: solved + (attempt.isSolved ? 1 : 0), count: count + 1);
-      }
-    }
-    final sorted = counts.entries.toList()
-      ..sort((a, b) {
-        final byShare = (a.value.solved / a.value.count).compareTo(b.value.solved / b.value.count);
-        return byShare != 0 ? byShare : b.value.count.compareTo(a.value.count);
-      });
-    return Column(
+    final theme = Theme.of(context);
+    final state = ref.watch(trainingProvider);
+    final faint = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    final rated = state.puzzles;
+    final (:solved, :count) = state.allPuzzles;
+    final values = [
+      if (rated.isNotEmpty) (at: rated.first.doneAt, value: initialPuzzleRating.toDouble()),
+      for (final puzzle in rated) (at: puzzle.doneAt, value: puzzle.rating!.toDouble()),
+    ];
+    return ProgressPart(
       children: [
-        for (final MapEntry(key: theme, value: (:solved, :count)) in sorted)
-          _Row(theme.label(l10n), l10n.solvedOf(solved, count)),
+        LayoutBuilder(
+          builder: (context, constraints) => Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.end,
+            spacing: 16,
+            children: [
+              MergeSemantics(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Without a puzzle that counts for it, the rating says nothing.
+                    Text(rated.isEmpty ? l10n.solvedPuzzles : l10n.puzzleRatingLabel, style: faint),
+                    Text(
+                      rated.isEmpty ? l10n.solvedOf(solved, count) : '${state.puzzleRating}',
+                      style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ],
+                ),
+              ),
+              Column(
+                // Below the rating with large text, and beside it otherwise.
+                crossAxisAlignment: columnsIn(context, constraints.maxWidth, minWidth: 130) > 1
+                    ? CrossAxisAlignment.end
+                    : CrossAxisAlignment.start,
+                children: [
+                  if (rated.isNotEmpty) Text(l10n.solvedOfAll(solved, count), style: faint),
+                  if (state.daysInARow > 0)
+                    Text(l10n.daysInARowCount(state.daysInARow), style: faint),
+                ],
+              ),
+            ],
+          ),
+        ),
+        if (rated.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          DatedChart(
+            values.sublist(math.max(0, values.length - _maxPoints)),
+            description: l10n.ratingChartDescription,
+            minRange: 200,
+          ),
+        ],
       ],
     );
+  }
+}
+
+/// What is worth practising, with the way to it, and what goes well.
+class _Themes extends ConsumerWidget {
+  const _Themes();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final themes = ref.watch(themeProgressProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ProgressPart(
+          title: l10n.worthPractising,
+          padding: 0,
+          children: [
+            if (themes.tried.isEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: Text(l10n.worthPractisingLater),
+              ),
+            for (final result in themes.weakest)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Row(
+                  children: [
+                    Expanded(child: MergeSemantics(child: ThemeBar(result))),
+                    const SizedBox(width: 16),
+                    FilledButton.tonal(
+                      onPressed: () => context.go(themeLocation(result.theme)),
+                      child: Text(
+                        l10n.trainTheme,
+                        // There are several of them.
+                        semanticsLabel: l10n.trainThisTheme(result.theme.label(l10n)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            AsButton(
+              child: InkWell(
+                onTap: () => context.go('$progressLocation/themes'),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+                  child: Row(
+                    children: [
+                      Expanded(child: Text(l10n.allThemes)),
+                      Icon(
+                        Icons.chevron_right,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (themes.strongest.isNotEmpty)
+          ProgressPart(
+            title: l10n.goingWell,
+            children: [Text(themes.strongest.map((it) => it.label(l10n)).join(', '))],
+          ),
+      ],
+    );
+  }
+}
+
+/// How much of what comes back the user knows by now. Nothing at all as long as nothing does.
+class _Known extends ConsumerWidget {
+  const _Known();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final state = ref.watch(trainingProvider);
+    final positions = {
+      for (final saved in ref.watch(savedRepertoiresProvider))
+        for (final position in saved.repertoire.positions) position.item,
+    };
+    final spaced = ref.watch(spacedProvider);
+    final woodpecker = ref.watch(woodpeckerProvider);
+    final rows = [
+      for (final (label, known, count) in [
+        (
+          l10n.repertoires,
+          // What is not in a repertoire any more stays stored, in case it comes back.
+          state
+              .reviews(TrainingKind.repertoire)
+              .where((it) => it.dueAt == null && positions.contains(it.item))
+              .length,
+          positions.length,
+        ),
+        for (final (label, kind) in [
+          (l10n.openingsTitle, TrainingKind.opening),
+          (l10n.trapsTitle, TrainingKind.trap),
+        ])
+          (label, state.known(kind), state.reviews(kind).length),
+        (
+          l10n.puzzleSets,
+          spaced.fold<int>(0, (sum, set) => sum + set.known) +
+              woodpecker.fold<int>(0, (sum, set) => sum + set.solvedLast),
+          spaced.fold<int>(0, (sum, set) => sum + set.size) +
+              woodpecker.fold<int>(0, (sum, set) => sum + set.size),
+        ),
+      ])
+        if (count > 0) StatisticsRow(label, l10n.solvedOf(known, count)),
+    ];
+    return rows.isEmpty ? const SizedBox() : ProgressPart(title: l10n.knownItems, children: rows);
   }
 }
