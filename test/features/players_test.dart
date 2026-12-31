@@ -283,7 +283,7 @@ void main() {
       await tester.tapAndSettle(find.text('See everything'));
       await tester.tapAndSettle(find.widgetWithText(Tab, 'Mistakes'));
       expect(find.text('Why your moves were mistakes'), findsOneWidget);
-      await tester.tapAndSettle(find.text('You allowed a check, a capture or a double attack'));
+      await tester.tapAndSettle(find.text('Allowed a check, capture or double attack'));
       expect(find.text('Practise'), findsOneWidget);
       // Not to the page about the player, because the user came from here.
       await tester.tapAndSettle(find.byTooltip('Back'));

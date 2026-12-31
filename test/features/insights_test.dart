@@ -258,23 +258,20 @@ void main() {
           'You blunder when you hurry',
           '100% of your blunders came after less than four seconds, but only 25% of your moves did.',
         ),
+        ('Won games slip away', '2 of 2 games where you were three pawns ahead or more'),
         (
-          'You do not win won games',
-          'In 2 games you were three pawns ahead or more. You did not win 2 of them.',
-        ),
-        (
-          'You let mates go',
+          'You miss mates',
           '2 times there was a mate in five moves or less, and you played something else.',
         ),
         (
-          'You lose most in moves 11 to 20',
+          'Moves 11 to 20 cost you the most',
           'There you give away 1.50 pawns per move on average, and 0.84 in the whole game.',
         ),
         ('You give up too early', '3 times you gave up although the position was not lost.'),
-        ('Making use of mistakes', 'You took 9 of 10 chances that the other side gave you.'),
-        ('Playing without blunders', 'There was no blunder in 17 of your 20 longer games.'),
+        ('You punish mistakes', '9 of 10 chances taken'),
+        ('You rarely blunder', 'No blunder in 17 of 20 longer games'),
         (
-          'Standing up to stronger players',
+          'You hold out against stronger players',
           'You did not lose 10 of 10 games against players who are 200 points or more above you.',
         ),
       ]);
@@ -600,7 +597,7 @@ void main() {
       expect(MistakeCause.mate.about(l10n, insights), 'Why your moves were mistakes');
       expect(Blow.check.about(l10n, insights), 'Where the answer hit');
       expect(ChanceKind.mate.about(l10n, insights), 'The chances you missed');
-      expect(Strength.clean.about(l10n, insights), contains('10 of your 10 longer games'));
+      expect(Strength.clean.about(l10n, insights), contains('10 of 10 longer games'));
       expect(const IdeaTopic(Idea.pin, IdeaUse.missed).about(l10n, insights), isNull);
     });
   });

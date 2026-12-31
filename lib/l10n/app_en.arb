@@ -2041,8 +2041,8 @@
     }
   },
   "adviseOneMistake": "Before each move, ask what it leaves unprotected, and which checks and captures the other side has.",
-  "findingUnconverted": "You do not win won games",
-  "aboutUnconverted": "In {ahead} games you were three pawns ahead or more. You did not win {count} of them.",
+  "findingUnconverted": "Won games slip away",
+  "aboutUnconverted": "{count} of {ahead} games where you were three pawns ahead or more",
   "@aboutUnconverted": {
     "placeholders": {
       "ahead": {
@@ -2054,7 +2054,7 @@
     }
   },
   "adviseUnconverted": "Play these positions on against the computer until you win them.",
-  "findingMissedMates": "You let mates go",
+  "findingMissedMates": "You miss mates",
   "aboutMissedMates": "{count, plural, one{Once} other{{count} times}} there was a mate in five moves or less, and you played something else.",
   "@aboutMissedMates": {
     "placeholders": {
@@ -2106,7 +2106,7 @@
     }
   },
   "adviseResigned": "Play these positions on against the computer, and see how much there was left.",
-  "findingWeakPart": "You lose most in {part, select, first{moves 1 to 10} second{moves 11 to 20} third{moves 21 to 30} other{the moves after 30}}",
+  "findingWeakPart": "{part, select, first{Moves 1 to 10} second{Moves 11 to 20} third{Moves 21 to 30} other{The moves after 30}} cost you the most",
   "@findingWeakPart": {
     "placeholders": {
       "part": {
@@ -2126,8 +2126,8 @@
     }
   },
   "adviseWeakPart": "Look at your mistakes in this part of the game, and see what they have in common.",
-  "strengthChancesTaken": "Making use of mistakes",
-  "aboutChancesTaken": "You took {count} of {total} chances that the other side gave you.",
+  "strengthChancesTaken": "You punish mistakes",
+  "aboutChancesTaken": "{count} of {total} chances taken",
   "@aboutChancesTaken": {
     "placeholders": {
       "count": {
@@ -2138,8 +2138,8 @@
       }
     }
   },
-  "strengthConverted": "Winning won games",
-  "aboutConverted": "You won {count} of {total} games in which you were far ahead.",
+  "strengthConverted": "You win when you are ahead",
+  "aboutConverted": "{count} of {total} games won where you were far ahead",
   "@aboutConverted": {
     "placeholders": {
       "count": {
@@ -2150,8 +2150,8 @@
       }
     }
   },
-  "strengthClean": "Playing without blunders",
-  "aboutClean": "There was no blunder in {count} of your {total} longer games.",
+  "strengthClean": "You rarely blunder",
+  "aboutClean": "No blunder in {count} of {total} longer games",
   "@aboutClean": {
     "placeholders": {
       "count": {
@@ -2162,7 +2162,7 @@
       }
     }
   },
-  "strengthStrongerHeld": "Standing up to stronger players",
+  "strengthStrongerHeld": "You hold out against stronger players",
   "aboutStrongerHeld": "You did not lose {count} of {total} games against players who are 200 points or more above you.",
   "@aboutStrongerHeld": {
     "placeholders": {
@@ -2175,10 +2175,10 @@
     }
   },
   "whyMistakes": "Why your moves were mistakes",
-  "causeFreePiece": "You lost something for nothing",
-  "causeTactic": "You allowed a check, a capture or a double attack",
-  "causeMate": "You allowed a mate",
-  "causePosition": "Nothing happened at once, but you stood worse",
+  "causeFreePiece": "Lost something for nothing",
+  "causeTactic": "Allowed a check, capture or double attack",
+  "causeMate": "Allowed a mate",
+  "causePosition": "Stood worse, without losing anything at once",
   "whereItHit": "Where the answer hit",
   "blowMovedFree": "The piece you had just moved, for nothing",
   "blowMovedTraded": "The piece you had just moved, in a bad exchange",
