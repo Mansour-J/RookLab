@@ -1,7 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
-import 'package:flutter/widgets.dart' show VoidCallback;
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
 
 /// Keeps the second tap of a double tap from doing something, where there is another button in the same place by then.
 class DoubleTapGuard {
@@ -18,5 +19,28 @@ class DoubleTapGuard {
     if (_timer == null) action();
   }
 
+  bool get _isOn => _timer != null;
+
   void dispose() => _timer?.cancel();
+}
+
+/// Takes the second tap for all that is in the [child], where a whole page has changed.
+class DoubleTapShield extends SingleChildRenderObjectWidget {
+  const DoubleTapShield(this.guard, {super.key, super.child});
+
+  final DoubleTapGuard guard;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderShield(guard);
+}
+
+/// It asks the guard at each tap, so that nothing is built again when the moment is over.
+class _RenderShield extends RenderProxyBox {
+  _RenderShield(this._guard);
+
+  final DoubleTapGuard _guard;
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) =>
+      _guard._isOn ? size.contains(position) : super.hitTest(result, position: position);
 }

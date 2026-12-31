@@ -109,7 +109,7 @@ void main() {
     expect(find.text('You knew 4 of 5 at once. 3 come back tomorrow.'), findsOneWidget);
     expect(find.text('Enough for today'), findsNothing);
     expect(tester.due, isEmpty);
-    await tester.tapAndSettle(find.text('Finish'));
+    await tester.pressButton('Finish');
     expect(find.byType(TrainingScreen), findsOneWidget);
     expect(find.text('Solve puzzles'), findsOneWidget);
   });
@@ -139,7 +139,7 @@ void main() {
     expect(find.text('20 repeated'), findsOneWidget);
     expect(find.text('You knew 0 of 20 at once. 20 come back tomorrow.'), findsOneWidget);
     expect(find.text('Enough for today'), findsOneWidget);
-    await tester.tapAndSettle(find.text('6 more'));
+    await tester.pressButton('6 more');
     tester.expectAt('1 of 6', 'Your mistakes');
   });
 

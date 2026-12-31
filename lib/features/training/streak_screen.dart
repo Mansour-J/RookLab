@@ -120,7 +120,8 @@ class _StreakScreenState extends ConsumerState<StreakScreen> {
                 run.hasSkipped ? l10n.skipUsed : l10n.skipMove,
                 icon: Icons.skip_next,
                 onPressed: run.canSkip ? () => _controller.skip() : null,
-                isPaused: !run.canSkip && !run.hasSkipped,
+                // Not after the last move, because it would skip one of a puzzle that nobody has seen yet.
+                isPaused: !run.canSkip && !run.hasSkipped && !exercise.isDone,
               )
             : null,
         mainButton: run.end == null

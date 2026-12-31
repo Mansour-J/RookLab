@@ -79,7 +79,7 @@ extension on WidgetTester {
 
   Future<void> tapButton(String text) async {
     await ensureVisible(find.text(text));
-    await tapAndSettle(find.text(text));
+    await pressButton(text);
     await letOtherSideMove();
   }
 
@@ -118,7 +118,8 @@ void main() {
     expect(find.text('Enough for today'), findsOneWidget);
 
     await tester.tapButton('Learn 3 new ones');
-    expect(find.text('1 of 3 · new'), findsOneWidget);
+    expect(find.text('1 of 3 · Spaced repetition'), findsOneWidget);
+    expect(find.text('You have not seen this one yet.'), findsOneWidget);
     await tester.doPuzzles(3, missed: 1);
     expect(find.text('3 new puzzles done'), findsOneWidget);
     // Whoever sees a puzzle for the first time sees it again soon.
@@ -127,7 +128,7 @@ void main() {
     expect(find.textContaining('Learn '), findsNothing);
 
     await tester.tapButton('Go on');
-    expect(find.text('Cycle 3 · 3 of 4'), findsOneWidget);
+    expect(find.text('3 of 4 · Cycle 3'), findsOneWidget);
   });
 
   for (final MapEntry(key: name, value: screen) in Screens.all.entries) {
@@ -183,7 +184,7 @@ void main() {
     await tester.doPuzzles(1);
     expect(find.text('1 new puzzle done'), findsOneWidget);
     expect(find.text('There is more, if you want'), findsNothing);
-    await tester.tapAndSettle(find.text('Finish'));
+    await tester.pressButton('Finish');
     expect(find.byType(TrainingScreen), findsOneWidget);
   });
 
@@ -218,7 +219,8 @@ void main() {
       findsOneWidget,
     );
     await tester.tapButton('Start');
-    expect(find.text('1 of 6 · new'), findsOneWidget);
+    expect(find.text('1 of 6'), findsOneWidget);
+    expect(find.text('You have not seen this one yet.'), findsOneWidget);
     expect(find.byType(ExerciseView), findsOneWidget);
     await tester.solve();
     // What is gone in the meantime is not asked any more.
@@ -241,13 +243,15 @@ void main() {
     // Its clock would not count the time that somebody looks at a board here.
     expect(find.descendant(of: card, matching: find.byType(MiniBoard)), findsNothing);
     await tester.tapButton('Start');
-    expect(find.text('Cycle 3 · 3 of 4'), findsOneWidget);
+    expect(find.text('3 of 4'), findsOneWidget);
+    expect(find.text('Cycle 3'), findsOneWidget);
 
     await tester.openAt('/training/today');
     expect(find.text('Nothing to repeat today'), findsOneWidget);
     expect(find.textContaining('You knew'), findsNothing);
     await tester.tapButton('Go on');
-    expect(find.text('Cycle 3 · 3 of 4'), findsOneWidget);
+    expect(find.text('3 of 4'), findsOneWidget);
+    expect(find.text('Cycle 3'), findsOneWidget);
   });
 
   testWidgets('says nothing about time if nobody can know it', (tester) async {
@@ -300,7 +304,8 @@ void main() {
 
     testWidgets('can leave the mistakes out', (tester) async {
       await open(tester, DuePart.withoutMistakes);
-      expect(find.text('1 of 1 · Openings'), findsOneWidget);
+      expect(find.text('1 of 1'), findsOneWidget);
+      expect(find.text('Openings'), findsOneWidget);
       await tester.tapAndSettle(find.byTooltip('Stop training'));
       expect(find.byType(TodayScreen), findsNothing);
       expect(find.byType(TrainingScreen), findsNothing);
@@ -309,17 +314,20 @@ void main() {
     testWidgets('can have nothing but the mistakes', (tester) async {
       await open(tester, DuePart.mistakes);
       for (final number in [1, 2]) {
-        expect(find.text('$number of 2 · Your mistakes'), findsOneWidget);
+        expect(find.text('$number of 2'), findsOneWidget);
+        expect(find.text('Your mistakes'), findsOneWidget);
         expect(find.byType(PracticeView), findsOneWidget);
-        await tester.tapAndSettle(find.text('Hint'));
-        await tester.tapAndSettle(find.textContaining(RegExp('^Show the (move|answer)')));
+        await tester.pressButton('Hint');
+        await tester.pressButton(
+          find.text('Show the answer').evaluate().isEmpty ? 'Show the move' : 'Show the answer',
+        );
         await tester.tapAndSettle(find.text(number == 1 ? 'Next' : 'Finish'));
       }
       expect(find.text('Your mistakes'), findsOneWidget);
       expect(find.text('Everything is repeated'), findsOneWidget);
       // There are new puzzles, but they have nothing to do with the games.
       expect(find.text('There is more, if you want'), findsNothing);
-      await tester.tapAndSettle(find.text('Finish'));
+      await tester.pressButton('Finish');
       expect(find.byType(TodayScreen), findsNothing);
     });
   });

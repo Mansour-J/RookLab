@@ -38,8 +38,8 @@ class HelpButton {
 
   final VoidCallback? onPressed;
 
-  /// Whether it can be pressed again in a moment. It does not turn grey for that, because it would flicker with every
-  /// move of the other side.
+  /// Whether it can be pressed in a moment, once the other side has moved. It does not turn grey for that, because it
+  /// would flicker with every move. Whoever taps it now gets what they want then.
   final bool isPaused;
 }
 
@@ -491,9 +491,21 @@ class _ButtonsState extends State<_Buttons> {
   /// "Hint" turns into "Show the answer", and that into "Next". Nobody should go through all three by accident.
   final _guard = DoubleTapGuard()..begin();
 
+  /// Whether the user has tapped the [HelpButton] while it was paused.
+  bool _isAsked = false;
+
   @override
   void didUpdateWidget(_Buttons old) {
     super.didUpdateWidget(old);
+    if (_isAsked && !(widget.help?.isPaused ?? false)) {
+      _isAsked = false;
+      // It can be another button by now, or none.
+      if (old.help?.label == widget.help?.label) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) widget.help?.onPressed?.call();
+        });
+      }
+    }
     if (old.main?.label != widget.main?.label || old.help?.label != widget.help?.label) {
       _guard.begin();
     }
@@ -550,14 +562,8 @@ class _ButtonsState extends State<_Buttons> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return FilledButton.tonal(
-      onPressed: _guarded(button.onPressed),
-      style: button.isPaused
-          ? _style.copyWith(
-              backgroundColor: WidgetStatePropertyAll(colors.secondaryContainer),
-              foregroundColor: WidgetStatePropertyAll(colors.onSecondaryContainer),
-              iconColor: WidgetStatePropertyAll(colors.onSecondaryContainer),
-            )
-          : _style,
+      onPressed: _guarded(button.isPaused ? () => _isAsked = true : button.onPressed),
+      style: _style,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

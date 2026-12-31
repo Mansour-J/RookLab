@@ -16,6 +16,7 @@ import 'package:rooklab/training/training.dart';
 
 import '../support/app.dart';
 import '../support/downloads.dart';
+import '../support/exercises.dart';
 import '../support/own_puzzles.dart';
 import '../support/puzzles.dart';
 
@@ -165,7 +166,7 @@ void main() {
       expect(find.text('You have had all the puzzles there are'), findsOneWidget);
       expect(find.text('puzzles solved'), findsOneWidget);
       expect(find.text('Worth another look'), findsNothing);
-      await tester.tapAndSettle(find.text('Play again'));
+      await tester.pressButton('Play again');
       await tester.wait();
       expect(find.text('3:00'), findsOneWidget);
     });
@@ -239,11 +240,11 @@ void main() {
 
       await tester.open('Storm');
       await run(2);
-      await tester.tapAndSettle(find.text('Play again'));
+      await tester.pressButton('Play again');
       await tester.wait();
       await run(3);
       expect(find.text('A new best! It was 2 before.'), findsOneWidget);
-      await tester.tapAndSettle(find.text('Play again'));
+      await tester.pressButton('Play again');
       await tester.wait();
       await run(1);
       expect(find.text('Your best: 3'), findsOneWidget);
@@ -256,8 +257,7 @@ void main() {
       await tester.play(_wrong);
       await tester.pass(300);
       await tester.ensureVisible(find.text('Missed after 0 s'));
-      await tester.pumpAndSettle();
-      await tester.tapAndSettle(find.text('Missed after 0 s'));
+      await tester.pressButton('Missed after 0 s');
       await tester.wait();
       expect(find.byType(ExerciseView), findsOneWidget);
       expect(find.text('Puzzle 1 of 2'), findsOneWidget);
@@ -288,7 +288,7 @@ void main() {
       expect(tester.numberOf('Moves'), '3');
       expect(tester.numberOf('Skip'), 'Not used');
       expect(find.text('This one ended the streak'), findsOneWidget);
-      await tester.tapAndSettle(find.text('New streak'));
+      await tester.pressButton('New streak');
       await tester.wait();
       expect(find.text('0'), findsOneWidget);
       expect(find.text('Skip this move'), findsOneWidget);
@@ -309,13 +309,22 @@ void main() {
       expect(find.text('Skip used'), findsOneWidget);
     });
 
+    testWidgets('skips as soon as there is a move to skip', (tester) async {
+      await tester.startWith([for (var i = 0; i < 9; i++) longPuzzle('$i')]);
+      await tester.open('Streak');
+      await tester.tapMoves(['h2h3']);
+      await tester.tap(find.text('Skip this move'));
+      await tester.pump();
+      expect(find.text('Skip this move'), findsOneWidget, reason: 'the other side has not moved');
+      await tester.wait();
+      expect(find.text('Skip used'), findsOneWidget);
+    });
+
     testWidgets('waits for the user, also when the app is closed', (tester) async {
       await tester.startWith(_puzzles(60));
       await tester.open('Streak');
       await tester.play(_solution);
-      // The other side begins the next puzzle.
-      await tester.wait();
-      await tester.tapAndSettle(find.text('Skip this move'));
+      await tester.pressButton('Skip this move');
       await tester.wait();
       await tester.goBack();
       expect(find.text('Go on at 2'), findsOneWidget);

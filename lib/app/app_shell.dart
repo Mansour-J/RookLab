@@ -53,6 +53,7 @@ class AppShell extends StatefulWidget {
     ['training', 'openings', 'repeat'] => true,
     ['training', 'repertoire', _, 'train' || 'lines'] => true,
     ['training', 'traps', _] => true,
+    ['training', 'progress', 'puzzles'] => true,
     ['training', 'woodpecker' || 'spaced', _, 'train' || 'more'] => true,
     ['training', 'own', ..., 'puzzle'] => true,
     _ => false,
@@ -76,7 +77,8 @@ class _AppShellState extends State<AppShell> {
   /// Whether there was one when the shell was built.
   bool _hasExercise = false;
 
-  /// The button of an exercise is where the bar comes back, and a double tap on it should not lead anywhere else.
+  /// The last button of an exercise is where the bar comes back, or a button of the page that says how it went. A double
+  /// tap on it should not lead anywhere else.
   final _guard = DoubleTapGuard();
 
   bool get _isForExercises => _hasExercise || AppShell.isForExercises(widget.location);
@@ -111,7 +113,7 @@ class _AppShellState extends State<AppShell> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _exercises.isNotEmpty == _hasExercise) return;
       setState(() => _hasExercise = _exercises.isNotEmpty);
-      if (!_isForExercises) _guard.begin();
+      if (!_hasExercise) _guard.begin();
     });
   }
 
@@ -158,46 +160,49 @@ class _AppShellState extends State<AppShell> {
         },
         child: AnnotatedRegion<SystemUiOverlayStyle>(
           value: _systemBarsFor(Theme.of(context).brightness),
-          child: size == WindowSize.compact
-              ? Scaffold(
-                  body: screen,
-                  // By the size of the window and not by the room that is left, so that nothing changes when a
-                  // keyboard opens. Without the names, a long press shows them, and screen readers say them.
-                  bottomNavigationBar: _isForExercises
-                      ? null
-                      : NavigationBar(
-                          height: height >= _minHeightForNames ? 64 : 56,
-                          labelBehavior: height >= _minHeightForNames
-                              ? NavigationDestinationLabelBehavior.alwaysShow
-                              : NavigationDestinationLabelBehavior.alwaysHide,
-                          selectedIndex: _destination,
-                          onDestinationSelected: (index) => _guard.run(() => _open(context, index)),
-                          destinations: [
-                            for (final destination in AppDestination.values)
-                              NavigationDestination(
-                                icon: Icon(destination.icon),
-                                selectedIcon: Icon(destination.selectedIcon),
-                                label: destination.label(l10n),
-                              ),
-                          ],
+          child: DoubleTapShield(
+            _guard,
+            child: size == WindowSize.compact
+                ? Scaffold(
+                    body: screen,
+                    // By the size of the window and not by the room that is left, so that nothing changes when a
+                    // keyboard opens. Without the names, a long press shows them, and screen readers say them.
+                    bottomNavigationBar: _isForExercises
+                        ? null
+                        : NavigationBar(
+                            height: height >= _minHeightForNames ? 64 : 56,
+                            labelBehavior: height >= _minHeightForNames
+                                ? NavigationDestinationLabelBehavior.alwaysShow
+                                : NavigationDestinationLabelBehavior.alwaysHide,
+                            selectedIndex: _destination,
+                            onDestinationSelected: (index) => _open(context, index),
+                            destinations: [
+                              for (final destination in AppDestination.values)
+                                NavigationDestination(
+                                  icon: Icon(destination.icon),
+                                  selectedIcon: Icon(destination.selectedIcon),
+                                  label: destination.label(l10n),
+                                ),
+                            ],
+                          ),
+                  )
+                : Scaffold(
+                    body: Row(
+                      children: [
+                        if (hasRail)
+                          _Rail(
+                            selectedIndex: _destination,
+                            onSelected: (index) => _open(context, index),
+                          ),
+                        // The page stays the same one, with and without the rail.
+                        Expanded(
+                          key: const ValueKey('page'),
+                          child: _BesideRail(hasRail: hasRail, child: screen),
                         ),
-                )
-              : Scaffold(
-                  body: Row(
-                    children: [
-                      if (hasRail)
-                        _Rail(
-                          selectedIndex: _destination,
-                          onSelected: (index) => _open(context, index),
-                        ),
-                      // The page stays the same one, with and without the rail.
-                      Expanded(
-                        key: const ValueKey('page'),
-                        child: _BesideRail(hasRail: hasRail, child: screen),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
+          ),
         ),
       ),
     );

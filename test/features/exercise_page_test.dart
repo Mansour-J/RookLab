@@ -72,13 +72,15 @@ void main() {
         ...['repertoire/1/train', 'repertoire/1/lines', 'woodpecker/1/train'],
         ...['spaced/1/train', 'spaced/1/more', 'own/other/puzzle?id=1&show=training'],
         'own/players/lichess/ada/puzzle?id=1',
+        'progress/puzzles?theme=fork',
       ]) {
         expect(AppShell.isForExercises('/training/$path'), isTrue, reason: path);
       }
       for (final path in [
         ...['/training', '/training/openings', '/training/traps', '/training/repertoire/1'],
         ...['/training/woodpecker', '/training/woodpecker/new', '/training/spaced/1/options'],
-        ...['/training/own/other', '/training/insights/time', '/board', '/play', '/games'],
+        ...['/training/own/other', '/training/progress', '/training/progress/themes'],
+        ...['/training/insights/time', '/board', '/play', '/games'],
         ...['/games/other/game/1', '/books/1/1', '/settings/play'],
       ]) {
         expect(AppShell.isForExercises(path), isFalse, reason: path);
@@ -247,6 +249,52 @@ void main() {
       await tester.doubleTap('Next');
       expect(find.text('2 of 2'), findsOneWidget);
       expect(find.text('Hint'), findsOneWidget, reason: 'nobody asked for it');
+    });
+
+    testWidgets('does not reach the page after the last one with the second tap', (tester) async {
+      await tester.startWithMistakes();
+      addSpacedSet(tester.container().read(databaseProvider), [
+        shortPuzzle('a'),
+      ], now: DateTime.now());
+      tester.container().invalidate(spacedProvider);
+      await tester.openAt('/training/today');
+      for (final next in ['Next', null]) {
+        await tester.pressButton('Hint');
+        await tester.pressButton('Show the answer');
+        if (next != null) await tester.pressButton(next);
+      }
+      await tester.pump(kDoubleTapTimeout);
+      final at = tester.getCenter(find.text('Finish'));
+      await tester.tapAt(at);
+      await tester.pump(const Duration(milliseconds: 100));
+      // Whatever is there now.
+      for (final button in ['Learn 1 new one', 'Enough for today']) {
+        expect(find.text(button), findsOneWidget);
+        expect(find.text(button).hitTestable(), findsNothing);
+      }
+      await tester.pump(kDoubleTapTimeout);
+      expect(find.text('Enough for today').hitTestable(), findsOneWidget);
+      await tester.tapAndSettle(find.text('Learn 1 new one'));
+      expect(_exercise, findsOneWidget);
+    });
+
+    testWidgets('waits for the other side with what is asked of it', (tester) async {
+      await tester.startApp(screen: Screens.phone, onBoard: false);
+      addSet(
+        tester.container().read(databaseProvider),
+        [longPuzzle('a')],
+        id: 'set',
+        now: DateTime.now(),
+      );
+      tester.container().invalidate(woodpeckerProvider);
+      await tester.openAt('/training/woodpecker/set/train');
+      await tester.letOtherSideMove();
+      await tester.tapMoves(['h2h3']);
+      await tester.tap(find.text('Hint'));
+      await tester.pump();
+      expect(find.text('Hint'), findsOneWidget, reason: 'the other side has not moved');
+      await tester.letOtherSideMove();
+      expect(find.text('Show the move'), findsOneWidget);
     });
 
     testWidgets('is at the bottom of a panel that is too low for more', (tester) async {
