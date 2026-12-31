@@ -9,7 +9,7 @@ import 'package:rooklab/design/theme.dart';
 import 'package:rooklab/features/games/add_player_dialog.dart';
 import 'package:rooklab/features/games/claim_player.dart';
 import 'package:rooklab/features/games/group_location.dart';
-import 'package:rooklab/features/games/import_dialog.dart';
+import 'package:rooklab/features/games/import_games.dart';
 import 'package:rooklab/features/games/player_icon.dart';
 import 'package:rooklab/features/games/player_menu.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -17,8 +17,6 @@ import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/online/players.dart';
-import 'package:rooklab/statistics/event.dart';
-import 'package:rooklab/statistics/statistics.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/player_table.dart';
 
@@ -51,32 +49,17 @@ class _GamesScreenState extends ConsumerState<GamesScreen> {
   }
 
   Future<void> _import() async {
-    final games = await showImportDialog(context);
-    if (games == null || !mounted) return;
+    final ids = await importGames(context, ref);
+    if (ids.isEmpty || !mounted) return;
     final library = ref.read(gameLibraryProvider.notifier);
-    final added = library.add(games);
-    if (added.any((it) => it.isNew)) ref.read(countProvider)(Event.sourceAdd(null));
-    if (added case [(:final id, isNew: _)]) {
+    if (ids case [final id]) {
       // Whoever imports one game wants to know about that game.
       if (!library.row(id)!.isAnalysed) ref.read(gameAnalyserProvider.notifier).analyse([id]);
       context.go(ref.read(gameLocationProvider)(id));
       return;
     }
-    final l10n = AppLocalizations.of(context);
-    final newGames = added.where((it) => it.isNew).length;
-    final others = added.length - newGames;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            [l10n.gamesImported(newGames), if (others > 0) l10n.alreadyThere(others)].join('. '),
-          ),
-        ),
-      );
     // To where they are now. Most files are about one player.
-    final group = ref.read(ownerProvider)(library.row(added.first.id)!);
-    context.go(groupLocation(group));
+    context.go(groupLocation(ref.read(ownerProvider)(library.row(ids.first)!)));
   }
 
   /// How wide the list is beside a page.

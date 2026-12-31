@@ -35,6 +35,8 @@ class MainFinding extends ConsumerWidget {
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
+          // Beside a card that is higher, the button is at the bottom.
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             MergeSemantics(
@@ -62,21 +64,23 @@ class MainFinding extends ConsumerWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 4,
-              runSpacing: 8,
-              children: [
-                if (work case (:final label, :final start)?) ...[
-                  FilledButton(onPressed: start, child: Text(label)),
-                  TextButton(
-                    onPressed: seeGames,
-                    style: TextButton.styleFrom(foregroundColor: onCard),
-                    child: Text(l10n.seeGames),
-                  ),
-                ] else
-                  FilledButton(onPressed: seeGames, child: Text(l10n.seeGames)),
-              ],
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Wrap(
+                spacing: 4,
+                runSpacing: 8,
+                children: [
+                  if (work case (:final label, :final start)?) ...[
+                    FilledButton(onPressed: start, child: Text(label)),
+                    TextButton(
+                      onPressed: seeGames,
+                      style: TextButton.styleFrom(foregroundColor: onCard),
+                      child: Text(l10n.seeGames),
+                    ),
+                  ] else
+                    FilledButton(onPressed: seeGames, child: Text(l10n.seeGames)),
+                ],
+              ),
             ),
           ],
         ),

@@ -133,7 +133,7 @@ void main() {
     }
     finder.stop();
     camera.engineer.speed = 1;
-    await tester.openAt('/training/own');
+    await tester.openAt('/training/games/own');
     await camera.roll(0.5);
     await camera.tap(find.text(hero));
     await camera.settle();

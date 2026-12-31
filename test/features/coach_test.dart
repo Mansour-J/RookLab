@@ -189,7 +189,7 @@ void main() {
       // On a phone, nobody gets from an exercise to another page without closing it.
       await tester.startGame(from: _beforeBlunder, screen: Screens.desktop);
       tester.library.setSide(tester.addOperaGame(), Side.black);
-      await tester.openAt('/training/mistakes');
+      await tester.openAt('/training/games/mistakes');
       await tester.tapMoves(['b8c6']);
       expect(engine.position, endsWith('b8c6'));
       final asked = engine.commands.length;
@@ -207,7 +207,7 @@ void main() {
       // It looks at the best move in the same way.
       expect(engine.position, endsWith('d8f6'));
       await tester.say('cp 0', 'f3f6');
-      await tester.openAt('/training/mistakes');
+      await tester.openAt('/training/games/mistakes');
       expect(find.text('Try again'), findsOneWidget);
     });
 

@@ -40,6 +40,12 @@ typedef PuzzlePlayer = ({GameGroup group, int games, List<OwnPuzzle> puzzles});
 
 extension OfStatus on Iterable<OwnPuzzle> {
   List<OwnPuzzle> having(PuzzleStatus status) => where((it) => it.status == status).toList();
+
+  /// How many were not solved the last time, or never tried. The [results] say how that went. Those that the user has
+  /// left out do not count.
+  int unsolved(Map<String, bool> results) =>
+      where((puzzle) => puzzle.status != PuzzleStatus.blocked && !(results[puzzle.id] ?? false))
+          .length;
 }
 
 /// The sides of a game whose missed chances are of interest, and whose they are.
@@ -75,4 +81,17 @@ final puzzlePlayersProvider = Provider.autoDispose<List<PuzzlePlayer>>((ref) {
       if (games[group] case final count?)
         (group: group, games: count, puzzles: puzzles[group] ?? const []),
   ];
+});
+
+/// How many puzzles from the games of the user are still to be solved, and not from those of others. Null if there are
+/// none to train at all.
+final openPuzzlesOfUserProvider = Provider.autoDispose<int?>((ref) {
+  final accounts = ref.watch(accountsProvider(const UserGames()));
+  final puzzles = [
+    for (final (:group, games: _, :puzzles) in ref.watch(puzzlePlayersProvider))
+      if (group is OtherGames || accounts.contains(group)) ...puzzles,
+  ];
+  return puzzles.every((it) => it.status == PuzzleStatus.blocked)
+      ? null
+      : puzzles.unsolved(ref.watch(trainingProvider.select((state) => state.ownPuzzles)));
 });

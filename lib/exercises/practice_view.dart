@@ -46,7 +46,6 @@ class PracticeView extends StatefulWidget {
     required this.moments,
     this.title,
     this.progress,
-    this.later = 0,
     this.onFinished,
     this.lastLabel,
     this.onThrough,
@@ -61,9 +60,6 @@ class PracticeView extends StatefulWidget {
 
   /// How far the user is, if they are part of something larger.
   final ExerciseProgress? progress;
-
-  /// How many there are after these.
-  final int later;
 
   /// Called once for each of the [moments], with how it went.
   final void Function(int index, ExerciseOutcome outcome)? onFinished;
@@ -108,7 +104,6 @@ class _PracticeViewState extends State<PracticeView> {
             number: _index + 1,
             count: moments.length,
             results: [..._results],
-            later: widget.later,
           ),
       onFinished: _finish,
       nextLabel: isLast ? lastLabel ?? l10n.finish : l10n.nextOne,

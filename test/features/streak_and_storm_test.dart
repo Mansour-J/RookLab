@@ -10,6 +10,8 @@ import 'package:rooklab/exercises/exercise_view.dart';
 import 'package:rooklab/features/training/run_result.dart';
 import 'package:rooklab/features/training/streak_controller.dart';
 import 'package:rooklab/features/training/training_screen.dart';
+import 'package:rooklab/online/online_game.dart';
+import 'package:rooklab/online/players.dart';
 import 'package:rooklab/training/puzzle_source.dart';
 import 'package:rooklab/training/puzzles.dart';
 import 'package:rooklab/training/training.dart';
@@ -24,14 +26,23 @@ import '../support/puzzles.dart';
 late DateTime _now;
 
 extension on WidgetTester {
-  Future<void> startWith(List<Puzzle> puzzles, {Size screen = Screens.phone}) => startApp(
-    screen: screen,
-    onBoard: false,
-    overrides: [
-      clockProvider.overrideWithValue(() => _now),
-      puzzleSourceProvider.overrideWithValue(PuzzlesInMemory(() async => puzzles)),
-    ],
-  );
+  Future<void> startWith(List<Puzzle> puzzles, {Size screen = Screens.phone}) async {
+    await startApp(
+      screen: screen,
+      onBoard: false,
+      overrides: [
+        clockProvider.overrideWithValue(() => _now),
+        puzzleSourceProvider.overrideWithValue(PuzzlesInMemory(() async => puzzles)),
+      ],
+    );
+    await beKnown();
+  }
+
+  /// Whoever has done nothing yet is asked where to start instead, and nothing leads to these two from there.
+  Future<void> beKnown() async {
+    container().read(playersProvider.notifier).see(GameSite.lichess, 'ada');
+    await pumpAndSettle();
+  }
 
   /// Lets the timers of the app run.
   Future<void> wait([Duration duration = const Duration(seconds: 1)]) async {
@@ -361,11 +372,15 @@ void main() {
         moves: 'a2b2 d1d8',
       );
       storePreferences({'training.puzzleCollection': 'small'});
-      Future<void> start(Set<Download> downloads) => tester.startApp(
-        onBoard: false,
-        downloads: _PuzzlesAt(path, downloads),
-        overrides: [clockProvider.overrideWithValue(() => _now)],
-      );
+      Future<void> start(Set<Download> downloads) async {
+        await tester.startApp(
+          onBoard: false,
+          downloads: _PuzzlesAt(path, downloads),
+          overrides: [clockProvider.overrideWithValue(() => _now)],
+        );
+        await tester.beKnown();
+      }
+
       Puzzle current() => tester.container().read(streakProvider).run!.puzzle;
 
       await start({Download.puzzles100k});

@@ -12,6 +12,7 @@ import 'package:rooklab/features/games/game_filters.dart';
 import 'package:rooklab/features/games/games_tab.dart';
 import 'package:rooklab/features/games/group_location.dart';
 import 'package:rooklab/features/games/join_dialog.dart';
+import 'package:rooklab/features/games/new_games_button.dart';
 import 'package:rooklab/features/games/player_entries.dart';
 import 'package:rooklab/features/games/player_games.dart';
 import 'package:rooklab/features/games/ratings_tab.dart';
@@ -195,7 +196,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> with TickerProvider
             title: _Title(_group),
             actions: [
               if (accounts.isNotEmpty)
-                _NewGames(isLoading: isLoading, onPressed: hasButton ? _ask : null),
+                NewGamesButton(isLoading: isLoading, onPressed: hasButton ? _ask : null),
               _Menu(
                 _group,
                 accounts: accounts,
@@ -391,30 +392,6 @@ class _Title extends ConsumerWidget {
           style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
       ],
-    );
-  }
-}
-
-/// Asks the sites for new games, and shows that it does.
-class _NewGames extends StatelessWidget {
-  const _NewGames({required this.isLoading, required this.onPressed});
-
-  final bool isLoading;
-
-  /// Null if it is in the menu instead.
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    const progress = SizedBox.square(
-      dimension: 18,
-      child: CircularProgressIndicator(strokeWidth: 2),
-    );
-    if (onPressed == null) return isLoading ? progress : const SizedBox();
-    return TextButton.icon(
-      onPressed: isLoading ? null : onPressed,
-      icon: isLoading ? progress : const Icon(Icons.refresh),
-      label: Text(AppLocalizations.of(context).newGames),
     );
   }
 }

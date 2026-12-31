@@ -12,6 +12,7 @@ import 'package:rooklab/exercises/exercise_layout.dart';
 import 'package:rooklab/exercises/exercise_progress.dart';
 import 'package:rooklab/features/board/board_screen.dart';
 import 'package:rooklab/features/games/group_location.dart';
+import 'package:rooklab/features/games/own_games_screen.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/games/report_screen.dart';
 import 'package:rooklab/features/training/training_screen.dart';
@@ -70,10 +71,10 @@ void main() {
   group('the bar of a phone', () {
     test('knows which pages are for exercises', () {
       for (final path in [
-        ...['puzzles', 'streak', 'storm', 'today', 'mistakes', 'openings/repeat', 'traps/legal'],
-        ...['repertoire/1/train', 'repertoire/1/lines', 'woodpecker/1/train'],
-        ...['spaced/1/train', 'spaced/1/more', 'own/other/puzzle?id=1&show=training'],
-        'own/players/lichess/ada/puzzle?id=1',
+        ...['puzzles', 'streak', 'storm', 'today', 'games/mistakes', 'openings/repeat'],
+        ...['traps/legal', 'repertoire/1/train', 'repertoire/1/lines', 'woodpecker/1/train'],
+        ...['spaced/1/train', 'spaced/1/more', 'games/own/other/puzzle?id=1&show=training'],
+        'games/own/players/lichess/ada/puzzle?id=1',
         'progress/puzzles?theme=fork',
       ]) {
         expect(AppShell.isForExercises('/training/$path'), isTrue, reason: path);
@@ -81,8 +82,14 @@ void main() {
       for (final path in [
         ...['/training', '/training/openings', '/training/traps', '/training/repertoire/1'],
         ...['/training/woodpecker', '/training/woodpecker/new', '/training/spaced/1/options'],
-        ...['/training/own/other', '/training/progress', '/training/progress/themes'],
-        ...['/training/insights/time', '/board', '/play', '/games'],
+        ...[
+          '/training/games',
+          '/training/games/game/1',
+          '/training/games/own/other',
+          '/training/progress',
+          '/training/progress/themes',
+        ],
+        ...['/training/games/insights/time', '/board', '/play', '/games'],
         ...['/games/other/game/1', '/books/1/1', '/settings/play'],
       ]) {
         expect(AppShell.isForExercises(path), isFalse, reason: path);
@@ -104,7 +111,7 @@ void main() {
     testWidgets('is there before and after a training, and not at its end', (tester) async {
       await tester.startWithMistakes();
       expect(_bar, findsOneWidget);
-      await tester.openAt('/training/today');
+      await tester.openAt('/training/games/mistakes');
       expect(_exercise, findsOneWidget);
       expect(_bar, findsNothing);
       for (final next in ['Next', 'Finish']) {
@@ -117,7 +124,7 @@ void main() {
       expect(_bar, findsNothing);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.byType(TrainingScreen), findsOneWidget);
+      expect(find.byType(OwnGamesScreen), findsOneWidget);
       expect(_bar, findsOneWidget);
     });
 
@@ -168,7 +175,7 @@ void main() {
 
   testWidgets('a phone held sideways keeps its rail', (tester) async {
     await tester.startWithMistakes(screen: Screens.phoneSideways);
-    await tester.openAt('/training/mistakes');
+    await tester.openAt('/training/games/mistakes');
     expect(_exercise, findsOneWidget);
     expect(find.byType(NavigationRail), findsOneWidget);
   });
@@ -178,7 +185,7 @@ void main() {
       tester,
     ) async {
       await tester.startWithMistakes(screen: screen);
-      await tester.openAt('/training/mistakes');
+      await tester.openAt('/training/games/mistakes');
       final board = tester.getRect(find.byType(BoardView));
       expect((board.left, board.right), (0, screen.width));
       final question = tester.getRect(find.text('Find a better move for Black'));
@@ -194,7 +201,7 @@ void main() {
     for (final MapEntry(key: name, value: screen) in Screens.all.entries) {
       testWidgets('stays in its place on a $name', (tester) async {
         await tester.startWithMistakes(screen: screen);
-        await tester.openAt('/training/mistakes');
+        await tester.openAt('/training/games/mistakes');
         final place = tester.placeOf('Hint');
         final board = tester.getRect(find.byType(BoardView));
         await tester.pressButton('Hint');
@@ -239,7 +246,7 @@ void main() {
 
     testWidgets('does nothing at the second tap of two', (tester) async {
       await tester.startWithMistakes();
-      await tester.openAt('/training/mistakes');
+      await tester.openAt('/training/games/mistakes');
       await tester.pump(kDoubleTapTimeout);
       await tester.doubleTap('Hint');
       expect(find.text('Show the answer'), findsOneWidget);
@@ -254,15 +261,22 @@ void main() {
     });
 
     testWidgets('does not reach the page after the last one with the second tap', (tester) async {
-      await tester.startWithMistakes();
-      addSpacedSet(tester.container().read(databaseProvider), [
-        shortPuzzle('a'),
-      ], now: DateTime.now());
+      await tester.startApp(onBoard: false);
+      addSpacedSet(
+        tester.container().read(databaseProvider),
+        [shortPuzzle('a'), shortPuzzle('b'), shortPuzzle('c')],
+        now: DateTime.now(),
+        log: {
+          'a': [knew(9)],
+          'b': [knew(8)],
+        },
+      );
       tester.container().invalidate(spacedProvider);
       await tester.openAt('/training/today');
       for (final next in ['Next', null]) {
+        await tester.letOtherSideMove();
         await tester.pressButton('Hint');
-        await tester.pressButton('Show the answer');
+        await tester.pressButton('Show the move');
         if (next != null) await tester.pressButton(next);
       }
       await tester.pump(kDoubleTapTimeout);
@@ -301,7 +315,7 @@ void main() {
 
     testWidgets('is at the bottom of a panel that is too low for more', (tester) async {
       await tester.startWithMistakes(screen: const Size(720, 360));
-      await tester.openAt('/training/mistakes');
+      await tester.openAt('/training/games/mistakes');
       final place = tester.placeOf('Hint');
       expect(360 - place.bottom, lessThan(32));
       await tester.pressButton('Hint');
@@ -316,7 +330,7 @@ void main() {
         tester.platformDispatcher.textScaleFactorTestValue = 2;
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         await tester.startWithMistakes(screen: screen);
-        await tester.openAt('/training/mistakes');
+        await tester.openAt('/training/games/mistakes');
         await tester.pump(kDoubleTapTimeout);
         expect(find.textContaining('Find a better move').hitTestable(), findsOneWidget);
         expect(find.text('Hint').hitTestable(), findsOneWidget);
@@ -345,7 +359,7 @@ void main() {
 
     testWidgets('there are the answers from the report, and the way to the game', (tester) async {
       final id = await tester.startWithMistakes(screen: Screens.desktop);
-      await tester.openAt('/training/mistakes');
+      await tester.openAt('/training/games/mistakes');
       expect(find.text('In the game you played 6… ♞f6. White answered ♛b3.'), findsOneWidget);
       for (final question in questions) {
         expect(find.text(question), findsNothing);
@@ -387,7 +401,12 @@ void main() {
           .container()
           .read(trainingProvider.notifier)
           .addOpening(const OpeningLine(Side.white, 'e4 e5 Nf3'));
-      for (final path in ['puzzles', 'mistakes', 'openings/repeat', 'traps/${Trap.legal.name}']) {
+      for (final path in [
+        'puzzles',
+        'games/mistakes',
+        'openings/repeat',
+        'traps/${Trap.legal.name}',
+      ]) {
         await tester.openAt('/training/$path');
         await tester.letOtherSideMove();
         expect(_exercise, findsOneWidget, reason: path);
@@ -545,7 +564,7 @@ void main() {
 
     testWidgets('is in the panel beside the board, and in the header above it', (tester) async {
       await tester.startWithMistakes(screen: Screens.desktop);
-      await tester.openAt('/training/mistakes');
+      await tester.openAt('/training/games/mistakes');
       expect(find.byType(ExerciseProgressPanel), findsOneWidget);
       expect(find.text('1 of 2'), findsOneWidget);
       tester.resizeTo(Screens.phone);

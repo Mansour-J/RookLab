@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/router.dart';
+import 'package:rooklab/features/games/own_games_screen.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/training/own_puzzle_screen.dart';
 import 'package:rooklab/features/training/own_puzzle_words.dart';
@@ -31,12 +32,7 @@ extension on WidgetTester {
     return id;
   }
 
-  Future<void> openOwnPuzzles() async {
-    await openScreen('Today');
-    await ensureVisible(find.text('Puzzles from your games'));
-    await pumpAndSettle();
-    await tapAndSettle(find.text('Puzzles from your games'));
-  }
+  Future<void> openOwnPuzzles() => openAt('/training/games/own');
 
   /// Goes through all games that the user wants to be searched.
   Future<void> findAll() async {
@@ -131,16 +127,30 @@ void main() {
     expect(find.text('1 of 1 solved'), findsOneWidget);
   });
 
-  testWidgets('the page before leads to the puzzles at once', (tester) async {
+  testWidgets('the page about the own games leads to the puzzles, and they lead back', (
+    tester,
+  ) async {
     await tester.startApp();
     await tester.addThree();
-    await tester.openScreen('Today');
-    final entry = find.text('3 puzzles, 3 to solve');
-    await tester.ensureVisible(entry);
+    await tester.openAt('/training/games');
+    await tester.ensureVisible(find.text('Puzzles'));
     await tester.pumpAndSettle();
-    expect(entry, findsOneWidget);
-    await tester.tapAndSettle(find.text('Solve them'));
-    expect(find.byType(OwnPuzzleScreen), findsOneWidget);
+    expect(find.text('3 to solve'), findsOneWidget);
+    await tester.tapAndSettle(find.text('Puzzles'));
+    expect(find.text('3 puzzles, 3 to solve'), findsOneWidget);
+    await tester.tapAndSettle(find.byTooltip('Back'));
+    expect(find.byType(OwnGamesScreen), findsOneWidget);
+
+    // What the user has left out is not to be solved any more, and what they know is not either.
+    final container = tester.container();
+    final puzzles = container.read(ownPuzzlesProvider);
+    container.read(ownPuzzlesProvider.notifier).decide(puzzles[0], PuzzleStatus.blocked);
+    container.read(trainingProvider.notifier).finishOwnPuzzle(puzzles[1].id, isSolved: true);
+    await tester.pumpAndSettle();
+    expect(find.text('1 to solve'), findsOneWidget);
+    container.read(trainingProvider.notifier).finishOwnPuzzle(puzzles[2].id, isSolved: true);
+    await tester.pumpAndSettle();
+    expect(find.text('All solved'), findsOneWidget);
   });
 
   testWidgets('new puzzles come first, then what went wrong, and at the end what is known', (
@@ -164,7 +174,7 @@ void main() {
       ..finishOwnPuzzle(ids[1], isSolved: false);
     expect(order(), [ids[2], ids[1], ids[0]]);
     // The order stays while somebody works on it.
-    await tester.openAt('/training/own/other');
+    await tester.openAt('/training/games/own/other');
     await tester.tapAndSettle(find.text('Solve them'));
     for (final left in [2, 1, 0]) {
       expect(find.byType(OwnPuzzleScreen), findsOneWidget, reason: '$left more');
@@ -183,7 +193,7 @@ void main() {
       ..decide(puzzles[1], PuzzleStatus.blocked);
     await tester.startApp();
     // As old addresses have it.
-    await tester.openAt('/training/own/other?show=published');
+    await tester.openAt('/training/games/own/other?show=published');
     expect(find.text('Puzzles (2)'), findsOneWidget);
     expect(find.text('Left out (1)'), findsOneWidget);
     expect(find.text('0 of 2 solved'), findsOneWidget);
@@ -289,9 +299,9 @@ void main() {
     await tester.startApp();
     tester.addOperaGame();
     for (final (path, text) in [
-      ('/training/own/other/puzzle?id=nothing', 'This puzzle is no longer there.'),
-      ('/training/own/players/lichess/nobody?show=nonsense', 'Puzzles (0)'),
-      ('/training/own/players/nowhere/nobody', 'Puzzles (0)'),
+      ('/training/games/own/other/puzzle?id=nothing', 'This puzzle is no longer there.'),
+      ('/training/games/own/players/lichess/nobody?show=nonsense', 'Puzzles (0)'),
+      ('/training/games/own/players/nowhere/nobody', 'Puzzles (0)'),
     ]) {
       tester.container().read(routerProvider).go(path);
       await tester.pumpAndSettle();

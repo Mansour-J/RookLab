@@ -1,4 +1,5 @@
 import 'package:dartchess/dartchess.dart';
+import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -212,13 +213,11 @@ void main() {
 
   testWidgets('own mistakes come back until they are known', (tester) async {
     await tester.startApp(screen: Screens.desktop);
-    await tester.openTraining('mistakes');
-    expect(find.textContaining('Your mistakes come from your own games'), findsOneWidget);
-
     tester.library.setSide(tester.addOperaGame(), Side.black);
-    await tester.openScreen('Today');
+    await tester.openTraining('games');
     expect(find.text('2 mistakes to repeat'), findsOneWidget);
-    await tester.openTraining('mistakes');
+    expect(find.text('2 in all, none known yet'), findsOneWidget);
+    await tester.tapAndSettle(find.text('Start'));
     expect(find.text('1 of 2'), findsOneWidget);
     await tester.tapMoves(['d8f6']);
     expect(find.text('6… ♛f6: That is the best move!'), findsOneWidget);
@@ -226,20 +225,16 @@ void main() {
     await tester.pressButton('Hint');
     await tester.pressButton('Show the answer');
     await tester.pressButton('Finish');
-    expect(find.byType(TrainingScreen), findsOneWidget);
+    expect(find.textContaining('You knew 1 of 2'), findsOneWidget);
+    // The first moments are for whoever taps twice.
+    await tester.pump(kDoubleTapTimeout);
+    await tester.tapAndSettle(find.byTooltip('Back'));
+    expect(find.text('Nothing to repeat today'), findsOneWidget);
 
     expect(tester.training.due(TrainingKind.mistake), isEmpty);
     expect(tester.training.reviews(TrainingKind.mistake).map((it) => it.level).toSet(), {0, 1});
-    await tester.openTraining('mistakes');
+    await tester.openTraining('games/mistakes');
     expect(find.text('Nothing to repeat today. Well done!'), findsOneWidget);
-  });
-
-  testWidgets('without games, the page about mistakes asks for a player', (tester) async {
-    await tester.startApp();
-    await tester.openTraining('mistakes');
-    await tester.tapAndSettle(find.text('Add yourself'));
-    expect(find.text('Whose games are these?'), findsNothing, reason: 'that is known here');
-    expect(find.widgetWithText(FilledButton, 'Add'), findsOneWidget);
   });
 
   group('openings', () {

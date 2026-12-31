@@ -260,7 +260,7 @@ void main() {
             MaterialPageRoute<void>(
               builder: (_) => const Scaffold(
                 body: SingleChildScrollView(
-                  child: MainFinding(UserGames(), path: '/training/insights'),
+                  child: MainFinding(UserGames(), path: '/training/games/insights'),
                 ),
               ),
             ),
@@ -277,7 +277,7 @@ void main() {
       await tester.tapAndSettle(find.text('See the games'));
       expect(
         '${tester.container().read(routerProvider).routeInformationProvider.value.uri}',
-        '/training/insights/finding-opening',
+        '/training/games/insights/finding-opening',
       );
     });
 

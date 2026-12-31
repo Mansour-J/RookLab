@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chessboard/mini_board.dart';
 import 'package:rooklab/design/page_frame.dart';
+import 'package:rooklab/design/picture_card.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/training/due.dart';
 
@@ -33,95 +34,62 @@ class StartCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final faint = theme.colorScheme.onSurfaceVariant;
-    final button = onStart == null
-        ? FilledButton.icon(
-            onPressed: () => context.go('/training/puzzles'),
-            icon: const Icon(Icons.extension_outlined),
-            label: Text(l10n.solvePuzzles),
-          )
-        : FilledButton.icon(
-            onPressed: onStart,
-            icon: const Icon(Icons.play_arrow),
-            label: Text(l10n.startTraining),
-          );
-    final after = switch (next) {
-      null => null,
-      (:final icon, :final text) => Row(
-        children: [
-          icon,
-          const SizedBox(width: 12),
-          Expanded(
-            child: Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(text: text, style: theme.textTheme.titleSmall),
-                  TextSpan(
-                    text: ' ${l10n.ifYouWant}',
-                    style: theme.textTheme.bodyMedium?.copyWith(color: faint),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    };
-    List<Widget> texts({required bool isLarge}) => [
-      Text(title, style: isLarge ? theme.textTheme.headlineSmall : theme.textTheme.titleLarge),
-      if (text case final text?) ...[
-        const SizedBox(height: 2),
-        Text(text, style: theme.textTheme.bodyMedium?.copyWith(color: faint)),
-      ],
-    ];
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: LayoutBuilder(
-          builder: (context, constraints) =>
-              columnsIn(context, constraints.maxWidth, minWidth: 280) > 1
-              ? Row(
-                  children: [
-                    if (picture case final picture?) ...[picture(144), const SizedBox(width: 20)],
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          ...texts(isLarge: true),
-                          if (after != null) ...[const SizedBox(height: 12), after],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 20),
-                    ConstrainedBox(constraints: const BoxConstraints(minWidth: 180), child: button),
-                  ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = columnsIn(context, constraints.maxWidth, minWidth: 300) > 1;
+        return PictureCard(
+          shape: isWide ? CardShape.row : CardShape.small,
+          picture: picture?.call(isWide ? 144 : 88),
+          title: title,
+          text: text,
+          button: onStart == null
+              ? FilledButton.icon(
+                  onPressed: () => context.go('/training/puzzles'),
+                  icon: const Icon(Icons.extension_outlined),
+                  label: Text(l10n.solvePuzzles),
                 )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
+              : StartButton(onStart!),
+          note: switch (next) {
+            null => null,
+            (:final icon, :final text) => Row(
+              children: [
+                icon,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(
                       children: [
-                        if (picture case final picture?) ...[
-                          picture(88),
-                          const SizedBox(width: 16),
-                        ],
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: texts(isLarge: false),
+                        TextSpan(text: text, style: theme.textTheme.titleSmall),
+                        TextSpan(
+                          text: ' ${l10n.ifYouWant}',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 12),
-                    button,
-                    if (after != null) ...[const SizedBox(height: 12), after],
-                  ],
+                  ),
                 ),
-        ),
-      ),
+              ],
+            ),
+          },
+        );
+      },
     );
   }
+}
+
+class StartButton extends StatelessWidget {
+  const StartButton(this.onStart, {super.key});
+
+  final VoidCallback onStart;
+
+  @override
+  Widget build(BuildContext context) => FilledButton.icon(
+    onPressed: onStart,
+    icon: const Icon(Icons.play_arrow),
+    label: Text(AppLocalizations.of(context).startTraining),
+  );
 }
 
 /// The board with which something begins. It has its place from the start, so that nothing moves when it is there.
@@ -141,12 +109,7 @@ class DueBoard extends ConsumerWidget {
         orientation: side,
         size: size,
       ),
-      null => DecoratedBox(
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerHigh,
-          borderRadius: const BorderRadius.all(Radius.circular(6)),
-        ),
-      ),
+      null => const EmptyBoard(),
     },
   );
 }

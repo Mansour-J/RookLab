@@ -185,14 +185,24 @@ void main() {
     expect(columns(), 1);
   });
 
-  testWidgets('“What your games say” leads back to where it was opened', (tester) async {
+  testWidgets('what is about the own games leads back to their page, and that to the first', (
+    tester,
+  ) async {
     await tester.startApp(onBoard: false);
     tester.addManyGames(12);
     await tester.openScreen('Today');
-    await tester.ensureVisible(find.text('What your games say'));
+    await tester.ensureVisible(find.text('Learn from your own games'));
     await tester.pumpAndSettle();
-    await tester.tapAndSettle(find.text('What your games say'));
-    await tester.tapAndSettle(find.byTooltip('Back'));
+    await tester.tapAndSettle(find.text('Learn from your own games'));
+    for (final entry in ['What they say', 'Puzzles', 'Your openings']) {
+      await tester.ensureVisible(find.text(entry));
+      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.text(entry));
+      expect(find.widgetWithText(AppBar, 'Learn from your own games'), findsNothing);
+      await tester.tapAndSettle(find.byTooltip('Back'));
+      expect(find.widgetWithText(AppBar, 'Learn from your own games'), findsOneWidget);
+    }
+    await tester.tapAndSettle(find.byTooltip('Back to Today'));
     expect(find.widgetWithText(AppBar, 'Today'), findsOneWidget);
   });
 }

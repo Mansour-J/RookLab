@@ -22,6 +22,12 @@ final _endInLibraryProvider = Provider.family<GameEnd?, String>(
 /// Reading a game takes a few milliseconds, which adds up while a list is scrolled.
 final _endsOnline = Expando<({GameEnd? end})>();
 
+/// The last position of the game that [entry] is about. Null if it cannot be read.
+GameEnd? endOfEntry(WidgetRef ref, PlayerEntry entry) => switch (entry) {
+  PlayerEntry(:final row?) => ref.watch(_endInLibraryProvider(row.id)),
+  PlayerEntry(:final online) => (_endsOnline[online!] ??= (end: endOf(online.pgn))).end,
+};
+
 /// A game in the list of a player, with what the analysis has found, or how far it is.
 class EntryCard extends ConsumerWidget {
   const EntryCard(
@@ -80,9 +86,7 @@ class EntryCard extends ConsumerWidget {
     ];
 
     return GameCard(
-      end: row != null
-          ? ref.watch(_endInLibraryProvider(row.id))
-          : (_endsOnline[online!] ??= (end: endOf(online.pgn))).end,
+      end: endOfEntry(ref, entry),
       white: (name: online?.white.name ?? row?.white ?? l10n.white, rating: online?.white.rating),
       black: (name: online?.black.name ?? row?.black ?? l10n.black, rating: online?.black.rating),
       result: entry.result,

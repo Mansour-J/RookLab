@@ -45,9 +45,6 @@ const _maxNames = 5;
 class WhoAreYou extends ConsumerWidget {
   const WhoAreYou({super.key});
 
-  /// Twice as many as it takes to say something, because some may be of no use.
-  static const _toAnalyse = 20;
-
   Future<void> _add(BuildContext context, WidgetRef ref) async {
     final answer = await showAddPlayerDialog(context, isUser: true, asksWhose: false);
     if (answer == null || !context.mounted) return;
@@ -59,11 +56,50 @@ class WhoAreYou extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final accounts = ref.watch(accountsProvider(const UserGames()));
-    final games = ref.watch(groupedGamesProvider(const UserGames()));
-    if (accounts.isEmpty && games.isEmpty) {
-      return _Choice(onAdd: () => unawaited(_add(context, ref)));
+    if (accounts.isEmpty && ref.watch(groupedGamesProvider(const UserGames())).isEmpty) {
+      void add() => unawaited(_add(context, ref));
+      const icon = Icon(Icons.person_add_alt);
+      if (!ref.watch(hasNamesProvider)) {
+        return FilledButton.icon(onPressed: add, icon: icon, label: Text(l10n.addYourself));
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const WhichIsYou(),
+          const SizedBox(height: 4),
+          Center(
+            child: TextButton.icon(onPressed: add, icon: icon, label: Text(l10n.noneOfThese)),
+          ),
+        ],
+      );
     }
+    return AnalyseSomeGames(
+      otherwise: FilledButton(
+        onPressed: () =>
+            context.go(accounts.length == 1 ? groupLocation(accounts.single) : '/games'),
+        child: Text(
+          accounts.length == 1 ? l10n.gamesOf(accounts.single.name) : l10n.destinationGames,
+        ),
+      ),
+    );
+  }
+}
 
+/// Offers to analyse the latest games of the user that have not been, and says how far that is.
+class AnalyseSomeGames extends ConsumerWidget {
+  const AnalyseSomeGames({super.key, this.otherwise = const SizedBox()});
+
+  /// Is there instead if there is nothing to analyse.
+  final Widget otherwise;
+
+  /// Twice as many as it takes to say something, because some may be of no use.
+  static const _most = 20;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final accounts = ref.watch(accountsProvider(const UserGames()));
+    final games = ref.watch(groupedGamesProvider(const UserGames()));
     final waiting = ref.watch(gameAnalyserProvider.select((it) => it.waiting)).toSet();
     if (waiting.isNotEmpty) {
       return Text(l10n.analysingGames(waiting.length), textAlign: TextAlign.center);
@@ -71,66 +107,48 @@ class WhoAreYou extends ConsumerWidget {
     final kept = [
       for (final (:row, side: _) in games)
         if (!row.isAnalysed) row.id,
-    ].take(_toAnalyse).toList();
+    ].take(_most).toList();
     final links = {for (final (:row, side: _) in games) ?row.link};
-    // Only what was loaded already. This page is no reason to ask the sites.
+    // Only what was loaded already. This is no reason to ask the sites.
     final online = [
       for (final account in accounts)
         if (ref.watch(playerGamesProvider(account).exists))
           for (final game in ref.watch(playerGamesProvider(account)).games)
             if (!links.contains(game.link)) (account: account, game: game),
-    ].take(_toAnalyse - kept.length).toList();
+    ].take(_most - kept.length).toList();
     final count = kept.length + online.length;
-    if (count > 0) {
-      return FilledButton.icon(
-        onPressed: () {
-          ref.read(gameAnalyserProvider.notifier).analyse(kept);
-          for (final account in accounts) {
-            final theirs = [
-              for (final it in online)
-                if (it.account == account) it.game,
-            ];
-            if (theirs.isNotEmpty) {
-              unawaited(ref.read(addGamesProvider)(theirs, userName: account.name));
-            }
+    if (count == 0) return otherwise;
+    return FilledButton.icon(
+      onPressed: () {
+        ref.read(gameAnalyserProvider.notifier).analyse(kept);
+        for (final account in accounts) {
+          final theirs = [
+            for (final it in online)
+              if (it.account == account) it.game,
+          ];
+          if (theirs.isNotEmpty) {
+            unawaited(ref.read(addGamesProvider)(theirs, userName: account.name));
           }
-        },
-        icon: const Icon(Icons.query_stats),
-        label: Text(l10n.analyseSomeGames(count)),
-      );
-    }
-    return FilledButton(
-      onPressed: () => context.go(accounts.length == 1 ? groupLocation(accounts.single) : '/games'),
-      child: Text(
-        accounts.length == 1 ? l10n.gamesOf(accounts.single.name) : l10n.destinationGames,
-      ),
+        }
+      },
+      icon: const Icon(Icons.query_stats),
+      label: Text(l10n.analyseSomeGames(count)),
     );
   }
 }
 
-/// The players that the user could be.
-class _Choice extends ConsumerWidget {
-  const _Choice({required this.onAdd});
+/// Whether there is anybody who could be the user.
+final hasNamesProvider = Provider.autoDispose<bool>(
+  (ref) => ref.watch(knownPlayersProvider).isNotEmpty || ref.watch(namesInFilesProvider).isNotEmpty,
+);
 
-  final VoidCallback onAdd;
+/// Everybody who could be the user, to choose from.
+class WhichIsYou extends ConsumerWidget {
+  const WhichIsYou({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final players = ref.watch(knownPlayersProvider);
-    final names = ref.watch(namesInFilesProvider);
-    final button = players.isEmpty && names.isEmpty
-        ? FilledButton.icon(
-            onPressed: onAdd,
-            icon: const Icon(Icons.person_add_alt),
-            label: Text(l10n.addYourself),
-          )
-        : TextButton.icon(
-            onPressed: onAdd,
-            icon: const Icon(Icons.person_add_alt),
-            label: Text(l10n.noneOfThese),
-          );
-    if (players.isEmpty && names.isEmpty) return button;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -143,14 +161,14 @@ class _Choice extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 8),
-        for (final player in players)
+        for (final player in ref.watch(knownPlayersProvider))
           _Row(
             icon: PlayerIcon(site: player.site, name: player.name, size: 36),
             name: player.name,
             about: player.site.title,
             onTap: () => ref.read(claimPlayerProvider)(player, isUser: true),
           ),
-        for (final (:name, :games) in names)
+        for (final (:name, :games) in ref.watch(namesInFilesProvider))
           _Row(
             icon: const Icon(Icons.description_outlined),
             name: name,
@@ -161,8 +179,6 @@ class _Choice extends ConsumerWidget {
               ref.read(countProvider)(Event.playerClaim(null));
             },
           ),
-        const SizedBox(height: 4),
-        Center(child: button),
       ],
     );
   }

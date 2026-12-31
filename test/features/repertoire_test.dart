@@ -39,8 +39,7 @@ void main() {
 
   testWidgets('is made, filled, and trained', (tester) async {
     await tester.startApp(screen: Screens.desktop);
-    await tester.openAt('/training');
-    await tester.tapAndSettle(find.text('Your repertoire'));
+    await tester.openAt('/training/repertoire');
     expect(find.textContaining('A repertoire is what you want to play'), findsOneWidget);
     await tester.tapAndSettle(find.text('New repertoire'));
     await tester.enterText(find.byType(TextField), 'Open games');

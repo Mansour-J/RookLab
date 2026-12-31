@@ -779,8 +779,8 @@ void main() {
       ..setIsUser(GameSite.lichess, 'ada', isUser: true)
       ..see(GameSite.chessCom, 'adele')
       ..setIsUser(GameSite.chessCom, 'adele', isUser: true);
-    // The training leads here, and that is no reason to ask the sites.
-    await tester.openAt('/training/insights');
+    // The page that leads here asks the sites. This address alone is no reason to.
+    await tester.openAt('/training/games/insights');
     expect(web.asked, isEmpty);
     expect(find.text('Your games'), findsOneWidget);
     await tester.tapAndSettle(find.text('Get the games'));

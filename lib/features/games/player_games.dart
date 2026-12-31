@@ -9,6 +9,7 @@ import 'package:rooklab/online/player_picture.dart';
 import 'package:rooklab/online/players.dart';
 import 'package:rooklab/statistics/event.dart';
 import 'package:rooklab/statistics/statistics.dart';
+import 'package:rooklab/training/training.dart' show clockProvider;
 
 /// What has been loaded of the games of a player.
 final class PlayerGames {
@@ -58,10 +59,34 @@ final lookForGamesProvider = Provider<void Function(GameGroup group)>(
   },
 );
 
+/// The same for the user, when they open the page about their games. They did not ask for it with a button, so it does
+/// not ask a site again that was asked a short time ago, whatever the answer was.
+final lookQuietlyProvider = Provider<void Function()>(
+  (ref) => () {
+    final now = ref.read(clockProvider)();
+    for (final account in ref.read(accountsProvider(const UserGames()))) {
+      final games = playerGamesProvider(account);
+      if (!ref.read(games.exists)) {
+        ref.read(games);
+      } else if (ref.read(games.notifier).lookedAt case final lookedAt?
+          when !ref.read(games).isLoading && now.difference(lookedAt) >= quietTime) {
+        unawaited(ref.read(games.notifier).refresh());
+      }
+    }
+  },
+);
+
+/// How long a site is left alone after it was asked for the games of the user.
+const quietTime = Duration(minutes: 10);
+
 class PlayerGamesController extends Notifier<PlayerGames> {
   PlayerGamesController(this._player);
 
   final GamesOfPlayer _player;
+
+  /// When the site was last asked for the latest games.
+  DateTime? get lookedAt => _lookedAt;
+  DateTime? _lookedAt;
 
   @override
   PlayerGames build() {
@@ -80,6 +105,7 @@ class PlayerGamesController extends Notifier<PlayerGames> {
 
   Future<void> _load(String? from) async {
     if (!ref.mounted) return;
+    if (from == null) _lookedAt = ref.read(clockProvider)();
     final before = state;
     state = PlayerGames(
       games: before.games,

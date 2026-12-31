@@ -50,3 +50,16 @@ class MiniBoard extends ConsumerWidget {
     ),
   );
 }
+
+/// Where a [MiniBoard] will be.
+class EmptyBoard extends StatelessWidget {
+  const EmptyBoard({super.key});
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surfaceContainerHigh,
+      borderRadius: const BorderRadius.all(Radius.circular(6)),
+    ),
+  );
+}

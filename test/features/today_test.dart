@@ -130,6 +130,7 @@ void main() {
     await tester.openAt('/training/games/mistakes');
     for (var i = 1; i <= 20; i++) {
       tester.expectAt('$i of 20', 'Your mistakes');
+      expect(find.textContaining('6 more later'), findsOneWidget);
       await tester.giveUp();
       await tester.tapAndSettle(find.text(i == 20 ? 'Finish' : 'Next'));
     }
@@ -138,19 +139,6 @@ void main() {
     expect(find.text('Enough for today'), findsOneWidget);
     await tester.pressButton('6 more');
     tester.expectAt('1 of 6', 'Your mistakes');
-  });
-
-  testWidgets('the mistakes alone also go on after twenty', (tester) async {
-    await tester.startApp(screen: Screens.desktop, onBoard: false);
-    tester.addManyGames(11);
-    await tester.openAt('/training/mistakes');
-    for (var i = 1; i <= 20; i++) {
-      expect(find.text('$i of 20'), findsOneWidget);
-      expect(find.textContaining('2 more later'), findsOneWidget);
-      await tester.giveUp();
-      await tester.tapAndSettle(find.text(i == 20 ? '2 more' : 'Next'));
-    }
-    expect(find.text('1 of 2'), findsOneWidget);
     expect(find.textContaining('more later'), findsNothing);
   });
 
@@ -278,7 +266,7 @@ void main() {
     testWidgets('after a wrong move takes that back', (tester) async {
       await tester.startApp(screen: Screens.desktop, onBoard: false);
       await tester.addOwnPuzzles(1);
-      await tester.openAt('/training/own/other/puzzle?id=0');
+      await tester.openAt('/training/games/own/other/puzzle?id=0');
       final exercise = tester.exercise;
       final wrong = [
         for (final MapEntry(key: from, value: targets) in exercise.game.position.legalMoves.entries)

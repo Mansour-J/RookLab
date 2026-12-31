@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/design/two_columns.dart';
-import 'package:rooklab/features/training/own_games_progress.dart';
 import 'package:rooklab/features/training/progress_parts.dart';
 import 'package:rooklab/features/training/set_parts.dart';
 import 'package:rooklab/features/training/training_page.dart';
@@ -20,7 +19,8 @@ import 'package:rooklab/training/theme_progress.dart';
 import 'package:rooklab/training/training.dart';
 import 'package:rooklab/training/woodpecker.dart';
 
-/// What the user has done, how it went over time, and what is worth practising.
+/// What the user has done, how it went over time, and what is worth practising. What their own games say about them is on
+/// the page about those.
 class ProgressScreen extends ConsumerWidget {
   const ProgressScreen({super.key});
 
@@ -31,18 +31,17 @@ class ProgressScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final hasBegun = ref.watch(trainingProvider.select((state) => !state.isEmpty));
-    final hasMistakes = ref.watch(
-      trainingProvider.select((state) => state.reviews(TrainingKind.mistake).isNotEmpty),
-    );
-    final hasOwnGames = hasMistakes || ref.watch(ownAccuraciesProvider).length > 1;
-    final begin = FilledButton(
-      onPressed: () => context.go('/training/puzzles'),
-      child: Text(l10n.solvePuzzles),
-    );
-    if (!hasBegun && !hasOwnGames) {
+    if (!hasBegun) {
       return TrainingPage(
         title: l10n.progressTitle,
-        child: TrainingMessage(l10n.noProgressYet, icon: Icons.show_chart, action: begin),
+        child: TrainingMessage(
+          l10n.noProgressYet,
+          icon: Icons.show_chart,
+          action: FilledButton(
+            onPressed: () => context.go('/training/puzzles'),
+            child: Text(l10n.solvePuzzles),
+          ),
+        ),
       );
     }
     return TrainingPage(
@@ -56,24 +55,11 @@ class ProgressScreen extends ConsumerWidget {
               final isWide = columnsIn(context, constraints.maxWidth, minWidth: _minWidth) > 1;
               return TwoColumns(
                 minWidth: _minWidth,
-                left: [
-                  if (hasBegun)
-                    const _Rating()
-                  else
-                    ProgressPart(
-                      children: [Text(l10n.noProgressYet), const SizedBox(height: 16), begin],
-                    ),
-                  if (isWide) const _Known(),
-                ],
+                left: [const _Rating(), if (isWide) const _Known()],
                 right: [
-                  if (hasBegun) const _Themes(),
+                  const _Themes(),
                   // Below each other, what can be trained comes first.
                   if (!isWide) const _Known(),
-                  if (hasOwnGames)
-                    ProgressPart(
-                      title: l10n.groupYourGames,
-                      children: const [KnownMistakes(), GamesAccuracy()],
-                    ),
                 ],
               );
             },
