@@ -27,10 +27,16 @@ import '../support/games.dart';
 import '../support/puzzles.dart';
 import '../support/texts.dart';
 
+/// As wide as a phone, and high enough to see everything at once.
+const _highPhone = Size(412, 1400);
+
 extension on WidgetTester {
   Future<void> openTraining(String entry) async {
     await openScreen('Training');
-    // A group can have the same name as its first entry.
+    // What is further down is not there before somebody scrolls. A group can have the same name as its first entry.
+    if (find.text(entry).evaluate().isEmpty) {
+      await scrollUntilVisible(find.text(entry), 200, scrollable: find.byType(Scrollable).last);
+    }
     await ensureVisible(find.text(entry).last);
     await pumpAndSettle();
     await tapAndSettle(find.text(entry).last);
@@ -409,7 +415,7 @@ void main() {
   });
 
   testWidgets('has three groups below what is due today', (tester) async {
-    for (final screen in [Screens.phone, Screens.desktop]) {
+    for (final screen in [_highPhone, Screens.desktop]) {
       await tester.startApp(screen: screen, onBoard: false);
       final headings = [
         for (final name in ['Puzzles', 'Your games', 'Openings'])
@@ -418,8 +424,8 @@ void main() {
       final today = tester.getBottomLeft(find.text('Solve puzzles')).dy;
       expect(headings.map((it) => it.dy), everyElement(greaterThan(today)));
       // Side by side where there is room.
-      expect({for (final it in headings) it.dy}, hasLength(screen == Screens.phone ? 3 : 1));
-      expect({for (final it in headings) it.dx}, hasLength(screen == Screens.phone ? 1 : 3));
+      expect({for (final it in headings) it.dy}, hasLength(screen == _highPhone ? 3 : 1));
+      expect({for (final it in headings) it.dx}, hasLength(screen == _highPhone ? 1 : 3));
     }
   });
 
@@ -441,7 +447,7 @@ void main() {
   });
 
   testWidgets('sees that a new day has begun when the app comes back', (tester) async {
-    await tester.startApp();
+    await tester.startApp(screen: _highPhone);
     await tester.openScreen('Training');
     tester
         .container()
