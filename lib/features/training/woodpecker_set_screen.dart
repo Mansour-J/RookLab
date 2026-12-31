@@ -132,12 +132,8 @@ class _WoodpeckerSetScreenState extends ConsumerState<WoodpeckerSetScreen> {
             gap: 32,
             left: [
               _NextStep(set, history),
-              if (set.cycles.isNotEmpty) ...[
+              if (set.cycles.isNotEmpty)
                 CycleNumbers(set.cycles.last, first: set.cycles.first, history: history),
-                CycleList(set),
-              ],
-            ],
-            right: [
               if (set.finished.length > 1)
                 CycleCharts(set)
               else if (last != null)
@@ -145,6 +141,9 @@ class _WoodpeckerSetScreenState extends ConsumerState<WoodpeckerSetScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   child: Text(l10n.chartsLater),
                 ),
+            ],
+            right: [
+              if (set.cycles.isNotEmpty) CycleList(set),
               if (last != null)
                 _Stubborn(
                   history.stubborn(average: last.average),

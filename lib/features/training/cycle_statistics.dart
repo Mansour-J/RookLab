@@ -261,7 +261,12 @@ class _Number extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(label, style: theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
-          Text(value, style: theme.textTheme.headlineSmall),
+          // One that is too long for its place gets smaller, rather than breaking in the middle.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(value, style: theme.textTheme.headlineSmall),
+          ),
           if (comparison case (:final text, :final isBetter))
             Text(
               text,
