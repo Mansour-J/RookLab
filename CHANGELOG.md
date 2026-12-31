@@ -4,6 +4,28 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.14.0] - 2026-12-31
+
+After this update, an older version of RookLab can no longer open your games. If you may want to go back, make a
+backup first.
+
+### Added
+
+- Spaced repetition, a new training: each puzzle comes back just before you would forget it, after a few days at first,
+  then after weeks, then after months
+- Your own sets for it, of 25 to 1,000 puzzles, from the 12,000 of the app or a collection that you have downloaded.
+  Mixed or about the themes that you choose
+- What is due is part of "Start" on the training page. In the set, you also begin new puzzles, but no more at the same
+  time than you want
+- A page for each set shows how far you are, what comes back in the next seven days, how much you still know after which
+  break, the days on which you trained, and the puzzles that keep slipping
+- Options for each set: how much there is to do, how much you want to remember, days off, the order, and what counts as
+  quick or slow
+
+### Changed
+
+- A set for Woodpecker can be about several themes, not only one
+
 ## [1.13.0] - 2026-12-31
 
 After this update, an older version of RookLab can no longer open your games. If you may want to go back, make a

@@ -41,12 +41,13 @@ screens.
 | 23. Electronic boards | not decided | planned |
 | 24. Your openings | 1.10.0 | done |
 | 25. Your repertoire | 1.11.0 | done |
-| 26. Endgames and better reports | 1.14.0 | planned |
-| 27. More engines and boards | 1.15.0 | planned |
-| 28. Languages | 1.16.0 | planned |
-| 29. Reference games | 1.17.0 | planned |
+| 26. Endgames and better reports | 1.15.0 | planned |
+| 27. More engines and boards | 1.16.0 | planned |
+| 28. Languages | 1.17.0 | planned |
+| 29. Reference games | 1.18.0 | planned |
 | 30. Finding your way | 1.12.0 | done |
 | 31. Woodpecker | 1.13.0 | done |
+| 32. Spaced repetition | 1.14.0 | done |
 
 ## Release 7: What your games tell you
 
@@ -202,6 +203,14 @@ Left out on purpose: looking up endgames in a tablebase for the puzzles, because
 - The same set again and again, each cycle faster than the one before, with everything that shows whether it works
 
 [docs/woodpecker-plan.md](docs/woodpecker-plan.md) has the details.
+
+## Release 32: Spaced repetition
+
+- Sets of which each puzzle comes back when it is due, after breaks that follow from how well the user knows it
+- A limit to how many are learned at the same time, and a page that shows whether it works
+- Sets about several themes, also for Woodpecker
+
+[docs/spaced-repetition-plan.md](docs/spaced-repetition-plan.md) has the details.
 
 ## Later
 

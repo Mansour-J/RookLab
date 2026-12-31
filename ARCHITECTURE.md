@@ -14,8 +14,8 @@ lib/
     openings/      the opening explorer, what somebody plays, and building and training a repertoire
     play/          games against the computer, between two people, and between two bots: the choices, the clock,
                    the opponents, hints
-    training/      puzzles, puzzles from the user's games, Streak and Storm, Woodpecker, repeating mistakes and
-                   openings, traps, progress
+    training/      puzzles, puzzles from the user's games, Streak and Storm, Woodpecker, spaced repetition,
+                   repeating mistakes and openings, traps, progress
     books/         PGN files to read: the shelf, the contents of a book, the reader
     settings/      the Settings screen
   exercises/       pages on which the user has to find a move, and what to say about moves. Shared by features
@@ -601,6 +601,27 @@ takes to go on with it.
 - `SetHistory` has all that the page of a set shows about single puzzles. A set of 1,000 puzzles has 7,000 attempts
   after seven cycles, so this is read only for the set that is open. The list of sets adds them up in the database.
 
+**Spaced repetition** is a set of puzzles of which each comes back on its own.
+
+- The database has a log for each set: every answer, with its time, and when the user left a puzzle out, took it in or
+  began it again. Nothing that follows from that is stored. `SpacedPuzzle` goes through the log of a puzzle and has the
+  rest: how well it is known, when it is due, how often it was forgotten. So a change of the plan counts at once for all
+  puzzles, and two devices put their logs together without a conflict.
+- `Memory` has the rules, as two numbers and how they change with an answer. It knows neither a date nor the database.
+  What was a mistake, or quick, or slow, is decided once (`answerOf`) and stored as such, so a later change of the plan
+  does not rewrite what has happened.
+- A puzzle is due on a day, not at a time, as everywhere in the training. `_varied` moves it by up to five per cent.
+  That looks like chance, but follows from its name, because a date that changed whenever somebody looks would be no
+  date.
+- `SpacedSet.trainingOn` makes a training with an end. The page goes through that list and does not follow the state,
+  for the same reason as in Woodpecker. What was missed comes once more, but only the first answer is in the log.
+- What is due is also a `Due`, so "Start" on the training page has it. New puzzles are not, because nobody has to begin
+  them today.
+
+**Choosing puzzles by several themes** is in `puzzle_file.dart`. A file has a list of places for each theme, and a
+puzzle about two of them is in two lists. It counts only in the first one that was asked for. So none comes twice, and
+each is as likely as the others, without putting together lists that can have a million places.
+
 ## Puzzles from the user's own games
 
 A puzzle is a chance that a player missed: the position before the move, with the player to find what was
@@ -711,8 +732,9 @@ if the user has them on, include it too.
 - **Which position was in which game** is in `positions.db`. See [What somebody plays](#what-somebody-plays).
 - **The number for the statistics** is in `statistics.json`. It is only about this device, so it is not part of a backup
   of RookLab or Android.
-- **Games, reviews, training results, runs of Streak and Storm, the sets of Woodpecker, and the results against bots**
-  are in `rooklab.db`, an SQLite database. A game is its PGN, what the list shows of it, and the analysis.
+- **Games, reviews, training results, runs of Streak and Storm, the sets of Woodpecker and of spaced repetition, and
+  the results against bots** are in `rooklab.db`, an SQLite database. A game is its PGN, what the list shows of it, and
+  the analysis.
   `database.dart` has the steps that bring an older file up to date. A damaged file is set aside. If it
   cannot be opened for another reason, the app starts without it and says so.
 
