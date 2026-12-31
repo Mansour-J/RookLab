@@ -93,7 +93,10 @@ void main() {
     await tester.letOtherSideMove();
     await tester.solve();
     await tester.tapAndSettle(find.text('Finish'));
-    expect(find.textContaining('You knew 4 of 5 at once.'), findsOneWidget);
+    expect(find.text('Everything is repeated'), findsOneWidget);
+    // The one that they did not know, and those that they have only just learned.
+    expect(find.text('You knew 4 of 5 at once. 3 come back tomorrow.'), findsOneWidget);
+    expect(find.text('Enough for today'), findsNothing);
     expect(tester.due, isEmpty);
     await tester.tapAndSettle(find.text('Finish'));
     expect(find.byType(TrainingScreen), findsOneWidget);
@@ -122,7 +125,8 @@ void main() {
       await tester.giveUp();
       await tester.tapAndSettle(find.text(i == 20 ? 'Finish' : 'Next'));
     }
-    expect(find.text('You knew 0 of 20 at once.'), findsOneWidget);
+    expect(find.text('20 repeated'), findsOneWidget);
+    expect(find.text('You knew 0 of 20 at once. 20 come back tomorrow.'), findsOneWidget);
     expect(find.text('Enough for today'), findsOneWidget);
     await tester.tapAndSettle(find.text('6 more'));
     expect(find.text('1 of 6 · Your mistakes'), findsOneWidget);

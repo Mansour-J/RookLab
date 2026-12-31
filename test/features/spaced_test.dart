@@ -516,7 +516,7 @@ void main() {
     });
     await tester.openAt('/training');
     expect(find.text('2 to repeat today'), findsNWidgets(2));
-    expect(find.text('2 puzzles'), findsOneWidget);
+    expect(find.text('2 puzzles from your sets'), findsOneWidget);
     await tester.tapButton('Start');
     expect(find.text('1 of 2 · Spaced repetition'), findsOneWidget);
     await tester.tapMoves(['d1d7']);
@@ -527,8 +527,8 @@ void main() {
     await tester.tapButton('Next');
     await tester.solve();
     await tester.tapButton('Finish');
-    expect(find.textContaining('You knew 1 of 2 at once.'), findsOneWidget);
-    await tester.tapAndSettle(tester.button('Finish'));
+    expect(find.text('You knew 1 of 2 at once. 1 comes back tomorrow.'), findsOneWidget);
+    await tester.tapAndSettle(find.text('Enough for today'));
     expect(find.text('1 new puzzle to learn'), findsOneWidget);
   });
 

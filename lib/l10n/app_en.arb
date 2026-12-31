@@ -3279,6 +3279,90 @@
   "today": "Today",
   "solvePuzzles": "Solve puzzles",
   "enoughForToday": "Enough for today",
+  "everythingRepeated": "Everything is repeated",
+  "repeatedCount": "{count} repeated",
+  "@repeatedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "newPuzzlesDone": "{count, plural, =1{1 new puzzle done} other{{count} new puzzles done}}",
+  "@newPuzzlesDone": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "solvedToday": "You solved {solved} of {count} at once.",
+  "@solvedToday": {
+    "placeholders": {
+      "solved": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "moreIfYouWant": "There is more, if you want",
+  "newPuzzles": "{count, plural, =1{1 new puzzle} other{{count} new puzzles}}",
+  "@newPuzzles": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "newPuzzlesOf": "{name}, spaced repetition",
+  "@newPuzzlesOf": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "learnNew": "{count, plural, =1{Learn 1 new one} other{Learn {count} new ones}}",
+  "@learnNew": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "setAndCycle": "{name}, cycle {number}",
+  "@setAndCycle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "thenNew": "{count, plural, =1{Then 1 new one,} other{Then {count} new ones,}}",
+  "@thenNew": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "thenCycle": "Then {name}, cycle {number},",
+  "@thenCycle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "ifYouWant": "if you want",
   "goOnWith": "{count, plural, other{{count} more}}",
   "@goOnWith": {
     "placeholders": {
@@ -3370,6 +3454,14 @@
   },
   "dueTraps": "{count, plural, one{1 trap} other{{count} traps}}",
   "@dueTraps": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "duePuzzles": "{count, plural, one{1 puzzle from your sets} other{{count} puzzles from your sets}}",
+  "@duePuzzles": {
     "placeholders": {
       "count": {
         "type": "int"
