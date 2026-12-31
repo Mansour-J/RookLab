@@ -11,6 +11,7 @@ import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/exercises/explanation_words.dart';
 import 'package:rooklab/features/games/games_screen.dart';
 import 'package:rooklab/features/games/report_controller.dart';
+import 'package:rooklab/features/games/report_screen.dart';
 import 'package:rooklab/features/insights/insight_rows.dart';
 import 'package:rooklab/features/insights/insights_tab.dart';
 import 'package:rooklab/features/insights/main_finding.dart';
@@ -37,13 +38,18 @@ import 'package:rooklab/training/training.dart';
 
 import '../support/app.dart';
 import '../support/chess.dart';
+import '../support/exercises.dart';
 import '../support/games.dart';
 import '../support/insights.dart';
 import '../support/texts.dart';
 
 extension on WidgetTester {
-  Future<void> openInsights(int games, {Side side = Side.black}) async {
-    await startApp();
+  Future<void> openInsights(
+    int games, {
+    Side side = Side.black,
+    Size screen = Screens.phone,
+  }) async {
+    await startApp(screen: screen);
     addManyGames(games, side: side);
     await goTo('/games/insights');
   }
@@ -560,6 +566,34 @@ void main() {
       expect(find.byType(NavigationBar), findsOneWidget);
     });
 
+    testWidgets('goes on after a look at the game', (tester) async {
+      for (final screen in [Screens.phone, Screens.desktop]) {
+        await tester.openInsights(12, screen: screen);
+        final insights = tester.container().read(insightsProvider(const UserGames()));
+        final cause = MistakeCause.values.firstWhere((cause) => insights.of(cause).isNotEmpty);
+        await tester.goTo('/games/insights/${cause.id}');
+        await tester.tapAndSettle(find.text('Practise'));
+        await tester.pressButton('Hint');
+        await tester.pressButton('Show the answer');
+        await tester.pressButton('Next');
+        expect(find.text('2 of 10'), findsOneWidget);
+        await tester.pressButton('Hint');
+        await tester.pressButton('Show the answer');
+        final link = find.text('Show it in the game');
+        await tester.ensureVisible(link);
+        await tester.pumpAndSettle();
+        await tester.tapAndSettle(link);
+        expect(find.byType(ReportScreen), findsOneWidget);
+
+        await tester.tapAndSettle(find.byTooltip('Back'));
+        expect(find.text('2 of 10'), findsOneWidget);
+        await tester.pressButton('Next');
+        expect(find.text('3 of 10'), findsOneWidget);
+        await tester.tapAndSettle(find.byTooltip('Stop practising'));
+        expect(find.text('Practise'), findsOneWidget);
+      }
+    });
+
     testWidgets('goes back from practising to its games', (tester) async {
       await tester.openInsights(12);
       await tester.goTo('/games/insights/cause-tactic');
@@ -702,7 +736,7 @@ void main() {
         game.moves.single,
         positionBefore: game.start.position,
         before: AnalysedPosition(score, [if (best != null) move(best)]),
-        after: AnalysedPosition(after, [if (answer != null) move(answer)]),
+        after: AnalysedPosition(after, [...?answer?.split(' ').map(move)]),
       );
       final words = ExplanationWords(
         l10n,
@@ -753,7 +787,7 @@ void main() {
         'two pawns that cannot both be saved',
         'rn1qkbnr/ppp2ppp/8/4p3/2B1P3/5Q2/PPP2PPP/RNB1K2R b KQkq - 1 6',
         'g8f6',
-        'f3b3',
+        'f3b3 d8e7 b3b7',
         'After Qb3, the pawn on b7 and the pawn on f7 can be taken, and there is no good way to save '
             'both.',
       ),
@@ -761,8 +795,16 @@ void main() {
         'a pawn that nothing can help',
         'k7/8/p7/P1K5/7p/8/8/8 b - - 0 1',
         'a8b8',
-        'c5b6',
+        'c5b6 h4h3 b6a6',
         'After Kb6, the pawn on a6 can be taken, and there is no good way to save it.',
+      ),
+      (
+        // If Black takes the pawn, White wins much more elsewhere. The rules do not see that, but the engine does.
+        'only what it does, if the engine would not take anything',
+        '5rkb/5p2/8/p1q1r2p/4pBB1/p1P1P3/RnP1NPP1/1RQ3K1 w - - 0 1',
+        'g4d7',
+        'e5d5 d7h3 d5d1',
+        'Rd5 attacks the bishop on d7.',
       ),
       (
         'a mate that comes next',

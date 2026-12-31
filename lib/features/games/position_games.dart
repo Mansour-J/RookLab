@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dartchess/dartchess.dart' show Position;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/chess/game_day.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chess/position_key.dart';
 import 'package:rooklab/chessboard/mini_board.dart';
@@ -18,7 +19,6 @@ import 'package:rooklab/library/position_index.dart';
 import 'package:rooklab/notation/date_words.dart';
 import 'package:rooklab/notation/game_speed_words.dart';
 import 'package:rooklab/online/players.dart';
-import 'package:rooklab/storage/day_here.dart';
 import 'package:rooklab/storage/position_table.dart';
 import 'package:rooklab/training/training.dart' show clockProvider;
 

@@ -66,7 +66,7 @@ Stockfish.
 | --- | --- |
 | `chess` | dartchess. No Flutter |
 | `design` | Flutter, Material |
-| `storage` | Flutter, Riverpod, the plugins it wraps, among them file_selector |
+| `storage` | Flutter, Riverpod, `chess`, the plugins it wraps, among them file_selector |
 | `signals` | Flutter, Riverpod, flutter_soloud, `storage` |
 | `chessboard` | `chess`, `design`, `signals`, `storage`, chessground, Riverpod |
 | `downloads` | crypto, path_provider, Material, Riverpod, `l10n`, `online` |
