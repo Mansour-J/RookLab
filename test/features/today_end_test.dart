@@ -10,6 +10,7 @@ import 'package:rooklab/features/training/today_card.dart';
 import 'package:rooklab/features/training/today_screen.dart';
 import 'package:rooklab/features/training/training_screen.dart';
 import 'package:rooklab/storage/database.dart';
+import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/storage/spaced_table.dart';
 import 'package:rooklab/training/due.dart';
 import 'package:rooklab/training/openings.dart';
@@ -19,9 +20,11 @@ import 'package:rooklab/training/training.dart';
 import 'package:rooklab/training/woodpecker.dart';
 
 import '../support/app.dart';
+import '../support/contrast.dart';
 import '../support/exercises.dart';
 import '../support/games.dart';
 import '../support/puzzles.dart';
+import '../support/roles.dart';
 import '../support/spaced.dart';
 import '../support/woodpecker.dart';
 
@@ -320,6 +323,32 @@ void main() {
       expect(find.byType(TodayScreen), findsNothing);
     });
   });
+
+  for (final theme in [ThemeMode.light, ThemeMode.dark]) {
+    testWidgets('can be read and tapped by everybody, ${theme.name}', (tester) async {
+      final semantics = tester.ensureSemantics();
+      storePreferences({PreferenceKey.themeMode.storageKey: theme.name});
+      await tester.start();
+      tester
+        ..addSpaced('Mixed', due: 1)
+        ..addWoodpecker('Forks and pins');
+      Future<void> check(String page) async {
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline), reason: page);
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline), reason: page);
+        await expectEnoughContrast(tester, reason: page);
+        expect(tappableWithoutRole(tester), isEmpty, reason: page);
+      }
+
+      await tester.openAt('/training');
+      await check('the card');
+      await tester.openAt('/training/today');
+      await tester.letOtherSideMove();
+      await tester.doPuzzles(1);
+      expect(find.text('Go on'), findsOneWidget);
+      await check('the end');
+      semantics.dispose();
+    });
+  }
 
   testWidgets('a screen reader hears how it went, and what each button is for', (tester) async {
     final semantics = tester.ensureSemantics();

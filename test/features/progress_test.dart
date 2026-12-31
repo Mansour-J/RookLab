@@ -100,7 +100,7 @@ extension on WidgetTester {
 void main() {
   testWidgets('says what will be here as long as nothing is, and how to begin', (tester) async {
     await tester.start(screen: Screens.phone);
-    await tester.openAt('/training/progress');
+    await tester.tapAndSettle(find.text('Progress'));
     expect(find.textContaining('It begins with your first puzzle.'), findsOneWidget);
     expect(find.textContaining('0'), findsNothing);
     await tester.tapAndSettle(find.text('Solve puzzles'));
