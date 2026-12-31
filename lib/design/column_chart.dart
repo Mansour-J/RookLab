@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 /// One column of a [ColumnChart].
@@ -19,14 +21,25 @@ typedef ChartColumn = ({
 /// A few values one after the other, such as the results of several attempts. They all stand on zero, so that half as
 /// much looks like half as much.
 class ColumnChart extends StatelessWidget {
-  const ColumnChart(this.columns, {super.key, required this.max});
+  const ColumnChart(
+    this.columns, {
+    super.key,
+    required this.max,
+    this.height = 120,
+    this.textWidth = 46,
+  });
 
   final List<ChartColumn> columns;
 
   /// What would fill the whole height.
   final double max;
 
-  static const _height = 120.0;
+  /// How high a column is that has the [max].
+  final double height;
+
+  /// How much room a text needs.
+  final double textWidth;
+
   static const _widest = 44.0;
 
   @override
@@ -36,7 +49,7 @@ class ColumnChart extends StatelessWidget {
       final scaler = MediaQuery.textScalerOf(context);
       final each = constraints.maxWidth / columns.length;
       // Numbers that do not fit next to each other are in the table below, and at the pointer.
-      final hasTexts = each >= scaler.scale(46);
+      final hasTexts = each >= scaler.scale(textWidth);
       final hasLabels = each >= scaler.scale(18);
       final small = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
       return Column(
@@ -56,7 +69,7 @@ class ColumnChart extends StatelessWidget {
                       excludeSemantics: true,
                       child: Column(
                         children: [
-                          _Bar(column, max: max),
+                          _Bar(column, max: max, height: height),
                           Divider(height: 1, color: theme.colorScheme.outlineVariant),
                           const SizedBox(height: 4),
                           // Not on the column, where the line would run through it.
@@ -67,7 +80,12 @@ class ColumnChart extends StatelessWidget {
                               maxLines: 1,
                               softWrap: false,
                             ),
-                          if (hasLabels) Text(column.label, style: small, maxLines: 1),
+                          if (hasLabels)
+                            // Half a word would be hard to guess.
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(column.label, style: small, maxLines: 1),
+                            ),
                         ],
                       ),
                     ),
@@ -82,28 +100,28 @@ class ColumnChart extends StatelessWidget {
 }
 
 class _Bar extends StatelessWidget {
-  const _Bar(this.column, {required this.max});
+  const _Bar(this.column, {required this.max, required this.height});
 
   final ChartColumn column;
   final double max;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    double heightOf(double value) => ColumnChart._height * (value / max).clamp(0, 1);
-    final height = heightOf(column.value);
+    double heightOf(double value) => height * (value / max).clamp(0, 1);
     return ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: ColumnChart._widest),
       child: SizedBox(
         width: double.infinity,
-        height: ColumnChart._height,
+        height: height,
         child: Stack(
           alignment: Alignment.bottomCenter,
           children: [
             FractionallySizedBox(
               widthFactor: 0.7,
               child: SizedBox(
-                height: height < 2 ? 2 : height,
+                height: math.max(2, heightOf(column.value)),
                 child: DecoratedBox(
                   decoration: BoxDecoration(
                     color: colors.primary,
@@ -137,9 +155,9 @@ class ChartMark extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return SizedBox(
       height: height,
-      // What is behind the page is around the line, so that it can be seen on a column of any colour.
+      // The colour of the card is around the line, so that it can be seen on a column of any colour.
       child: ColoredBox(
-        color: colors.surface,
+        color: Theme.of(context).cardTheme.color ?? colors.surface,
         child: Center(
           child: SizedBox(
             height: 2,
