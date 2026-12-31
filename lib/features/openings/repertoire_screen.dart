@@ -49,7 +49,7 @@ class RepertoireScreen extends ConsumerWidget {
   final String id;
 
   /// How well [repertoire] is prepared for each reply of the other side.
-  static Map<String, String> _notesOn(
+  static Map<String, BookNote> _notesOn(
     Repertoire repertoire,
     Game game,
     OpeningBook book, {
@@ -60,7 +60,7 @@ class RepertoireScreen extends ConsumerWidget {
     return {
       for (final (:move, :share) in Coverage.repliesIn(book, game.position))
         move.san: () {
-          if (reach * share * limit < 1) return l10n.rareReply;
+          if (reach * share * limit < 1) return (text: l10n.rareReply, kind: NoteKind.aside);
           final percent = Coverage.of(
             repertoire,
             book,
@@ -69,9 +69,9 @@ class RepertoireScreen extends ConsumerWidget {
             reach: reach * share,
           ).percent;
           return switch (percent) {
-            100 => l10n.answered,
-            0 => l10n.notAnswered,
-            _ => l10n.partlyAnswered(percent),
+            100 => (text: l10n.answered, kind: NoteKind.done),
+            0 => (text: l10n.notAnswered, kind: NoteKind.missing),
+            _ => (text: l10n.partlyAnswered(percent), kind: NoteKind.partly),
           };
         }(),
     };
@@ -124,6 +124,7 @@ class RepertoireScreen extends ConsumerWidget {
               notes: isOwnTurn
                   ? const {}
                   : _notesOn(saved.repertoire, game, book, limit: limit, l10n: l10n),
+              notesHeading: l10n.answerHeading,
             ),
           ],
           const _Limit(),

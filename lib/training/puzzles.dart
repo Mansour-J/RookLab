@@ -136,6 +136,9 @@ const _highestRating = 4000;
 /// Where everybody starts.
 const initialPuzzleRating = 1000;
 
+/// How many puzzles it takes until the rating fits the user. Until then it moves in large steps.
+const settlingPuzzles = 10;
+
 /// The rating after a puzzle, by the rules of Elo: the more surprising the result, the more it changes.
 /// The first [puzzlesDone] change it more, so that it soon fits.
 int puzzleRatingAfter({
@@ -146,7 +149,7 @@ int puzzleRatingAfter({
 }) {
   final expected = 1 / (1 + math.pow(10, (puzzleRating - rating) / 400));
   final step = switch (puzzlesDone) {
-    < 10 => 120,
+    < settlingPuzzles => 120,
     < 30 => 50,
     _ => 24,
   };

@@ -207,10 +207,10 @@ class _Menu extends ConsumerWidget {
     final platform = Theme.of(context).platform;
     final direction = Directionality.of(context);
 
-    Widget item(BoardCommand command, {bool isOn = false}) => AsButton(
+    Widget item(BoardCommand command, {required bool isOn}) => AsButton(
       isSelected: isOn ? true : null,
       child: MenuItemButton(
-        onPressed: command.isPossible(state) ? () => command.run(context, ref) : null,
+        onPressed: () => command.run(context, ref),
         leadingIcon: Icon(command.icon),
         trailingIcon: isOn ? const Icon(Icons.check) : null,
         shortcut: context.hasMouse ? command.keysOn(platform).firstOrNull : null,
@@ -221,30 +221,36 @@ class _Menu extends ConsumerWidget {
       ),
     );
     final hasActions = !BoardControls.hasActions(context);
-    final items = [
-      if (hasFlip) item(BoardCommand.flip),
-      item(BoardCommand.newGame),
-      item(BoardCommand.newChess960),
-      item(BoardCommand.load),
-      item(BoardCommand.editPosition),
-      if (hasActions) item(BoardCommand.analyse),
-      item(BoardCommand.threat, isOn: ref.watch(showsThreatProvider)),
-      item(BoardCommand.marks),
-      item(BoardCommand.findGames),
-      const Divider(),
-      item(BoardCommand.copyGame),
-      item(BoardCommand.copyPosition),
-      const Divider(),
-      item(BoardCommand.annotate),
-      if (hasActions) item(BoardCommand.draw, isOn: state.pen != null),
-      const Divider(),
-      // Only in a variation there is something to do.
-      if (BoardCommand.makeMainLine.isPossible(state)) item(BoardCommand.makeMainLine),
-      item(BoardCommand.delete),
-      const Divider(),
+    final on = {
+      if (ref.watch(showsThreatProvider)) BoardCommand.threat,
+      if (state.pen != null) BoardCommand.draw,
+    };
+    final groups = [
+      [
+        if (hasFlip) BoardCommand.flip,
+        BoardCommand.newGame,
+        BoardCommand.newChess960,
+        BoardCommand.load,
+        BoardCommand.editPosition,
+        if (hasActions) BoardCommand.analyse,
+        BoardCommand.threat,
+        BoardCommand.marks,
+        BoardCommand.findGames,
+      ],
+      [BoardCommand.copyGame, BoardCommand.copyPosition],
+      [BoardCommand.annotate, if (hasActions) BoardCommand.draw],
+      [BoardCommand.makeMainLine, BoardCommand.delete],
       // With a mouse there is a keyboard, and the field for typing moves is always there.
-      item(context.hasMouse ? BoardCommand.showKeys : BoardCommand.typeMove),
+      [context.hasMouse ? BoardCommand.showKeys : BoardCommand.typeMove],
     ];
+    final items = <Widget>[];
+    for (final group in groups) {
+      // What can do nothing now is only in the way of the rest.
+      final possible = group.where((command) => command.isPossible(state));
+      if (possible.isEmpty) continue;
+      if (items.isNotEmpty) items.add(const Divider());
+      items.addAll([for (final command in possible) item(command, isOn: on.contains(command))]);
+    }
 
     // A menu opens in the reading direction, but the button is at the end of the line. Only the menu as
     // a whole is to open the other way, not what is in it.

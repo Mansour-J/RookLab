@@ -68,7 +68,7 @@ class PageFrame extends StatelessWidget {
                   child: Center(child: leading),
                 ),
           titleSpacing: leading == null ? margin + 16 : 8,
-          title: title,
+          title: _FittingTitle(title),
           actions: actions,
           actionsPadding: EdgeInsets.only(right: margin + _edge),
           bottom: switch (top) {
@@ -80,6 +80,29 @@ class PageFrame extends StatelessWidget {
         bottomNavigationBar: bottom == null ? null : inMiddle(bottom!),
       );
     },
+  );
+}
+
+/// A title that does not fit gets smaller, and one that still does not fit gets a second line. So nobody has to guess
+/// the end of it, on a small phone or with large text.
+class _FittingTitle extends StatelessWidget {
+  const _FittingTitle(this.title);
+
+  final Widget title;
+
+  /// Down to the size of the headings below it. Two lines of that are as high as the bar allows.
+  static const _smallest = 16 / 22;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: AlignmentDirectional.centerStart,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: constraints.maxWidth / _smallest),
+        child: DefaultTextStyle.merge(softWrap: true, maxLines: 2, child: title),
+      ),
+    ),
   );
 }
 

@@ -1,4 +1,5 @@
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +7,7 @@ import 'package:rooklab/chessboard/wheel_steps.dart';
 import 'package:rooklab/design/hold_button.dart';
 import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/design/page_keys.dart';
+import 'package:rooklab/design/theme.dart';
 import 'package:rooklab/design/two_columns.dart';
 
 void main() {
@@ -168,6 +170,42 @@ void main() {
       expect(tester.getRect(find.byIcon(Icons.more_vert)).right, inInclusiveRange(1140, 1160));
       expect(tester.getRect(find.text('Title')).left, inInclusiveRange(490, 510));
     });
+  });
+
+  testWidgets('a long title gets smaller before it is cut off', (tester) async {
+    tester.view
+      ..physicalSize = const Size(360, 640)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Future<({double height, bool isCut})> show(String title) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light(),
+          home: PageFrame(
+            leading: IconButton(onPressed: () {}, icon: const Icon(Icons.arrow_back)),
+            title: Text(title),
+            body: const SizedBox(),
+          ),
+        ),
+      );
+      final text = find.text(title);
+      expect(tester.getRect(text).right, lessThanOrEqualTo(360));
+      expect(tester.getRect(text).top, greaterThanOrEqualTo(0));
+      expect(tester.getRect(text).bottom, lessThanOrEqualTo(56));
+      return (
+        height: tester.getRect(text).height,
+        isCut: tester.renderObject<RenderParagraph>(text).didExceedMaxLines,
+      );
+    }
+
+    final (height: line, isCut: _) = await show('Games');
+    final long = await show('A title that does not quite fit it');
+    expect(long.isCut, isFalse);
+    expect(long.height, inExclusiveRange(line * 0.7, line));
+    final longer = await show('A title that would not even fit if it were as small as a heading');
+    expect(longer.isCut, isFalse);
+    expect(longer.height, greaterThan(line));
+    expect((await show('A title without an end, ' * 9)).isCut, isTrue);
   });
 
   group('the keys of a page', () {

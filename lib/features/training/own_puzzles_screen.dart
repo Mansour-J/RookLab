@@ -14,10 +14,13 @@ import 'package:rooklab/training/training.dart';
 
 /// Everyone with analysed games, whose puzzles can be opened.
 class OwnPuzzlesScreen extends ConsumerWidget {
-  const OwnPuzzlesScreen({super.key, required this.iconOf});
+  const OwnPuzzlesScreen({super.key, required this.iconOf, required this.whoAreYou});
 
   /// The picture of a player. The training does not know the feature that has it.
   final Widget Function(GamesOfPlayer player) iconOf;
+
+  /// Finds out whose games are those of the user, which is up to the same feature.
+  final Widget whoAreYou;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -26,14 +29,7 @@ class OwnPuzzlesScreen extends ConsumerWidget {
     return TrainingPage(
       title: l10n.ownPuzzles,
       child: players.isEmpty
-          ? TrainingMessage(
-              l10n.noAnalysedGames,
-              icon: Icons.lightbulb_outline,
-              action: FilledButton(
-                onPressed: () => context.go('/games'),
-                child: Text(l10n.destinationGames),
-              ),
-            )
+          ? TrainingMessage(l10n.noAnalysedGames, icon: Icons.lightbulb_outline, action: whoAreYou)
           : ListView(
               padding: const EdgeInsets.fromLTRB(4, 0, 4, 24),
               children: [

@@ -61,14 +61,14 @@ void main() {
   testWidgets('nothing is told about a game between two people', (tester) async {
     await tester.openCounted();
     await tester.tapAndSettle(find.text('Two players'));
-    await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+    await tester.tapAndSettle(startGameButton);
     await tester.tapMoves(['e2e4', 'e7e5']);
     await tester.openScreen('Settings');
     await tester.openScreen('Play');
     // One that is left for another, and two that end.
     await tester.chooseFromMenu('New game');
     await tester.tapAndSettle(find.widgetWithText(FilledButton, 'New game'));
-    await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+    await tester.tapAndSettle(startGameButton);
     await tester.tapMoves(['f2f3', 'e7e5', 'g2g4', 'd8h4']);
     expect(find.text('Black wins'), findsOneWidget);
     await tester.tapAndSettle(find.text('Rematch'));
@@ -91,7 +91,7 @@ void main() {
     await tester.openCounted();
     maia.moves.addAll(['f2f3', 'e7e5', 'g2g4', 'd8h4']);
     await tester.tapAndSettle(find.text('Two bots'));
-    await tester.tap(find.widgetWithText(FilledButton, 'Play'));
+    await tester.tap(startGameButton);
     await tester.pump();
     for (var i = 0; i < 4; i++) {
       await tester.watchOneMove();

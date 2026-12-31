@@ -338,6 +338,7 @@ enum AppDestination {
         path: 'own',
         builder: (_, _) => OwnPuzzlesScreen(
           iconOf: (player) => PlayerIcon(site: player.site, name: player.name),
+          whoAreYou: const WhoAreYou(),
         ),
         routes: [
           _ownPuzzles('other', (_) => const OtherGames()),

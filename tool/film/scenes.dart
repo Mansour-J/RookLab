@@ -84,7 +84,7 @@ Future<void> startMatch(WidgetTester tester) async {
         .split(' '),
   );
   await tester.openAt('/play');
-  await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+  await tester.tapAndSettle(startGameButton);
 }
 
 /// Until [count] moves of the game are played.

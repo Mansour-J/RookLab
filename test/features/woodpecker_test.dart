@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -411,6 +412,26 @@ void main() {
     await tester.tapAndSettle(find.text('Next puzzle'));
     expect(find.text('Cycle 1 · 2 of 3'), findsOneWidget);
     await tester.letOtherSideMove();
+  });
+
+  testWidgets('the times below the columns fit side by side on a phone', (tester) async {
+    for (final screen in [Screens.smallPhone, Screens.phone]) {
+      await tester.startWith(screen: screen);
+      await tester.openSet([
+        for (final seconds in [140, 130, 119, 95, 61, 59]) [seconds, seconds, seconds],
+      ]);
+      await tester.scrollTo(find.text('Time for a puzzle, by cycle'));
+      Rect? before;
+      for (final time in ['2:20', '2:10', '1:59', '1:35', '1:01', '59 s']) {
+        final text = find.descendant(of: find.byType(ColumnChart).first, matching: find.text(time));
+        expect(tester.renderObject<RenderParagraph>(text).didExceedMaxLines, isFalse);
+        final rect = tester.getRect(text);
+        if (before != null) expect(rect.left, greaterThan(before.right + 4));
+        before = rect;
+      }
+      // Nobody who listens has to find out what 2:20 means.
+      expect(find.bySemanticsLabel(RegExp('^Cycle 1: 2 min 20 s')), findsOneWidget);
+    }
   });
 
   testWidgets('shows whether it works', (tester) async {

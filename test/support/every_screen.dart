@@ -1144,7 +1144,7 @@ Future<void> _playWithoutTheComputer(
   );
   await tester.pumpAndSettle();
   await check('two people can paste a start');
-  await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+  await tester.tapAndSettle(startGameButton);
   await tester.tapMoves(['e2e4', 'd7d5', 'e4d5']);
   await check('play, the pieces are turned');
   await turn(Turning.board);
@@ -1203,7 +1203,7 @@ Future<void> _watchTwoBots(WidgetTester tester, Future<void> Function(String nam
   await check('two bots get a start that not both of them know');
   start.clear();
   await tester.pumpAndSettle();
-  await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+  await tester.tapAndSettle(startGameButton);
   await check('play, two bots');
   await tester.tapAndSettle(find.byTooltip('Pause'));
   engine
@@ -1266,7 +1266,7 @@ Future<void> onEveryDownload(
   await check('download, refused');
 
   await tester.openScreen('Play');
-  final start = find.widgetWithText(FilledButton, 'Play');
+  final start = startGameButton;
   await tester.ensureVisible(start);
   await tester.tapAndSettle(start);
   await check('download, two');

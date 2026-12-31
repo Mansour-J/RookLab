@@ -332,7 +332,7 @@ void main() {
     final downloads = FakeDownloads();
     await tester.startCounted(downloads: downloads);
     await tester.openAt('/play');
-    final start = find.widgetWithText(FilledButton, 'Play');
+    final start = startGameButton;
     await tester.ensureVisible(start);
     await tester.tapAndSettle(start);
     expect(find.byType(AlertDialog), findsOneWidget);
@@ -716,7 +716,7 @@ void main() {
     await tester.openAt('/play');
     await tester.tapAndSettle(find.text('Stockfish'));
     await tester.tapAndSettle(find.text('Chess960'));
-    await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+    await tester.tapAndSettle(startGameButton);
     expect(await tester.takeTold(), [endsWith('start: chess960, has_clock: false}')]);
 
     tester.container().read(playFromProvider)(
@@ -724,7 +724,7 @@ void main() {
       Side.white,
     );
     await tester.pumpAndSettle();
-    await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+    await tester.tapAndSettle(startGameButton);
     expect(await tester.takeTold(), [endsWith('start: position, has_clock: false}')]);
   });
 

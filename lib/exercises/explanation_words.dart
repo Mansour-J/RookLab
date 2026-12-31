@@ -1,4 +1,4 @@
-import 'package:dartchess/dartchess.dart' show Side;
+import 'package:dartchess/dartchess.dart' show Side, Square;
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/exercises/review_words.dart';
 import 'package:rooklab/insights/explanation.dart';
@@ -55,12 +55,14 @@ class ExplanationWords {
 
   /// Why the move was wrong, for somebody who is in the middle of a game and does not want to read much.
   String get inShort {
-    final Explanation(:move, :missedMate, :mateAgainst, :punishment) = _explanation;
+    final Explanation(:move, :missedMate, :mateAgainst, :punishment, :danger) = _explanation;
     if (missedMate != null && mateAgainst == null) return _cost;
     final hasReason =
         mateAgainst != null ||
         !punishment.isExchange &&
-            (punishment.cause != MistakeCause.position || punishment.threat != null);
+            (punishment.cause != MistakeCause.position ||
+                punishment.threat != null ||
+                danger != null);
     return [
       ?move.explanation(_l10n),
       // Where the rules cannot tell why, it says more what the move has changed.
@@ -96,7 +98,7 @@ class ExplanationWords {
   }
 
   String get _reason {
-    final Explanation(:answer, :missedMate, :mateAgainst, :punishment) = _explanation;
+    final Explanation(:answer, :missedMate, :mateAgainst, :punishment, :danger) = _explanation;
     if (mateAgainst != null) return _l10n.whyMate(mateAgainst);
     if (missedMate != null) return _l10n.whyMissedMate;
     final Punishment(:cause, :blow, :tactic, :threat) = punishment;
@@ -120,6 +122,12 @@ class ExplanationWords {
           _l10n.pieceNamed((role: threat.role, square: threat.square)),
         ),
       _ when tactic != null => _l10n.whyTactic(name),
+      _ when danger != null && danger.isMate => _l10n.whyMateThreat(name),
+      _ when danger != null => _l10n.whyDanger(
+        name,
+        _l10n.namesOf([for (final square in danger.targets) _pieceAfterMistake(square)]),
+        danger.targets.length,
+      ),
       _ when threat != null => _l10n.whyThreat(
         name,
         _l10n.pieceNamed((role: threat.role, square: threat.square)),
@@ -128,6 +136,9 @@ class ExplanationWords {
     };
     return [reason, ?hint].join(' ');
   }
+
+  PieceOnSquare _pieceAfterMistake(Square square) =>
+      (role: _explanation.move.node.position.board.roleAt(square)!, square: square);
 
   String? get _answer {
     final Explanation(:answer, :answerIdeas) = _explanation;

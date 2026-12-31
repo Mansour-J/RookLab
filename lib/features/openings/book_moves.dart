@@ -2,11 +2,25 @@ import 'package:dartchess/dartchess.dart' show Move, Position;
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/played_move.dart';
+import 'package:rooklab/design/chess_colors.dart';
 import 'package:rooklab/design/pointer.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/notation/evaluation_bar.dart';
 import 'package:rooklab/notation/figurines.dart';
 import 'package:rooklab/notation/move_words.dart';
+
+/// What else there is to say about a move, in a few words.
+typedef BookNote = ({String text, NoteKind kind});
+
+enum NoteKind {
+  /// Nothing is there yet. The only one that has to stand out.
+  missing,
+  partly,
+  done,
+
+  /// Nothing that matters now.
+  aside,
+}
 
 /// The moves that people played in a position, how often, and how those games ended.
 class BookMoves extends StatelessWidget {
@@ -18,6 +32,7 @@ class BookMoves extends StatelessWidget {
     this.nothing,
     this.source,
     this.notes = const {},
+    this.notesHeading = '',
   });
 
   final Position position;
@@ -29,8 +44,10 @@ class BookMoves extends StatelessWidget {
   /// Where the numbers are from. Empty to say nothing.
   final String? source;
 
-  /// What else there is to say about some of the moves, by their notation.
-  final Map<String, String> notes;
+  /// By the notation of the move. If there are any, they have a column of their own, called [notesHeading].
+  final Map<String, BookNote> notes;
+  final String notesHeading;
+
   final ValueChanged<Move> onSelected;
 
   @override
@@ -42,23 +59,96 @@ class BookMoves extends StatelessWidget {
       return Padding(padding: const EdgeInsets.all(16), child: Text(nothing ?? l10n.outOfBook));
     }
     final total = moves.fold(0, (sum, move) => sum + move.games);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = _Columns.of(context, constraints.maxWidth, hasNotes: notes.isNotEmpty);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (total > 0)
+              _Headings(columns, notesHeading: notesHeading)
+            else
+              const SizedBox(height: 4),
+            for (final move in moves)
+              _MoveRow(
+                move,
+                columns: columns,
+                node: Game(position).play(position.parseSan(move.san)!).moves.single,
+                share: total == 0 ? 0 : move.games / total,
+                note: notes[move.san],
+                onTap: onSelected,
+              ),
+            if (source ?? l10n.bookSource case final source when source.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                child: Text(source, style: faint),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// What stands where. The headings and the moves share it, so that one is above the other.
+class _Columns {
+  const _Columns._({
+    required this.move,
+    required this.note,
+    required this.share,
+    required this.isResultBelow,
+  });
+
+  factory _Columns.of(BuildContext context, double width, {required bool hasNotes}) {
+    final scaler = MediaQuery.textScalerOf(context);
+    final (move, share) = (scaler.scale(60), scaler.scale(48));
+    final note = hasNotes ? scaler.scale(96) : null;
+    return _Columns._(
+      move: move,
+      note: note,
+      share: share,
+      isResultBelow: note != null && width - 2 * margin - move - note - share < _minResults,
+    );
+  }
+
+  static const margin = 16.0;
+
+  /// With less, the parts of the bar could not be told apart.
+  static const _minResults = 96.0;
+
+  final double move;
+
+  /// Null without any notes.
+  final double? note;
+  final double share;
+
+  /// Whether there is no room for the results beside the rest, because the text is large.
+  final bool isResultBelow;
+
+  Widget row({required Widget move, Widget? note, required Widget share, required Widget result}) {
+    final cells = [
+      SizedBox(width: this.move, child: move),
+      if (this.note case final width?)
+        isResultBelow
+            ? Expanded(child: note ?? const SizedBox())
+            : SizedBox(width: width, child: note),
+      SizedBox(width: this.share, child: share),
+    ];
+    if (!isResultBelow) {
+      return Row(
+        children: [
+          ...cells,
+          Expanded(child: result),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      spacing: 4,
       children: [
-        if (total > 0) const _Headings() else const SizedBox(height: 4),
-        for (final move in moves)
-          _MoveRow(
-            move,
-            node: Game(position).play(position.parseSan(move.san)!).moves.single,
-            share: total == 0 ? 0 : move.games / total,
-            note: notes[move.san],
-            onTap: onSelected,
-          ),
-        if (source ?? l10n.bookSource case final source when source.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: Text(source, style: faint),
-          ),
+        Row(children: cells),
+        result,
       ],
     );
   }
@@ -66,7 +156,10 @@ class BookMoves extends StatelessWidget {
 
 /// What the numbers below mean. Each row says it to screen readers.
 class _Headings extends StatelessWidget {
-  const _Headings();
+  const _Headings(this.columns, {required this.notesHeading});
+
+  final _Columns columns;
+  final String notesHeading;
 
   @override
   Widget build(BuildContext context) {
@@ -74,22 +167,14 @@ class _Headings extends StatelessWidget {
     final theme = Theme.of(context);
     return ExcludeSemantics(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 2),
+        padding: const EdgeInsets.fromLTRB(_Columns.margin, 8, _Columns.margin, 2),
         child: DefaultTextStyle.merge(
           style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-          child: Row(
-            children: [
-              // As wide as the first two columns.
-              SizedBox(
-                width: MediaQuery.textScalerOf(context).scale(_MoveRow.moveWidth),
-                child: Text(l10n.moveHeading),
-              ),
-              SizedBox(
-                width: MediaQuery.textScalerOf(context).scale(_MoveRow.shareWidth),
-                child: Text(l10n.playedHeading, maxLines: 1),
-              ),
-              Expanded(child: Text(l10n.resultsHeading)),
-            ],
+          child: columns.row(
+            move: Text(l10n.moveHeading),
+            note: Text(notesHeading, maxLines: 1),
+            share: Text(l10n.playedHeading, maxLines: 1),
+            result: Text(l10n.resultsHeading),
           ),
         ),
       ),
@@ -100,22 +185,21 @@ class _Headings extends StatelessWidget {
 class _MoveRow extends StatelessWidget {
   const _MoveRow(
     this.move, {
+    required this.columns,
     required this.node,
     required this.share,
     required this.note,
     required this.onTap,
   });
 
-  static const moveWidth = 60.0;
-  static const shareWidth = 48.0;
-
   final PlayedMove move;
+  final _Columns columns;
   final MoveNode node;
 
   /// The part of all games in which it was played.
   final double share;
 
-  final String? note;
+  final BookNote? note;
 
   final ValueChanged<Move> onTap;
 
@@ -129,7 +213,6 @@ class _MoveRow extends StatelessWidget {
     );
     final games = move.games;
     int percent(int part) => (100 * part / games).round();
-    final scaler = MediaQuery.textScalerOf(context);
 
     return Semantics(
       button: true,
@@ -144,7 +227,7 @@ class _MoveRow extends StatelessWidget {
             percent(move.draws),
             percent(move.black),
           ),
-        ?note,
+        ?note?.text,
       ].join(', '),
       excludeSemantics: true,
       onTap: () => onTap(node.move),
@@ -153,34 +236,64 @@ class _MoveRow extends StatelessWidget {
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: context.hasMouse ? 34 : 48),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: scaler.scale(moveWidth),
-                  child: Text(node.figurine, style: theme.textTheme.titleMedium),
-                ),
-                SizedBox(
-                  width: scaler.scale(shareWidth),
-                  child: Text(
-                    games == 0 ? '' : (share < 0.01 ? '<1%' : '${(share * 100).round()}%'),
-                    style: faint,
-                  ),
-                ),
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      if (games == 0) Text(l10n.rarelyPlayed, style: faint) else _Results(move),
-                      if (note case final note?) Text(note, style: theme.textTheme.bodySmall),
-                    ],
-                  ),
-                ),
-              ],
+            padding: const EdgeInsets.symmetric(horizontal: _Columns.margin, vertical: 4),
+            child: columns.row(
+              move: Text(node.figurine, style: theme.textTheme.titleMedium),
+              note: note == null ? null : _Note(note!),
+              share: Text(
+                games == 0 ? '' : (share < 0.01 ? '<1%' : '${(share * 100).round()}%'),
+                style: faint,
+              ),
+              result: games == 0 ? Text(l10n.rarelyPlayed, style: faint) : _Results(move),
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _Note extends StatelessWidget {
+  const _Note(this.note);
+
+  final BookNote note;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final small = theme.textTheme.bodySmall;
+    final content = switch (note.kind) {
+      NoteKind.missing => DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.tertiaryContainer,
+          borderRadius: const BorderRadius.all(Radius.circular(6)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          child: Text(
+            note.text,
+            style: small?.copyWith(color: colors.onTertiaryContainer, fontWeight: FontWeight.w700),
+          ),
+        ),
+      ),
+      NoteKind.partly => Text(note.text, style: small),
+      NoteKind.done => Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 4,
+        children: [
+          Icon(Icons.check, size: 16, color: colors.goodMove),
+          Text(note.text, style: small),
+        ],
+      ),
+      NoteKind.aside => Text(note.text, style: small?.copyWith(color: colors.onSurfaceVariant)),
+    };
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 8),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: AlignmentDirectional.centerStart,
+        child: content,
       ),
     );
   }

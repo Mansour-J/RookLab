@@ -81,6 +81,7 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
         text: text,
         status: switch (kind) {
           _ when count > 0 => l10n.dueCount(count),
+          TrainingKind.puzzle when state.puzzlesUntilRating > 0 => l10n.ratingComes,
           TrainingKind.puzzle => l10n.ratingIs(state.puzzleRating),
           TrainingKind.trap => l10n.trapsKnown(
             reviews.where((it) => it.level > 0).length,

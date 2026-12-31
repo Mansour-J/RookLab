@@ -20,7 +20,6 @@ import 'package:material_ui/material_ui.dart'
         Checkbox,
         ListView,
         CustomScrollView,
-        FilledButton,
         ListTile,
         OutlinedButton,
         Scaffold,
@@ -876,7 +875,7 @@ Future<void> _twoPlayers(WidgetTester tester, String prefix) async {
   await tester.scrollUntilVisible(last, 200, scrollable: _choicesOf<PeopleSetup>());
   await tester.pumpAndSettle();
   await _save(tester, '$prefix-people-setup-end');
-  await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+  await tester.tapAndSettle(startGameButton);
   await tester.tapMoves(['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5', 'a7a6', 'b5c6']);
   await _save(tester, '$prefix-people');
   for (final turning in [Turning.board, Turning.pieces]) {
@@ -919,7 +918,7 @@ Future<void> _twoBots(WidgetTester tester, String prefix) async {
   start.clear();
   await tester.pumpAndSettle();
   maia.moves.addAll(['e2e4', 'e7e5', 'd1h5', 'b8c6']);
-  await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+  await tester.tapAndSettle(startGameButton);
   for (var move = 0; move < 4; move++) {
     await tester.pump(MatchSpeed.normal.shortestMove);
     await tester.pumpAndSettle();

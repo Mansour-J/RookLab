@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/router.dart';
-import 'package:rooklab/features/games/games_screen.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/training/own_puzzle_screen.dart';
 import 'package:rooklab/features/training/own_puzzle_words.dart';
@@ -34,9 +33,9 @@ extension on WidgetTester {
 
   Future<void> openOwnPuzzles() async {
     await openScreen('Training');
-    await ensureVisible(find.text('Puzzles from your analysed games'));
+    await ensureVisible(find.text('Puzzles from your games'));
     await pumpAndSettle();
-    await tapAndSettle(find.text('Puzzles from your analysed games'));
+    await tapAndSettle(find.text('Puzzles from your games'));
   }
 
   /// Goes through all games that the user wants to be searched.
@@ -71,12 +70,21 @@ extension on WidgetTester {
 }
 
 void main() {
-  testWidgets('without analysed games, it says where to get them', (tester) async {
+  testWidgets('without analysed games, the user can say who they are', (tester) async {
     await tester.startApp();
     await tester.openOwnPuzzles();
     expect(find.textContaining('missed in analysed games'), findsOneWidget);
-    await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Games'));
-    expect(find.byType(GamesScreen), findsOneWidget);
+    await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Add yourself'));
+    await tester.tapAndSettle(find.text('Cancel'));
+
+    // Somebody in an analysed game may be the user. Then there can be puzzles at once.
+    final game = missedMateGame();
+    final [(:id, isNew: _)] = tester.library.add([game]);
+    tester.library.setAnalysis(id, game, missedMateAnalysis());
+    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.text(game.tags['White']!));
+    expect(find.text('Your other games'), findsOneWidget);
+    expect(find.text('Look for puzzles'), findsOneWidget);
   });
 
   testWidgets('puzzles are found, and solved at once', (tester) async {
@@ -190,7 +198,7 @@ void main() {
     final puzzle = tester.container().read(ownPuzzlesProvider).single;
     await tester.tapAndSettle(find.text('Your other games'));
     await tester.tapAndSettle(find.byTooltip('Back to the players'));
-    expect(find.text('Puzzles from your analysed games'), findsWidgets);
+    expect(find.text('Puzzles from your games'), findsWidgets);
     await tester.tapAndSettle(find.text('Your other games'));
     await tester.tapAndSettle(find.text('Solve them'));
     await tester.tapMoves(['g1f2']);

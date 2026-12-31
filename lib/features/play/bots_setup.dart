@@ -14,6 +14,7 @@ import 'package:rooklab/features/play/help_switches.dart';
 import 'package:rooklab/features/play/pasted_start.dart';
 import 'package:rooklab/features/play/play_setup.dart';
 import 'package:rooklab/features/play/play_start.dart';
+import 'package:rooklab/features/play/player_names.dart';
 import 'package:rooklab/features/play/setup_page.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 
@@ -45,6 +46,7 @@ class BotsSetup extends ConsumerWidget {
     }
 
     return SetupPage(
+      startLabel: l10n.watchMatch(setup.nameOf(Side.white, l10n), setup.nameOf(Side.black, l10n)),
       onStart: (position?.hasTooManyPieces ?? false) ? null : start,
       children: [
         if (position != null) ImpossibleStartNotice(position: position),

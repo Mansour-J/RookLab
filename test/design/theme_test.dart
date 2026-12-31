@@ -12,6 +12,12 @@ void main() {
     expect(AppTheme.dark().navigationBarTheme.backgroundColor, const Color(0xFF000000));
   });
 
+  test('the title of a page is larger than the headings below it', () {
+    for (final theme in [AppTheme.light(), AppTheme.dark()]) {
+      expect(theme.appBarTheme.titleTextStyle?.fontSize, 22);
+    }
+  });
+
   for (final (name, theme) in [
     for (final colors in AppColors.values) ...[
       ('light ${colors.name}', AppTheme.light(colors)),

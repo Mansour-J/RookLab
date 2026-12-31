@@ -83,7 +83,7 @@ void main() {
     // Here a part of the app asks that does not wait for the download.
     await tester.container().read(playFeedbackProvider.notifier).select(false);
     await tester.openScreen('Play');
-    final start = find.widgetWithText(FilledButton, 'Play');
+    final start = startGameButton;
     for (var i = 0; i < 2; i++) {
       await tester.ensureVisible(start);
       await tester.tapAndSettle(start);
@@ -143,7 +143,7 @@ void main() {
     final downloads = FakeDownloads();
     await tester.startApp(downloads: downloads);
     await tester.openScreen('Play');
-    final start = find.widgetWithText(FilledButton, 'Play');
+    final start = startGameButton;
     await tester.ensureVisible(start);
     await tester.tapAndSettle(start);
     // Stockfish judges the moves of the user.
@@ -171,7 +171,7 @@ void main() {
     await tester.container().read(playFeedbackProvider.notifier).select(false);
     await tester.openScreen('Play');
     await tester.tapAndSettle(find.text('Bots'));
-    final start = find.widgetWithText(FilledButton, 'Play');
+    final start = startGameButton;
     await tester.tapAndSettle(start);
     expect(inPopup('Download Maia'), findsOneWidget);
     await tester.tapAndSettle(inPopup('Not now'));

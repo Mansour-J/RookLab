@@ -1006,6 +1006,28 @@
   "trapElephant": "The knight on f6 seems to be pinned. It moves all the same, and a check wins the queen back.",
   "trapKieninger": "The pawn on e2 is pinned by the queen on e7. It cannot take the knight that gives mate.",
   "trapEnglund": "The bishop on c3 protects the rook, but it is pinned in its turn. White loses it, or is mated on c1.",
+  "shortTrapLegal": "Mate without the queen",
+  "shortTrapFriedLiver": "A hunt for the king",
+  "shortTrapPetrov": "A check on the open file costs the queen",
+  "shortTrapDamiano": "The queen comes in with check",
+  "shortTrapPhilidor": "Queen and bishop aim at f7",
+  "shortTrapCaroKann": "A knight gives mate on move 6",
+  "shortTrapMagnusSmith": "The king is lured away",
+  "shortTrapFrenchAdvance": "A check wins the queen on d4",
+  "shortTrapGreco": "An attack worth a rook",
+  "shortTrapDutch": "Black opens the way to the king",
+  "shortTrapAcceptedGambit": "The queen attacks the rook in the corner",
+  "shortTrapBlackburne": "A pawn as bait for a mate",
+  "shortTrapNoahsArk": "Pawns shut in the bishop",
+  "shortTrapMortimer": "A check wins a knight",
+  "shortTrapFishingPole": "A knight as bait on g4",
+  "shortTrapStafford": "The queen for a mate",
+  "shortTrapKingsGambit": "The queen attacks king and rook at once",
+  "shortTrapSiberian": "The queen, or mate on h2",
+  "shortTrapLasker": "A pawn becomes a knight",
+  "shortTrapElephant": "The knight that only seems pinned",
+  "shortTrapKieninger": "A knight gives mate",
+  "shortTrapEnglund": "A pinned bishop, or mate on c1",
   "puzzleQuestion": "Find the best move for {side, select, white{White} other{Black}}",
   "@puzzleQuestion": {
     "placeholders": {
@@ -1024,6 +1046,23 @@
   },
   "ratingIs": "Rating {rating}",
   "@ratingIs": {
+    "placeholders": {
+      "rating": {
+        "type": "int"
+      }
+    }
+  },
+  "ratingComes": "Finding your level",
+  "findingLevel": "RookLab is still finding your level. Your rating comes after {count, plural, =1{one more puzzle} other{{count} more puzzles}}.",
+  "@findingLevel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "levelFound": "RookLab has found your level. Your rating: {rating}",
+  "@levelFound": {
     "placeholders": {
       "rating": {
         "type": "int"
@@ -1205,7 +1244,26 @@
   "playOn": "Play on",
   "showBestMove": "Show the best move",
   "showYourMove": "Show your move",
-  "startGame": "Play",
+  "playOpponent": "Play {opponent}",
+  "@playOpponent": {
+    "placeholders": {
+      "opponent": {
+        "type": "String"
+      }
+    }
+  },
+  "playAsTwo": "Start a game for two players",
+  "watchMatch": "Watch {white} against {black}",
+  "@watchMatch": {
+    "placeholders": {
+      "white": {
+        "type": "String"
+      },
+      "black": {
+        "type": "String"
+      }
+    }
+  },
   "otherClock": "Other clock",
   "clockMinutes": "{count, plural, one{1 minute} other{{count} minutes}} for each side",
   "@clockMinutes": {
@@ -1828,6 +1886,28 @@
       },
       "pieces": {
         "type": "String"
+      }
+    }
+  },
+  "whyMateThreat": "{move} threatens mate on the next move.",
+  "@whyMateThreat": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "whyDanger": "After {move}, {pieces} can be taken, and there is no good way to save {count, plural, one{it} other{both}}.",
+  "@whyDanger": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      },
+      "pieces": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
       }
     }
   },
@@ -2721,7 +2801,7 @@
   },
   "chooseCollection": "Where the puzzles come from",
   "aboutCollections": "Train with the puzzles that come with the app, or download more. The download is optional, and works without the internet afterwards.",
-  "ownPuzzles": "Puzzles from your analysed games",
+  "ownPuzzles": "Puzzles from your games",
   "ownPuzzlesIntro": "The chances that were missed, to find them now",
   "analysedGamesOf": "{count, plural, =1{1 analysed game} other{{count} analysed games}}",
   "@analysedGamesOf": {
@@ -2732,7 +2812,7 @@
     }
   },
   "yourOtherGames": "Your other games",
-  "noAnalysedGames": "Puzzles are made from the chances that were missed in analysed games. Add a player on the Games page, or say which side you played in a game, and have the games analysed.",
+  "noAnalysedGames": "Puzzles are made from the chances that were missed in analysed games. Once some of yours are analysed, you find their puzzles here.",
   "searchingGames": "Looking for puzzles: {done} of {total, plural, =1{1 game} other{{total} games}}",
   "@searchingGames": {
     "placeholders": {
@@ -3524,6 +3604,7 @@
   "goOnByItself": "Go on by itself after a solved puzzle",
   "moveHeading": "Move",
   "playedHeading": "Played",
+  "answerHeading": "Your answer",
   "resultsHeading": "White won, drawn, Black won",
   "ownPuzzlesStatus": "{count, plural, =1{One puzzle} other{{count} puzzles}}, {open, plural, =0{all solved} other{{open} to solve}}",
   "@ownPuzzlesStatus": {

@@ -540,7 +540,7 @@ void main() {
       expect(find.text('Equal'), findsNWidgets(2));
       await tester.tapAndSettle(find.byTooltip('Play on from here').first);
       expect(find.text('You make the first move.'), findsOneWidget);
-      await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+      await tester.tapAndSettle(startGameButton);
       final state = tester.container().read(playProvider)!;
       expect(state.setup.side, Side.white);
       expect(state.game.start.position.fen, startsWith('rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/'));
@@ -702,6 +702,28 @@ void main() {
         'After g4, the bishop on f5 is attacked and has nowhere to go. This move took its last good '
             'square.',
       ),
+      (
+        'two pawns that cannot both be saved',
+        'rn1qkbnr/ppp2ppp/8/4p3/2B1P3/5Q2/PPP2PPP/RNB1K2R b KQkq - 1 6',
+        'g8f6',
+        'f3b3',
+        'After Qb3, the pawn on b7 and the pawn on f7 can be taken, and there is no good way to save '
+            'both.',
+      ),
+      (
+        'a pawn that nothing can help',
+        'k7/8/p7/P1K5/7p/8/8/8 b - - 0 1',
+        'a8b8',
+        'c5b6',
+        'After Kb6, the pawn on a6 can be taken, and there is no good way to save it.',
+      ),
+      (
+        'a mate that comes next',
+        'rnbqkbnr/pppp1ppp/8/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR b KQkq - 1 2',
+        'b8c6',
+        'd1h5',
+        'Qh5 threatens mate on the next move.',
+      ),
       ('nothing in particular', afterNf3, 'a7a6', 'b1c3', 'Nothing is lost at once.'),
       ('no answer', afterNf3, 'a7a6', null, 'Nothing is lost at once.'),
       (
@@ -727,7 +749,7 @@ void main() {
       ),
     ]) {
       test('name $name', () {
-        final found = answers(fen, played, answer);
+        final found = answers(fen, played, answer, after: const PawnScore(150));
         expect(found['Why was it wrong?'], contains(reason));
         expect(found.containsKey('What can the other side do now?'), answer != null);
       });
@@ -878,7 +900,7 @@ void main() {
       await tester.tapAndSettle(button);
       expect(find.text('You make the first move.'), findsOneWidget);
 
-      await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+      await tester.tapAndSettle(startGameButton);
       final state = tester.container().read(playProvider)!;
       final start = state.game.start.position;
       expect((start.turn, state.setup.side), (Side.black, Side.black));

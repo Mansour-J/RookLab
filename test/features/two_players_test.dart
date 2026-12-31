@@ -30,7 +30,7 @@ extension on WidgetTester {
   PlayState get game => container().read(playProvider)!;
 
   Finder get names => find.byType(TextField);
-  Finder get playButton => find.widgetWithText(FilledButton, 'Play');
+  Finder get playButton => startGameButton;
 
   /// Opens the page on which two people get ready.
   Future<void> openPeople({Size screen = Screens.phone}) async {
@@ -73,7 +73,7 @@ void main() {
       await tester.openPeople();
       await tester.enterText(tester.names.first, '  Ada \t Lovelace ');
       await tester.enterText(tester.names.last, 'Charles "the Engine" Babbage');
-      await tester.tapAndSettle(tester.playButton);
+      await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Start a game for two players'));
       expect(find.text('Ada Lovelace'), findsOneWidget);
       expect(find.text('Charles "the Engine" Babbage'), findsOneWidget);
       expect(find.text('White to move'), findsOneWidget);

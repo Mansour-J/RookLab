@@ -1,7 +1,7 @@
 import 'package:dartchess/dartchess.dart';
 import 'package:rooklab/chess/chess960.dart';
+import 'package:rooklab/insights/exchange.dart';
 import 'package:rooklab/insights/tactics.dart';
-import 'package:rooklab/marks/exchange.dart';
 import 'package:rooklab/marks/mark.dart';
 
 /// What to point out in [position], the most important first.

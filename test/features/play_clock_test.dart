@@ -41,7 +41,7 @@ void main() {
 
     await openChoices(tester);
     expect(tester.widget<ChoiceChip>(chip('18+1')).selected, isTrue);
-    await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Play'));
+    await tester.tapAndSettle(startGameButton);
     expect(find.text('18:00'), findsNWidgets(2));
     await tester.stopPlaying();
 

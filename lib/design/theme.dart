@@ -107,7 +107,8 @@ ThemeData _themeFor(ColorScheme colors) {
   );
   final text = base.textTheme.copyWith(
     headlineSmall: base.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
-    titleLarge: base.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+    // The sizes only come when a widget asks for the theme. The titles of pages take this one before that.
+    titleLarge: base.textTheme.titleLarge?.copyWith(fontSize: 22, fontWeight: FontWeight.w700),
     titleMedium: base.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
     titleSmall: base.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
     labelLarge: base.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),

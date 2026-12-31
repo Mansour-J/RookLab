@@ -123,40 +123,61 @@ void main() {
     expect(find.text('Openings'), findsNothing);
   });
 
+  testWidgets('waits with the rating until it says something', (tester) async {
+    await tester.start();
+    tester.addTries(PuzzleTheme.fork, 4, 9);
+    await tester.openAt('/training/progress');
+    expect(find.text('4 of 9'), findsWidgets);
+    expect(find.text('Your puzzle rating'), findsNothing);
+    expect(find.byType(LineChart), findsNothing);
+    expect(
+      find.text('RookLab is still finding your level. Your rating comes after one more puzzle.'),
+      findsOneWidget,
+    );
+
+    tester.addTries(PuzzleTheme.pin, 1, 1);
+    await tester.pumpAndSettle();
+    expect(find.text('Your puzzle rating'), findsOneWidget);
+    expect(find.text('5 of 10 solved'), findsOneWidget);
+    expect(find.textContaining('finding your level'), findsNothing);
+    // One point is no line.
+    expect(find.byType(LineChart), findsNothing);
+  });
+
   testWidgets('has the rating with the days below it', (tester) async {
     await tester.start();
     tester
+      ..addTries(PuzzleTheme.skewer, 5, 9, daysAgo: 20)
       ..addTries(PuzzleTheme.fork, 1, 1, daysAgo: 9)
       ..addTries(PuzzleTheme.pin, 1, 2);
     await tester.openAt('/training/progress');
     expect(find.text('Your puzzle rating'), findsOneWidget);
     expect(find.text('1010'), findsWidgets);
-    expect(find.text('2 of 3 solved'), findsOneWidget);
+    expect(find.text('7 of 12 solved'), findsOneWidget);
     expect(find.text('1 day in a row'), findsOneWidget);
     expect(find.text('22 December'), findsOneWidget);
     expect(find.text('Today'), findsOneWidget);
     expect(find.textContaining('oldest'), findsNothing);
     expect(find.bySemanticsLabel(RegExp('Chart of your puzzle rating')), findsOneWidget);
-    // The rating at the beginning, and three puzzles. Nine days are between the first two and the others, and those of
-    // one day are side by side.
-    final [first, second, third, last] = tester.places!;
+    // It begins with the tenth puzzle. Nine days are between that and the others, and those of one day are side by side.
+    final [first, second, last] = tester.places!;
     expect((first, last), (0, 1));
-    expect(second, lessThan(0.1));
-    expect(third, inExclusiveRange(0.9, 1));
+    expect(second, inExclusiveRange(0.9, 1));
 
     // A longer time ago, the year says when that was.
-    tester.addTries(PuzzleTheme.fork, 1, 1, daysAgo: 400);
+    tester.addTries(PuzzleTheme.fork, 1, 10, daysAgo: 400);
     await tester.pumpAndSettle();
     expect(find.text('26 November 2025'), findsOneWidget);
   });
 
   testWidgets('on the first day, there is one day below the chart', (tester) async {
     await tester.start();
-    tester.addTries(PuzzleTheme.fork, 2, 3);
+    tester.addTries(PuzzleTheme.fork, 2, 12);
     await tester.openAt('/training/progress');
     expect(find.text('Today'), findsOneWidget);
-    expect(tester.places, hasLength(4));
-    expect(tester.places!.toSet(), hasLength(4));
+    // From the tenth puzzle on.
+    expect(tester.places, hasLength(3));
+    expect(tester.places!.toSet(), hasLength(3));
   });
 
   testWidgets('shows no more than the last two hundred puzzles', (tester) async {
@@ -303,7 +324,7 @@ void main() {
     testWidgets('keeps names and numbers together on a $name', (tester) async {
       await tester.start(screen: screen);
       tester
-        ..addTries(PuzzleTheme.fork, 2, 6)
+        ..addTries(PuzzleTheme.fork, 2, 12)
         ..addSets();
       await tester.openAt('/training/progress');
       final rating = tester.getTopLeft(find.text('Your puzzle rating'));

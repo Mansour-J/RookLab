@@ -31,7 +31,7 @@ const _maia = MaiaOpponent(1500);
 const _comet = CharacterOpponent(Character.comet, 1100);
 
 final _use = find.widgetWithText(FilledButton, 'Use this position');
-final _play = find.widgetWithText(FilledButton, 'Play');
+final _play = startGameButton;
 
 extension on WidgetTester {
   /// Starts a game in which nobody in particular is the user, who wants everything that there is.

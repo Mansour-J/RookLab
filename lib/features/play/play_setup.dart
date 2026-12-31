@@ -25,6 +25,7 @@ import 'package:rooklab/features/play/play_controller.dart';
 import 'package:rooklab/features/play/play_options.dart';
 import 'package:rooklab/features/play/play_start.dart';
 import 'package:rooklab/features/play/record_tile.dart';
+import 'package:rooklab/features/play/start_button.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/storage/setting.dart';
 
@@ -189,18 +190,11 @@ class PlaySetup extends ConsumerWidget {
                   ],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(maxWidth: PageWidth.choices.pixels),
-                  child: SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: (from?.position.hasTooManyPieces ?? false) ? null : start,
-                      icon: const Icon(Icons.play_arrow),
-                      label: Text(l10n.startGame),
-                    ),
-                  ),
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: PageWidth.choices.pixels),
+                child: StartButton(
+                  l10n.playOpponent(opponent.name),
+                  onPressed: (from?.position.hasTooManyPieces ?? false) ? null : start,
                 ),
               ),
             ],

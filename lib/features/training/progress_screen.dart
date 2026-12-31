@@ -97,11 +97,13 @@ class _Rating extends ConsumerWidget {
     final theme = Theme.of(context);
     final state = ref.watch(trainingProvider);
     final faint = theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant);
-    final rated = state.puzzles;
+    final untilRating = state.puzzlesUntilRating;
+    final hasRating = untilRating == 0;
     final (:solved, :count) = state.allPuzzles;
+    // The large steps before that only look for the level, and say nothing about how it went.
     final values = [
-      if (rated.isNotEmpty) (at: rated.first.doneAt, value: initialPuzzleRating.toDouble()),
-      for (final puzzle in rated) (at: puzzle.doneAt, value: puzzle.rating!.toDouble()),
+      for (final puzzle in state.puzzles.skip(settlingPuzzles - 1))
+        (at: puzzle.doneAt, value: puzzle.rating!.toDouble()),
     ];
     return ProgressPart(
       children: [
@@ -115,10 +117,9 @@ class _Rating extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Without a puzzle that counts for it, the rating says nothing.
-                    Text(rated.isEmpty ? l10n.solvedPuzzles : l10n.puzzleRatingLabel, style: faint),
+                    Text(hasRating ? l10n.puzzleRatingLabel : l10n.solvedPuzzles, style: faint),
                     Text(
-                      rated.isEmpty ? l10n.solvedOf(solved, count) : '${state.puzzleRating}',
+                      hasRating ? '${state.puzzleRating}' : l10n.solvedOf(solved, count),
                       style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w700),
                     ),
                   ],
@@ -130,7 +131,7 @@ class _Rating extends ConsumerWidget {
                     ? CrossAxisAlignment.end
                     : CrossAxisAlignment.start,
                 children: [
-                  if (rated.isNotEmpty) Text(l10n.solvedOfAll(solved, count), style: faint),
+                  if (hasRating) Text(l10n.solvedOfAll(solved, count), style: faint),
                   if (state.daysInARow > 0)
                     Text(l10n.daysInARowCount(state.daysInARow), style: faint),
                 ],
@@ -138,7 +139,12 @@ class _Rating extends ConsumerWidget {
             ],
           ),
         ),
-        if (rated.isNotEmpty) ...[
+        // Puzzles of sets have no rating, so whoever only does those does not wait for one.
+        if (!hasRating && state.puzzles.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(l10n.findingLevel(untilRating), style: faint),
+        ],
+        if (values.length > 1) ...[
           const SizedBox(height: 12),
           DatedChart(
             values.sublist(math.max(0, values.length - _maxPoints)),

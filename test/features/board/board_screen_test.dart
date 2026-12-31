@@ -249,11 +249,24 @@ void main() {
     testWidgets('offers only what can be done', (tester) async {
       await tester.startApp();
       await tester.tapAndSettle(find.byTooltip('More'));
-      expect(find.text('Make this the main line'), findsNothing);
-      for (final label in ['New game', 'Delete from this move on']) {
-        final item = tester.widget<MenuItemButton>(find.widgetWithText(MenuItemButton, label));
-        expect(item.enabled, isFalse, reason: label);
+      final items = find.byType(MenuItemButton);
+      expect(tester.widgetList<MenuItemButton>(items).every((it) => it.enabled), isTrue);
+      expect(items, findsNWidgets(11));
+      // One between each two groups, and none for the one that is empty.
+      expect(find.byType(Divider), findsNWidgets(3));
+      const later = ['New game', 'Analyse this game', 'Delete from this move on'];
+      for (final label in later) {
+        expect(find.widgetWithText(MenuItemButton, label), findsNothing);
       }
+      await tester.tapAndSettle(find.byTooltip('More'));
+
+      await tester.tapMoves(['e2e4']);
+      await tester.tapAndSettle(find.byTooltip('More'));
+      for (final label in later) {
+        expect(find.widgetWithText(MenuItemButton, label), findsOneWidget);
+      }
+      expect(find.text('Make this the main line'), findsNothing);
+      expect(items, findsNWidgets(14));
     });
   });
 
