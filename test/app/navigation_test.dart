@@ -14,11 +14,15 @@ import 'package:rooklab/features/settings/settings_screen.dart';
 import 'package:rooklab/features/training/training_screen.dart';
 import 'package:rooklab/features/training/traps_screen.dart';
 import 'package:rooklab/notation/move_list.dart';
+import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/updates/update_installer.dart';
 
 import '../support/app.dart';
 import '../support/games.dart';
+import '../support/puzzles.dart';
+import '../support/spaced.dart';
 import '../support/updates.dart';
+import '../support/woodpecker.dart';
 
 /// Fails when the app starts.
 class _BrokenInstaller extends FakeInstaller {
@@ -65,9 +69,20 @@ void main() {
       '/training/storm',
       '/training/openings',
       '/training/traps/acceptedGambit',
+      '/training/woodpecker/set/train',
+      '/training/spaced/set/train',
+      '/training/spaced/set/more',
       '/games/insights/plays',
     ];
-    const others = ['/training', '/training/traps', '/training/repertoire', '/games', '/play'];
+    const others = [
+      '/training',
+      '/training/traps',
+      '/training/repertoire',
+      '/training/woodpecker/set',
+      '/training/spaced/set',
+      '/games',
+      '/play',
+    ];
 
     for (final (name, screen, hasRail) in [
       ('a phone held sideways', Screens.phoneSideways, true),
@@ -79,6 +94,10 @@ void main() {
     ]) {
       testWidgets('has ${hasRail ? 'a' : 'no'} rail on $name', (tester) async {
         await tester.startApp(screen: screen, onBoard: false);
+        final database = tester.container().read(databaseProvider);
+        final puzzles = [shortPuzzle('a', rating: 900), shortPuzzle('b', rating: 1000)];
+        addSet(database, puzzles, id: 'set', now: DateTime.now());
+        addSpacedSet(database, puzzles, id: 'set', now: DateTime.now());
         for (final path in withBoard) {
           await tester.openAt(path);
           expect(
