@@ -648,6 +648,18 @@ void main() {
       }
     });
 
+    testWidgets('stand out among what happens while you play', (tester) async {
+      await tester.startApp();
+      for (final page in ['/settings/play', '/play/options']) {
+        await tester.openAt(page);
+        final link = find.widgetWithText(ListTile, 'Threats and key elements');
+        expect(
+          find.descendant(of: link, matching: find.byIcon(Icons.tips_and_updates_outlined)),
+          findsOneWidget,
+        );
+      }
+    });
+
     testWidgets('the best move asks for the engine', (tester) async {
       final downloads = FakeDownloads();
       await tester.startApp(downloads: downloads);
