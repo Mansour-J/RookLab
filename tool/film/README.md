@@ -1,4 +1,4 @@
-# The film and the pictures of the website
+# The films and the pictures of the website
 
 Everything in them is the real app, filmed while a test uses it, and it looks as it does after the installation. When
 that changes, take them again. The colours of the website are those of the app too. They are in `site/style.css`, the
@@ -12,6 +12,7 @@ export BOOK=…/chess-fundamentals.pgn    # a free book of the app: see lib/feat
 export STOCKFISH=…/stockfish            # the program: https://stockfishchess.org
 
 flutter test tool/film/pictures_test.dart    # build/film/pictures
+flutter test tool/film/shots_test.dart       # build/film/pictures/shots, of which the website shows some
 python tool/site_images.py                   # site/img
 ```
 
@@ -19,21 +20,23 @@ python tool/site_images.py                   # site/img
 
 The player `CastleAndTea` and the 56 games in `games.json` are made up. So is everybody they play against.
 
-## The film
+## The first film
 
-It needs `ffmpeg`, Chrome, Node 22 or newer, and Python with `numpy scipy soundfile pyloudnorm`.
+It was on the website until 1.14.0, and shows the app as it was in 1.10.0. What makes it is also what makes the newer
+ones, which are [below](#the-films-about-the-sections). It needs `ffmpeg`, Chrome, Node 22 or newer, and Python with
+`numpy scipy soundfile pyloudnorm`.
 
 ```sh
 flutter test tool/film/takes_test.dart       # films the app: build/film/takes
 node tool/film/render.mjs --stills 12,30     # single moments, to look at: build/film/stills
 node tool/film/render.mjs                    # all pictures: build/film/pictures.mkv
 node tool/film/render.mjs --sounds           # when the app makes which sound: build/film/cues.json
-python tool/film/mix.py prelude.flac         # build/film/sound.wav, and site/film/captions.vtt
+python tool/film/mix.py prelude.flac         # build/film/sound.wav and captions.vtt
 
 ffmpeg -i build/film/pictures.mkv -i build/film/sound.wav \
   -vf 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709' \
   -c:v libx264 -preset veryslow -tune animation -crf 30 -maxrate 4M -bufsize 8M -g 300 -refs 4 -level 4.2 \
-  -c:a aac -b:a 128k -movflags +faststart -map_metadata -1 site/film/rooklab.mp4
+  -c:a aac -b:a 128k -movflags +faststart -map_metadata -1 rooklab.mp4
 ```
 
 - `takes_test.dart` says what happens in the app, and `scenes.dart`, `crew.dart` and `camera.dart` help it. A take
@@ -41,30 +44,32 @@ ffmpeg -i build/film/pictures.mkv -i build/film/sound.wav \
 - `stage/film.js` puts the takes, the headings and the camera moves together. To look at it, serve the repository
   with `python -m http.server`, and open `/tool/film/stage/index.html?at=12` for a moment, or `?play` for all of it
   once the sound is mixed.
-- `site/film/poster.webp` is the picture at 10.55 seconds.
-
-The film is in the repository, and each new one stays in its history, so do not make one for small things.
 
 ## The films about the sections
 
-There is one about everything, `main`, and one each about `today`, `play`, `games`, `books` and `threats`. They are not
-part of the website and not in the repository, only what makes them is. `films/play.json` has the text of a film,
-`stage/films/play.js` its scenes, and `voice/play` its voice.
+There is one about everything, `main`, and one each about `today`, `play`, `games`, `books` and `threats`. They are on
+the first page of the website, but not in the repository, because they would stay in its history for good.
+`films/play.json` has the text of a film, `stage/films/play.js` its scenes, and `voice/play` its voice.
 
 ```sh
-flutter test tool/film/section_takes_test.dart    # the scenes that the film of the website does not have
+flutter test tool/film/section_takes_test.dart    # the scenes that the first film does not have
 python tool/film/narrate.py QWEN WHISPER --films play    # only if the text has changed
 
 node tool/film/render.mjs --film play             # build/film/play/pictures.mkv
 python tool/film/mix.py prelude.flac play         # build/film/play/sound.wav and captions.vtt
 ```
 
-Then put them together with `ffmpeg`, as above, with `-crf 20 -maxrate 12M -bufsize 24M` for places like YouTube.
+Then put them together with `ffmpeg`, as above, but with `-crf 20 -maxrate 12M -bufsize 24M`.
 `TAKES=maia,bots` in the environment films only these scenes, here and in `takes_test.dart`. Several checkouts can share
 the work, because each scene is a folder of its own.
 
+To publish them, make a release on GitHub with the six files, such as `films-2027-01`, and never mark it as the latest:
+the app looks there for updates. Name it in `fetch.sh`, put the checksums into `films.sha256`, and copy the captions to
+`site/film`. Netlify runs `fetch.sh`, which gets the films and checks them. The covers in `site/film` are the pictures
+at 88 seconds of `main`, 3.6 of `today`, 12.5 of `play`, 11 of `games`, 18 of `books`, and 50 of `threats`.
+
 The stage shows parts of the screen by their place. When a page of the app looks different, they have to move, too:
-`render.mjs --stills` shows it at once. `stage/film.js`, the film of the website, still has the places of 1.10.0.
+`render.mjs --stills` shows it at once. `stage/film.js`, the first film, still has the places of 1.10.0.
 
 The music is the same, without some of its bars: `stage/parts.js` says which. After bar 11 and after bar 19 the harmony
 allows that.
@@ -78,8 +83,8 @@ node tool/film/render.mjs --film cards --cards build/film/cards --width 3840    
 
 ## The voice
 
-It is synthetic. `narration.json` has the text, and when each line begins. If that changes, change the text on the
-first page of the website too. A test compares it with the captions.
+It is synthetic. `narration.json` and those in `films` have the texts, and when each line begins. If one changes, change
+it on the first page of the website too. A test compares that with the captions.
 
 ```sh
 pip install qwen-tts faster-whisper speechmos librosa

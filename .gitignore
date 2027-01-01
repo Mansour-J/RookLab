@@ -10,6 +10,9 @@
 # Generated from the .arb files by `flutter pub get`
 /lib/l10n/app_localizations*.dart
 
+# The films, which tool/film/fetch.sh puts there
+/site/film/*.mp4
+
 # Symbolication and obfuscation output
 app.*.symbols
 app.*.map.json

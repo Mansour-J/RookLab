@@ -274,6 +274,9 @@ code {
 
 .film {
   position: relative;
+}
+
+.first .film {
   margin-block: clamp(28px, 3vw, 40px) calc(-1 * var(--below));
 }
 
@@ -322,6 +325,67 @@ code {
 .said {
   padding-block: 22px 0;
   color: var(--soft);
+}
+
+/* One film for each part: two in the first row, and three in the second. */
+.films {
+  padding-block: clamp(44px, 5vw, 64px) 0;
+}
+
+.films > p {
+  margin: 10px 0 0;
+  color: var(--soft);
+}
+
+.films ul {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(32px, 4vw, 48px) clamp(18px, 2.4vw, 32px);
+  margin: clamp(24px, 3vw, 36px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.films li {
+  grid-column: span 2;
+}
+
+.films li:nth-child(-n + 2) {
+  grid-column: span 3;
+}
+
+.films video {
+  border-radius: 12px;
+  box-shadow: 0 1px 3px #0003, 0 10px 26px #0002;
+}
+
+.films .film:has(video:paused)::before {
+  width: 52px;
+  box-shadow: 0 3px 14px #0007;
+}
+
+.films .film:has(video:paused)::after {
+  width: 18px;
+}
+
+.films h3 {
+  margin-top: 16px;
+}
+
+.films li p {
+  margin: 6px 0 0;
+  color: var(--soft);
+}
+
+.films details {
+  margin-top: 6px;
+  color: var(--soft);
+  font-size: 1rem;
+}
+
+.films summary {
+  width: fit-content;
+  cursor: pointer;
 }
 
 .said summary {
@@ -875,6 +939,14 @@ footer nav a {
 }
 
 @media (max-width: 860px) {
+  .films li {
+    grid-column: span 3;
+  }
+
+  .films li:first-child {
+    grid-column: 1 / -1;
+  }
+
   .squares ul {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -931,6 +1003,10 @@ footer nav a {
 @media (max-width: 560px) {
   .first {
     padding-top: 124px;
+  }
+
+  .films li:nth-child(n) {
+    grid-column: 1 / -1;
   }
 
   .top .code {

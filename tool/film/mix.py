@@ -1,5 +1,5 @@
-"""Puts the voice, the music and the sounds of the app together: build/film/sound.wav. And writes the captions,
-site/film/captions.vtt, because this knows when what is said.
+"""Puts the voice, the music and the sounds of the app together: build/film/sound.wav. And writes the captions
+beside it, captions.vtt, because this knows when what is said.
 
     python tool/film/mix.py MUSIC        MUSIC is the recording that README.md names
     python tool/film/mix.py MUSIC play   the film that stage/films/play.js makes: build/film/play/sound.wav
@@ -174,7 +174,7 @@ def main():
     output = ROOT / 'build/film' / name / 'sound.wav'
     soundfile.write(output, mix, RATE, subtype='PCM_24')
     peak = 20 * np.log10(np.abs(resample_poly(mix, 4, 1, axis=0)).max())
-    texts = output.with_name('captions.vtt') if name else ROOT / 'site/film/captions.vtt'
+    texts = output.with_name('captions.vtt')
     texts.write_text(captions(lines), encoding='utf-8', newline='\n')
     print(f'{output}: {length / RATE:.1f} s, {loudness(mix):.1f} LUFS, peak {peak:.1f} dB, {len(film["cues"])} sounds')
 

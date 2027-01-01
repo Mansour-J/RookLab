@@ -21,6 +21,11 @@ void main() {
     for (final set in attributes('srcset')) ...set.split(',').map((e) => e.trim().split(' ').first),
   };
 
+  /// The films are not in the repository. Netlify gets the ones that are in this list.
+  final films = [
+    for (final line in File('tool/film/films.sha256').readAsLinesSync()) line.split('  ').last,
+  ];
+
   test('every file that the pages need is there', () {
     final needed = {
       ...loaded,
@@ -30,9 +35,18 @@ void main() {
           .map((match) => match[1]!),
     }.where((address) => address.startsWith('/') && address != '/');
     expect(needed, hasLength(greaterThan(10)));
-    for (final address in needed) {
+    for (final address in needed.where((address) => !address.endsWith('.mp4'))) {
       expect(File('site$address').existsSync(), isTrue, reason: address);
     }
+    expect(needed.where((address) => address.endsWith('.mp4')), {
+      for (final film in films) '/film/$film',
+    });
+    expect(films, hasLength(6));
+  });
+
+  test('a film begins at a click on its picture', () {
+    // Chrome does that only once it knows how long the film is.
+    expect(attributes('preload'), List.filled(films.length, 'metadata'));
   });
 
   test('every picture is on a page', () {
@@ -121,19 +135,28 @@ void main() {
     }
   });
 
-  test('what the film says can be read, in the captions and below it', () {
-    String words(Iterable<String> lines) =>
-        lines.join(' ').replaceAll(RegExp('<[^>]*>'), '').replaceAll(RegExp(r'\s+'), ' ').trim();
-    final captions = File('site/film/captions.vtt')
-        .readAsLinesSync()
-        .skip(1)
-        .where((line) => !line.contains('-->'));
-    final below = RegExp(
-      '</summary>(.*?)<p class="credits">',
-      dotAll: true,
-    ).firstMatch(pages['index.html']!)![1]!;
-    expect(words(captions), startsWith('You lost.'));
-    expect(words([below]), words(captions));
+  test('what the films say can be read, in the captions and below them', () {
+    String words(Iterable<String> lines) => lines
+        .join(' ')
+        .replaceAll(RegExp('<[^>]*>'), '')
+        .replaceAll('’', "'")
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    final page = pages['index.html']!;
+    for (final film in films) {
+      final name = film.split('.').first;
+      final captions = File('site/film/$name.vtt')
+          .readAsLinesSync()
+          .skip(1)
+          .where((line) => !line.contains('-->'));
+      expect(words(captions), endsWith('RookLab. Free, and open source.'));
+      // The next text after the film is what it says.
+      final below = RegExp(
+        '</summary>(.*?)(?:<p class="credits">|</details>)',
+        dotAll: true,
+      ).firstMatch(page.substring(page.indexOf('/film/$name.vtt')))![1]!;
+      expect(words([below]), words(captions), reason: name);
+    }
   });
 
   test('the pages ask nothing of other sites, and run no scripts', () {

@@ -18,31 +18,46 @@ IMAGES = ROOT / "site/img"
 BOARD = "#2c4469"
 BOARD_LIGHTER = "#324c72"
 
-# The pictures of the app have two pixels for each of its own.
+# How many pixels the pictures of the app have for each of its own, and the screenshots on a phone.
 DENSITY = 2
+SHOT_DENSITY = 3
 
 # How wide the page needs them.
 WIDTHS = {"phone": (412, 824), "tablet": (1000, 2000), "desktop": (1000, 2000)}
 
+# What the page calls the screenshots of tool/film/shots_test.dart that it shows as well.
+SHOTS = {
+    "phone-today": "today-1-page",
+    "phone-own-games": "today-3-own-games",
+    "phone-woodpecker": "books-4-woodpecker",
+    "phone-spaced": "books-5-spaced",
+    "phone-signs": "threats-8-while-you-play",
+    "phone-choice": "threats-9-choose",
+}
+
 # What the first page shows of them: left, top, and the length of a side, in the pixels of the app.
 SQUARES = {
-    "games": ("desktop-report", 972, 122, 400),
+    "games": ("desktop-report", 908, 122, 400),
     "training": ("phone-puzzle", 0, 56, 412),
+    "sets": ("phone-woodpecker", 0, 280, 412),
+    "signs": ("phone-signs", 0, 56, 412),
     "play": ("phone-bots", 0, 168, 412),
-    "engine": ("desktop-engine", 968, 328, 408),
-    "books": ("tablet-book", 836, 108, 320),
+    "engine": ("desktop-engine", 904, 328, 408),
+    "books": ("tablet-book", 822, 114, 328),
 }
 
 BOARDS = 9
 
 
 def picture(name: str) -> Image.Image:
-    return Image.open(PICTURES / f"{name}.png").convert("RGB")
+    file = f"shots/{SHOTS[name]}" if name in SHOTS else name
+    return Image.open(PICTURES / f"{file}.png").convert("RGB")
 
 
 def crop(name: str, left: int, top: int, width: int, height: int | None = None) -> Image.Image:
     box = (left, top, left + width, top + (height or width))
-    return picture(name).crop([side * DENSITY for side in box])
+    density = SHOT_DENSITY if name in SHOTS else DENSITY
+    return picture(name).crop([side * density for side in box])
 
 
 def save(name: str, image: Image.Image, *widths: int) -> None:
@@ -120,6 +135,7 @@ def save_board(number: int) -> None:
 def main() -> None:
     IMAGES.mkdir(parents=True, exist_ok=True)
     names = [file.stem for file in PICTURES.glob("*.png") if file.stem.split("-")[0] in WIDTHS]
+    names += SHOTS
     with ThreadPoolExecutor() as pool:
         tasks = [
             *(pool.submit(save_picture, name) for name in names),
