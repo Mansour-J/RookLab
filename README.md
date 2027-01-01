@@ -78,11 +78,15 @@ macOS downloads Stockfish, and checks that it is the right file.
 
 ## Licence
 
-Copyright © 2026 the RookLab contributors.
+Copyright © 2026–2027 the RookLab contributors.
 
 RookLab is free software: you can redistribute it and/or modify it under the terms of the GNU General
 Public License as published by the Free Software Foundation, either version 3 of the
 [licence](LICENSE), or (at your option) any later version. It comes without any warranty.
+
+**The name "RookLab" and its logo are not included.** An app that you make from this source needs a name and an icon of
+its own, has to credit RookLab, and has to stay free software with public source code. [NOTICE.md](NOTICE.md) has the
+terms, which supplement the licence.
 
 Maia, in `assets/maia` and `lib/maia/network.dart`, and the sounds from Lichess in `assets/sounds` are under the
 GNU Affero General Public License, version 3, which the GPL allows us to combine with.

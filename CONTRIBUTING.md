@@ -111,4 +111,4 @@ repository. Without that variable the release counts nothing.
 ## Licence
 
 By contributing you agree that your work is licensed under the GNU General Public License, version 3 or
-(at your option) any later version. You keep the copyright.
+(at your option) any later version, with the additional terms in [NOTICE.md](NOTICE.md). You keep the copyright.

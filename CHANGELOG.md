@@ -13,6 +13,11 @@ What has changed in each release, for the people who use RookLab. The format fol
 - A download goes on by itself after the connection was lost for a moment
 - If RookLab was closed during a download, the page with the downloads says so the next time
 
+### Changed
+
+- The licence says more clearly what others may not do with RookLab: use its name or logo for an app of their own, pretend
+  to be the original, or leave out the credit. [NOTICE.md](NOTICE.md) has the terms
+
 ## [1.15.0] - 2027-01-01
 
 ### Added

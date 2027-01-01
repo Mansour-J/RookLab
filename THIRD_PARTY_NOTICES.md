@@ -1,7 +1,7 @@
 # Third-party notices
 
-RookLab's own code is licensed under GPL-3.0-or-later. It ships with the work of others listed here.
-The complete licence texts are in the app, under Settings → Open-source licences.
+RookLab's own code is licensed under GPL-3.0-or-later, with the additional terms in [NOTICE.md](NOTICE.md).
+It ships with the work of others listed here. The complete licence texts are in the app, under Settings → Open-source licences.
 
 `chessground` and `dartchess` are published under GPL-3.0 without "or later", so the app as a whole
 is distributed under version 3 of the GPL.

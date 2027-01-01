@@ -8,6 +8,7 @@ import 'package:rooklab/chessboard/board_design.dart';
 import 'package:rooklab/chessboard/piece_design.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/features/books/free_books.dart';
+import 'package:rooklab/l10n/app_localizations_en.dart';
 import 'package:rooklab/signals/signals.dart';
 
 void main() {
@@ -24,6 +25,28 @@ void main() {
     for (final name in names) {
       expect(notices, contains('`$name`'));
     }
+  });
+
+  test('everything that names the licence says that the name and the logo are not included', () {
+    final notice = File('NOTICE.md').readAsStringSync();
+    for (final section in ['7b', '7c', '7e']) {
+      expect(notice, contains('(section $section)'));
+    }
+    for (final file in ['README.md', 'CONTRIBUTING.md', 'THIRD_PARTY_NOTICES.md']) {
+      expect(File(file).readAsStringSync(), contains('(NOTICE.md)'), reason: file);
+    }
+    final pages = Directory('site')
+        .listSync()
+        .whereType<File>()
+        .where((file) => file.path.endsWith('.html'));
+    expect(pages, isNotEmpty);
+    for (final page in pages) {
+      expect(page.readAsStringSync(), contains('/blob/main/NOTICE.md">'), reason: page.path);
+    }
+    expect(
+      AppLocalizationsEn().aboutLicence,
+      contains('The name and the logo of RookLab are not included'),
+    );
   });
 
   test('every free book is documented, with its licence', () {
