@@ -12,6 +12,9 @@ class FakeDownloads implements DownloadStore {
 
   /// Those of which there is only an older version.
   final older = <Download>{};
+
+  /// Those that were on their way when the app was closed.
+  final cutOff = <Download>{};
   final _arriving = <Download, StreamController<int>>{};
 
   static const size = 80 << 20;
@@ -28,6 +31,9 @@ class FakeDownloads implements DownloadStore {
 
   void fail(Download download, DownloadProblem problem) =>
       _arriving.remove(download)!.addError(DownloadException(problem));
+
+  @override
+  bool wasCutOff(Download download) => cutOff.contains(download);
 
   @override
   int? sizeOf(Download download) => size;

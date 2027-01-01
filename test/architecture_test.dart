@@ -97,6 +97,7 @@ const _allowed = <String, Set<String>>{
   'online': {
     'package:clock/',
     'package:dartchess/',
+    'package:flutter/',
     'package:flutter_riverpod/',
     'chess',
     'storage',

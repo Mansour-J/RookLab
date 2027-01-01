@@ -2688,6 +2688,7 @@
   "downloadSiteFailed": "The file cannot be had at the moment. Try again later.",
   "downloadWrongFile": "What arrived is not the right file, so it was deleted. Try again.",
   "downloadNotSaved": "The file could not be saved. Try again.",
+  "downloadAppClosed": "RookLab was closed before everything had arrived. Try again.",
   "needsStockfish": "This needs Stockfish, which is not downloaded yet.",
   "needsDownload": "Something that this game needs is not downloaded yet.",
   "leaveBoard": "Back to where you were",

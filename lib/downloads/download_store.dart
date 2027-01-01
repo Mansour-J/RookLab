@@ -21,6 +21,9 @@ enum DownloadProblem {
 
   /// It could not be written for another reason.
   notSaved,
+
+  /// The app was closed in the middle, by the user or the system. It only finds out when it is started again.
+  appClosed,
 }
 
 class DownloadException implements Exception {
@@ -49,12 +52,16 @@ class DownloadStore {
 
   final Directory _folder;
   final FetchFile _fetch;
+  Set<Download> _cutOff = const {};
   final DownloadSource? Function(Download) _sourceOf;
 
   Directory _folderOf(Download download) => Directory('${_folder.path}/${download.folder}');
 
   File _fileOf(Download download, DownloadSource source) =>
       File('${_folderOf(download).path}/${source.member ?? source.address.pathSegments.last}');
+
+  /// Whether it was on its way when the app was closed the last time.
+  bool wasCutOff(Download download) => _cutOff.contains(download);
 
   /// How large it is, or null if it cannot be downloaded for this device.
   int? sizeOf(Download download) => _sourceOf(download)?.bytes;
@@ -248,6 +255,10 @@ class DownloadStore {
   /// Deletes older versions that are of no use, and what was not finished when the app was closed.
   Future<void> _removeLeftovers() async {
     if (!_folder.existsSync()) return;
+    _cutOff = {
+      for (final download in Download.values)
+        if (Directory('${_folderOf(download).path}$_unfinished').existsSync()) download,
+    };
     final known = {
       for (final download in Download.values) ...[
         download.folder,

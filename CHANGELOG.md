@@ -4,6 +4,15 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- On phones, a download no longer fails when you turn to another app or the screen goes dark. It waits, and goes on when
+  you are back. That also holds for a new version of RookLab
+- A download goes on by itself after the connection was lost for a moment
+- If RookLab was closed during a download, the page with the downloads says so the next time
+
 ## [1.15.0] - 2027-01-01
 
 ### Added

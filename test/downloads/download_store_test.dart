@@ -412,6 +412,27 @@ void main() {
     });
   });
 
+  test(
+    'knows what was on its way when the app was closed, until the user starts it again',
+    () async {
+      PathProviderPlatform.instance = _Paths(folder.path);
+      Directory('${folder.path}/downloads/${Download.puzzles1m.folder}.unfinished')
+          .createSync(recursive: true);
+      final container = ProviderContainer(
+        overrides: [downloadStoreProvider.overrideWithValue(await DownloadStore.open())],
+      );
+      addTearDown(container.dispose);
+      DownloadProblem? problemOf(Download download) =>
+          (container.read(downloadsProvider)[download]! as NotDownloaded).problem;
+      expect(problemOf(Download.puzzles1m), DownloadProblem.appClosed);
+      expect(problemOf(Download.puzzlesAll), isNull);
+      container.read(downloadsProvider.notifier).forgetProblems([Download.puzzles1m]);
+      expect(problemOf(Download.puzzles1m), isNull);
+      // That was the last time. This time, nothing was on its way.
+      expect((await DownloadStore.open()).wasCutOff(Download.puzzles1m), isFalse);
+    },
+  );
+
   test('the engine and Maia come from fixed versions, over a safe connection', () {
     for (final abi in [Abi.windowsX64, Abi.windowsArm64, Abi.linuxX64, Abi.linuxArm64]) {
       final source = sourceOf(Download.stockfish, abi)!;

@@ -18,6 +18,17 @@ final class UsageObserver extends ProviderObserver {
   final _analysed = <String>{};
 
   @override
+  void didAddProvider(ProviderObserverContext context, Object? value) {
+    if (value is! Map<Download, DownloadStatus>) return;
+    for (final MapEntry(key: download, value: status) in value.entries) {
+      // Nothing was started yet, so this is from the last time.
+      if (status case NotDownloaded(problem: _?) || Downloaded(problem: _?)) {
+        _countEnd(download, status, context.container.read(countProvider));
+      }
+    }
+  }
+
+  @override
   void didUpdateProvider(ProviderObserverContext context, Object? previousValue, Object? newValue) {
     final container = context.container;
     void count(Event event) => container.read(countProvider)(event);

@@ -20,6 +20,7 @@ extension DownloadProblemWords on DownloadProblem {
     DownloadProblem.wrongFile => l10n.downloadWrongFile,
     DownloadProblem.noRoom => l10n.downloadNoRoom,
     DownloadProblem.notSaved => l10n.downloadNotSaved,
+    DownloadProblem.appClosed => l10n.downloadAppClosed,
   };
 }
 

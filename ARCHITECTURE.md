@@ -74,7 +74,7 @@ Stockfish.
 | `engine` | dartchess, multistockfish, Riverpod, `downloads`, `storage` |
 | `maia` | dartchess, Riverpod, `downloads` |
 | `bots` | dartchess, Riverpod, `maia` |
-| `online` | dartchess, clock, Riverpod, `chess`, `storage` |
+| `online` | dartchess, clock, Flutter, Riverpod, `chess`, `storage` |
 | `library` | clock, dartchess, Riverpod, sqlite3, `chess`, `downloads`, `engine`, `online`, `storage` |
 | `training` | dartchess, Flutter, Riverpod, `chess`, `downloads`, `library`, `storage` |
 | `insights` | dartchess, Riverpod, `chess`, `engine`, `library`, `storage`, `training` |
@@ -196,7 +196,11 @@ except where that is not possible: see [below](#the-engine-is-downloaded-only-wh
 - **`Download`** says what there is. Every file comes from a fixed version, and its size and SHA-256 are in the
   code. `DownloadStore` writes it to a folder of its own, checks it, and gives it its real name only then. So
   whatever is found there is complete and right, even if the app was closed in the middle.
-- **`Downloads`** knows the state of each: part of the app, there, on its way, or missing, and why.
+- **`fetchFile`** in `online` goes on where it was when the connection is lost in the middle. Android and iOS close the
+  connections of an app a few seconds after the user has turned to another one, or the screen has gone dark. So it
+  waits until they are back, and then gets the rest. New versions of the app arrive in the same way.
+- **`Downloads`** knows the state of each: part of the app, there, on its way, or missing, and why. If the app was
+  closed in the middle, that is the reason at the next start, and the download begins anew.
 - **`WantedDownloads`** is how the rest of the app asks. `engineProvider` and `maiaProvider` wait in there when
   their file is missing, so whatever uses them asks the user without knowing about it, and goes on by itself
   when the file is there. If the user says no, they fail with a `MissingDownload`, and the place that needed it
