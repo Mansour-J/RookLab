@@ -16,6 +16,37 @@ Play forbids them. Upload `RookLab-google-play.aab` from the run of CI for the r
     actions" for games and exercises, and "Diagnostics" for what does not work, the version and the system
   - Feedback, for "App functionality": "Other user-generated content" for the message, "Email address" if there is one,
     and "Diagnostics" for the version and the system
+  - The name of a player, for "App functionality": "User IDs", because it goes to Lichess or Chess.com to get the games
+  - How to ask for that to be deleted: https://rooklab.mansour.co.nz/privacy.html#statistics
+
+## Pictures
+
+[tool/store](../tool/store/README.md) makes them. Google does not want the words "free", "new" or "best" in the feature
+graphic, or added words in the pictures for tablets. In the pictures for phones, "free" is only advised against: it can
+keep Google from recommending the app with these pictures.
+
+| Phone, in this order | For people who cannot see it |
+| --- | --- |
+| `threats` | A chess game against Maia, with signs on the board for a mate threat, a hanging rook and a pinned bishop |
+| `puzzles` | A solved chess puzzle, mate in three, with the new rating, and Puzzle Storm behind it |
+| `bots` | Eight chess bots to choose from, such as Comet, Spark and Mirage, and three chess programs of the past |
+| `analysis` | The report on a chess game: a blunder on the board, the better move, a chart of who was winning, and the accuracy |
+| `nologin` | The page Today, with puzzles, sets, Streak, Storm, openings, traps and progress. No login or account is needed |
+| `coach` | A chess game that has paused after a blunder, and says that it costs the knight on g5 |
+| `repeat` | A set of puzzles about forks, pins and skewers, with how many come back on each of the next seven days |
+| `boards` | Chessboards in many colours and materials, each with other pieces |
+
+| Tablet | For people who cannot see it |
+| --- | --- |
+| `tablet-threats` | A chess game against Maia, with signs on the board for threats and a pin, and the moves beside it |
+| `tablet-puzzle` | A solved chess puzzle, mate in three, with the new rating beside the board |
+| `tablet-bots` | Eight chess bots to choose from, with the rating, the side and the clock for the game |
+| `tablet-report` | The report on a chess game: a chart of who was winning, the accuracy and the mistakes of both sides |
+| `tablet-analysis` | The analysis board with two pinned knights, and the three best moves that Stockfish has found |
+| `tablet-coach` | A chess game that has paused after a blunder, and says that it costs the knight on g5 |
+
+`feature` is the feature graphic: a chessboard with a mate threat and a hanging rook, and "Get better at chess, even
+offline".
 
 ## Name (30 characters)
 
