@@ -1,0 +1,13 @@
+{
+  "lines": [
+    {"id": "title", "at": 1.0, "text": "Play. There is always somebody to play against."},
+    {"id": "maia", "at": 5.6, "text": "Maia learned from people, so it plays like one, mistakes included. Pick any rating you like.", "say": "Maya learned from people, so it plays like one, mistakes included. Pick any rating you like."},
+    {"id": "setup", "at": 14.1, "text": "Set up the game your way: any clock, either side, Chess960, or a position of your own.", "say": "Set up the game your way: any clock, either side, Chess nine-sixty, or a position of your own."},
+    {"id": "bots", "at": 22.7, "text": "Eight bots have a character of their own. One attacks, one defends, and one copies your every move."},
+    {"id": "strong", "at": 31.3, "text": "Take on Stockfish, at any level. Or a program that Alan Turing worked out on paper."},
+    {"id": "coach", "at": 39.9, "text": "When you blunder, the game waits. You see why, take it back, and think again."},
+    {"id": "help", "at": 48.5, "text": "You decide how much help there is: comments, hints, an evaluation bar, or nothing at all."},
+    {"id": "friends", "at": 57.6, "text": "Play a friend on the same device. Or sit back, and watch two bots."},
+    {"id": "end", "at": 67.7, "text": "RookLab. Free, and open source.", "say": "Rook Lab. Free, and open source."}
+  ]
+}

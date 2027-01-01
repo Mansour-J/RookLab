@@ -87,6 +87,27 @@ class FilmGame {
   );
 }
 
+/// Lets Lichess answer for the [hero]: with the latest games, and with how the rating has changed.
+void connect() {
+  web.pages['https://lichess.org/api/games/user/'] = filmGames
+      .map((game) => game.online)
+      .take(40)
+      .join('\n');
+  final points = <String, List<List<int>>>{};
+  for (final game in filmGames.reversed) {
+    final [year, month, day] = [
+      for (final part in (game._json['date']! as String).split('.')) int.parse(part),
+    ];
+    final minutes = int.parse((game._json['timeControl']! as String).split('+').first) ~/ 60;
+    final rating = game._json[game.white == hero ? 'whiteRating' : 'blackRating']! as int;
+    // Months begin with 0 there.
+    (points[minutes < 8 ? 'Blitz' : 'Rapid'] ??= []).add([year, month - 1, day, rating]);
+  }
+  web.pages['https://lichess.org/api/user/${hero.toLowerCase()}/rating-history'] = jsonEncode([
+    for (final MapEntry(:key, :value) in points.entries) {'name': key, 'points': value},
+  ]);
+}
+
 extension FilmTester on WidgetTester {
   /// What the app knows.
   ProviderContainer get app => ProviderScope.containerOf(element(find.byType(Scaffold).first));

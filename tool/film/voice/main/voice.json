@@ -1,0 +1,65 @@
+{
+  "title": {
+    "file": "title.opus",
+    "at": 1.0,
+    "seconds": 4.56,
+    "text": "This is RookLab: one app to play chess, and to get better at it.",
+    "words": [["This", 0.0, 0.48], ["is", 0.48, 0.66], ["Rook", 0.66, 0.92], ["Lab:", 0.92, 1.18], ["one", 1.62, 1.84], ["app", 1.84, 2.04], ["to", 2.04, 2.26], ["play", 2.26, 2.48], ["chess,", 2.48, 2.82], ["and", 2.82, 3.42], ["to", 3.42, 3.54], ["get", 3.54, 3.68], ["better", 3.68, 3.92], ["at", 3.92, 4.2], ["it.", 4.2, 4.38]]
+  },
+  "play": {
+    "file": "play.opus",
+    "at": 9.8,
+    "seconds": 13.12,
+    "text": "Play Maia, who learned from people, and makes their mistakes. Choose a rating, a clock, and how much help you want. Take on eight bots, each with a character of its own. Or Stockfish itself.",
+    "words": [["Play", 0.0, 0.76], ["Maya,", 0.76, 1.22], ["who", 1.28, 1.46], ["learned", 1.46, 1.74], ["from", 1.74, 2.02], ["people,", 2.02, 2.36], ["and", 2.36, 2.82], ["makes", 2.82, 3.02], ["their", 3.02, 3.26], ["mistakes.", 3.26, 3.72], ["Choose", 4.7, 4.82], ["a", 4.82, 5.04], ["rating,", 5.04, 5.32], ["a", 5.8, 5.84], ["clock,", 5.84, 6.14], ["and", 6.5, 6.6], ["how", 6.6, 6.78], ["much", 6.78, 6.98], ["help", 6.98, 7.14], ["you", 7.14, 7.34], ["want.", 7.34, 7.7], ["Take", 8.5, 8.64], ["on", 8.64, 8.84], ["eight", 8.84, 9.1], ["bots,", 9.1, 9.44], ["each", 9.78, 9.92], ["with", 9.92, 10.16], ["a", 10.16, 10.3], ["character", 10.3, 10.6], ["of", 10.6, 10.86], ["its", 10.86, 11.0], ["own.", 11.0, 11.28], ["Or", 11.62, 11.76], ["Stockfish", 11.76, 12.34], ["itself.", 12.34, 12.72]]
+  },
+  "extract": {
+    "file": "extract.opus",
+    "at": 27.0,
+    "seconds": 11.68,
+    "text": "Your own games are full of puzzles. Type your name from Lichess or Chess.com, and RookLab finds the chances that you missed. Each of them becomes a puzzle, made just for you.",
+    "words": [["Your", 0.0, 0.66], ["own", 0.66, 0.86], ["games", 0.86, 1.22], ["are", 1.22, 1.46], ["full", 1.46, 1.64], ["of", 1.64, 1.84], ["puzzles.", 1.84, 2.16], ["Type", 2.86, 2.92], ["your", 2.92, 3.1], ["name", 3.1, 3.36], ["from", 3.36, 3.66], ["Lee", 3.66, 4.02], ["Chess,", 4.02, 4.38], ["or", 4.38, 4.58], ["Chess", 4.58, 4.88], ["dot", 4.88, 4.88], ["com,", 4.88, 5.5], ["and", 5.5, 6.08], ["Rook", 6.08, 6.32], ["Lab", 6.32, 6.56], ["finds", 6.56, 6.98], ["the", 6.98, 7.22], ["chances", 7.22, 7.52], ["that", 7.52, 7.84], ["you", 7.84, 8.0], ["missed.", 8.0, 8.24], ["Each", 8.88, 9.0], ["of", 9.0, 9.18], ["them", 9.18, 9.34], ["becomes", 9.34, 9.66], ["a", 9.66, 9.84], ["puzzle,", 9.84, 10.16], ["made", 10.16, 10.6], ["just", 10.6, 10.92], ["for", 10.92, 11.18], ["you.", 11.18, 11.44]]
+  },
+  "offline": {
+    "file": "offline.opus",
+    "at": 44.2,
+    "seconds": 9.76,
+    "text": "Every game gets a full report. Stockfish runs on your own device, so it works without the internet, even on a plane. See where the game turned, and why.",
+    "words": [["Every", 0.0, 0.7], ["game", 0.7, 0.92], ["gets", 0.92, 1.14], ["a", 1.14, 1.32], ["full", 1.32, 1.5], ["report.", 1.5, 1.96], ["Stockfish", 2.76, 3.0], ["runs", 3.0, 3.3], ["on", 3.3, 3.52], ["your", 3.52, 3.64], ["own", 3.64, 3.82], ["device,", 3.82, 4.18], ["so", 4.44, 4.74], ["it", 4.74, 4.88], ["works", 4.88, 5.12], ["without", 5.12, 5.42], ["the", 5.42, 5.64], ["internet,", 5.64, 5.98], ["even", 6.32, 6.52], ["on", 6.52, 6.7], ["a", 6.7, 6.82], ["plane.", 6.82, 7.1], ["See", 7.68, 7.88], ["where", 7.88, 8.04], ["the", 8.04, 8.16], ["game", 8.16, 8.34], ["turned,", 8.34, 8.7], ["and", 9.14, 9.28], ["why.", 9.28, 9.54]]
+  },
+  "woodpecker": {
+    "file": "woodpecker.opus",
+    "at": 57.2,
+    "seconds": 9.28,
+    "text": "Then make it stick. With the Woodpecker method, you solve the same puzzles again and again, faster each time, until you see the answers at once.",
+    "words": [["Then", 0.0, 0.42], ["make", 0.42, 0.68], ["it", 0.68, 0.86], ["stick.", 0.86, 1.2], ["With", 1.98, 2.08], ["the", 2.08, 2.22], ["Woodpecker", 2.22, 2.76], ["method,", 2.76, 3.1], ["you", 3.5, 3.58], ["solve", 3.58, 3.82], ["the", 3.82, 4.02], ["same", 4.02, 4.28], ["puzzles", 4.28, 4.7], ["again", 4.7, 5.16], ["and", 5.16, 5.34], ["again,", 5.34, 5.72], ["faster", 5.86, 6.22], ["each", 6.22, 6.46], ["time,", 6.46, 6.94], ["until", 7.32, 7.6], ["you", 7.6, 7.82], ["see", 7.82, 8.02], ["the", 8.02, 8.16], ["answers", 8.16, 8.46], ["at", 8.46, 8.72], ["once.", 8.72, 9.0]]
+  },
+  "spaced": {
+    "file": "spaced.opus",
+    "at": 70.6,
+    "seconds": 8.0,
+    "text": "Or use spaced repetition. Each puzzle comes back just before you would forget it: after days, then weeks, then months.",
+    "words": [["Or", 0.0, 0.38], ["use", 0.38, 0.76], ["spaced", 0.76, 1.22], ["repetition.", 1.22, 1.92], ["Each", 2.72, 2.72], ["puzzle", 2.72, 3.08], ["comes", 3.08, 3.38], ["back", 3.38, 3.68], ["just", 3.68, 3.98], ["before", 3.98, 4.34], ["you", 4.34, 4.52], ["would", 4.52, 4.66], ["forget", 4.66, 5.0], ["it:", 5.0, 5.32], ["after", 5.46, 5.68], ["days,", 5.68, 6.16], ["then", 6.44, 6.48], ["weeks,", 6.48, 6.84], ["then", 7.26, 7.4], ["months.", 7.4, 7.68]]
+  },
+  "devices": {
+    "file": "devices.opus",
+    "at": 83.9,
+    "seconds": 3.36,
+    "text": "On your phone, your tablet, and your computer.",
+    "words": [["On", 0.0, 0.42], ["your", 0.42, 0.58], ["phone,", 0.58, 0.94], ["your", 1.4, 1.46], ["tablet,", 1.46, 1.8], ["and", 2.24, 2.38], ["your", 2.38, 2.56], ["computer.", 2.56, 2.92]]
+  },
+  "promise": {
+    "file": "promise.opus",
+    "at": 90.9,
+    "seconds": 3.84,
+    "text": "No account. No ads. And nothing to pay.",
+    "words": [["No", 0.0, 0.58], ["account.", 0.58, 1.0], ["No", 1.42, 1.68], ["ads.", 1.68, 2.1], ["And", 2.64, 2.76], ["nothing", 2.76, 3.0], ["to", 3.0, 3.24], ["pay.", 3.24, 3.52]]
+  },
+  "end": {
+    "file": "end.opus",
+    "at": 98.7,
+    "seconds": 3.28,
+    "text": "RookLab. Free, and open source.",
+    "words": [["Rook", 0.0, 0.38], ["Lab.", 0.38, 0.76], ["Free,", 1.28, 1.58], ["and", 1.58, 2.2], ["open", 2.2, 2.46], ["source.", 2.46, 2.84]]
+  }
+}

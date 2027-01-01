@@ -1,0 +1,13 @@
+{
+  "lines": [
+    {"id": "title", "at": 1.0, "text": "Today. The page where your training begins."},
+    {"id": "due", "at": 5.6, "text": "Open RookLab, and it already knows what is due. There is nothing to plan. Just press Start.", "say": "Open Rook Lab, and it already knows what is due. There is nothing to plan. Just press Start."},
+    {"id": "run", "at": 14.1, "text": "Openings, traps and puzzles come back, just when you need to see them again."},
+    {"id": "own", "at": 22.7, "text": "Learn from your own games: repeat your mistakes, and see what to work on first."},
+    {"id": "puzzles", "at": 31.3, "text": "Solve puzzles that match your level. Twelve thousand come with the app."},
+    {"id": "runs", "at": 39.9, "text": "Keep a streak alive. Or see how many you can solve in three minutes."},
+    {"id": "openings", "at": 48.5, "text": "Explore the openings that people really play, and learn the traps to know."},
+    {"id": "progress", "at": 57.6, "text": "And watch your progress: your rating, your strong themes, and the days in a row."},
+    {"id": "end", "at": 67.7, "text": "RookLab. Free, and open source.", "say": "Rook Lab. Free, and open source."}
+  ]
+}

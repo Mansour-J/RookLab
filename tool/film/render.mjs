@@ -6,6 +6,8 @@
 //     node tool/film/render.mjs --sounds             only when the app makes which sound: build/film/cues.json
 //
 // --fps 30 and --from 10 --to 20 are quicker, to try something. --jobs says how many browsers work at once.
+// --film play takes stage/films/play.js instead, and writes to build/film/play. With --cards, this takes the
+// pictures with a text beside them: each one that the page cards.js names.
 import {spawn} from 'node:child_process';
 import {createReadStream} from 'node:fs';
 import {mkdir, mkdtemp, readFile, rm, stat, writeFile} from 'node:fs/promises';
@@ -15,7 +17,6 @@ import {join, normalize, resolve} from 'node:path';
 import {parseArgs} from 'node:util';
 
 const root = resolve(import.meta.dirname, '../..');
-const output = join(root, 'build/film');
 const {values: options} = parseArgs({
   options: {
     fps: {type: 'string', default: '60'},
@@ -24,11 +25,15 @@ const {values: options} = parseArgs({
     jobs: {type: 'string', default: '3'},
     stills: {type: 'string'},
     sounds: {type: 'boolean'},
+    film: {type: 'string', default: ''},
+    cards: {type: 'string'},
     width: {type: 'string', default: '1920'},
     chrome: {type: 'string', default: 'google-chrome'},
     ffmpeg: {type: 'string', default: 'ffmpeg'},
   },
 });
+
+const output = join(root, 'build/film', options.film);
 
 const types = {
   css: 'text/css',
@@ -164,6 +169,17 @@ async function takeStills(address, times) {
   });
 }
 
+/** Each card is a second of its own. They go to build/film/cards, with the names that they have. */
+async function takeCards(address, folder) {
+  const page = await open(address);
+  const names = await page.evaluate('film.names');
+  await page.close();
+  await mkdir(folder, {recursive: true});
+  await share(address, Number(options.jobs), names.length, async (page, index) => {
+    await writeFile(join(folder, `${names[index]}.png`), await page.picture(index + 0.5));
+  });
+}
+
 /** Says how long the film is, and when which sound is made. */
 async function takeCues(address) {
   const page = await open(address);
@@ -214,9 +230,11 @@ async function takeFilm(address) {
 process.on('exit', () => browsers.forEach((browser) => browser.kill()));
 
 const server = await serve();
-const address = `http://127.0.0.1:${server.address().port}/tool/film/stage/index.html`;
+const address = `http://127.0.0.1:${server.address().port}/tool/film/stage/index.html${options.film && `?film=${options.film}`}`;
 await mkdir(output, {recursive: true});
-if (options.stills) {
+if (options.cards) {
+  await takeCards(address, options.cards);
+} else if (options.stills) {
   await takeStills(address, options.stills.split(',').map(Number));
 } else if (options.sounds) {
   await takeCues(address);

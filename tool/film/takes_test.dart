@@ -35,10 +35,7 @@ void main() {
   setUpAll(() => testExecutable(() {}));
 
   take('games', (tester, camera) async {
-    web.pages['https://lichess.org/api/games/user/'] = filmGames
-        .map((game) => game.online)
-        .take(40)
-        .join('\n');
+    connect();
     await tester.openAt('/games');
     await camera.roll(0.4);
     await camera.tap(find.text('Add a player'));
@@ -47,7 +44,7 @@ void main() {
     await camera.type(hero);
     await camera.roll(0.2);
     camera.mark('show');
-    await camera.tap(find.text('Show the player'));
+    await camera.tap(find.widgetWithText(FilledButton, 'Add'));
     await camera.settle();
     camera.mark('games');
     await camera.roll(0.6);
@@ -57,17 +54,12 @@ void main() {
   });
 
   take('report', screen: Screens.tabletSideways, (tester, camera) async {
-    web.pages['https://lichess.org/api/games/user/'] = filmGames
-        .map((game) => game.online)
-        .take(40)
-        .join('\n');
+    connect();
     tester.keep(filmGames.skip(1));
     await tester.openAt('/games/players/lichess/$hero');
-    await tester.drag(find.byType(CustomScrollView), const Offset(0, -520));
-    await tester.pumpAndSettle();
     await camera.roll(0.5);
     camera.mark('open');
-    await camera.tap(find.text('PawnStormPete').first);
+    await camera.tap(find.textContaining('PawnStormPete', findRichText: true).first);
     await camera.roll(2.6);
     camera.mark('chart');
     final chart = tester.getRect(find.byType(EvaluationChart));
@@ -446,7 +438,8 @@ void main() {
   });
 
   // What the hero plays as White, from the games that are in the app.
-  take('played', screen: Screens.tabletSideways, (tester, camera) async {
+  take('played', (tester, camera) async {
+    connect();
     tester.keep(filmGames);
     await tester.openAt('/games/players/lichess/$hero/plays');
     await camera.wait(1);
@@ -457,6 +450,7 @@ void main() {
         of: find.byType(BookMoves).first,
         matching: find.textContaining(figurine(move), findRichText: true),
       );
+      await tester.ensureVisible(row.first);
       await camera.tap(row.first);
       await camera.roll(0.45);
     }
@@ -552,23 +546,3 @@ void main() {
     }
   });
 }
-
-/// Films what happens.
-void take(
-  String name,
-  Future<void> Function(WidgetTester tester, Camera camera) scene, {
-  Size screen = Screens.phone,
-  Map<PreferenceKey, Object> preferences = const {},
-  int seed = 1,
-  String? only,
-}) => act(
-  name,
-  (tester, camera) async {
-    await scene(tester, camera);
-    camera.cut();
-  },
-  screen: screen,
-  preferences: preferences,
-  seed: seed,
-  only: only,
-);

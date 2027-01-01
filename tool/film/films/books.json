@@ -1,0 +1,13 @@
+{
+  "lines": [
+    {"id": "title", "at": 1.0, "text": "Books, and puzzle sets. For everything worth remembering."},
+    {"id": "book", "at": 5.6, "text": "Open a chess book, and the board follows the text. Three of them are free."},
+    {"id": "guess", "at": 14.1, "text": "Do not just read on. Guess the next move, and see whether the master played it."},
+    {"id": "set", "at": 22.7, "text": "Then make a set of puzzles. Choose the themes, how hard they are, and how many."},
+    {"id": "pecker", "at": 31.3, "text": "The Woodpecker method repeats the same set, again and again, faster each time."},
+    {"id": "cycles", "at": 39.9, "text": "Every cycle shows how far you have come, until you see the answers at once."},
+    {"id": "rhythm", "at": 48.5, "text": "With spaced repetition, each puzzle has its own rhythm. It comes back after days, then weeks, then months."},
+    {"id": "memory", "at": 57.6, "text": "You see what comes next, how much you remember, and which puzzles keep slipping."},
+    {"id": "end", "at": 67.7, "text": "RookLab. Free, and open source.", "say": "Rook Lab. Free, and open source."}
+  ]
+}

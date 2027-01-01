@@ -1,0 +1,13 @@
+{
+  "lines": [
+    {"id": "title", "at": 1.0, "text": "This is RookLab: one app to play chess, and to get better at it.", "say": "This is Rook Lab: one app to play chess, and to get better at it."},
+    {"id": "play", "at": 9.8, "text": "Play Maia, who learned from people, and makes their mistakes. Choose a rating, a clock, and how much help you want. Take on eight bots, each with a character of its own. Or Stockfish itself.", "say": "Play Maya, who learned from people, and makes their mistakes. Choose a rating, a clock, and how much help you want. Take on eight bots, each with a character of its own. Or Stockfish itself."},
+    {"id": "extract", "at": 27.0, "text": "Your own games are full of puzzles. Type your name from Lichess or Chess.com, and RookLab finds the chances that you missed. Each of them becomes a puzzle, made just for you.", "say": "Your own games are full of puzzles. Type your name from Lee Chess, or Chess dot com, and Rook Lab finds the chances that you missed. Each of them becomes a puzzle, made just for you."},
+    {"id": "offline", "at": 44.2, "text": "Every game gets a full report. Stockfish runs on your own device, so it works without the internet, even on a plane. See where the game turned, and why."},
+    {"id": "woodpecker", "at": 57.2, "text": "Then make it stick. With the Woodpecker method, you solve the same puzzles again and again, faster each time, until you see the answers at once."},
+    {"id": "spaced", "at": 70.6, "text": "Or use spaced repetition. Each puzzle comes back just before you would forget it: after days, then weeks, then months."},
+    {"id": "devices", "at": 83.9, "text": "On your phone, your tablet, and your computer."},
+    {"id": "promise", "at": 90.9, "text": "No account. No ads. And nothing to pay."},
+    {"id": "end", "at": 98.7, "text": "RookLab. Free, and open source.", "say": "Rook Lab. Free, and open source."}
+  ]
+}

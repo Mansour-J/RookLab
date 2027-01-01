@@ -1,4 +1,5 @@
 // What the takes of the film and the pictures of the website have in common.
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:dartchess/dartchess.dart' show NormalMove, Side;
@@ -26,6 +27,7 @@ import 'package:rooklab/training/traps.dart';
 import '../../test/support/app.dart';
 import 'camera.dart';
 import 'crew.dart';
+import 'sets.dart';
 
 /// Morphy's opera game, with some notes.
 const operaGame = '''
@@ -245,6 +247,9 @@ Future<void> trainForWeeks(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// The names in the environment, if only some of the scenes are wanted: TAKES=maia,bots.
+final _wanted = Platform.environment['TAKES']?.split(',');
+
 /// Starts the app on a [screen], as it is after the installation except for [preferences], and does
 /// something with it. With [only], the puzzle with this name is the next one.
 void act(
@@ -254,7 +259,7 @@ void act(
   Map<PreferenceKey, Object> preferences = const {},
   int seed = 1,
   String? only,
-}) => testWidgets(name, (tester) async {
+}) => testWidgets(name, skip: !(_wanted?.contains(name) ?? true), (tester) async {
   // Tests draw black outlines instead.
   debugDisableShadows = false;
   if (screen == window) debugDefaultTargetPlatformOverride = TargetPlatform.linux;
@@ -282,3 +287,50 @@ void act(
   debugDisableShadows = true;
   debugDefaultTargetPlatformOverride = null;
 });
+
+/// Goes on to the next exercise, if that does not come by itself.
+Future<void> goOn(WidgetTester tester, Camera camera) async {
+  final before = tester.widget<ExerciseView>(find.byType(ExerciseView)).key;
+  final next = find.widgetWithText(FilledButton, 'Next puzzle');
+  final other = find.widgetWithText(FilledButton, 'Next');
+  for (final button in [next, other]) {
+    if (button.hitTestable().evaluate().isEmpty) continue;
+    await camera.tap(button.hitTestable().first);
+    await camera.settle(most: 0.8);
+    return;
+  }
+  for (var tries = 0; tries < 120; tries++) {
+    await camera.roll(1 / Camera.rate);
+    final now = find.byType(ExerciseView).evaluate().firstOrNull?.widget;
+    if (now is! ExerciseView || now.key != before || !now.exercise.isDone && tries > 80) return;
+  }
+}
+
+/// Everything that somebody has who trains on most days: analysed games, two sets, openings and traps.
+Future<void> keepEverything(WidgetTester tester) async {
+  connect();
+  tester.keep(filmGames.take(12));
+  await trainForWeeks(tester);
+  await keepWoodpecker(tester);
+  await keepSpaced(tester);
+}
+
+/// Films what happens.
+void take(
+  String name,
+  Future<void> Function(WidgetTester tester, Camera camera) scene, {
+  Size screen = Screens.phone,
+  Map<PreferenceKey, Object> preferences = const {},
+  int seed = 1,
+  String? only,
+}) => act(
+  name,
+  (tester, camera) async {
+    await scene(tester, camera);
+    camera.cut();
+  },
+  screen: screen,
+  preferences: preferences,
+  seed: seed,
+  only: only,
+);
