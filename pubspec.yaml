@@ -1,7 +1,7 @@
 name: rooklab
 description: An open-source chess improvement app. No accounts, no ads, works offline.
 publish_to: none
-version: 1.15.0+34
+version: 1.15.1+35
 
 environment:
   sdk: ^3.13.0
