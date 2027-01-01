@@ -1,0 +1,34 @@
+@font-face { font-family: Atkinson; src: url(../../assets/fonts/AtkinsonHyperlegibleNext-Variable.ttf); font-weight: 200 800; }
+* { box-sizing: border-box; margin: 0; }
+body { position: relative; overflow: hidden; height: 100vh; font-family: Atkinson, sans-serif; color: #fff; }
+
+/* A chessboard that goes on from one picture to the next. */
+.back { position: absolute; inset: 0; background:
+  radial-gradient(900px 620px at 50% 0, color-mix(in srgb, var(--dark) 78%, transparent), transparent),
+  radial-gradient(1000px 1000px at 50% 62%, color-mix(in srgb, var(--glow) 62%, transparent), transparent 72%),
+  repeating-conic-gradient(var(--light) 0 25%, var(--dark) 0 50%) calc(var(--index) * -1080px) 0 / 720px 720px; }
+.back::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 70%, color-mix(in srgb, var(--dark) 60%, #000a)); }
+
+h1 { position: absolute; left: 0; right: 0; top: 74px; text-align: center; font-size: 122px; line-height: .98; font-weight: 780; letter-spacing: -.035em; white-space: pre-line; filter: drop-shadow(0 5px 18px #0006); }
+h1 em { font-style: normal; color: transparent; background: linear-gradient(#fff3cf 12%, var(--accent) 48%, #f0a93a 96%); background-clip: text; }
+.says { position: absolute; left: 0; right: 0; text-align: center; font-size: 47px; line-height: 1.16; font-weight: 560; letter-spacing: -.01em; color: #fffd; white-space: pre-line; text-shadow: 0 2px 16px #0006; }
+
+.scene { position: absolute; inset: 0; perspective: 2600px; }
+.screen { position: absolute; overflow: hidden; border-radius: 54px; background: #000;
+  box-shadow: 0 0 0 3px #ffffff40, 0 70px 120px -10px #000b, 0 26px 50px #0008; }
+.part { background: #000; box-shadow: 0 0 0 3px #ffffff4d, 0 12px 60px #000a, 0 6px 16px #0008; }
+.screen img, .part img { position: absolute; display: block; }
+.board { position: absolute; border-radius: 16px; display: block; box-shadow: 0 50px 100px #000b, 0 16px 34px #0009; }
+
+
+.label { position: absolute; display: flex; align-items: center; gap: 10px; height: 72px; padding: 0 28px 0 0; border-radius: 36px;
+  font-size: 42px; font-weight: 740; letter-spacing: -.015em; white-space: nowrap; box-shadow: 0 0 0 4px #fff, 0 18px 40px #000a, 0 5px 12px #0008; }
+.label.left { flex-direction: row-reverse; padding: 0 0 0 28px; }
+.label img { width: 72px; height: 72px; border-radius: 50%; }
+
+.feature .back { background:
+  radial-gradient(520px 420px at 72% 50%, color-mix(in srgb, var(--glow) 60%, transparent), transparent 76%),
+  repeating-conic-gradient(var(--light) 0 25%, var(--dark) 0 50%) 0 0 / 250px 250px; }
+.feature h1 { left: 52px; top: 138px; text-align: left; }
+.label.small { flex-direction: row-reverse; height: 40px; padding: 0 0 0 16px; border-radius: 20px; font-size: 23px; gap: 6px; box-shadow: 0 0 0 2.5px #fff, 0 9px 20px #000a; }
+.label.small img { width: 40px; height: 40px; }
