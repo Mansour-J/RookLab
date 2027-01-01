@@ -328,6 +328,27 @@ void main() {
     expect(await tester.takeTold(), ['app:download_finish {download: stockfish, outcome: done}']);
   });
 
+  _testEvent(EventKind.downloadFinish, 'says that the app was closed in the middle', (
+    tester,
+  ) async {
+    savedTexts['statistics.json'] = _somebody;
+    await tester.startApp(
+      onBoard: false,
+      postHog: _postHog,
+      downloads: FakeDownloads({Download.maia})..cutOff.add(Download.puzzlesAll),
+    );
+    // The app counts this while it is loaded, which the clock of the test knows nothing about. So it does not wait.
+    await tester.changeLifecycle([AppLifecycleState.inactive]);
+    expect(
+      await tester.takeTold(),
+      unorderedEquals([
+        'app:visit_start {days_of_use: 30+}',
+        'app:download_finish {download: puzzles_all, outcome: failed}',
+        'app:action_fail {part: download, problem: app_closed}',
+      ]),
+    );
+  });
+
   _testEvent(EventKind.downloadFinish, 'knows whoever goes back from who waits', (tester) async {
     final downloads = FakeDownloads();
     await tester.startCounted(downloads: downloads);

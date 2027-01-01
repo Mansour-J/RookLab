@@ -351,6 +351,20 @@ void main() {
       expect(downloads.running, isEmpty);
     });
 
+    testWidgets('say that the app was closed in the middle', (tester) async {
+      final downloads = await open(tester);
+      downloads.cutOff.add(Download.puzzlesAll);
+      tester.container().invalidate(downloadsProvider);
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('RookLab was closed before everything had arrived'),
+        findsOneWidget,
+      );
+      await tester.tapAndSettle(find.byTooltip('Download Lichess 6M'));
+      expect(find.textContaining('RookLab was closed'), findsNothing);
+      expect(downloads.running, {Download.puzzlesAll});
+    });
+
     testWidgets('can be brought up to date', (tester) async {
       final downloads = await open(tester);
       await tester.container().read(puzzleCollectionProvider.notifier).select(Download.puzzles1m);

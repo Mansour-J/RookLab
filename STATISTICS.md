@@ -145,7 +145,7 @@ These are all the values that there are.
 | `outcome` | `done`, `failed`, `cancelled`, `refused` | `refused`: they did not want it when RookLab asked |
 | `part` | `download`, `engine`, `maia`, `update`, `storage`, `feedback`, `lichess`, `chess_com` | What did not work |
 | `place` | `training`, `report` | Where the exercise was |
-| `problem` | `no_such_player`, `not_connected`, `too_many_requests`, `site_failed`, `wrong_file`, `no_room`, `not_saved`, `odd_answer`, `other_window`, `not_replaced`, `not_started`, `broken`, `refused`, `failed` | The kinds of problems that the code tells apart, never a message. `failed` is all that is known about the others |
+| `problem` | `no_such_player`, `not_connected`, `too_many_requests`, `site_failed`, `wrong_file`, `no_room`, `not_saved`, `app_closed`, `odd_answer`, `other_window`, `not_replaced`, `not_started`, `broken`, `refused`, `failed` | The kinds of problems that the code tells apart, never a message. `app_closed`: the app ended in the middle of a download, which it finds out at the next start. `failed` is all that is known about the others |
 | `result` | `won`, `lost`, `drawn`, `unfinished` | `unfinished`: they left the game for another |
 | `score` | `0-4`, `5-9`, `10-19`, `20-39`, `40+` | |
 | `source` | `lichess`, `chess_com`, `file` | |
@@ -158,6 +158,8 @@ These are all the values that there are.
   device has no connection for more than 14 days, if more than 200 events wait, or if nobody opens the app again.
 - Versions 1.9.0 to 1.11.0 dropped what they could not send for lack of a connection. If that was the first
   `app:visit_start` of somebody, the charts on new and returning people leave them out.
+- Up to version 1.15.0, a download also failed with `not_connected` if somebody on a phone turned to another app for
+  more than a few seconds. Since then, it goes on when they are back.
 - Whoever switches the statistics off is missing from then on, and nobody knows how many do.
 - What somebody did with version 1.8.0 or an older one is not known, only for about how long they have had the app.
 - Somebody with two devices counts as two people, and so does whoever switches the statistics off and on again.

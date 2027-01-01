@@ -104,7 +104,13 @@ class Downloads extends Notifier<Map<Download, DownloadStatus>> {
     final store = ref.watch(downloadStoreProvider);
     return {
       for (final download in Download.values)
-        download: builtIn.contains(download) ? const BuiltIn() : _statusIn(store, download),
+        download: builtIn.contains(download)
+            ? const BuiltIn()
+            : _statusIn(
+                store,
+                download,
+                store.wasCutOff(download) ? DownloadProblem.appClosed : null,
+              ),
     };
   }
 

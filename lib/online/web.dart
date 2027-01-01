@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/widgets.dart'
+    show AppLifecycleListener, AppLifecycleState, WidgetsBinding, visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/online/online_game.dart';
 
@@ -50,16 +52,81 @@ bool _staysSafe(Uri address, HttpClientResponse response) =>
     !address.isScheme('https') ||
     response.redirects.every((it) => !it.location.hasScheme || it.location.isScheme('https'));
 
+/// Whether this is what was asked for. A site may also send the whole file again.
+bool _beginsAt(int start, HttpClientResponse response) => start == 0
+    ? response.statusCode == HttpStatus.ok
+    : response.statusCode == HttpStatus.partialContent &&
+          (response.headers.value(HttpHeaders.contentRangeHeader) ?? '').startsWith(
+            'bytes $start-',
+          );
+
 /// How long a download may stand still.
 const _patience = Duration(seconds: 30);
 
+/// How long to wait before each attempt to get the rest of a file. If nothing arrives after the last one, there
+/// is no connection.
+const _pauses = [
+  Duration(seconds: 1),
+  Duration(seconds: 2),
+  Duration(seconds: 4),
+  Duration(seconds: 8),
+];
+
 /// Throws an [OnlineException] if the file cannot be had.
-Stream<List<int>> fetchFile(Uri address) async* {
+///
+/// If the connection is lost in the middle, this goes on where it was. That happens often on phones: a few
+/// seconds after the user has turned to another app, or the screen has gone dark, the system closes all
+/// connections. Then this waits until the user is back.
+Stream<List<int>> fetchFile(
+  Uri address, {
+  @visibleForTesting List<Duration> pauses = _pauses,
+}) async* {
+  var received = 0;
+  var wasAway = false;
+  var attempts = 0;
+  while (true) {
+    try {
+      await for (final bytes in _fetchFrom(address, received)) {
+        received += bytes.length;
+        attempts = 0;
+        yield bytes;
+      }
+      return;
+    } on OnlineException catch (error) {
+      if (error.problem != OnlineProblem.notConnected) rethrow;
+      if (await _waitForUser()) {
+        wasAway = true;
+        attempts = 0;
+      } else if (attempts == pauses.length || (received == 0 && !wasAway)) {
+        // Whoever has no connection at all hears of it at once.
+        rethrow;
+      }
+    }
+    await Future<void>.delayed(pauses[attempts++]);
+  }
+}
+
+/// If the user has turned away from the app on a phone, this waits until they are back, and returns true. On
+/// computers an app is never paused, and keeps its connections.
+Future<bool> _waitForUser() async {
+  if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.paused) return false;
+  final isBack = Completer<void>();
+  final listener = AppLifecycleListener(onShow: isBack.complete);
+  await isBack.future;
+  listener.dispose();
+  return true;
+}
+
+/// The file from the byte at [start] on.
+Stream<List<int>> _fetchFrom(Uri address, int start) async* {
   final web = Web();
   try {
     final request = await web._client.getUrl(address).timeout(_patience);
+    // Not packed for the way, or [start] would be a place in something else.
+    request.headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
+    if (start > 0) request.headers.set(HttpHeaders.rangeHeader, 'bytes=$start-');
     final response = await request.close().timeout(_patience);
-    if (response.statusCode != HttpStatus.ok || !_staysSafe(address, response)) {
+    if (!_beginsAt(start, response) || !_staysSafe(address, response)) {
       throw const OnlineException(OnlineProblem.siteFailed);
     }
     // Not `yield*`, which passes on errors without throwing them here.
