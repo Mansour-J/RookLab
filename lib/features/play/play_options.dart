@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/design/accents.dart';
 import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/features/play/game_switches.dart';
 import 'package:rooklab/features/play/help_switches.dart';
@@ -36,6 +37,8 @@ class _MarksLink extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return ListTile(
+      // So that it stands out from the switches below it. The board has the same icon for this.
+      leading: const AccentIcon(Icons.tips_and_updates_outlined, accent: Accent.amber),
       title: Text(l10n.marks),
       subtitle: Text(l10n.explainMarks),
       trailing: const Icon(Icons.chevron_right),
