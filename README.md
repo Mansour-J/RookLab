@@ -9,7 +9,7 @@ switch that off in the settings, but never sends your name, your games or what y
 ![The board on a desktop](site/img/desktop-engine-2000.webp)
 
 **[Download RookLab](https://rooklab.mansour.co.nz/download.html)** for Android, Windows, macOS or Linux. The
-page also says how to install it. [A film](https://rooklab.mansour.co.nz) shows what the app does.
+page also says how to install it. [Films](https://rooklab.mansour.co.nz) show what the app does.
 
 RookLab is being built one [release](ROADMAP.md) at a time. **This is what it does today:**
 

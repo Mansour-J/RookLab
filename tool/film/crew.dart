@@ -11,7 +11,6 @@ import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/library/game_analysis.dart';
-import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/online/players.dart';
 
@@ -111,9 +110,6 @@ void connect() {
 extension FilmTester on WidgetTester {
   /// What the app knows.
   ProviderContainer get app => ProviderScope.containerOf(element(find.byType(Scaffold).first));
-
-  /// The identifier of the latest game.
-  String get firstGame => app.read(gameLibraryProvider).first.id;
 
   /// Gives the app what the [hero] has in it: [games] that are analysed. Returns their identifiers.
   List<String> keep(Iterable<FilmGame> games) {

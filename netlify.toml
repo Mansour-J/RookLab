@@ -1,8 +1,16 @@
-# The website: plain files in site/, with nothing to build. Netlify publishes what is on main.
+# The website: plain files in site/. Netlify publishes what is on main. Only the films come from elsewhere: they would
+# make the repository larger for good, so they are in a release on GitHub.
 [build]
   publish = "site"
+  command = "bash tool/film/fetch.sh"
   # Only when it has changed.
-  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- site netlify.toml"
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- site netlify.toml tool/film/fetch.sh tool/film/films.sha256"
+
+# The film of 1.10.0, which other sites may still link to.
+[[redirects]]
+  from = "/film/rooklab.mp4"
+  to = "/film/main.mp4"
+  status = 302
 
 [[headers]]
   for = "/*"

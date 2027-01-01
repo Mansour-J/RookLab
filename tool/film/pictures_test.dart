@@ -61,14 +61,6 @@ void main() {
 
   _picture('phone-insights', (tester, camera) => _openInsights(tester));
 
-  _picture('phone-progress', (tester, camera) => _openInsights(tester, part: 'Over time'));
-
-  _picture('phone-training', (tester, camera) async {
-    tester.keep(filmGames.take(5));
-    await trainForWeeks(tester);
-    await tester.openAt('/training');
-  });
-
   _picture('phone-puzzle', only: 'uOZqs', (tester, camera) => _solvePuzzle(tester, camera));
 
   _picture('phone-storm', seed: 3, (tester, camera) async {
@@ -105,6 +97,7 @@ void main() {
   });
 
   _picture('phone-played', (tester, camera) async {
+    connect();
     tester.keep(filmGames);
     await tester.openAt('/games/players/lichess/$hero/plays');
     final board = tester.app.read(
@@ -189,6 +182,7 @@ void main() {
   _picture('desktop-report', screen: window, (tester, camera) => _openReport(tester));
 
   _picture('desktop-games', screen: window, (tester, camera) async {
+    connect();
     tester.keep(filmGames);
     await tester.openAt('/games/players/lichess/$hero');
   });
@@ -274,13 +268,14 @@ const _boards = [
 ];
 
 Future<void> _openReport(WidgetTester tester) async {
-  tester.keep(filmGames);
-  await tester.openAt('/games/${tester.firstGame}');
-  tester.app.read(reportProvider(tester.firstGame).notifier).goToMove(_blunder);
+  final [lost, ...] = tester.keep(filmGames);
+  await tester.openAt('/games/$lost');
+  tester.app.read(reportProvider(lost).notifier).goToMove(_blunder);
   await tester.pumpAndSettle();
 }
 
 Future<void> _openInsights(WidgetTester tester, {String? part}) async {
+  connect();
   tester.keep(filmGames);
   await tester.openAt('/games/insights');
   if (part == null) return;

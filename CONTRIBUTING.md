@@ -88,7 +88,8 @@ new one needs a release before the app can point to it.
 [rooklab.mansour.co.nz](https://rooklab.mansour.co.nz) is the folder `site`: plain HTML and CSS, without
 scripts and without anything from other sites. Netlify publishes it when it changes on `main`. The header and the
 footer are the same on every page, so change them on all of them. When the app looks different, take the pictures
-again, as [tool/film/README.md](tool/film/README.md) explains. It also says how the film was made.
+again, as [tool/film/README.md](tool/film/README.md) explains. It also says how the films were made. They are a
+[release of their own](https://github.com/Mansour-J/RookLab/releases/tag/films-2027-01), from which Netlify gets them.
 
 ## Making a release
 
