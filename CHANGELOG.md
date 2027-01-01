@@ -4,6 +4,43 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.15.0] - 2027-01-01
+
+### Added
+
+- "Learn from your own games", a page for everything about them: your mistakes to repeat, your last game, what to work
+  on first, and puzzles from your games. Enter your name on Lichess or Chess.com right there. It looks for new games
+  when you open it
+- Whoever is new is asked where to start: with a puzzle, a game, an opening, your own games or the board
+- After everything that is due, "Start" offers the new puzzles of a set, and the next cycle of Woodpecker
+- Progress says which themes are worth practising and which go well, and each of them leads to puzzles about it
+- Games can be chosen in a list, to analyse or delete several at once
+- The reason for a mistake also says when the best answer threatens mate, or to win a piece that cannot be saved
+
+### Changed
+
+- The first page is called "Today", and is short: what is due comes first, and everything else has one row each
+- All sets for Woodpecker and spaced repetition are on one page. A new one needs only two taps, and everything about it
+  can still be chosen
+- The page of a player starts with the games, by day. What they say, the openings and the ratings are tabs beside them,
+  and a filter is for all of them
+- In exercises, the question, the board and the button always stay in the same place. On phones, the board is as wide as
+  the screen
+- Before you ask for a hint, the button says what it costs
+- For spaced repetition you choose how much there is to do each day, instead of how many puzzles you learn at the same
+  time
+- What stands out in your games is said in fewer and plainer words
+- "Threats and key elements" has an icon in the settings for while you play, so that it is easier to find
+- On tablets, the board for Woodpecker and spaced repetition is as large as for other puzzles
+
+### Fixed
+
+- Going back from a game leads to the exercise that it was opened from, as it was
+- Games have the day on which they were played where you are, also when they come from a file
+- A second tap on the button of an exercise no longer skips the next one
+- Your puzzle rating is shown only once there have been enough puzzles for it to say something
+- Long titles of pages are no longer cut off
+
 ## [1.14.0] - 2026-12-31
 
 After this update, an older version of RookLab can no longer open your games. If you may want to go back, make a

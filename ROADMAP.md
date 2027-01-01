@@ -41,13 +41,14 @@ screens.
 | 23. Electronic boards | not decided | planned |
 | 24. Your openings | 1.10.0 | done |
 | 25. Your repertoire | 1.11.0 | done |
-| 26. Endgames and better reports | 1.15.0 | planned |
-| 27. More engines and boards | 1.16.0 | planned |
-| 28. Languages | 1.17.0 | planned |
-| 29. Reference games | 1.18.0 | planned |
+| 26. Endgames and better reports | 1.16.0 | planned |
+| 27. More engines and boards | 1.17.0 | planned |
+| 28. Languages | 1.18.0 | planned |
+| 29. Reference games | 1.19.0 | planned |
 | 30. Finding your way | 1.12.0 | done |
 | 31. Woodpecker | 1.13.0 | done |
 | 32. Spaced repetition | 1.14.0 | done |
+| 33. Today, and a page for your own games | 1.15.0 | done |
 
 ## Release 7: What your games tell you
 
@@ -211,6 +212,14 @@ Left out on purpose: looking up endgames in a tablebase for the puzzles, because
 - Sets about several themes, also for Woodpecker
 
 [docs/spaced-repetition-plan.md](docs/spaced-repetition-plan.md) has the details.
+
+## Release 33: Today, and a page for your own games
+
+- A short first page that begins with what is due, and one page for everything about the games of the user
+- One page for all sets of puzzles, where a new one needs two taps, and the page of a player with tabs
+- Exercises in which the question, the board and the button stay in their places
+
+[docs/ux-review-1.14.0.md](docs/ux-review-1.14.0.md) has the reasons.
 
 ## Later
 
