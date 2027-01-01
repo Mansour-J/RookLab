@@ -8,6 +8,10 @@
 </head>
 <body>
 <main id="stage"></main>
-<script type="module" src="film.js"></script>
+<script type="module">
+// The film of the website, or one of films/: index.html?film=play
+const film = new URLSearchParams(location.search).get('film');
+await import(film ? `./films/${film}.js` : './film.js');
+</script>
 </body>
 </html>

@@ -71,6 +71,9 @@ function apply({element, values}, time) {
   }
 }
 
+/** Whether a moment of a take is shown evenly is up to the film. This is how long it is in seconds. */
+export const lengthOf = (take) => takes[take].frames.length / takes[take].rate;
+
 /** The size of a square of the stage. It is eight squares wide, as a chessboard is. */
 export const square = 240;
 
@@ -223,7 +226,8 @@ export async function begin(seconds) {
   const asked = new URLSearchParams(location.search);
   if (!asked.has('play')) return seek(Number(asked.get('at') ?? 0));
   // To watch it here: index.html?play, once the sound is mixed.
-  const audio = new Audio('/build/film/sound.wav');
+  const film = asked.get('film');
+  const audio = new Audio(film ? `/build/film/${film}/sound.wav` : '/build/film/sound.wav');
   audio.controls = true;
   document.body.append(audio);
   for (;;) {

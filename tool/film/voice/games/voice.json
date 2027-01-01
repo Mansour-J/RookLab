@@ -1,0 +1,65 @@
+{
+  "title": {
+    "file": "title.opus",
+    "at": 1.0,
+    "seconds": 3.12,
+    "text": "Games. Your own are the best teachers.",
+    "words": [["Games.", 0.0, 0.76], ["Your", 1.48, 1.54], ["own", 1.54, 1.82], ["are", 1.82, 1.98], ["the", 1.98, 2.1], ["best", 2.1, 2.3], ["teachers.", 2.3, 2.74]]
+  },
+  "add": {
+    "file": "add.opus",
+    "at": 5.6,
+    "seconds": 7.44,
+    "text": "Type a name from Lichess or Chess.com, and the games are there. Or open a PGN file.",
+    "words": [["Type", 0.0, 0.64], ["a", 0.64, 0.8], ["name", 0.8, 1.0], ["from", 1.0, 1.28], ["Lee", 1.28, 1.52], ["Chess,", 1.52, 1.9], ["or", 1.9, 2.52], ["Chess", 2.52, 2.84], ["dot", 2.84, 2.84], ["com,", 2.84, 3.48], ["and", 3.48, 4.02], ["the", 4.02, 4.14], ["games", 4.14, 4.38], ["are", 4.38, 4.62], ["there.", 4.62, 5.1], ["Or", 5.36, 5.66], ["open", 5.66, 5.98], ["a", 5.98, 6.14], ["P", 6.14, 6.34], ["G", 6.34, 6.54], ["N", 6.54, 6.74], ["file.", 6.74, 7.18]]
+  },
+  "player": {
+    "file": "player.opus",
+    "at": 14.1,
+    "seconds": 6.4,
+    "text": "Every player has a page: filter the games, see what they play, and how their rating moves.",
+    "words": [["Every", 0.0, 0.6], ["player", 0.6, 0.92], ["has", 0.92, 1.16], ["a", 1.16, 1.34], ["page:", 1.34, 1.76], ["filter", 2.36, 2.44], ["the", 2.44, 2.68], ["games,", 2.68, 3.08], ["see", 3.6, 3.72], ["what", 3.72, 3.9], ["they", 3.9, 4.08], ["play,", 4.08, 4.42], ["and", 4.92, 5.06], ["how", 5.06, 5.22], ["their", 5.22, 5.38], ["rating", 5.38, 5.64], ["moves.", 5.64, 6.04]]
+  },
+  "report": {
+    "file": "report.opus",
+    "at": 22.7,
+    "seconds": 6.0,
+    "text": "Stockfish goes through every move. It runs on your device, so it needs no internet.",
+    "words": [["Stockfish", 0.0, 0.94], ["goes", 0.94, 1.24], ["through", 1.24, 1.58], ["every", 1.58, 1.92], ["move.", 1.92, 2.28], ["It", 2.9, 2.96], ["runs", 2.96, 3.2], ["on", 3.2, 3.48], ["your", 3.48, 3.64], ["device,", 3.64, 4.06], ["so", 4.4, 4.62], ["it", 4.62, 4.76], ["needs", 4.76, 5.02], ["no", 5.02, 5.3], ["internet.", 5.3, 5.64]]
+  },
+  "why": {
+    "file": "why.opus",
+    "at": 31.3,
+    "seconds": 4.8,
+    "text": "You see where the game turned, why the move was wrong, and what was better.",
+    "words": [["You", 0.0, 0.5], ["see", 0.5, 0.74], ["where", 0.74, 0.92], ["the", 0.92, 1.06], ["game", 1.06, 1.26], ["turned,", 1.26, 1.74], ["why", 2.18, 2.56], ["the", 2.56, 2.72], ["move", 2.72, 2.92], ["was", 2.92, 3.12], ["wrong,", 3.12, 3.48], ["and", 3.76, 3.86], ["what", 3.86, 4.02], ["was", 4.02, 4.24], ["better.", 4.24, 4.5]]
+  },
+  "practice": {
+    "file": "practice.opus",
+    "at": 39.9,
+    "seconds": 4.72,
+    "text": "Then try again: the same position, and a better move to find.",
+    "words": [["Then", 0.0, 0.66], ["try", 0.66, 0.96], ["again:", 0.96, 1.38], ["the", 1.38, 1.84], ["same", 1.84, 2.08], ["position,", 2.08, 2.56], ["and", 2.56, 3.28], ["a", 3.28, 3.44], ["better", 3.44, 3.64], ["move", 3.64, 3.9], ["to", 3.9, 4.12], ["find.", 4.12, 4.46]]
+  },
+  "insights": {
+    "file": "insights.opus",
+    "at": 48.5,
+    "seconds": 6.16,
+    "text": "After ten games, a pattern appears: what costs you points, and what to work on first.",
+    "words": [["After", 0.0, 0.62], ["ten", 0.62, 0.9], ["games,", 0.9, 1.38], ["a", 1.72, 1.94], ["pattern", 1.94, 2.2], ["appears:", 2.2, 2.68], ["what", 3.18, 3.38], ["costs", 3.38, 3.7], ["you", 3.7, 3.94], ["points,", 3.94, 4.26], ["and", 4.76, 4.86], ["what", 4.86, 5.0], ["to", 5.0, 5.14], ["work", 5.14, 5.32], ["on", 5.32, 5.54], ["first.", 5.54, 5.86]]
+  },
+  "own": {
+    "file": "own.opus",
+    "at": 57.6,
+    "seconds": 4.64,
+    "text": "And the chances that you missed become puzzles, made from your own games.",
+    "words": [["And", 0.0, 0.62], ["the", 0.62, 0.74], ["chances", 0.74, 1.0], ["that", 1.0, 1.36], ["you", 1.36, 1.52], ["missed", 1.52, 1.8], ["become", 1.8, 2.16], ["puzzles,", 2.16, 2.74], ["made", 2.74, 3.32], ["from", 3.32, 3.54], ["your", 3.54, 3.68], ["own", 3.68, 3.92], ["games.", 3.92, 4.32]]
+  },
+  "end": {
+    "file": "end.opus",
+    "at": 67.7,
+    "seconds": 3.44,
+    "text": "RookLab. Free, and open source.",
+    "words": [["Rook", 0.0, 0.54], ["Lab.", 0.54, 1.08], ["Free,", 1.54, 1.88], ["and", 1.88, 2.54], ["open", 2.54, 2.8], ["source.", 2.8, 3.14]]
+  }
+}

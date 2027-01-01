@@ -2,6 +2,7 @@
 site/film/captions.vtt, because this knows when what is said.
 
     python tool/film/mix.py MUSIC        MUSIC is the recording that README.md names
+    python tool/film/mix.py MUSIC play   the film that stage/films/play.js makes: build/film/play/sound.wav
 
 Needs numpy, scipy, soundfile and pyloudnorm. The voice is that of tool/film/voice, and the sounds are where
 render.mjs --sounds has found them.
@@ -118,15 +119,29 @@ def captions(lines):
     )
 
 
+def joined(recording, cut):
+    """Leaves out what is between the two times of a cut. They are the beginnings of bars, so that the music goes on."""
+    if not cut:
+        return recording
+    first, second = (int(time * RATE) for time in cut)
+    width = int(0.05 * RATE)
+    # A little before the bars, because the first note of the new one has to be heard whole.
+    first, second = first - width, second - width
+    fade = np.sin(np.linspace(0, np.pi / 2, width))[:, None]
+    both = recording[first : first + width] * fade[::-1] + recording[second : second + width] * fade
+    return np.concatenate([recording[:first], both, recording[second + width :]])
+
+
 def main():
-    voice_folder = ROOT / 'tool/film/voice'
-    lines = json.loads((voice_folder / 'voice.json').read_text())
-    film = json.loads((ROOT / 'build/film/cues.json').read_text())
+    name = sys.argv[2] if len(sys.argv) > 2 else ''
+    voice_folder = ROOT / 'tool/film/voice' / name
+    lines = json.loads((voice_folder / 'voice.json').read_text(encoding='utf-8'))
+    film = json.loads((ROOT / 'build/film' / name / 'cues.json').read_text())
     length = int(film['seconds'] * RATE)
 
     voice = np.zeros((length, 2))
     speaks = np.zeros(length)
-    for name, line in lines.items():
+    for line in lines.values():
         spoken = even(without_rumble(read(voice_folder / line['file']), 70))
         spoken *= amplitude(VOICE - loudness(spoken))
         start = int(line['at'] * RATE)
@@ -135,30 +150,32 @@ def main():
     # The music comes up a little before the voice has ended, and goes down before it begins.
     speaks = np.clip(smooth(speaks, 1.1), 0, 1)
 
-    recording = without_rumble(read(sys.argv[1]), 35)[int(MUSIC_START * RATE) :][:length]
+    recording = joined(without_rumble(read(sys.argv[1]), 35)[int(MUSIC_START * RATE) :], film.get('cut'))[:length]
+    ending = MUSIC_END - (film['cut'][1] - film['cut'][0] if 'cut' in film else 0)
     music = np.zeros((length, 2))
     music[: len(recording)] = recording * amplitude(MUSIC - loudness(recording))
     time = np.arange(length) / RATE
-    fade = np.interp(time, [0, 0.3, MUSIC_END - 2.5, MUSIC_END], [0, 1, 1, 0]) ** 2
+    fade = np.interp(time, [0, 0.3, ending - 2.5, ending], [0, 1, 1, 0]) ** 2
     music *= (amplitude(MUSIC_UNDER_VOICE * speaks) * fade)[:, None]
 
     sounds = np.zeros((length, 2))
     known = {}
     for cue in film['cues']:
-        name = cue['file']
-        if name not in known:
-            known[name] = read(ROOT / f'assets/sounds/{name}.mp3')
+        file = cue['file']
+        if file not in known:
+            known[file] = read(ROOT / f'assets/sounds/{file}.mp3')
         start = int(cue['time'] * RATE)
-        data = known[name][: max(0, length - start)]
+        data = known[file][: max(0, length - start)]
         sounds[start : start + len(data)] += data * cue['volume']
     sounds *= amplitude(SOUNDS_UNDER_VOICE * speaks)[:, None]
 
     mix = voice + music + sounds
     mix = limited(mix * amplitude(FILM - loudness(mix)))
-    output = ROOT / 'build/film/sound.wav'
+    output = ROOT / 'build/film' / name / 'sound.wav'
     soundfile.write(output, mix, RATE, subtype='PCM_24')
     peak = 20 * np.log10(np.abs(resample_poly(mix, 4, 1, axis=0)).max())
-    (ROOT / 'site/film/captions.vtt').write_text(captions(lines))
+    texts = output.with_name('captions.vtt') if name else ROOT / 'site/film/captions.vtt'
+    texts.write_text(captions(lines), encoding='utf-8', newline='\n')
     print(f'{output}: {length / RATE:.1f} s, {loudness(mix):.1f} LUFS, peak {peak:.1f} dB, {len(film["cues"])} sounds')
 
 

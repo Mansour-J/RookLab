@@ -31,7 +31,7 @@ node tool/film/render.mjs --sounds           # when the app makes which sound: b
 python tool/film/mix.py prelude.flac         # build/film/sound.wav, and site/film/captions.vtt
 
 ffmpeg -i build/film/pictures.mkv -i build/film/sound.wav \
-  -vf 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709' \
+  -vf 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709' \
   -c:v libx264 -preset veryslow -tune animation -crf 30 -maxrate 4M -bufsize 8M -g 300 -refs 4 -level 4.2 \
   -c:a aac -b:a 128k -movflags +faststart -map_metadata -1 site/film/rooklab.mp4
 ```
@@ -44,6 +44,37 @@ ffmpeg -i build/film/pictures.mkv -i build/film/sound.wav \
 - `site/film/poster.webp` is the picture at 10.55 seconds.
 
 The film is in the repository, and each new one stays in its history, so do not make one for small things.
+
+## The films about the sections
+
+There is one about everything, `main`, and one each about `today`, `play`, `games`, `books` and `threats`. They are not
+part of the website and not in the repository, only what makes them is. `films/play.json` has the text of a film,
+`stage/films/play.js` its scenes, and `voice/play` its voice.
+
+```sh
+flutter test tool/film/section_takes_test.dart    # the scenes that the film of the website does not have
+python tool/film/narrate.py QWEN WHISPER --films play    # only if the text has changed
+
+node tool/film/render.mjs --film play             # build/film/play/pictures.mkv
+python tool/film/mix.py prelude.flac play         # build/film/play/sound.wav and captions.vtt
+```
+
+Then put them together with `ffmpeg`, as above, with `-crf 20 -maxrate 12M -bufsize 24M` for places like YouTube.
+`TAKES=maia,bots` in the environment films only these scenes, here and in `takes_test.dart`. Several checkouts can share
+the work, because each scene is a folder of its own.
+
+The stage shows parts of the screen by their place. When a page of the app looks different, they have to move, too:
+`render.mjs --stills` shows it at once. `stage/film.js`, the film of the website, still has the places of 1.10.0.
+
+The music is the same, without some of its bars: `stage/parts.js` says which. After bar 11 and after bar 19 the harmony
+allows that.
+
+The screenshots that go with them, as they are and with a headline:
+
+```sh
+flutter test tool/film/shots_test.dart                                             # build/film/pictures/shots
+node tool/film/render.mjs --film cards --cards build/film/cards --width 3840       # build/film/cards
+```
 
 ## The voice
 

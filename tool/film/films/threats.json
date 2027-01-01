@@ -1,0 +1,13 @@
+{
+  "lines": [
+    {"id": "title", "at": 1.0, "text": "Threats, and key elements. Signs for what is easy to miss."},
+    {"id": "undefended", "at": 5.6, "text": "Red signs are threats. Nothing protects this knight, and the rook is looking at it."},
+    {"id": "threats", "at": 14.1, "text": "A mate in one. A discovered attack. And the best move of the other side."},
+    {"id": "keys", "at": 22.7, "text": "Blue signs are key elements. This knight is pinned. And that bishop is trapped."},
+    {"id": "pawns", "at": 31.3, "text": "Weak pawns, passed pawns, and how many squares a piece can really go to."},
+    {"id": "board", "at": 39.9, "text": "On the analysis board, the signs follow every move, for both sides."},
+    {"id": "playing", "at": 48.5, "text": "Let them help you while you play. Or only when you retry a mistake."},
+    {"id": "choose", "at": 57.6, "text": "Begin with one or two kinds. Each of them comes with an example."},
+    {"id": "end", "at": 67.7, "text": "RookLab. Free, and open source.", "say": "Rook Lab. Free, and open source."}
+  ]
+}

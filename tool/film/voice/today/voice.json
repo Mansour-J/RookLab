@@ -1,0 +1,65 @@
+{
+  "title": {
+    "file": "title.opus",
+    "at": 1.0,
+    "seconds": 2.96,
+    "text": "Today. The page where your training begins.",
+    "words": [["Today.", 0.0, 0.44], ["The", 0.9, 1.02], ["page", 1.02, 1.32], ["where", 1.32, 1.58], ["your", 1.58, 1.76], ["training", 1.76, 2.12], ["begins.", 2.12, 2.62]]
+  },
+  "due": {
+    "file": "due.opus",
+    "at": 5.6,
+    "seconds": 6.64,
+    "text": "Open RookLab, and it already knows what is due. There is nothing to plan. Just press Start.",
+    "words": [["Open", 0.0, 0.62], ["Rook", 0.62, 0.91], ["Lab,", 0.91, 1.2], ["and", 1.62, 1.68], ["it", 1.68, 1.8], ["already", 1.8, 2.08], ["knows", 2.08, 2.44], ["what", 2.44, 2.72], ["is", 2.72, 2.88], ["due.", 2.88, 3.18], ["There", 3.76, 3.88], ["is", 3.88, 4.0], ["nothing", 4.0, 4.22], ["to", 4.22, 4.48], ["plan.", 4.48, 4.84], ["Just", 5.44, 5.66], ["press", 5.66, 5.98], ["Start.", 5.98, 6.34]]
+  },
+  "run": {
+    "file": "run.opus",
+    "at": 14.1,
+    "seconds": 4.96,
+    "text": "Openings, traps and puzzles come back, just when you need to see them again.",
+    "words": [["Openings,", 0.0, 0.86], ["traps", 1.28, 1.36], ["and", 1.62, 1.68], ["puzzles", 1.68, 1.98], ["come", 1.98, 2.26], ["back,", 2.26, 2.62], ["just", 2.62, 3.26], ["when", 3.26, 3.48], ["you", 3.48, 3.6], ["need", 3.6, 3.74], ["to", 3.74, 3.9], ["see", 3.9, 4.08], ["them", 4.08, 4.24], ["again.", 4.24, 4.52]]
+  },
+  "own": {
+    "file": "own.opus",
+    "at": 22.7,
+    "seconds": 6.08,
+    "text": "Learn from your own games: repeat your mistakes, and see what to work on first.",
+    "words": [["Learn", 0.0, 0.98], ["from", 0.98, 1.26], ["your", 1.26, 1.42], ["own", 1.42, 1.62], ["games:", 1.62, 2.2], ["repeat", 2.8, 3.06], ["your", 3.06, 3.3], ["mistakes,", 3.3, 3.7], ["and", 4.26, 4.44], ["see", 4.44, 4.68], ["what", 4.68, 4.86], ["to", 4.86, 5.02], ["work", 5.02, 5.24], ["on", 5.24, 5.52], ["first.", 5.52, 5.82]]
+  },
+  "puzzles": {
+    "file": "puzzles.opus",
+    "at": 31.3,
+    "seconds": 4.72,
+    "text": "Solve puzzles that match your level. Twelve thousand come with the app.",
+    "words": [["Solve", 0.0, 0.74], ["puzzles", 0.74, 1.04], ["that", 1.04, 1.34], ["match", 1.34, 1.58], ["your", 1.58, 1.84], ["level.", 1.84, 2.16], ["Twelve", 2.96, 3.31], ["thousand", 3.31, 3.66], ["come", 3.66, 3.92], ["with", 3.92, 4.16], ["the", 4.16, 4.32], ["app.", 4.32, 4.52]]
+  },
+  "runs": {
+    "file": "runs.opus",
+    "at": 39.9,
+    "seconds": 4.72,
+    "text": "Keep a streak alive. Or see how many you can solve in three minutes.",
+    "words": [["Keep", 0.0, 0.56], ["a", 0.56, 0.72], ["streak", 0.72, 0.98], ["alive.", 0.98, 1.42], ["Or", 1.42, 2.42], ["see", 2.42, 2.68], ["how", 2.68, 2.86], ["many", 2.86, 3.02], ["you", 3.02, 3.2], ["can", 3.2, 3.36], ["solve", 3.36, 3.66], ["in", 3.66, 3.9], ["three", 3.9, 4.14], ["minutes.", 4.14, 4.44]]
+  },
+  "openings": {
+    "file": "openings.opus",
+    "at": 48.5,
+    "seconds": 4.8,
+    "text": "Explore the openings that people really play, and learn the traps to know.",
+    "words": [["Explore", 0.0, 0.56], ["the", 0.56, 0.78], ["openings", 0.78, 1.14], ["that", 1.14, 1.44], ["people", 1.44, 1.72], ["really", 1.72, 2.14], ["play,", 2.14, 2.58], ["and", 2.58, 3.28], ["learn", 3.28, 3.46], ["the", 3.46, 3.68], ["traps", 3.68, 4.02], ["to", 4.02, 4.26], ["know.", 4.26, 4.52]]
+  },
+  "progress": {
+    "file": "progress.opus",
+    "at": 57.6,
+    "seconds": 5.2,
+    "text": "And watch your progress: your rating, your strong themes, and the days in a row.",
+    "words": [["And", 0.0, 0.32], ["watch", 0.32, 0.52], ["your", 0.52, 0.74], ["progress:", 0.74, 1.22], ["your", 1.8, 1.88], ["rating,", 1.88, 2.2], ["your", 2.78, 2.82], ["strong", 2.82, 3.18], ["themes,", 3.18, 3.58], ["and", 4.04, 4.14], ["the", 4.14, 4.24], ["days", 4.24, 4.44], ["in", 4.44, 4.66], ["a", 4.66, 4.76], ["row.", 4.76, 4.96]]
+  },
+  "end": {
+    "file": "end.opus",
+    "at": 67.7,
+    "seconds": 3.92,
+    "text": "RookLab. Free, and open source.",
+    "words": [["Rook", 0.0, 0.51], ["Lab.", 0.51, 1.02], ["Free,", 1.58, 1.94], ["and", 1.94, 2.8], ["open", 2.8, 3.06], ["source.", 3.06, 3.4]]
+  }
+}

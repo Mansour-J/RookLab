@@ -1,0 +1,65 @@
+{
+  "title": {
+    "file": "title.opus",
+    "at": 1.0,
+    "seconds": 4.48,
+    "text": "Books, and puzzle sets. For everything worth remembering.",
+    "words": [["Books,", 0.0, 0.6], ["and", 0.6, 1.32], ["puzzle", 1.32, 1.56], ["sets.", 1.56, 1.96], ["For", 1.96, 2.66], ["everything", 2.66, 3.08], ["worth", 3.08, 3.36], ["remembering.", 3.36, 3.92]]
+  },
+  "book": {
+    "file": "book.opus",
+    "at": 5.6,
+    "seconds": 5.6,
+    "text": "Open a chess book, and the board follows the text. Three of them are free.",
+    "words": [["Open", 0.0, 0.82], ["a", 0.82, 0.96], ["chess", 0.96, 1.18], ["book,", 1.18, 1.54], ["and", 2.0, 2.1], ["the", 2.1, 2.24], ["board", 2.24, 2.46], ["follows", 2.46, 2.84], ["the", 2.84, 3.06], ["text.", 3.06, 3.46], ["Three", 4.26, 4.48], ["of", 4.48, 4.64], ["them", 4.64, 4.8], ["are", 4.8, 4.96], ["free.", 4.96, 5.26]]
+  },
+  "guess": {
+    "file": "guess.opus",
+    "at": 14.1,
+    "seconds": 5.52,
+    "text": "Do not just read on. Guess the next move, and see whether the master played it.",
+    "words": [["Do", 0.0, 0.42], ["not", 0.42, 0.62], ["just", 0.62, 0.86], ["read", 0.86, 1.16], ["on.", 1.16, 1.54], ["Guess", 2.1, 2.38], ["the", 2.38, 2.58], ["next", 2.58, 2.8], ["move,", 2.8, 3.18], ["and", 3.66, 3.78], ["see", 3.78, 4.04], ["whether", 4.04, 4.28], ["the", 4.28, 4.46], ["master", 4.46, 4.76], ["played", 4.76, 5.12], ["it.", 5.12, 5.34]]
+  },
+  "set": {
+    "file": "set.opus",
+    "at": 22.7,
+    "seconds": 5.2,
+    "text": "Then make a set of puzzles. Choose the themes, how hard they are, and how many.",
+    "words": [["Then", 0.0, 0.44], ["make", 0.44, 0.64], ["a", 0.64, 0.82], ["set", 0.82, 0.98], ["of", 0.98, 1.14], ["puzzles.", 1.14, 1.5], ["Choose", 2.2, 2.3], ["the", 2.3, 2.54], ["themes,", 2.54, 2.96], ["how", 3.26, 3.44], ["hard", 3.44, 3.68], ["they", 3.68, 3.88], ["are,", 3.88, 4.12], ["and", 4.4, 4.5], ["how", 4.5, 4.68], ["many.", 4.68, 4.96]]
+  },
+  "pecker": {
+    "file": "pecker.opus",
+    "at": 31.3,
+    "seconds": 5.12,
+    "text": "The Woodpecker method repeats the same set, again and again, faster each time.",
+    "words": [["The", 0.0, 0.3], ["Woodpecker", 0.3, 0.82], ["method", 0.82, 1.14], ["repeats", 1.14, 1.58], ["the", 1.58, 1.82], ["same", 1.82, 2.14], ["set,", 2.14, 2.5], ["again", 2.5, 3.14], ["and", 3.14, 3.32], ["again,", 3.32, 3.64], ["faster", 3.64, 4.04], ["each", 4.04, 4.4], ["time.", 4.4, 4.8]]
+  },
+  "cycles": {
+    "file": "cycles.opus",
+    "at": 39.9,
+    "seconds": 5.12,
+    "text": "Every cycle shows how far you have come, until you see the answers at once.",
+    "words": [["Every", 0.0, 0.74], ["cycle", 0.74, 1.14], ["shows", 1.14, 1.5], ["how", 1.5, 1.78], ["far", 1.78, 2.06], ["you", 2.06, 2.24], ["have", 2.24, 2.38], ["come,", 2.38, 2.7], ["until", 2.7, 3.3], ["you", 3.3, 3.48], ["see", 3.48, 3.68], ["the", 3.68, 3.84], ["answers", 3.84, 4.16], ["at", 4.16, 4.42], ["once.", 4.42, 4.76]]
+  },
+  "rhythm": {
+    "file": "rhythm.opus",
+    "at": 48.5,
+    "seconds": 7.92,
+    "text": "With spaced repetition, each puzzle has its own rhythm. It comes back after days, then weeks, then months.",
+    "words": [["With", 0.0, 0.52], ["spaced", 0.52, 0.86], ["repetition,", 0.86, 1.6], ["each", 1.84, 2.18], ["puzzle", 2.18, 2.56], ["has", 2.56, 2.86], ["its", 2.86, 3.06], ["own", 3.06, 3.26], ["rhythm.", 3.26, 3.6], ["It", 4.16, 4.24], ["comes", 4.24, 4.48], ["back", 4.48, 4.8], ["after", 4.8, 5.14], ["days,", 5.14, 5.56], ["then", 6.18, 6.24], ["weeks,", 6.24, 6.54], ["then", 7.04, 7.26], ["months.", 7.26, 7.56]]
+  },
+  "memory": {
+    "file": "memory.opus",
+    "at": 57.6,
+    "seconds": 5.28,
+    "text": "You see what comes next, how much you remember, and which puzzles keep slipping.",
+    "words": [["You", 0.0, 0.7], ["see", 0.7, 0.9], ["what", 0.9, 1.1], ["comes", 1.1, 1.36], ["next,", 1.36, 1.82], ["how", 2.22, 2.44], ["much", 2.44, 2.6], ["you", 2.6, 2.78], ["remember,", 2.78, 3.18], ["and", 3.18, 3.54], ["which", 3.54, 3.76], ["puzzles", 3.76, 4.14], ["keep", 4.14, 4.46], ["slipping.", 4.46, 4.84]]
+  },
+  "end": {
+    "file": "end.opus",
+    "at": 67.7,
+    "seconds": 2.96,
+    "text": "RookLab. Free, and open source.",
+    "words": [["Rook", 0.0, 0.38], ["Lab.", 0.38, 0.76], ["Free,", 1.1, 1.38], ["and", 1.38, 2.0], ["open", 2.0, 2.28], ["source.", 2.28, 2.64]]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "lines": [
+    {"id": "title", "at": 1.0, "text": "Games. Your own are the best teachers."},
+    {"id": "add", "at": 5.6, "text": "Type a name from Lichess or Chess.com, and the games are there. Or open a PGN file.", "say": "Type a name from Lee Chess, or Chess dot com, and the games are there. Or open a P G N file."},
+    {"id": "player", "at": 14.1, "text": "Every player has a page: filter the games, see what they play, and how their rating moves."},
+    {"id": "report", "at": 22.7, "text": "Stockfish goes through every move. It runs on your device, so it needs no internet."},
+    {"id": "why", "at": 31.3, "text": "You see where the game turned, why the move was wrong, and what was better."},
+    {"id": "practice", "at": 39.9, "text": "Then try again: the same position, and a better move to find."},
+    {"id": "insights", "at": 48.5, "text": "After ten games, a pattern appears: what costs you points, and what to work on first."},
+    {"id": "own", "at": 57.6, "text": "And the chances that you missed become puzzles, made from your own games."},
+    {"id": "end", "at": 67.7, "text": "RookLab. Free, and open source.", "say": "Rook Lab. Free, and open source."}
+  ]
+}
