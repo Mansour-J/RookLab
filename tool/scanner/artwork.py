@@ -66,6 +66,8 @@ class Artwork:
         work = Path(work) / 'artwork'
         names = json.loads((work / 'names.json').read_text())
         self.split = split
+        # How often a position is from a real game, one with its pieces elsewhere, anything at all, a few pieces, nothing.
+        self.positions_mix = [55, 13, 17, 13, 2]
         self.sprites = np.load(work / 'sprites.npy', mmap_mode='r')
         self.prints = np.load(work / 'prints.npy', mmap_mode='r')
         self.textures = np.load(work / 'textures.npy', mmap_mode='r')
