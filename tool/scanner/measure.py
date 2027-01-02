@@ -58,7 +58,7 @@ def _art(work, kind, split, fonts):
 
 KINDS = {
     'websites': 'Websites and apps, as they are on the screen',
-    'random': 'The same with pieces anywhere, as they never are in a game',
+    'random': 'The same with pieces anywhere, as they never are in a game, so without the sense for chess',
     'small': 'The same with squares of less than 20 pixels',
     'spoilt': 'Websites and apps after JPEG, scaling, blur, noise or other colours',
     'pages': 'Pages of books, as they are in a file',
@@ -115,12 +115,12 @@ def _own_eyes(work, name):
 
 
 def draw_and_look(job):
-    drawn, name, again = job
+    drawn, name = job
     picture, boards = draw(drawn)
-    return picture, boards, _own_eyes(drawn[0], name).look(Image.fromarray(picture), again)
+    return picture, boards, _own_eyes(drawn[0], name).look(Image.fromarray(picture))
 
 
-def compare(boards, found, chances):
+def compare(boards, found, understand):
     """What is right and wrong about the boards that were found in one picture."""
     rows, left = [], list(range(len(found)))
     for board in boards:
@@ -129,14 +129,14 @@ def compare(boards, found, chances):
         for i in left:
             off = np.linalg.norm(found[i][0] - board.corners, axis=1).max() / side
             if off < 0.5:
-                squares, whole = found[i][1:]
-                chance = chances(squares)
-                best = chance.argmax(1)
+                looks = found[i][1]
+                best, sure = understand(looks)
+                squares, whole = (np.mean(it, 0) for it in zip(*looks))
                 right = best == board.pieces
                 marked = squares[:, 13] > 0
                 row = {'found': True, 'off': off, 'squares': int(right.sum()), 'whole': bool(right.all()),
-                       'marks': bool((marked == board.marked).all()), 'sure': chance.max(1), 'right': right,
-                       'scores': squares, 'pieces': board.pieces,
+                       'marks': bool((marked == board.marked).all()), 'sure': sure, 'right': right,
+                       'looks': looks, 'pieces': board.pieces,
                        'bottom': None if board.bottom < 0 else bool((whole[0] > 0) == board.bottom),
                        'wrong': [(int(a), int(b)) for a, b in zip(board.pieces[~right], best[~right])]}
                 left.remove(i)
@@ -153,14 +153,13 @@ def main():
     options.add_argument('--kinds', default=','.join(KINDS))
     options.add_argument('--split', default='test', help='tune for choosing between networks, test only for what is told')
     options.add_argument('--fonts', nargs='*', help='folders with fonts, if not those of the system')
-    options.add_argument('--doubt', type=float, default=1.0)
-    options.add_argument('--again', action='store_true', help='read twice what is not sure')
+    options.add_argument('--doubt', type=float, help='another number by which to divide the scores')
     options.add_argument('--blunt', action='store_true', help='without the sense for chess')
     options.add_argument('--workers', type=int, default=6)
     options.add_argument('--failures', help='a folder for the pictures in which something was wrong')
     options = options.parse_args()
     import torch
-    from eyes import Eyes, chances
+    from eyes import OTHER_PLACES, Eyes, understand
     prepare(options.work)
     eyes = Eyes(options.work, options.name) if torch.cuda.is_available() else None
     called = Path(options.name).stem
@@ -170,11 +169,11 @@ def main():
             jobs = [(options.work, kind, i, options.split, options.fonts) for i in range(options.count)]
             rows, more = [], 0
             if eyes:
-                seen = ((picture, boards, eyes.look(Image.fromarray(picture), options.again)) for picture, boards in pool.imap(draw, jobs))
+                seen = ((picture, boards, eyes.look(Image.fromarray(picture))) for picture, boards in pool.imap(draw, jobs))
             else:
-                seen = pool.imap(draw_and_look, [(it, options.name, options.again) for it in jobs])
+                seen = pool.imap(draw_and_look, [(it, options.name) for it in jobs])
             for index, (picture, boards, found) in enumerate(seen):
-                new, extra = compare(boards, found, lambda it, sense=kind != 'random' and not options.blunt: chances(it, options.doubt, sense))
+                new, extra = compare(boards, found, lambda it, sense=kind != 'random' and not options.blunt: understand(it, options.doubt, sense))
                 rows += new
                 more += extra
                 if options.failures and (extra or not all(it['whole'] for it in new)):
@@ -183,8 +182,10 @@ def main():
                     Image.fromarray(picture).save(folder / f'{kind}-{index}.png')
             seen = [it for it in rows if it['found']]
             # So that other ways to make a certainty of the scores can be tried without looking again.
-            np.savez(Path(options.work) / f'{called}-{options.split}-{kind}.npz',
-                     scores=np.float32([it['scores'] for it in seen]), pieces=np.int8([it['pieces'] for it in seen]))
+            looks = np.full((len(seen), 1 + len(OTHER_PLACES), 64, 14), np.nan, np.float32)
+            for row, it in zip(looks, seen):
+                row[:len(it['looks'])] = [squares for squares, _ in it['looks']]
+            np.savez(Path(options.work) / f'{called}-{options.split}-{kind}.npz', looks=looks, pieces=np.int8([it['pieces'] for it in seen]))
             results[kind] = report(kind, rows, more, options)
     (Path(options.work) / f'{called}-{options.split}.json').write_text(json.dumps(results, indent=1))
     doubts(options, [it for it in options.kinds.split(',') if it != 'nothing'])
@@ -192,15 +193,15 @@ def main():
 
 def doubts(options, kinds):
     """What the certainty is worth, for some numbers by which the scores can be divided."""
-    from eyes import chances
+    from eyes import understand
     print('\nDoubt: of the wrong squares, of the right ones, and of the boards with something wrong: how many seem sure')
     for doubt in (1, 1.25, 1.5, 1.75, 2, 2.5):
         wrong, right, boards = [], [], []
         for kind in kinds:
             data = np.load(Path(options.work) / f'{Path(options.name).stem}-{options.split}-{kind}.npz')
-            for scores, pieces in zip(data['scores'], data['pieces']):
-                chance = chances(scores, doubt, kind != 'random')
-                sure, good = chance.max(1) >= 0.9, chance.argmax(1) == pieces
+            for looks, pieces in zip(data['looks'], data['pieces']):
+                best, sure = understand([(it, None) for it in looks if not np.isnan(it[0, 0])], doubt, kind != 'random')
+                sure, good = sure >= 0.9, best == pieces
                 wrong.append(sure[~good])
                 right.append(sure[good])
                 if not good.all():

@@ -73,7 +73,7 @@ def main(work, pictures):
     folder = Path(work) / 'speed'
     shutil.rmtree(folder, ignore_errors=True)
     folder.mkdir(parents=True)
-    for name in ('eyes', 'found_board', 'network', 'pixels'):
+    for name in ('eyes', 'found_board', 'network', 'pixels', 'understand'):
         text = (REPOSITORY / f'lib/scanner/{name}.dart').read_text('utf-8')
         text = text.replace("import 'dart:ui' show Offset;", "import 'offset.dart';")
         (folder / f'{name}.dart').write_text(text.replace('package:rooklab/scanner/', ''), 'utf-8')

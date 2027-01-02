@@ -7,6 +7,7 @@ import 'package:rooklab/scanner/found_board.dart';
 import 'package:rooklab/scanner/network.dart';
 import 'package:rooklab/scanner/picture.dart';
 import 'package:rooklab/scanner/pixels.dart';
+import 'package:rooklab/scanner/understand.dart';
 
 /// Finds the boards in a picture, and reads what is on them.
 ///
@@ -92,8 +93,53 @@ final class Eyes {
   static const _leastFound = -1.5;
 
   FoundBoard? _readBoard(Pixels pixels, List<Offset> about) {
+    final seen = _readFrom(pixels, about) ?? _readFrom(pixels, _onItsCorner(about));
+    if (seen == null) return null;
+    var (:corners, :scores) = seen;
+    final turns = _highest(scores.board, 1, 5) - 1;
+    if (turns > 0) {
+      // The picture is on its side, or upside down.
+      corners = [for (var i = 0; i < 4; i++) corners[(i + turns) % 4]];
+      scores = _read(pixels.straightened(corners, square: 32));
+    }
+    final looks = [scores];
+    if (understand(looks).any((it) => it.certainty < _sureEnough)) {
+      // What looks different from a slightly different place is not sure, and the mean of several looks is better than
+      // each of them.
+      final view = View(corners);
+      for (final (:size, :x, :y) in _otherPlaces) {
+        final other = [
+          for (final (across, down) in _corners)
+            view.at((across - 4) * size + 4 + x, (down - 4) * size + 4 + y),
+        ];
+        looks.add(_read(pixels.straightened(other, square: 32)));
+      }
+    }
+    return boardFrom(looks, corners);
+  }
+
+  /// A board on which every square is as sure as this is looked at only once.
+  static const _sureEnough = 0.8;
+
+  /// From where to look again: how much larger the board is there, and how far it moves, in squares.
+  static const _otherPlaces = [(size: 1.02, x: 0.06, y: -0.05), (size: 0.98, x: -0.06, y: 0.05)];
+
+  /// What is no board gets less than this from the last network. Boards get more than 7.
+  static const _leastBoard = 5;
+
+  /// What the last network says about the board that is about there. Null if there is none.
+  ({List<Offset> corners, BoardScores scores})? _readFrom(Pixels pixels, List<Offset> about) {
+    final corners = _correct(pixels, about);
+    if (corners == null) return null;
+    final scores = _read(pixels.straightened(corners, square: 32));
+    return scores.board[5] > _leastBoard ? (corners: corners, scores: scores) : null;
+  }
+
+  /// Moves the corners to where they really are. Twice is nearly always enough, but not for a board that stands on its
+  /// corner. Null if there can be no board.
+  List<Offset>? _correct(Pixels pixels, List<Offset> about) {
     var corners = about;
-    for (var i = 0; i < 2; i++) {
+    for (var times = 0; times < 4; times++) {
       final off = _straighten(pixels.straightened(corners, square: 16));
       final view = View(corners);
       corners = [
@@ -101,109 +147,42 @@ final class Eyes {
           view.at(x + off[2 * index], y + off[2 * index + 1]),
       ];
       if (!_isShape(corners)) return null;
+      final isClose = [for (var i = 0; i < 8; i += 2) Offset(off[i], off[i + 1])]
+          .every((it) => it.distance < 0.1);
+      if (times > 0 && isClose) break;
     }
-    var scores = _read(pixels.straightened(corners, square: 32));
-    if (_chance(scores.board[5]) < 0.5) return null;
-    final turns = _highest(scores.board, 1, 5) - 1;
-    if (turns > 0) {
-      // The picture is on its side, or upside down.
-      corners = [for (var i = 0; i < 4; i++) corners[(i + turns) % 4]];
-      scores = _read(pixels.straightened(corners, square: 32));
-    }
-    return boardFrom(scores, corners);
+    return corners;
+  }
+
+  /// The same place, turned by an eighth. A board that stands on its corner looks to the first network like a smaller one
+  /// that does not.
+  static List<Offset> _onItsCorner(List<Offset> corners) {
+    final middle = _middle(corners);
+    return [
+      for (final Offset(:dx, :dy) in corners.map((it) => (it - middle) * (1.2 * math.sqrt1_2)))
+        middle + Offset(dx - dy, dx + dy),
+    ];
   }
 
   static const _corners = [(0.0, 0.0), (8.0, 0.0), (8.0, 8.0), (0.0, 8.0)];
 }
 
-/// What can be on a square, in the order of the network.
-const _kinds = [
-  null,
-  Piece.whitePawn,
-  Piece.whiteKnight,
-  Piece.whiteBishop,
-  Piece.whiteRook,
-  Piece.whiteQueen,
-  Piece.whiteKing,
-  Piece.blackPawn,
-  Piece.blackKnight,
-  Piece.blackBishop,
-  Piece.blackRook,
-  Piece.blackQueen,
-  Piece.blackKing,
-];
-
-/// The network is a bit too sure of what it says. Scores are divided by this, which `tool/scanner/measure.py` found.
-const _doubt = 1.0;
-
-/// Makes a board of what the network said about it.
-FoundBoard boardFrom(BoardScores scores, List<Offset> corners) {
-  final chances = _chances(scores.squares);
-  final bottom = scores.board[0] > 0 ? Side.black : Side.white;
+/// Makes a board of what the network said about it, after one or more [looks].
+FoundBoard boardFrom(List<BoardScores> looks, List<Offset> corners) {
+  final understood = understand(looks);
+  double sum(double Function(BoardScores) score) => looks.map(score).reduce((a, b) => a + b);
+  final bottom = sum((it) => it.board[0]) > 0 ? Side.black : Side.white;
   final squares = [
     for (final square in Square.values)
       // The network counts from the top left of the picture.
       if (bottom == Side.white ? square ^ 56 : square ^ 7 case final place)
-        if (_highest(chances, place * _kinds.length, (place + 1) * _kinds.length) case final best)
-          (
-            piece: _kinds[best % _kinds.length],
-            certainty: chances[best],
-            isMarked: scores.squares[place * 14 + 13] > 0,
-          ),
+        (
+          piece: understood[place].piece,
+          certainty: understood[place].certainty,
+          isMarked: sum((it) => it.squares[place * 14 + 13]) > 0,
+        ),
   ];
   return FoundBoard(corners: corners, squares: squares, bottom: bottom, turn: turnFrom(squares));
-}
-
-/// How likely each of the [_kinds] is on each square, from the top left of the picture.
-///
-/// With some sense for chess: pawns are never on the first and the last rank, and a side has one king. So a second king
-/// is rather the next best thing, and if there is none, it is what looks most like one.
-Float32List _chances(Float32List scores) {
-  final count = _kinds.length;
-  final result = Float32List(64 * count);
-  void change(int place, int kind, double times) {
-    final start = place * count;
-    result[start + kind] *= times;
-    var sum = 0.0;
-    for (var i = start; i < start + count; i++) {
-      sum += result[i];
-    }
-    for (var i = start; i < start + count; i++) {
-      result[i] /= sum;
-    }
-  }
-
-  for (var place = 0; place < 64; place++) {
-    final start = place * 14;
-    final best = scores[_highest(scores, start, start + count)];
-    for (var i = 0; i < count; i++) {
-      result[place * count + i] = math.exp((scores[start + i] - best) / _doubt);
-    }
-    final isAtEdge = place < 8 || place >= 56;
-    change(place, _kinds.indexOf(Piece.whitePawn), isAtEdge ? 0.01 : 1);
-    change(place, _kinds.indexOf(Piece.blackPawn), isAtEdge ? 0.01 : 1);
-  }
-
-  for (final piece in const [Piece.whiteKing, Piece.blackKing]) {
-    final king = _kinds.indexOf(piece);
-    double chance(int place) => result[place * count + king];
-
-    /// Compared to what is most likely there.
-    double part(int place) =>
-        chance(place) / result[_highest(result, place * count, (place + 1) * count)];
-
-    final places = [for (var place = 0; place < 64; place++) place];
-    if (places.any((it) => part(it) == 1)) {
-      final best = places
-          .where((it) => part(it) == 1)
-          .reduce((a, b) => chance(a) >= chance(b) ? a : b);
-      places.where((it) => it != best).forEach((it) => change(it, king, 0.02));
-    } else {
-      final best = places.reduce((a, b) => part(a) >= part(b) ? a : b);
-      if (part(best) > 0.02) change(best, king, 50);
-    }
-  }
-  return result;
 }
 
 /// Whose turn it is if exactly two squares are marked, and a piece stands on one of them: it has just moved. Null if
@@ -264,8 +243,6 @@ bool _isShape(List<Offset> corners) {
   }
   return true;
 }
-
-double _chance(double score) => 1 / (1 + math.exp(-score));
 
 /// Where the highest of the numbers from [start] to before [end] is.
 int _highest(Float32List numbers, int start, int end) {

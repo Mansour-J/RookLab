@@ -53,7 +53,7 @@ void main() {
 
   group('What the network says becomes a board', () {
     test('with White at the bottom', () {
-      final board = boardFrom(_scores(start), _corners);
+      final board = boardFrom([_scores(start)], _corners);
       expect(board.board.fen, 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR');
       expect(board.bottom, Side.white);
       expect(board.corners, _corners);
@@ -63,7 +63,7 @@ void main() {
 
     test('with Black at the bottom', () {
       final turned = start.replaceAll(' ', '').split('').reversed.join();
-      final board = boardFrom(_scores(turned, isBlackBelow: true), _corners);
+      final board = boardFrom([_scores(turned, isBlackBelow: true)], _corners);
       expect(board.board.fen, 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR');
       expect(board.bottom, Side.black);
     });
@@ -71,7 +71,9 @@ void main() {
     test('with what is next likely instead of a second king', () {
       const kings = '....k... ........ ........ ...K.... ........ ........ ........ ....K...';
       // The one on d5 could be a queen as well.
-      final board = boardFrom(_scores(kings, orElse: {27: 'Q'}), _corners);
+      final board = boardFrom([
+        _scores(kings, orElse: {27: 'Q'}),
+      ], _corners);
       expect(board.board.fen, '4k3/8/8/3Q4/8/8/8/4K3');
       expect(board.squares[Square.d5].certainty, lessThan(0.95));
       expect(board.squares[Square.e1].certainty, greaterThan(0.99));
@@ -79,13 +81,17 @@ void main() {
 
     test('with a king that looks a bit like a queen, if there is no other', () {
       const queens = '....q... ........ ........ ...q.... ........ ........ ........ ....K...';
-      final board = boardFrom(_scores(queens, orElse: {4: 'k'}), _corners);
+      final board = boardFrom([
+        _scores(queens, orElse: {4: 'k'}),
+      ], _corners);
       expect(board.board.fen, '4k3/8/8/3q4/8/8/8/4K3');
     });
 
     test('without pawns where none can be', () {
       const pawn = 'P...k... ........ ........ ........ ........ ........ ........ ....K...';
-      final board = boardFrom(_scores(pawn, orElse: {0: 'B'}), _corners);
+      final board = boardFrom([
+        _scores(pawn, orElse: {0: 'B'}),
+      ], _corners);
       expect(board.board.fen, 'B3k3/8/8/8/8/8/8/4K3');
     });
   });
