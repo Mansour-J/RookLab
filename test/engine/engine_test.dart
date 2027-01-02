@@ -113,6 +113,18 @@ void main() {
     expect((await next)!.depth, 10);
   });
 
+  test('stops when nobody wants to know any more what it thinks', () async {
+    final enough = Completer<void>();
+    final evaluation = engine.evaluate(_task(Game()), until: enough.future);
+    fake.report(9, ['cp 30 pv e2e4']);
+    await pumpEventQueue();
+    expect(fake.isSearching, isTrue);
+    enough.complete();
+    expect(await evaluation, isNull);
+    expect(fake.commands.last, 'stop');
+    expect(fake.isSearching, isFalse);
+  });
+
   test('a move is not judged by what it had thought when something else came in between', () async {
     final verdict = judgeMove(
       Game().playAll(['d2d4']),
