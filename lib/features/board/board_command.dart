@@ -26,6 +26,7 @@ import 'package:rooklab/marks/mark_settings.dart';
 import 'package:rooklab/notation/copy_text.dart';
 import 'package:rooklab/notation/load_dialog.dart';
 import 'package:rooklab/notation/page_shortcuts.dart';
+import 'package:rooklab/sheets/open_sheet.dart';
 
 /// Everything that can be done on the Board screen, besides moving pieces. The buttons, the menu and
 /// the keyboard all go through here.
@@ -63,6 +64,7 @@ enum BoardCommand {
   annotate([SingleActivator(LogicalKeyboardKey.keyM, control: true, includeRepeats: false)]),
   draw([SingleActivator(LogicalKeyboardKey.keyD, control: true, includeRepeats: false)]),
   findGames([]),
+  sheet([]),
   makeMainLine([]),
   delete([]),
   typeMove([]),
@@ -125,6 +127,7 @@ enum BoardCommand {
     annotate => Icons.edit_note,
     draw => Icons.draw_outlined,
     findGames => Icons.manage_search,
+    sheet => Icons.print_outlined,
     makeMainLine => Icons.vertical_align_top,
     delete => Icons.delete_outline,
     typeMove || showKeys => Icons.keyboard_outlined,
@@ -157,6 +160,7 @@ enum BoardCommand {
     annotate => l10n.annotate,
     draw => l10n.drawOnBoard,
     findGames => l10n.findInGames,
+    sheet => l10n.sheetOfPosition,
     makeMainLine => l10n.makeMainLine,
     delete => l10n.deleteMoves,
     typeMove => l10n.typeMove,
@@ -248,6 +252,12 @@ enum BoardCommand {
         controller.take(isDrawing ? null : CommentShapeColor.green);
       case findGames:
         ref.read(findGamesProvider)(ref.read(boardControllerProvider).game.position);
+      case sheet:
+        final game = ref.read(boardControllerProvider).game;
+        ref.read(openSheetProvider)([
+          // What comes next is the solution.
+          (game: Game.from(game.current, tags: game.tags), title: null),
+        ]);
       case makeMainLine:
         controller.makeMainLine();
       case delete:

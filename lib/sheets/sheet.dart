@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/chess/game.dart';
+import 'package:rooklab/sheets/make_sheet.dart';
+import 'package:rooklab/sheets/paper.dart';
 
 /// An exercise on a sheet of paper.
 typedef SheetEntry = ({
@@ -49,8 +51,7 @@ final class SheetOptions {
 /// Makes a PDF of exercises. Tests replace it.
 typedef MakeSheet = Future<Uint8List> Function(List<SheetEntry> entries, SheetOptions options);
 
-/// Nobody can draw one yet. See `docs/scanner-plan.md`.
 final makeSheetProvider = Provider<MakeSheet>(
   (ref) =>
-      (entries, options) => throw UnimplementedError('makeSheetProvider'),
+      (entries, options) => makeSheetPdf(entries, options, paper: ref.read(paperProvider)),
 );
