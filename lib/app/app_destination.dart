@@ -8,6 +8,7 @@ import 'package:rooklab/features/board/board_panel.dart';
 import 'package:rooklab/features/books/book_reader_screen.dart';
 import 'package:rooklab/features/books/book_screen.dart';
 import 'package:rooklab/features/books/books_screen.dart';
+import 'package:rooklab/features/books/diagrams_screen.dart';
 import 'package:rooklab/features/books/document_screen.dart';
 import 'package:rooklab/features/games/games_screen.dart';
 import 'package:rooklab/features/games/group_location.dart';
@@ -535,6 +536,10 @@ enum AppDestination {
     ],
     books => [
       // Before the books that are PGN files, whose identifiers could be anything.
+      GoRoute(
+        path: 'diagrams',
+        builder: (_, state) => DiagramsScreen(book: state.uri.queryParameters['book']),
+      ),
       GoRoute(
         path: 'document/:id',
         builder: (_, state) {

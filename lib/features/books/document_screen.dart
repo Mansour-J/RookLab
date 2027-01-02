@@ -16,6 +16,7 @@ import 'package:rooklab/documents/text_document.dart';
 import 'package:rooklab/features/books/book_settings.dart';
 import 'package:rooklab/features/books/diagram_frame.dart';
 import 'package:rooklab/features/books/diagram_panel.dart';
+import 'package:rooklab/features/books/diagrams_screen.dart';
 import 'package:rooklab/features/books/document_dialogs.dart';
 import 'package:rooklab/features/books/document_tile.dart';
 import 'package:rooklab/features/books/pages_controller.dart';
@@ -31,14 +32,7 @@ import 'package:rooklab/storage/report_storage_error.dart';
 
 /// A book with pages, and a board for the diagrams in it.
 class DocumentScreen extends ConsumerWidget {
-  const DocumentScreen(
-    this.id, {
-    super.key,
-    this.page,
-    this.diagram,
-    required this.board,
-    this.back = '/books',
-  });
+  const DocumentScreen(this.id, {super.key, this.page, this.diagram, required this.board});
 
   final String id;
 
@@ -50,14 +44,11 @@ class DocumentScreen extends ConsumerWidget {
 
   final BoardBeside board;
 
-  /// Where the user came from.
-  final String back;
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final row = ref.watch(documentRowProvider(id));
-    if (row == null) return _Nothing(title: l10n.destinationBooks, back: back, text: l10n.bookGone);
+    if (row == null) return _Nothing(title: l10n.destinationBooks, text: l10n.bookGone);
     return switch (ref.watch(openDocumentProvider(id))) {
       AsyncData(:final value) => _Reader(
         row,
@@ -66,11 +57,9 @@ class DocumentScreen extends ConsumerWidget {
         page: page,
         diagram: diagram,
         board: board,
-        back: back,
       ),
       AsyncError(:final error) => _Nothing(
         title: row.title,
-        back: back,
         text: switch (error) {
           DocumentException(problem: DocumentProblem.missing) => l10n.documentMissingHelp,
           DocumentException(:final problem) => problem.inWords(l10n),
@@ -78,17 +67,16 @@ class DocumentScreen extends ConsumerWidget {
         },
         button: _ChooseAgain(id),
       ),
-      _ => _Nothing(title: row.title, back: back),
+      _ => _Nothing(title: row.title),
     };
   }
 }
 
 /// In place of the pages, while the file is opened and if it cannot be.
 class _Nothing extends StatelessWidget {
-  const _Nothing({required this.title, required this.back, this.text, this.button});
+  const _Nothing({required this.title, this.text, this.button});
 
   final String title;
-  final String back;
   final String? text;
   final Widget? button;
 
@@ -98,7 +86,7 @@ class _Nothing extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          onPressed: () => context.go(back),
+          onPressed: () => context.pop(),
           tooltip: AppLocalizations.of(context).backToBooks,
           icon: const Icon(Icons.arrow_back),
         ),
@@ -183,7 +171,6 @@ class _Reader extends ConsumerStatefulWidget {
     required this.page,
     required this.diagram,
     required this.board,
-    required this.back,
   });
 
   final DocumentRow row;
@@ -191,7 +178,6 @@ class _Reader extends ConsumerStatefulWidget {
   final int? page;
   final int? diagram;
   final BoardBeside board;
-  final String back;
 
   @override
   ConsumerState<_Reader> createState() => _ReaderState();
@@ -436,11 +422,11 @@ class _ReaderState extends ConsumerState<_Reader> {
                       widget.row,
                       widget.document,
                       pages: _pages,
-                      back: widget.back,
                       onGoToPage: _askForPage,
                       onContents: _chooseChapter,
                       onDark: _toggleDark,
                       onLooking: _toggleLooking,
+                      onDiagrams: () => unawaited(context.push(diagramsLocation(book: _id))),
                     ),
                     Expanded(
                       // Whoever touches the page wants the keys to work there, and not on the board beside it.
@@ -480,21 +466,21 @@ class _Bar extends ConsumerWidget {
     this.row,
     this.document, {
     required this.pages,
-    required this.back,
     required this.onGoToPage,
     required this.onContents,
     required this.onDark,
     required this.onLooking,
+    required this.onDiagrams,
   });
 
   final DocumentRow row;
   final Document document;
   final PagesController pages;
-  final String back;
   final VoidCallback onGoToPage;
   final VoidCallback onContents;
   final VoidCallback onDark;
   final VoidCallback onLooking;
+  final VoidCallback onDiagrams;
 
   /// What a button needs, and what the title should have at least.
   static const _button = 48.0;
@@ -531,7 +517,7 @@ class _Bar extends ConsumerWidget {
               child: Row(
                 children: [
                   IconButton(
-                    onPressed: () => context.go(back),
+                    onPressed: () => context.pop(),
                     tooltip: l10n.backToBooks,
                     icon: const Icon(Icons.arrow_back),
                   ),
@@ -580,6 +566,7 @@ class _Bar extends ConsumerWidget {
                       for (final (icon, label, action, isOn) in [
                         ...actions.skip(shown.length),
                         (Icons.find_in_page_outlined, l10n.documentGoToPage, onGoToPage, null),
+                        (Icons.apps, l10n.documentDiagrams, onDiagrams, null),
                         (
                           isLooking ? Icons.pause : Icons.image_search,
                           isLooking ? l10n.documentStopLooking : l10n.documentLook,
