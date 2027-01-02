@@ -12,8 +12,6 @@ import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/sheet/sheet_screen.dart';
 import 'package:rooklab/features/studies/study_tile.dart';
-import 'package:rooklab/online/online_game.dart';
-import 'package:rooklab/online/players.dart';
 import 'package:rooklab/storage/files.dart';
 import 'package:rooklab/studies/folders.dart';
 import 'package:rooklab/studies/studies.dart';
@@ -468,7 +466,7 @@ void main() {
       ])
         readGame(text).game,
     ]);
-    tester.container().read(playersProvider.notifier).see(GameSite.lichess, 'Ada');
+    tester.library.setUser('Ada', linkStart: 'https://lichess.org/');
     final id = add(tester, 'Open games', '1. e4 e5 2. Nf3', cards: CardKind.opening);
     await tester.openAt('/training/studies/study/$id');
     await tester.scrollUntilVisible(find.text('In your games'), 200, scrollable: page);
@@ -482,7 +480,10 @@ void main() {
     expect(find.text('2 games'), findsOneWidget);
     expect(find.text('c5 was played, and you have no answer'), findsOneWidget);
     expect(find.textContaining('d5 was played'), findsNothing);
-    await tester.tapAndSettle(find.text('You played ♝c4 instead of ♞f3'));
+    final own = find.text('You played ♝c4 instead of ♞f3');
+    await tester.ensureVisible(own);
+    await tester.pumpAndSettle();
+    await tester.tapAndSettle(own);
     expect(find.textContaining('Bob'), findsNWidgets(2));
     await tester.tapAndSettle(find.byTooltip('Close'));
 

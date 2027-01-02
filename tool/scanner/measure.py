@@ -1,0 +1,191 @@
+"""Measures the eyes with pictures whose pieces, boards, fonts and prints they have never seen.
+
+    python tool/scanner/measure.py <folder for the work> --name eyes --count 400
+"""
+
+import argparse
+import functools
+import json
+import multiprocessing
+import os
+import random
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+from artwork import SPRITE, Artwork
+from scenes import _visible, choose_scene, page, photograph, spoil, turn, website
+
+# Fonts for the diagrams of real books that a computer with chess programs may have. None of them is a part of this
+# repository, and the networks do not learn from them: they are the closest thing to a book that nobody had to download.
+DIAGRAMS = {'DiaTTCry': 'PNLRQKpnlrqk', 'DiaTTFri': 'PNLRQKpnlrqk', 'DiaTTHab': 'PNLRQKpnlrqk',
+            'DiaTTOld': 'PNLRQKpnlrqk', 'DiaTTUSA': 'PNLRQKpnlrqk', 'seguisym': '♙♘♗♖♕♔♟♞♝♜♛♚', 'msgothic': '♙♘♗♖♕♔♟♞♝♜♛♚'}
+
+
+def font_pieces(path, letters):
+    """The pieces of a font, with white paper inside of their lines."""
+    size = SPRITE * 2
+    pieces = []
+    font = ImageFont.truetype(str(path), round(size * 0.9))
+    for letter in letters:
+        ink = Image.new('L', (size, size))
+        left, top, right, bottom = font.getbbox(letter)
+        ImageDraw.Draw(ink).text(((size - left - right) / 2, (size - top - bottom) / 2), letter, 255, font)
+        # Whatever the paper around the piece does not reach is inside.
+        around = ink.point(lambda v: 255 if v > 100 else 0)
+        ImageDraw.floodfill(around, (0, 0), 128)
+        solid = np.maximum(np.asarray(ink), np.where(np.asarray(around) == 128, 0, 255))
+        grey = 255 - np.asarray(ink)
+        pieces.append(np.asarray(Image.fromarray(np.uint8(np.dstack([grey] * 3 + [solid]))).resize((SPRITE, SPRITE), Image.BOX)))
+    return np.stack(pieces)
+
+
+@functools.lru_cache(maxsize=4)
+def _art(work, kind, fonts):
+    art = Artwork(work, 'test')
+    if kind == 'fonts':
+        found = [Path(fonts) / f'{name}{end}' for name in DIAGRAMS for end in ('.ttf', '.ttc')]
+        art.prints = np.stack([font_pieces(it, DIAGRAMS[it.stem]) for it in found if it.exists()])
+        art.print_sets = list(range(len(art.prints)))
+    return art
+
+
+KINDS = {
+    'websites': 'Websites and apps, as they are on the screen',
+    'small': 'The same with squares of less than 20 pixels',
+    'spoilt': 'Websites and apps after JPEG, scaling, blur, noise or other colours',
+    'pages': 'Pages of books, as they are in a file',
+    'scans': 'Scanned pages of books',
+    'fonts': 'Scanned pages with the fonts of real books',
+    'screens': 'Photos of screens',
+    'photos': 'Photos of pages',
+    'nothing': 'Pictures without a board',
+}
+
+
+def draw(job):
+    """One picture to measure with. It is the same one every time."""
+    work, kind, index, fonts = job
+    rng = random.Random(f'{kind} {index}')
+    art = _art(work, kind, fonts)
+    while True:
+        longest = rng.randint(800, 1800)
+        if kind in ('websites', 'small', 'spoilt', 'screens'):
+            a, b = rng.choice([(16, 9), (16, 10), (4, 3), (3, 4), (9, 19.5), (9, 16), (1, 1)])
+            size = (longest, round(longest * b / a)) if a > b else (round(longest * a / b), longest)
+            scene = website(rng, art, *size)
+        elif kind == 'nothing':
+            scene = choose_scene(rng, art, longest, 'nothing')
+        else:
+            a, b = rng.choice([(5, 7), (3, 4), (2, 3)])
+            scene = page(rng, art, round(longest * a / b), longest)
+        if kind in ('screens', 'photos'):
+            scene = photograph(rng, art, scene, longest)
+        if kind in ('scans', 'fonts') and rng.random() < 0.6:
+            scene = turn(rng, art, scene, rng.gauss(0, 1.5))
+        if kind in ('spoilt', 'scans', 'fonts', 'screens', 'photos'):
+            scene = spoil(rng, scene)
+        scene = _visible(scene)
+        if kind == 'nothing':
+            break
+        if scene.boards and not scene.unclear:
+            side = min(np.linalg.norm(it.corners[1] - it.corners[0]) for it in scene.boards) / 8
+            if (side < 20) == (kind == 'small') and side >= 10:
+                break
+    return np.asarray(scene.picture), scene.boards
+
+
+def chances(squares, doubt):
+    scores = squares[:, :13] / doubt
+    scores = np.exp(scores - scores.max(1, keepdims=True))
+    return scores / scores.sum(1, keepdims=True)
+
+
+def compare(boards, found):
+    """What is right and wrong about the boards that were found in one picture."""
+    rows, left = [], list(range(len(found)))
+    for board in boards:
+        side = np.linalg.norm(board.corners - np.roll(board.corners, 1, 0), axis=1).mean() / 8
+        row = {'found': False, 'squares': 0, 'whole': False}
+        for i in left:
+            off = np.linalg.norm(found[i][0] - board.corners, axis=1).max() / side
+            if off < 0.5:
+                squares, whole = found[i][1:]
+                best = squares[:, :13].argmax(1)
+                right = best == board.pieces
+                marked = squares[:, 13] > 0
+                row = {'found': True, 'off': off, 'squares': int(right.sum()), 'whole': bool(right.all()),
+                       'marks': bool((marked == board.marked).all()), 'scores': squares, 'right': right,
+                       'bottom': None if board.bottom < 0 else bool((whole[0] > 0) == board.bottom),
+                       'wrong': [(int(a), int(b)) for a, b in zip(board.pieces[~right], best[~right])]}
+                left.remove(i)
+                break
+        rows.append(row)
+    return rows, len(left)
+
+
+def main():
+    options = argparse.ArgumentParser()
+    options.add_argument('work')
+    options.add_argument('--name', default='eyes')
+    options.add_argument('--count', type=int, default=200, help='pictures of each kind')
+    options.add_argument('--kinds', default=','.join(KINDS))
+    options.add_argument('--fonts', default='C:/Windows/Fonts')
+    options.add_argument('--doubt', type=float, default=1.0)
+    options.add_argument('--workers', type=int, default=6)
+    options.add_argument('--failures', help='a folder for the pictures in which something was wrong')
+    options = options.parse_args()
+    from eyes import Eyes
+    eyes = Eyes(options.work, options.name)
+    results = {}
+    with multiprocessing.get_context('spawn').Pool(options.workers) as pool:
+        for kind in options.kinds.split(','):
+            jobs = [(options.work, kind, i, options.fonts) for i in range(options.count)]
+            rows, more = [], 0
+            for index, (picture, boards) in enumerate(pool.imap(draw, jobs)):
+                picture = Image.fromarray(picture)
+                found = eyes.look(picture)
+                new, extra = compare(boards, found)
+                rows += new
+                more += extra
+                if options.failures and (extra or not all(it['whole'] for it in new)):
+                    folder = Path(options.failures)
+                    folder.mkdir(parents=True, exist_ok=True)
+                    picture.save(folder / f'{kind}-{index}.png')
+            results[kind] = report(kind, rows, more, options)
+    (Path(options.work) / f'{options.name}-measured.json').write_text(json.dumps(results, indent=1))
+
+
+def report(kind, rows, more, options):
+    print(f'\n{KINDS[kind]}: {options.count} pictures, {len(rows)} boards')
+    result = {'pictures': options.count, 'boards': len(rows), 'more': more}
+    print(f'  found although nothing is there: {more}')
+    if rows:
+        seen = [it for it in rows if it['found']]
+        bottoms = [it['bottom'] for it in seen if it['bottom'] is not None]
+        scores = np.concatenate([chances(it['scores'], options.doubt).max(1) for it in seen])
+        right = np.concatenate([it['right'] for it in seen])
+        result |= {
+            'found': len(seen) / len(rows), 'squares': sum(it['squares'] for it in seen) / (64 * len(seen)),
+            'whole': np.mean([it['whole'] for it in rows]), 'marks': np.mean([it['marks'] for it in seen]),
+            'bottom': np.mean(bottoms), 'off': np.median([it['off'] for it in seen]),
+            'wrong and sure': float((scores[~right] >= 0.9).mean()) if (~right).any() else 0.0,
+            'right and sure': float((scores[right] >= 0.9).mean()),
+            'boards that are wrong and sure': np.mean([bool((chances(it['scores'], options.doubt).max(1)[~it['right']] >= 0.9).any()) for it in seen]),
+        }
+        for key, value in list(result.items())[3:]:
+            print(f'  {key}: {value:.4f}')
+        mistakes = {}
+        for row in seen:
+            for pair in row['wrong']:
+                mistakes[pair] = mistakes.get(pair, 0) + 1
+        names = '.PNBRQKpnbrqk'
+        print('  most mistakes:', ', '.join(f'{names[a]} as {names[b]} {count}' for (a, b), count in
+                                            sorted(mistakes.items(), key=lambda it: -it[1])[:10]))
+    return {key: float(value) for key, value in result.items()}
+
+
+if __name__ == '__main__':
+    os.environ['OPENBLAS_NUM_THREADS'] = '1'
+    main()

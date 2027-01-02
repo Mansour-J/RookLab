@@ -14,22 +14,30 @@ import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/repertoire.dart';
 
 /// Shows above the moves which study they belong to, and what can be done with it.
-class BelowStudyBar extends ConsumerWidget {
-  const BelowStudyBar({super.key, required this.child});
+class WithStudyBar extends ConsumerWidget {
+  const WithStudyBar({super.key, required this.builder});
 
-  /// The moves.
-  final Widget child;
+  /// Builds the moves. Where there is little room, they get the bar, to let it scroll with them.
+  final Widget Function(Widget? bar) builder;
+
+  /// What the bar needs to stay in sight, and some moves with it.
+  static const _minHeight = 240.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final study = ref.watch(boardStudyProvider);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (study != null) _StudyBar(study),
-        // It keeps its place, so that it does not scroll back when a study is opened.
-        Expanded(child: child),
-      ],
+    if (study == null) return builder(null);
+    return LayoutBuilder(
+      builder: (context, constraints) =>
+          constraints.maxHeight < MediaQuery.textScalerOf(context).scale(_minHeight)
+          ? builder(_StudyBar(study))
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _StudyBar(study),
+                Expanded(child: builder(null)),
+              ],
+            ),
     );
   }
 }
@@ -58,8 +66,9 @@ class _StudyBar extends ConsumerWidget {
                       message: l10n.studyOnBoard,
                       child: InkWell(
                         onTap: () => ref.read(openStudyPageProvider)(study.id),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 48),
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           child: Row(
                             children: [
                               Icon(Icons.bookmark, size: 20, color: theme.colorScheme.primary),
