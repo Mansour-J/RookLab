@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 from artwork import SPRITE, Artwork
-from scenes import _visible, choose_scene, page, photograph, spoil, turn, website
+from scenes import _visible, choose_scene, page, photograph, quarter_turns, spoil, turn, website
 
 # Fonts for the diagrams of real books that a computer with chess programs may have. None of them is a part of this
 # repository, and the networks do not learn from them: they are the closest thing to a book that nobody had to download.
@@ -42,8 +42,8 @@ def font_pieces(path, letters):
 
 
 @functools.lru_cache(maxsize=4)
-def _art(work, kind, fonts):
-    art = Artwork(work, 'test')
+def _art(work, kind, split, fonts):
+    art = Artwork(work, split)
     # What people look at is from real games. The networks should not need that, so it is measured without, too.
     art.positions_mix = [0, 30, 40, 30, 0] if kind == 'random' else [1, 0, 0, 0, 0]
     if kind == 'fonts':
@@ -61,6 +61,7 @@ KINDS = {
     'pages': 'Pages of books, as they are in a file',
     'scans': 'Scanned pages of books',
     'fonts': 'Scanned pages with the fonts of real books',
+    'angles': 'Websites and pages turned by any angle',
     'screens': 'Photos of screens',
     'photos': 'Photos of pages',
     'nothing': 'Pictures without a board',
@@ -69,13 +70,13 @@ KINDS = {
 
 def draw(job):
     """One picture to measure with. It is the same one every time."""
-    work, kind, index, fonts = job
+    work, kind, index, split, fonts = job
     rng = random.Random(f'{kind} {index}')
-    art = _art(work, kind, fonts)
+    art = _art(work, kind, split, fonts)
     while True:
         # Nobody gives a page of a book to the app with fewer pixels than this.
         longest = rng.randint(1200, 2000) if kind in ('pages', 'scans', 'fonts', 'photos') else rng.randint(800, 1800)
-        if kind in ('websites', 'random', 'small', 'spoilt', 'screens'):
+        if kind in ('websites', 'random', 'small', 'spoilt', 'screens') or kind == 'angles' and index % 2:
             a, b = rng.choice([(16, 9), (16, 10), (4, 3), (3, 4), (9, 19.5), (9, 16), (1, 1)])
             size = (longest, round(longest * b / a)) if a > b else (round(longest * a / b), longest)
             scene = website(rng, art, *size)
@@ -84,6 +85,8 @@ def draw(job):
         else:
             a, b = rng.choice([(5, 7), (3, 4), (2, 3)])
             scene = page(rng, art, round(longest * a / b), longest)
+        if kind == 'angles':
+            scene = quarter_turns(turn(rng, art, scene, rng.uniform(-45, 45)), rng.randrange(4))
         if kind in ('screens', 'photos'):
             scene = photograph(rng, art, scene, longest)
         if kind in ('scans', 'fonts') and rng.random() < 0.6:
@@ -116,6 +119,7 @@ def compare(boards, found, chances):
                 marked = squares[:, 13] > 0
                 row = {'found': True, 'off': off, 'squares': int(right.sum()), 'whole': bool(right.all()),
                        'marks': bool((marked == board.marked).all()), 'sure': chance.max(1), 'right': right,
+                       'scores': squares, 'pieces': board.pieces,
                        'bottom': None if board.bottom < 0 else bool((whole[0] > 0) == board.bottom),
                        'wrong': [(int(a), int(b)) for a, b in zip(board.pieces[~right], best[~right])]}
                 left.remove(i)
@@ -130,6 +134,7 @@ def main():
     options.add_argument('--name', default='eyes')
     options.add_argument('--count', type=int, default=200, help='pictures of each kind')
     options.add_argument('--kinds', default=','.join(KINDS))
+    options.add_argument('--split', default='test', help='tune for choosing between networks, test only for what is told')
     options.add_argument('--fonts', default='C:/Windows/Fonts')
     options.add_argument('--doubt', type=float, default=1.0)
     options.add_argument('--blunt', action='store_true', help='without the sense for chess')
@@ -141,7 +146,7 @@ def main():
     results = {}
     with multiprocessing.get_context('spawn').Pool(options.workers) as pool:
         for kind in options.kinds.split(','):
-            jobs = [(options.work, kind, i, options.fonts) for i in range(options.count)]
+            jobs = [(options.work, kind, i, options.split, options.fonts) for i in range(options.count)]
             rows, more = [], 0
             for index, (picture, boards) in enumerate(pool.imap(draw, jobs)):
                 picture = Image.fromarray(picture)
@@ -153,8 +158,12 @@ def main():
                     folder = Path(options.failures)
                     folder.mkdir(parents=True, exist_ok=True)
                     picture.save(folder / f'{kind}-{index}.png')
+            seen = [it for it in rows if it['found']]
+            # So that other ways to make a certainty of the scores can be tried without looking again.
+            np.savez(Path(options.work) / f'{options.name}-{options.split}-{kind}.npz',
+                     scores=np.float32([it['scores'] for it in seen]), pieces=np.int8([it['pieces'] for it in seen]))
             results[kind] = report(kind, rows, more, options)
-    (Path(options.work) / f'{options.name}-measured.json').write_text(json.dumps(results, indent=1))
+    (Path(options.work) / f'{options.name}-{options.split}.json').write_text(json.dumps(results, indent=1))
 
 
 def report(kind, rows, more, options):
