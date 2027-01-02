@@ -176,6 +176,12 @@ jobs:
       - if: matrix.test
         name: Run the app
         run: ${{ matrix.test }}
+      - if: failure() && matrix.platform == 'Windows'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: What was on the screen
+          path: build/screens
+          retention-days: 7
       - if: matrix.platform == 'iOS'
         name: Run the app in a simulator
         run: |

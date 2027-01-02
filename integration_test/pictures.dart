@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ffi';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -7,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chessboard/editor_board.dart';
+import 'package:rooklab/features/scan/flat_board.dart';
 import 'package:rooklab/main.dart' as rooklab;
 import 'package:rooklab/pictures/picture_channel.dart';
 import 'package:rooklab/pictures/scan_page.dart';
@@ -78,8 +80,9 @@ Future<void> _run(String program, List<String> arguments) async {
   if (answer.exitCode != 0) fail('$program: ${answer.stdout}${answer.stderr}');
 }
 
-/// Has the program outside of the emulator do something.
-void _ask(String what) => debugPrint('rooklab-test: $what');
+/// Has the program outside of the emulator do something. It reads the log of the device, where nothing arrives that a
+/// test prints in its own zone.
+void _ask(String what) => Zone.root.print('rooklab-test: $what');
 
 /// What only the real system can show about pictures.
 void testPictures() {
@@ -184,8 +187,7 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 \$form.Location = New-Object Drawing.Point 20, 20
 \$form.ClientSize = \$picture.Size
 \$form.BackgroundImage = \$picture
-\$form.TopMost = \$true
-\$form.Add_Shown({ [Console]::WriteLine('ready') })
+\$form.Add_Shown({ \$form.SendToBack(); [Console]::WriteLine('ready') })
 [Windows.Forms.Application]::Run(\$form)''',
     ]);
     // The file is in use until the program has ended, and RookLab gets the keyboard back then.
@@ -204,10 +206,8 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
         fail('The other program did not open. ${await problems}');
       },
     );
-    // In front of everything else, such as the console of CI, and behind RookLab.
-    _keepInFront(true);
-    addTearDown(() => _keepInFront(false));
     await Future<void>.delayed(const Duration(seconds: 1));
+    await _compareScreens();
     await tester.openAt(scanLocation);
     await tester.tap(find.text('Scan the screen'));
     expect(await tester.waitForBoard(), _drawn);
@@ -301,19 +301,42 @@ void _dropOnWindow(String path) {
   expect(post(_findWindow(), wmDropFiles, files, 0), isNot(0));
 }
 
-/// Keeps the window in front of all others, or no longer.
-void _keepInFront(bool isInFront) {
-  final setPosition = _user32
-      .lookupFunction<
-        Int32 Function(Pointer<Void>, IntPtr, Int32, Int32, Int32, Int32, Uint32),
-        int Function(Pointer<Void>, int, int, int, int, int, int)
-      >('SetWindowPos');
-  const topMost = -1;
-  const notTopMost = -2;
-  // It stays where it is, as large as it is, and does not get the keyboard.
-  const flags = 0x1 | 0x2 | 0x10;
-  expect(setPosition(_findWindow(), isInFront ? topMost : notTopMost, 0, 0, 0, 0, flags), isNot(0));
+/// Says what RookLab takes of the screen and what Windows itself does, and keeps both in build/screens. So it can be seen
+/// whether RookLab looks wrongly, or the other program is not there.
+Future<void> _compareScreens() async {
+  final folder = Directory('build/screens')..createSync(recursive: true);
+  final container = ProviderContainer();
+  for (final (index, screen) in (await _channel.captureScreens()).indexed) {
+    final png = (await (await imageOf(screen)).toByteData(format: ui.ImageByteFormat.png))!;
+    File('${folder.path}/rooklab-$index.png').writeAsBytesSync(png.buffer.asUint8List());
+    final boards = await container.read(findBoardsProvider)(screen);
+    debugPrint(
+      'RookLab takes screen $index: ${screen.width} x ${screen.height}, ${_sample(screen)}, '
+      'boards: ${[for (final board in boards) board.board.fen]}',
+    );
+  }
+  container.dispose();
+  final answer = await Process.run('powershell', [
+    ...['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'tool/windows_screen.ps1'],
+    '${folder.absolute.path}/windows.png',
+  ]);
+  debugPrint('${answer.stdout}${answer.stderr}');
+  final file = File('${folder.path}/windows.png');
+  if (!file.existsSync()) return;
+  final screen = (await Picture.read(file.readAsBytesSync(), longest: 100000))!;
+  debugPrint('Windows takes: ${screen.width} x ${screen.height}, ${_sample(screen)}');
 }
+
+/// A few colours of a screen. The other program is white at its edges, from 20, 20 to 920, 620.
+String _sample(Picture screen) => [
+  for (final (x, y) in const [(5, 5), (40, 40), (900, 40), (40, 600), (900, 600), (1000, 700)])
+    if (x < screen.width && y < screen.height) '$x,$y: ${_colour(screen, x, y)}',
+].join('  ');
+
+String _colour(Picture picture, int x, int y) => [
+  for (final part in picture.pixels.skip((y * picture.width + x) * 4).take(3))
+    part.toRadixString(16).padLeft(2, '0'),
+].join();
 
 /// The window of RookLab.
 Pointer<Void> _findWindow() {
