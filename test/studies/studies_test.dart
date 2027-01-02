@@ -8,7 +8,6 @@ import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/study_table.dart';
 import 'package:rooklab/studies/studies.dart';
 
-
 void main() {
   late ProviderContainer container;
 
