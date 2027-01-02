@@ -188,9 +188,11 @@ def fill(pack, rng, art):
         if not scene.boards:
             continue
         smaller = {}
-        if b < reads:
-            _add_read(rng, chance, pack, b, scene, smaller)
-            b += 1
+        # Drawing takes longest, so each picture is used twice, from a slightly different place.
+        for _ in range(2):
+            if b < reads:
+                _add_read(rng, chance, pack, b, scene, smaller)
+                b += 1
         if a < straightens:
             _add_straighten(rng, chance, pack, a, scene, smaller)
             a += 1

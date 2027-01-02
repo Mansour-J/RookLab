@@ -100,13 +100,7 @@ def draw(job):
     return np.asarray(scene.picture), scene.boards
 
 
-def chances(squares, doubt):
-    scores = squares[:, :13] / doubt
-    scores = np.exp(scores - scores.max(1, keepdims=True))
-    return scores / scores.sum(1, keepdims=True)
-
-
-def compare(boards, found):
+def compare(boards, found, chances):
     """What is right and wrong about the boards that were found in one picture."""
     rows, left = [], list(range(len(found)))
     for board in boards:
@@ -116,11 +110,12 @@ def compare(boards, found):
             off = np.linalg.norm(found[i][0] - board.corners, axis=1).max() / side
             if off < 0.5:
                 squares, whole = found[i][1:]
-                best = squares[:, :13].argmax(1)
+                chance = chances(squares)
+                best = chance.argmax(1)
                 right = best == board.pieces
                 marked = squares[:, 13] > 0
                 row = {'found': True, 'off': off, 'squares': int(right.sum()), 'whole': bool(right.all()),
-                       'marks': bool((marked == board.marked).all()), 'scores': squares, 'right': right,
+                       'marks': bool((marked == board.marked).all()), 'sure': chance.max(1), 'right': right,
                        'bottom': None if board.bottom < 0 else bool((whole[0] > 0) == board.bottom),
                        'wrong': [(int(a), int(b)) for a, b in zip(board.pieces[~right], best[~right])]}
                 left.remove(i)
@@ -137,10 +132,11 @@ def main():
     options.add_argument('--kinds', default=','.join(KINDS))
     options.add_argument('--fonts', default='C:/Windows/Fonts')
     options.add_argument('--doubt', type=float, default=1.0)
+    options.add_argument('--blunt', action='store_true', help='without the sense for chess')
     options.add_argument('--workers', type=int, default=6)
     options.add_argument('--failures', help='a folder for the pictures in which something was wrong')
     options = options.parse_args()
-    from eyes import Eyes
+    from eyes import Eyes, chances
     eyes = Eyes(options.work, options.name)
     results = {}
     with multiprocessing.get_context('spawn').Pool(options.workers) as pool:
@@ -150,7 +146,7 @@ def main():
             for index, (picture, boards) in enumerate(pool.imap(draw, jobs)):
                 picture = Image.fromarray(picture)
                 found = eyes.look(picture)
-                new, extra = compare(boards, found)
+                new, extra = compare(boards, found, lambda it, sense=kind != 'random' and not options.blunt: chances(it, options.doubt, sense))
                 rows += new
                 more += extra
                 if options.failures and (extra or not all(it['whole'] for it in new)):
@@ -168,7 +164,7 @@ def report(kind, rows, more, options):
     if rows:
         seen = [it for it in rows if it['found']]
         bottoms = [it['bottom'] for it in seen if it['bottom'] is not None]
-        scores = np.concatenate([chances(it['scores'], options.doubt).max(1) for it in seen])
+        scores = np.concatenate([it['sure'] for it in seen])
         right = np.concatenate([it['right'] for it in seen])
         result |= {
             'found': len(seen) / len(rows), 'squares': sum(it['squares'] for it in seen) / (64 * len(seen)),
@@ -176,7 +172,7 @@ def report(kind, rows, more, options):
             'bottom': np.mean(bottoms), 'off': np.median([it['off'] for it in seen]),
             'wrong and sure': float((scores[~right] >= 0.9).mean()) if (~right).any() else 0.0,
             'right and sure': float((scores[right] >= 0.9).mean()),
-            'boards that are wrong and sure': np.mean([bool((chances(it['scores'], options.doubt).max(1)[~it['right']] >= 0.9).any()) for it in seen]),
+            'boards that are wrong and sure': np.mean([bool((it['sure'][~it['right']] >= 0.9).any()) for it in seen]),
         }
         for key, value in list(result.items())[3:]:
             print(f'  {key}: {value:.4f}')
