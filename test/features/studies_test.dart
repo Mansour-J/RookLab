@@ -18,6 +18,7 @@ import 'package:rooklab/storage/files.dart';
 import 'package:rooklab/studies/folders.dart';
 import 'package:rooklab/studies/studies.dart';
 import 'package:rooklab/studies/study_cards.dart';
+import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/study_training.dart';
 
 import '../support/app.dart';
@@ -143,6 +144,7 @@ void main() {
       await tester.tapAndSettle(find.text('Cancel'));
       expect(all(tester), isEmpty);
 
+      await tester.runAsync(() => tester.container().read(openingBookProvider.future));
       // Without players there is where it is from, such as a page of a book, or the opening.
       for (final (text, name) in [
         (
