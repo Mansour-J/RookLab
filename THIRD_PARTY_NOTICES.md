@@ -54,8 +54,10 @@ available under the Open Database License.
 [PDFium](https://pdfium.googlesource.com/pdfium/) is by the PDFium authors and Foxit, under the BSD-3-Clause and the
 Apache-2.0 licence. The app contains it as a library that was built by
 [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries) (Android, Linux, Windows) or
-[pdfium-xcframework](https://github.com/espresso3389/pdfium-xcframework) (iOS, macOS). In it are parts of Abseil, AGG, FreeType,
-ICU, Little CMS, libjpeg-turbo, OpenJPEG and zlib, which are all under licences that go with the GPL.
+[pdfium-xcframework](https://github.com/espresso3389/pdfium-xcframework) (iOS, macOS). In it are parts of Abseil, AGG,
+dragonbox, fast_float, FreeType, HarfBuzz, Highway, ICU, libjpeg-turbo, libpng, Little CMS, LLVM, OpenJPEG, simdutf and
+zlib, which are all under licences that go with the GPL. Their texts are in the folder `licenses` of each
+[release](https://github.com/bblanchon/pdfium-binaries/releases/tag/chromium%2F8125).
 
 ## Maia
 

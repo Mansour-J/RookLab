@@ -37,13 +37,24 @@ PRINTED = {'cburnett', 'merida', 'alfarishy', 'chessnut', 'saakyan', 'icpieces',
 TEST_BOARDS = {'wood03', 'wood09', 'leather01', 'clouds_bermuda', 'grass02', 'halloween2', 'chessception-green-dark'}
 
 # Names of files, with which the texts around the boards are written if the computer has them.
-TEST_FONTS = {'georgia', 'pala', 'trebuc', 'constan'}
+TEST_FONTS = {'georgia', 'pala', 'trebuc', 'constan', 'P052', 'C059', 'URWBookman'}
 FONTS = ['times', 'timesbd', 'timesi', 'arial', 'arialbd', 'calibri', 'calibrib', 'cambriab', 'verdana', 'segoeui',
          'segoeuib', 'tahoma', 'consola', 'cour', 'corbel', 'candara', 'sylfaen', 'bahnschrift', 'georgia', 'georgiab',
-         'pala', 'palab', 'trebuc', 'trebucbd', 'constan', 'constanb']
+         'pala', 'palab', 'trebuc', 'trebucbd', 'constan', 'constanb',
+         # What Linux has instead.
+         'LiberationSerif-Regular', 'LiberationSerif-Bold', 'LiberationSerif-Italic', 'LiberationSans-Regular',
+         'LiberationSans-Bold', 'LiberationSansNarrow-Regular', 'LiberationMono-Regular', 'DejaVuSans', 'DejaVuSerif',
+         'Ubuntu-R', 'Loma', 'P052-Roman', 'P052-Bold', 'C059-Roman', 'C059-Bold', 'URWBookman-Light', 'URWBookman-Demi']
+FONT_FOLDERS = ['C:/Windows/Fonts', '/usr/share/fonts']
 
 
 SIZES = [6, 7, 8, 9, 10, 11, 12, 14, 16, 18, 21, 24, 28, 34]
+
+
+def find_fonts(names, folders=None):
+    """Where the fonts with these names of files are, as far as the computer has them."""
+    files = {it.stem: it for folder in folders or FONT_FOLDERS for it in sorted(Path(folder).rglob('*.[ot]t[fc]'))}
+    return [files[it] for it in names if it in files]
 
 
 def _is_test_font(path):
@@ -170,10 +181,9 @@ def _after(squares, move):
     return squares, start, end
 
 
-def _write_lines(words, folder, work):
+def _write_lines(words, folders, work):
     """Lines of text in all fonts and sizes, one after the other in a file."""
-    paths = [Path(folder) / f'{name}.ttf' for name in FONTS]
-    paths = [it for it in paths if it.exists()] + [REPOSITORY / 'assets/fonts/AtkinsonHyperlegibleNext-Variable.ttf']
+    paths = find_fonts(FONTS, folders) + [REPOSITORY / 'assets/fonts/AtkinsonHyperlegibleNext-Variable.ttf']
     chance, lines, parts, at = random.Random(2), {}, [], 0
     for path in paths:
         lines[str(path)] = {}
@@ -197,9 +207,9 @@ def _write_lines(words, folder, work):
     return lines
 
 
-def prepare(work, fonts='C:/Windows/Fonts'):
+def prepare(work, fonts=None):
     """Writes everything that the drawing needs to the folder [work], once. The texts are in the fonts of the computer
-    that are in [fonts], or otherwise in that of the app."""
+    that are in the folders [fonts], and in that of the app."""
     work = Path(work) / 'artwork'
     if (work / 'names.json').exists():
         return

@@ -140,13 +140,18 @@ final class Matrix {
     return Float32x4List.sublistView(result);
   }
 
-  /// To look at each number whether it is in its list takes a third of the time. It always is: both lists have the size
-  /// that the constructor gave them, and [places] says how often the input has what one place needs.
+  /// To look at each number whether it is in its list takes a third of the time. So this looks at the lengths of the
+  /// lists once, before it goes through them. Without that, a wrong one would mean numbers from anywhere in the memory.
   @pragma('vm:unsafe:no-bounds-checks')
   Float32x4List call(Float32x4List input) {
     final weights = _weights, bias = _bias;
     final depth = inputs ~/ 4, width = outputs ~/ 4;
     final places = input.length ~/ depth;
+    if (input.length != places * depth ||
+        weights.length != 4 * depth * width ||
+        bias.length != width) {
+      throw ArgumentError.value(input.length, 'input', 'Not $inputs numbers for each place');
+    }
     final result = Float32x4List(places * width);
     final lowest = Float32x4.splat(isActive ? 0 : double.negativeInfinity);
     for (var place = 0; place < places; place++) {

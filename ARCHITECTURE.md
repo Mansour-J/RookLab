@@ -1170,12 +1170,18 @@ only for phones. We build it without the formats we do not need.
 
 ### PDFium for PDFs, without a viewer
 
-Nothing else that is free draws every PDF on all five systems: Chrome uses it too. `pdfium_flutter` brings it as a
-finished library, and checks its SHA-256 while the app is built: from
-[pdfium-binaries](https://github.com/bblanchon/pdfium-binaries) for Android, Linux and Windows, and from
-[pdfium-xcframework](https://github.com/espresso3389/pdfium-xcframework) for iOS and macOS. It needs the systems that we
-need anyway, iOS 15 and macOS 12. It makes the packages larger: by 3.9 MB for Windows and Linux, 3.4 MB for Android with
-arm64, 2.9 MB with arm32, and about 7 MB for macOS, which has the code for two kinds of processors.
+Nothing else that is free draws every PDF on all five systems: Chrome uses it too. `pdfium_flutter` brings PDFium 158.0.8125
+as a finished library, which is downloaded while the app is built. It needs the systems that we need anyway, iOS 15 and
+macOS 12.
+
+- For Android, Linux and Windows it is from [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries), and for iOS and
+  macOS from [pdfium-xcframework](https://github.com/espresso3389/pdfium-xcframework), both on GitHub.
+- The SHA-256 of each file is in the package, which `pubspec.lock` holds to a checksum of its own. The build stops if a file
+  has another one: in `hook/build.dart` of `pdfium_dart`, and on iOS and macOS in `Package.swift` or the podspec.
+- In the app it has 6.6 MB on Android with arm64 and 4.3 MB with arm32, 7.0 MB on iOS, and 15.2 MB on macOS, where it is made for
+  two kinds of processors. Packed, as people download it, that is between 2.7 and 3.8 MB for Android, Linux and Windows.
+- Those for 64-bit Android are made for pages of 16 KB, as Google Play wants: `readelf -lW` says 0x4000 for each LOAD segment,
+  as for all other libraries in the app. The one for arm32 has 0x1000. Devices with larger pages have only 64 bits.
 
 `pdfrx` from the same author has a viewer on top of that, but we need one for DjVu as well, with diagrams that can be
 tapped. It would also bring packages that open links and get files from the internet, and the contents of some damaged

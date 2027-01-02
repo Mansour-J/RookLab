@@ -235,8 +235,10 @@ class FakeLibrary {
     documentOpenerProvider.overrideWithValue((path, format) async {
       for (final MapEntry(key: name, value: book) in books.entries) {
         if (!path.startsWith(idOf(name))) continue;
-        if (problems[name] case final problem?) throw DocumentException(problem);
-        return book..isClosed = false;
+        final problem = problems[name];
+        book.isClosed = problem != null;
+        if (problem != null) throw DocumentException(problem);
+        return book;
       }
       throw const DocumentException(DocumentProblem.damaged);
     }),

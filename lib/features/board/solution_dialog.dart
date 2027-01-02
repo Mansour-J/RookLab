@@ -32,7 +32,9 @@ class _SolutionDialogState extends ConsumerState<_SolutionDialog> {
 
   /// How many positions are done. Null before it begins.
   int? _count;
-  bool _isStopped = false;
+
+  /// Completes when the user wants no more than there is.
+  var _stop = Completer<void>();
 
   /// Why there is no solution.
   String? _problem;
@@ -42,8 +44,8 @@ class _SolutionDialogState extends ConsumerState<_SolutionDialog> {
     setState(() {
       _count = 0;
       _problem = null;
-      _isStopped = false;
     });
+    final stop = _stop = Completer<void>();
     String? problem;
     try {
       final solved = await ref
@@ -54,12 +56,12 @@ class _SolutionDialogState extends ConsumerState<_SolutionDialog> {
             onProgress: (count) {
               if (mounted) setState(() => _count = count);
             },
-            isNeeded: () => mounted && !_isStopped,
+            stop: stop,
           );
       if (!mounted) return;
       if (!identical(solved.start, widget.game.start)) return Navigator.pop(context, solved);
       // Somebody who stops before there is anything wants to leave.
-      if (_isStopped) return Navigator.pop(context);
+      if (stop.isCompleted) return Navigator.pop(context);
       problem = l10n.studySolutionNothing;
     } on MissingDownload {
       problem = l10n.needsStockfish;
@@ -71,6 +73,16 @@ class _SolutionDialogState extends ConsumerState<_SolutionDialog> {
       _count = null;
       _problem = problem;
     });
+  }
+
+  void _end() {
+    if (!_stop.isCompleted) _stop.complete();
+  }
+
+  @override
+  void dispose() {
+    _end();
+    super.dispose();
   }
 
   @override
@@ -138,12 +150,7 @@ class _SolutionDialogState extends ConsumerState<_SolutionDialog> {
                 ),
             ],
       actions: count != null
-          ? [
-              TextButton(
-                onPressed: _isStopped ? null : () => setState(() => _isStopped = true),
-                child: Text(l10n.studySolutionStop),
-              ),
-            ]
+          ? [TextButton(onPressed: _end, child: Text(l10n.studySolutionStop))]
           : [
               TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
               FilledButton(

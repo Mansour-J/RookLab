@@ -254,10 +254,8 @@ void main() {
       await tester.chooseFromMenu('Work out the solution');
       await tester.tap(find.text('Begin'));
       await tester.pump(const Duration(milliseconds: 100));
-      await tester.tap(find.text('Stop, and keep what is there'));
-      await tester.pump();
-      engine.finish();
-      await tester.pumpAndSettle();
+      // Nobody has to wait until the engine is through with the position.
+      await tester.tapAndSettle(find.text('Stop, and keep what is there'));
       expect(find.text('Work out the solution'), findsNothing);
     });
 
