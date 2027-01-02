@@ -280,10 +280,13 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
       // No frame is drawn as long as the list of apps is in front of this one.
       _ask('close the list of apps');
       await tester.waitFor(find.byType(Scaffold));
-      for (var i = 0; i < 100 && await _channel.paste() == null; i++) {
-        await Future<void>.delayed(const Duration(milliseconds: 200));
+      // Android gives it to nobody but the app in front, and the list can come there at any moment.
+      Uint8List? pasted;
+      for (var i = 0; i < 100 && pasted == null; i++) {
+        pasted = await _channel.paste();
+        if (pasted == null) await Future<void>.delayed(const Duration(milliseconds: 200));
       }
-      expect(await _channel.paste(), page);
+      expect(pasted, page);
     });
   }, skip: !(Platform.isAndroid && _isAlone));
 }

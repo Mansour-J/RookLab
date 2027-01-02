@@ -66,6 +66,8 @@ void main() {
   setUpAll(() async {
     folder = Directory('${(await getApplicationSupportDirectory()).path}/test-downloads');
     downloads = DownloadStore(folder);
+    // A run that was cut off has left what it had loaded. See tool/test_on_device.sh.
+    if (folder.existsSync()) await folder.delete(recursive: true);
   });
   tearDownAll(() async {
     for (final download in Download.values) {
