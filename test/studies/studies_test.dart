@@ -69,7 +69,10 @@ void main() {
     expect(kept.folder, 'openings');
     expect(kept.openedAt, DateTime(2027));
     studies().change(id, (study) => study.copyWith(folder: () => null));
+    final undo = studies().change(id, (study) => study.copyWith(name: 'Ruy Lopez'));
     expect(studies().find(id)!.folder, isNull);
+    undo();
+    expect(again().read(studyProvider(id))!.name, 'Spanish');
   });
 
   test('deletes one, and brings it back to its place', () {
@@ -82,7 +85,7 @@ void main() {
     expect([for (final it in container.read(studiesProvider)) it.name], ['a', 'b', 'c']);
     expect(again().read(studiesProvider), hasLength(3));
     studies().delete('nothing')();
-    studies().change('nothing', (study) => study);
+    studies().change('nothing', (study) => study)();
     expect(container.read(studiesProvider), hasLength(3));
   });
 

@@ -1,17 +1,20 @@
 // Takes the pictures of the website, with the player of the film: build/film/pictures. README.md says how.
 import 'dart:io';
 
-import 'package:dartchess/dartchess.dart' show CommentShapeColor, NormalMove, Square;
+import 'package:dartchess/dartchess.dart' show CommentShapeColor, NormalMove, Side, Square;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/app/router.dart';
 import 'package:rooklab/bots/bot.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chessboard/board_design.dart';
 import 'package:rooklab/chessboard/piece_design.dart';
+import 'package:rooklab/documents/documents.dart';
 import 'package:rooklab/exercises/exercise_view.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/board_location.dart';
 import 'package:rooklab/features/books/book_shelf.dart';
+import 'package:rooklab/features/books/diagram_frame.dart';
 import 'package:rooklab/features/books/reader_controller.dart';
 import 'package:rooklab/features/games/report_controller.dart';
 import 'package:rooklab/features/openings/openings_screen.dart';
@@ -22,15 +25,23 @@ import 'package:rooklab/features/settings/board_gallery.dart';
 import 'package:rooklab/features/training/storm_controller.dart';
 import 'package:rooklab/library/game_group.dart';
 import 'package:rooklab/marks/mark_settings.dart';
+import 'package:rooklab/notation/move_list.dart';
 import 'package:rooklab/online/online_game.dart';
+import 'package:rooklab/pictures/scan_page.dart';
 import 'package:rooklab/storage/preferences.dart';
+import 'package:rooklab/studies/folders.dart';
+import 'package:rooklab/studies/studies.dart';
+import 'package:rooklab/studies/study_cards.dart';
 import 'package:rooklab/training/openings.dart';
 
 import '../../test/flutter_test_config.dart';
 import '../../test/support/app.dart';
+import '../../test/support/files.dart';
 import '../../test/support/games.dart' hide operaGame;
+import '../../test/support/pictures.dart';
 import 'camera.dart';
 import 'crew.dart';
+import 'printed_page.dart';
 import 'scenes.dart';
 
 /// After the move that lost the first game of the film.
@@ -119,6 +130,18 @@ void main() {
 
   _picture('phone-boards', (tester, camera) => _openGallery(tester));
 
+  _picture('phone-scan', (tester, camera) async {
+    await tester.openAt(scanLocation);
+    pictures.arrive((await tester.runAsync(takePhoto))!);
+    // The eyes are the real ones.
+    await tester.waitForPictures();
+  });
+
+  _picture('phone-studies', (tester, camera) async {
+    _keepStudies(tester);
+    await tester.openAt('/training/studies');
+  });
+
   // The tablet.
   _picture(
     'tablet-report',
@@ -137,6 +160,21 @@ void main() {
     screen: Screens.tabletSideways,
     (tester, camera) => _openBook(tester, camera),
   );
+
+  _picture('tablet-pages', screen: Screens.tabletSideways, (tester, camera) async {
+    useTemporaryFolder();
+    final book = (await tester.runAsync(() async {
+      final bytes = await makeBook();
+      return tester.app.read(documentsProvider.notifier).add((
+        name: 'book.pdf',
+        open: () => Stream.value(bytes),
+      ));
+    }))!;
+    tester.app.read(routerProvider).go('/books/document/${book.id}?page=1');
+    await _waitFor(tester, find.byType(DiagramFrame));
+    await tester.tap(find.byType(DiagramFrame).first);
+    await _waitFor(tester, find.byType(MoveList));
+  });
 
   _picture(
     'tablet-mistakes',
@@ -315,6 +353,63 @@ Future<void> _openBook(WidgetTester tester, Camera camera) async {
       .read(readerProvider(place).notifier)
       .goTo(tester.app.read(readerProvider(place))!.game.toEnd().moves[13]);
   await camera.wait(1);
+}
+
+/// Studies of each kind, in folders.
+void _keepStudies(WidgetTester tester) {
+  final folders = tester.app.read(foldersProvider.notifier);
+  final endings = folders.add('Endings');
+  final openings = folders.add('Openings');
+  void add(
+    String name,
+    String pgn,
+    CardKind cards, {
+    String? folder,
+    Side side = Side.white,
+    Set<String> tags = const {},
+  }) => tester.app
+      .read(studiesProvider.notifier)
+      .add(
+        name: name,
+        game: readGame(pgn).game,
+        side: side,
+        cards: cards,
+        folder: folder,
+        tags: tags,
+      );
+  add('The sixth rank', '4k3/R7/1r6/3KP3/8/8/8/8 b - - 0 1', CardKind.goal, folder: endings);
+  add(
+    'Caro-Kann, the Advance',
+    '1. e4 c6 2. d4 d5 3. e5 Bf5',
+    CardKind.opening,
+    folder: openings,
+    side: Side.black,
+  );
+  add('The bridge', '3K4/3P2k1/8/8/8/8/2r5/5R2 w - - 0 1', CardKind.goal, tags: {'rooks'});
+  add(
+    'Italian Game',
+    '1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 (3... Nf6 4. d3) 4. c3 Nf6 5. d3',
+    CardKind.opening,
+    tags: {'open games'},
+  );
+  add(
+    'Morphy at the opera',
+    '[FEN "4kb1r/p2n1ppp/4q3/4p1B1/4P3/1Q6/PPP2PPP/2KR4 w k - 0 1"]\n\n1. Qb8+ Nxb8 2. Rd8#',
+    CardKind.lines,
+    tags: {'mate', 'sacrifice'},
+  );
+}
+
+/// Files and the eyes take real time, and nothing says when they are done.
+Future<void> _waitFor(WidgetTester tester, Finder finder) async {
+  for (var tries = 0; tries < 200 && finder.evaluate().isEmpty; tries++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  for (var times = 0; times < 20; times++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pump(const Duration(milliseconds: 100));
+  }
 }
 
 Future<void> _openGallery(WidgetTester tester) async {

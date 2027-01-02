@@ -206,6 +206,11 @@ What is under CC BY-NC-SA may not be used commercially, so it is not free softwa
 for `staunty` and `monarchy`. ShareChess has more pieces, which are called "freeware" or are for personal use.
 RookLab leaves them out, because nobody has said that others may change them and pass them on.
 
+The networks in `assets/scanner/eyes.bin` are RookLab's own. They have learnt to read chessboards from pictures that
+`tool/scanner` draws with the boards and pieces above, also with those under CC BY-NC-SA. The file holds no picture of
+them, only what the networks know about how chess pieces look. Whoever wants to be sure for a commercial use can leave
+these sets out in `tool/scanner/artwork.py` and train again, which takes about an hour.
+
 ## Sounds
 
 | Set | Author | Licence |
