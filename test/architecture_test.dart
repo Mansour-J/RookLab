@@ -113,6 +113,7 @@ const _allowed = <String, Set<String>>{
     'downloads',
     'library',
     'storage',
+    'studies',
   },
   'own_puzzles': {
     'package:dartchess/',
@@ -151,9 +152,7 @@ const _allowed = <String, Set<String>>{
     'package:flutter_riverpod/',
     'chess',
     'engine',
-    'library',
     'storage',
-    'training',
   },
   'statistics': {
     'package:clock/',
@@ -206,6 +205,7 @@ const _allowed = <String, Set<String>>{
     'marks',
     'notation',
     'signals',
+    'studies',
     'training',
   },
   // Features build on everything above, but never on each other or on the app.

@@ -4943,5 +4943,59 @@
         "type": "int"
       }
     }
+  },
+  "studies": "Studies",
+  "studyLineQuestion": "Play the line. What is your first move?",
+  "studyPositionQuestion": "What do you play here?",
+  "studyGoalMate": "Checkmate the computer, in at most {count, plural, =1{1 move} other{{count} moves}}.",
+  "@studyGoalMate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyGoalWin": "Play on against the computer. After {count, plural, =1{1 move} other{{count} moves}} you should be winning.",
+  "@studyGoalWin": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyGoalHold": "Do not lose against the computer. After {count, plural, =1{1 move} other{{count} moves}} you should be about as good.",
+  "@studyGoalHold": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyGoalMove": "Move {number} of {total}",
+  "@studyGoalMove": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "studyGoalThinking": "The computer is thinking…",
+  "studyGoalReached": "You have reached the goal!",
+  "studyGoalReachedHelped": "You have reached the goal, with help.",
+  "studyGoalSlipped": "After this move the goal is out of reach.",
+  "studyGoalLate": "That was the last move, and there is no checkmate.",
+  "studyGoalOver": "The game is over, without the goal.",
+  "studyGoalAgain": "From the start",
+  "studyGoalNeedsEngine": "Playing on needs the engine, which is not there.",
+  "dueStudies": "{count, plural, one{1 card} other{{count} cards}}",
+  "@dueStudies": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

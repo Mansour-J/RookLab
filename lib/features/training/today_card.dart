@@ -18,6 +18,7 @@ class TodayCard extends ConsumerWidget {
     for (final (count, inWords) in [
       (due.whereType<DueOpening>().length, l10n.dueOpenings),
       (due.whereType<DuePosition>().length, l10n.duePositions),
+      (due.whereType<DueStudy>().length, l10n.dueStudies),
       (due.whereType<DueTrap>().length, l10n.dueTraps),
       (due.whereType<DuePuzzle>().length, l10n.duePuzzles),
     ])
