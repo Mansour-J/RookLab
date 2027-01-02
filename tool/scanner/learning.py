@@ -190,6 +190,8 @@ def main():
     learner = torch.optim.AdamW(groups, lr=options.rate, betas=(0.9, 0.98), fused=True)
     scaler = torch.amp.GradScaler(DEVICE, enabled=DEVICE == 'cuda')
     file, step, spent, folded = work / f'{options.name}.pt', 0, 0.0, False
+    # What does not learn now stays as it was, so that the file always has all networks there are.
+    others = {}
     if file.exists():
         state = torch.load(file, map_location=DEVICE, weights_only=True)
         for name in names:
@@ -198,14 +200,17 @@ def main():
         learner.load_state_dict(state['learner'])
         scaler.load_state_dict(state['scaler'])
         step, spent = state['step'], state['spent']
+        others = state['smooth']
         print('Going on at step', step, flush=True)
     elif options.start and options.start.endswith('.bin'):
         folded = True
         for name, net in read_back(options.start).items():
+            others[name] = net.state_dict()
             if name in names:
                 nets[name].load_state_dict(net.state_dict())
     elif options.start:
         state = torch.load(work / f'{options.start}.pt', map_location=DEVICE, weights_only=True)
+        others = state['smooth']
         for name in names:
             shapes = {key: it.shape for key, it in nets[name].state_dict().items()}
             if shapes != {key: it.shape for key, it in state['smooth'][name].items()}:
@@ -234,8 +239,9 @@ def main():
 
     def save():
         new = file.with_suffix('.new')
+        now = others | {name: net.state_dict() for name, net in smooth.items()}
         torch.save({'nets': {name: net.state_dict() for name, net in nets.items()},
-                    'smooth': {name: net.state_dict() for name, net in smooth.items()},
+                    'smooth': {name: now[name] for name in NETS if name in now},
                     'learner': learner.state_dict(), 'scaler': scaler.state_dict(), 'step': step,
                     'spent': spent + time.time() - began}, new)
         new.replace(file)

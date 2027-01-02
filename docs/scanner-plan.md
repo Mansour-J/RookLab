@@ -50,17 +50,25 @@ They meet in a few places that exist from the first commit on. Changing one of t
 
 ### Eyes
 
-- [ ] Finds a board anywhere in a picture, also a small one, rotated, or photographed at an angle
-- [ ] Finds all boards, for example on a page with six diagrams
-- [ ] Reads the pieces in the styles of websites, apps and printed books, also hatched squares and figures in one colour
-- [ ] Says how sure it is of each square, so that the user looks at the right places
-- [ ] Says which side is at the bottom, from the coordinates or the pieces
-- [ ] Guesses whose turn it is, from the squares of the last move if they are marked, or from a check
-- [ ] Guesses the castling rights from where kings and rooks are
-- [ ] Is not disturbed by arrows, circles, marked squares, coordinates, or a mouse pointer
-- [ ] Runs in Dart, away from the screen, in less than a second on a PC and about two on a phone
-- [ ] `tool/scanner` draws the pictures to learn from, trains, measures and writes the file for the app. Anybody can run it again
-- [ ] Measured with pieces and boards it has never seen. The numbers are in this file
+- [x] Finds a board anywhere in a picture, also a small one, rotated, or photographed at an angle: more than 99 % of them in
+  websites, pages and photos, 98 % of small ones, and 94 % of those turned by any angle
+- [x] Finds all boards, for example on a page with six diagrams
+- [ ] Reads the pieces in the styles of websites, apps and printed books, also hatched squares and figures in one colour.
+  Open, because all 64 squares are right on 91.6 % of the boards on websites and 92.3 % of those on clean pages, and the
+  targets are 97 % and 95 %. [How to go on](../tool/scanner/README.md#going-on-with-the-training)
+- [x] Says how sure it is of each square, so that the user looks at the right places: that is so for 88 % of the wrong
+  squares and 1 % of the right ones
+- [x] Says which side is at the bottom, from the coordinates or the pieces: right on 97 to 99 % of the boards
+- [x] Guesses whose turn it is, from the squares of the last move if they are marked, or from a check
+- [x] Guesses the castling rights from where kings and rooks are
+- [x] Is hardly disturbed by arrows, circles, marked squares, coordinates, or a mouse pointer. Each was taken out of the same
+  websites: arrows and circles made 7 of 269 boards wrong, marked squares 4 of 380 (and 2 right), coordinates 1 of 265, and a
+  pointer 1 of 56
+- [ ] Runs in Dart, away from the screen, in less than a second on a PC and about two on a phone. Open, because a page with
+  twelve boards takes up to 3.4 s on a laptop, and nobody has measured a phone. One board takes less than half a second
+- [x] `tool/scanner` draws the pictures to learn from, trains, measures and writes the file for the app. Anybody can run it
+  again
+- [x] Measured with pieces and boards it has never seen. The numbers are below
 
 Left out: boards of wood with real pieces. Chessvision cannot read them either.
 
