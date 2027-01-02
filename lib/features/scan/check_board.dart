@@ -1,34 +1,39 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:dartchess/dartchess.dart';
+import 'package:dartchess/dartchess.dart' show Side;
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/choice_bar.dart';
 import 'package:rooklab/design/notice.dart';
 import 'package:rooklab/design/selection_feedback.dart';
 import 'package:rooklab/features/scan/picture_view.dart';
+import 'package:rooklab/features/scan/scanned_board.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/scanner/correct_board.dart';
-import 'package:rooklab/scanner/found_board.dart';
-import 'package:rooklab/scanner/guess_setup.dart';
-import 'package:rooklab/setup/check_draft.dart';
 import 'package:rooklab/setup/position_draft.dart';
 import 'package:rooklab/setup/setup_board.dart';
 import 'package:rooklab/setup/setup_options.dart';
 import 'package:rooklab/setup/setup_tool.dart';
 
-/// The board that was [found], beside its place in the picture, so that the user can correct it.
+/// A board beside its place in the picture, so that the user can correct the [draft] of it.
 class CheckBoard extends StatefulWidget {
   const CheckBoard({
     super.key,
     required this.image,
-    required this.found,
+    required this.corners,
+    required this.draft,
+    required this.onChanged,
     required this.actions,
     this.others = const [],
   });
 
   final ui.Image image;
-  final FoundBoard found;
+
+  /// Of the board in the picture.
+  final List<Offset> corners;
+
+  final BoardDraft draft;
+  final ValueChanged<BoardDraft> onChanged;
 
   /// What can be done with the position. Gets null while it is not possible in chess.
   final Widget Function(CorrectedBoard? board) actions;
@@ -36,40 +41,12 @@ class CheckBoard extends StatefulWidget {
   /// What else there is to do, at the end.
   final List<Widget> others;
 
-  /// What is less certain than this should be looked at.
-  static const _certain = 0.9;
-
   @override
   State<CheckBoard> createState() => _CheckBoardState();
 }
 
 class _CheckBoardState extends State<CheckBoard> {
-  late var _draft = PositionDraft.from(guessSetup(widget.found));
-  late Side _bottom = widget.found.bottom;
   SetupTool _tool = const HandTool();
-
-  /// The squares to look at, until the user changes them.
-  late var _unsure = SquareSet.fromSquares([
-    for (final (index, square) in widget.found.squares.indexed)
-      if (square.certainty < CheckBoard._certain) Square(index),
-  ]);
-
-  void _change(PositionDraft draft) => setState(() {
-    _unsure = SquareSet.fromSquares(
-      _unsure.squares.where((it) => draft.board.pieceAt(it) == _draft.board.pieceAt(it)),
-    );
-    _draft = draft;
-  });
-
-  /// The picture stays as it is, so what was on a1 is on h8.
-  void _turn(Side bottom) {
-    if (bottom == _bottom) return;
-    setState(() {
-      _bottom = bottom;
-      _draft = _draft.turned();
-      _unsure = SquareSet.fromSquares(_unsure.squares.map((it) => Square(Square.h8 - it)));
-    });
-  }
 
   void _choose(SetupTool tool) {
     setState(() => _tool = tool);
@@ -85,44 +62,46 @@ class _CheckBoardState extends State<CheckBoard> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final (:position, :problem) = _draft.check(l10n);
+    final BoardDraft(:pieces, :bottom, :unsure, :isEmpty) = widget.draft;
+    final (board: corrected, :problem) = widget.draft.check(l10n);
+    void change(PositionDraft pieces) => widget.onChanged(widget.draft.withPieces(pieces));
     final picture = FlatBoard(
       image: widget.image,
-      corners: widget.found.corners,
-      ringed: _unsure,
-      bottom: _bottom,
+      corners: widget.corners,
+      ringed: unsure,
+      bottom: bottom,
     );
     final board = SetupBoard(
-      draft: _draft,
-      orientation: _bottom,
+      draft: pieces,
+      orientation: bottom,
       tool: _tool,
-      onChanged: _change,
-      ringed: _unsure,
+      onChanged: change,
+      ringed: unsure,
     );
-    final hint = Text(switch (_unsure.squares.map((it) => it.name).toList()..sort()) {
-      _ when _draft.board.occupied.isEmpty => l10n.scanNothingInBox,
+    final hint = Text(switch (unsure.squares.map((it) => it.name).toList()..sort()) {
+      _ when isEmpty => l10n.scanNothingInBox,
       [] => l10n.scanCompare,
-      final unsure => l10n.scanUnsure(unsure.length, unsure.join(', ')),
+      final names => l10n.scanUnsure(names.length, names.join(', ')),
     });
     final actions = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: 12,
       children: [
-        if (problem case final problem? when _draft.board.occupied.isNotEmpty)
+        if (problem case final problem? when !isEmpty)
           Semantics(container: true, liveRegion: true, child: Notice.warning(problem)),
-        widget.actions(position == null ? null : (position: position, bottom: _bottom)),
+        widget.actions(corrected),
       ],
     );
     final tools = [
       SetupTools(selected: _tool, onSelected: _choose),
-      SetupOptions(draft: _draft, onChanged: _change),
+      SetupOptions(draft: pieces, onChanged: change),
       ChoiceBar<Side>(
         choices: [
           (value: Side.white, label: l10n.scanWhiteAtBottom, icon: null),
           (value: Side.black, label: l10n.scanBlackAtBottom, icon: null),
         ],
-        selected: _bottom,
-        onSelected: _turn,
+        selected: bottom,
+        onSelected: (bottom) => widget.onChanged(widget.draft.withBottom(bottom)),
       ),
     ];
     // What the tools paint on would otherwise not end where this does.

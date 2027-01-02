@@ -10,8 +10,8 @@ What has changed in each release, for the people who use RookLab. The format fol
 
 - **Scan a board**: a chess diagram from a photo, a picture, the clipboard or another app becomes a position. On Windows
   also whatever is on your screen, such as a video. RookLab marks the squares that it is not sure of, and you correct them
-  beside the picture. Then analyse the position, play on from it, or keep it. Everything happens on your device, without a
-  limit
+  beside the picture. Then analyse the position, play on from it, or keep it. All diagrams of a page can be kept at once.
+  Everything happens on your device, without a limit
 - **Share a position**: as a picture, with White or Black at the bottom and whose turn it is, as FEN, or by opening it in
   Lichess or Chess.com. "Share this position" is in the menu of the board. It also finds videos about the opening
 - **Books with pages**: read a PDF or an ePub in RookLab. It finds the diagrams while you read, and a tap opens one on a
