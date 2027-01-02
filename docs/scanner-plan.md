@@ -35,7 +35,12 @@ They meet in a few places that exist from the first commit on. Changing one of t
 
 - `findBoardsProvider` in `lib/scanner/find_boards.dart`: a picture goes in, and the boards come out. Until the eyes are
   there it finds nothing, and tests replace it.
-- `studiesProvider` in `lib/studies/studies.dart`: keeps a position or a game.
+- `openPictureProvider` in `lib/scanner/open_picture.dart`: shows the page that scans a picture, from anywhere in the app.
+- `correctBoardProvider` in `lib/scanner/correct_board.dart`: lets the user correct what was found. Pictures has the page,
+  and the reader uses it too.
+- `guessSetup` in `lib/scanner/guess_setup.dart`: makes a position of what was found.
+- `keepStudiesProvider` in `lib/studies/keep_studies.dart`: keeps positions or games as studies. `studiesProvider` has all
+  of them.
 - `makeSheetProvider` in `lib/sheets/sheet.dart`: positions go in, and a PDF comes out.
 - The tables in the last step of `lib/storage/database.dart`. Until the release, that step may still change.
 
