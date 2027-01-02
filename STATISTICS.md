@@ -138,7 +138,7 @@ These are all the values that there are.
 
 | Name | Values | What it is |
 | --- | --- | --- |
-| `area` | `board`, `engine`, `games`, `insights`, `puzzles`, `streak`, `storm`, `woodpecker`, `spaced`, `mistakes`, `openings`, `traps`, `own_puzzles`, `studies`, `scan`, `sheets`, `play`, `books`, `documents`, `look` | A page that is open. `engine`: it has looked at a position on the board. `play`: there is a game against the computer. `books`: a game of a book that is a PGN file. `documents`: a PDF or an ePub, or the search through their diagrams. `look`: a colour, a board or pieces were chosen |
+| `area` | `board`, `engine`, `games`, `insights`, `puzzles`, `streak`, `storm`, `woodpecker`, `spaced`, `mistakes`, `openings`, `traps`, `own_puzzles`, `studies`, `scan`, `sheets`, `play`, `books`, `documents`, `look` | A page that is open. `engine`: it has looked at a position on the board. `play`: there is a game against the computer. `books`: a game of a book that is a PGN file. `documents`: a PDF, an ePub or a DjVu, or the search through their diagrams. `look`: a colour, a board or pieces were chosen |
 | `boards` | `0`, `1`, `2+` | How many were found |
 | `corrections` | `0`, `1`, `2-4`, `5+` | On how many squares they have put something else than RookLab had read |
 | `cycle` | `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8+` | How often they have solved this set by now. The plan is seven times |

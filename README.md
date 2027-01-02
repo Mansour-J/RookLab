@@ -18,7 +18,7 @@ RookLab is being built one [release](ROADMAP.md) at a time. **This is what it do
   every number
 - any chess diagram as a position to work with: from a photo, a screenshot, your screen on Windows, or a book. It is
   read on your own device, without a limit
-- books as PDF: a tap on a diagram opens it on a board beside the page, with the engine
+- books as PDF, ePub or DjVu: a tap on a diagram opens it on a board beside the page, with the engine
 - studies: positions and games that you keep, in folders, with cards that come back until you know them, and solutions
   that the engine works out
 - sheets with exercises to print, from your studies, puzzles and games
