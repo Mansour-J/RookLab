@@ -5245,7 +5245,6 @@
   "studyTagsHelp": "With commas between them",
   "studySearch": "Search by name or tag",
   "studyNothingFound": "Nothing found.",
-  "studySort": "Order",
   "studySortOpened": "Opened last",
   "studySortNewest": "Newest first",
   "studySortName": "By name",
@@ -5317,7 +5316,6 @@
   "studyRestart": "Learn it anew",
   "studyRestarted": "Everything is new again",
   "studyNoCards": "There is nothing to ask yet. Add moves for your side on the board.",
-  "studySelect": "Select",
   "studySelected": "{count} selected",
   "@studySelected": {
     "placeholders": {
@@ -5447,5 +5445,6 @@
   },
   "studyOpenIt": "Open the study",
   "studyPrint": "Print",
-  "studyFromPicture": "From a picture"
+  "studyFromPicture": "From a picture",
+  "studySelect": "Choose studies"
 }

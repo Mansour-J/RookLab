@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chessboard/mini_board.dart';
 import 'package:rooklab/design/theme.dart';
+import 'package:rooklab/features/studies/study_files.dart';
+import 'package:rooklab/features/studies/study_menu.dart';
 import 'package:rooklab/features/studies/study_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/studies/open_study.dart';
@@ -91,10 +93,27 @@ class StudyTile extends ConsumerWidget {
           ),
         ),
         if (!isChoosing)
-          IconButton(
-            onPressed: () => context.go(studyLocation(study.id)),
-            tooltip: '${l10n.studyOptions}: ${study.name}',
-            icon: const Icon(Icons.tune),
+          StudyMenu(
+            icon: Icons.more_vert,
+            label: '${l10n.moreActions}: ${study.name}',
+            items: [
+              (
+                icon: Icons.tune,
+                label: l10n.studyOptions,
+                onPressed: () => context.go(studyLocation(study.id)),
+              ),
+              if (cards.isNotEmpty)
+                (
+                  icon: Icons.school_outlined,
+                  label: l10n.studyTrain,
+                  onPressed: () => context.go(trainLocation(studies: [study.id])),
+                ),
+              (
+                icon: Icons.print_outlined,
+                label: l10n.sheetMake,
+                onPressed: () => printStudies(ref, [study]),
+              ),
+            ],
           ),
       ],
     );
