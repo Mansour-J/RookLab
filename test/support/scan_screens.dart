@@ -59,7 +59,8 @@ Future<void> onScan(
   );
   await tester.openAt(scanLocation);
   await check('scan');
-  await tester.tapAndSettle(find.text('Paste a picture'));
+  await tap(find.text('Paste a picture'));
+  expect(find.text('There is no picture on the clipboard.').hitTestable(), findsOneWidget);
   await check('scan, without a picture');
 
   final page = await pictureOf(tester, boards);
