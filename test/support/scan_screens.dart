@@ -52,8 +52,8 @@ Future<void> onScan(
     overrides: [
       findBoardsProvider.overrideWithValue((picture) async {
         await looksUp.future;
-        // One board alone is a part of a picture, or a screen.
-        return picture.width == picture.height ? const [] : found;
+        // A part of the page is smaller, and so is a screen.
+        return picture.width == boardGap + 2 * (boardSide + boardGap) ? found : const [];
       }),
     ],
   );

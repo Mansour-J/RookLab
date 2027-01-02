@@ -30,18 +30,21 @@ void main() {
         tester.platformDispatcher.textScaleFactorTestValue = textSize;
         addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
         var count = 0;
-        Future<void> save(String page) => tester.runAsync(() async {
+        Future<void> save(String page) async {
           // The pieces are loaded in real time.
-          await Future<void>.delayed(const Duration(milliseconds: 50));
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+          await tester.pump();
           final number = '${++count}'.padLeft(2, '0');
           final view = tester.binding.renderViews.single;
-          final image = await (view.debugLayer! as OffsetLayer).toImage(view.paintBounds);
-          final png = await image.toByteData(format: ui.ImageByteFormat.png);
-          image.dispose();
-          File('build/screenshots/scan-$name-$look-$number $page.png'.replaceAll(' ', '-'))
-            ..parent.createSync(recursive: true)
-            ..writeAsBytesSync(png!.buffer.asUint8List());
-        });
+          await tester.runAsync(() async {
+            final image = await (view.debugLayer! as OffsetLayer).toImage(view.paintBounds);
+            final png = await image.toByteData(format: ui.ImageByteFormat.png);
+            image.dispose();
+            File('build/screenshots/scan-$name-$look-$number $page.png'.replaceAll(' ', '-'))
+              ..parent.createSync(recursive: true)
+              ..writeAsBytesSync(png!.buffer.asUint8List());
+          });
+        }
 
         storePreferences({PreferenceKey.themeMode.storageKey: theme});
         await onScan(tester, screen, save);
