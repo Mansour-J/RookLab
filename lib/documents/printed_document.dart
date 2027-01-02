@@ -7,6 +7,7 @@ import 'dart:ui' show Size;
 
 import 'package:rooklab/documents/document.dart';
 import 'package:rooklab/documents/pdf_pages.dart';
+import 'package:rooklab/scanner/picture.dart';
 
 /// More pixels than any screen has. A page is drawn in parts when it gets larger than this.
 const maxPixels = 24 * 1000 * 1000;
@@ -61,6 +62,13 @@ final class _PrintedDocument implements PrintedDocument {
       isWanted: isWanted,
     );
     return pixels?.materialize().asUint8List();
+  }
+
+  @override
+  Stream<Picture?> picturesOf(int page) async* {
+    final (:width, :height) = pixelsFor(sizeOf(page), longest: Picture.longestSide.toDouble());
+    final pixels = await draw(page, width: width, height: height, isInBackground: true);
+    yield pixels == null ? null : Picture(width: width, height: height, pixels: pixels);
   }
 
   @override

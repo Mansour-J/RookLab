@@ -56,3 +56,31 @@ final bookTurningExplainedProvider = SettingProvider<bool>(
     fallback: false,
   ),
 );
+
+// For books with pages.
+
+/// Whether the pages are dark, so that they do not blind anybody at night.
+final darkPagesProvider = SettingProvider<bool>(
+  () =>
+      Setting(PreferenceKey.darkPages, choices: const {'on': true, 'off': false}, fallback: false),
+);
+
+/// How large the pages are. 1 is as wide as the window, or as is comfortable in a large one.
+final documentZoomProvider = SettingProvider<double>(
+  () => Setting.free(
+    PreferenceKey.documentZoom,
+    read: double.parse,
+    write: (zoom) => '$zoom',
+    fallback: 1,
+  ),
+);
+
+/// How much of the room the board has beside a page, from 0 to 1.
+final documentBoardSizeProvider = SettingProvider<double>(
+  () => Setting.free(
+    PreferenceKey.documentBoardSize,
+    read: double.parse,
+    write: (size) => '$size',
+    fallback: 0.44,
+  ),
+);

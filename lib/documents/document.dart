@@ -1,6 +1,8 @@
 import 'dart:typed_data';
 import 'dart:ui' show Size;
 
+import 'package:rooklab/scanner/picture.dart';
+
 /// The kinds of files that can be read as a book with pages.
 enum DocumentFormat {
   pdf,
@@ -65,6 +67,10 @@ abstract interface class Document {
   int get length;
 
   List<Chapter> get chapters;
+
+  /// What can have diagrams in it, in the order in which one reads it: the page itself if it is printed, and otherwise
+  /// the pictures in the text. Null for what cannot be drawn.
+  Stream<Picture?> picturesOf(int page);
 
   /// Nothing else may be asked after that. What was asked before ends first.
   Future<void> close();

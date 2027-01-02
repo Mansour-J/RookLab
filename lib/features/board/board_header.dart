@@ -23,9 +23,12 @@ import 'package:rooklab/notation/move_words.dart';
 
 /// The way back, the state of the game, and what can be done with it as a whole.
 class BoardHeader extends ConsumerWidget {
-  const BoardHeader({super.key, required this.onBack});
+  const BoardHeader({super.key, required this.onBack, this.isBeside = false});
 
   final VoidCallback onBack;
+
+  /// Whether the board is beside another page, and [onBack] closes it.
+  final bool isBeside;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -37,8 +40,10 @@ class BoardHeader extends ConsumerWidget {
           children: [
             IconButton(
               onPressed: onBack,
-              tooltip: AppLocalizations.of(context).leaveBoard,
-              icon: const Icon(Icons.arrow_back),
+              tooltip: isBeside
+                  ? AppLocalizations.of(context).documentCloseBoard
+                  : AppLocalizations.of(context).leaveBoard,
+              icon: Icon(isBeside ? Icons.close : Icons.arrow_back),
             ),
             const SizedBox(width: 4),
             Expanded(child: _Status(game: game)),

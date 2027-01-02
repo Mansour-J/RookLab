@@ -3110,10 +3110,10 @@
   "aboutBlocked": "You have left these puzzles out. Open one to restore it.",
   "puzzleGone": "This puzzle is no longer there.",
   "destinationBooks": "Books",
-  "booksEmpty": "Read chess books on a real board. Choose a PGN file, such as a book, a course or a collection of games, or start with a free one. Your books stay on this device.",
+  "booksEmpty": "Read chess books on a real board. Choose a PDF, an ePub, a DjVu or a PGN file, or start with a free one. Your books stay on this device.",
   "addBook": "Add a book",
   "addingBook": "Adding the book…",
-  "notABook": "There are no games in this file. RookLab reads books in PGN.",
+  "notABook": "RookLab reads books in PDF, ePub, DjVu and PGN. This file is none of these, or there are no games in it.",
   "bookNotAdded": "The file could not be read.",
   "freeBooks": "Free books to download",
   "publicDomain": "Public domain",
@@ -4943,5 +4943,127 @@
         "type": "int"
       }
     }
-  }
+  },
+  "documentSearch": "Search your books",
+  "documentPages": "{pages, plural, one{1 page} other{{pages} pages}}",
+  "@documentPages": {
+    "placeholders": {
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "documentProgress": "Page {page} of {total}",
+  "@documentProgress": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "documentPin": "Keep at the top",
+  "documentUnpin": "No longer at the top",
+  "documentIsPinned": "Stays at the top",
+  "documentRemoved": "“{title}” is no longer on the shelf",
+  "@documentRemoved": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "documentFileMissing": "The file is not here",
+  "documentDamaged": "This file is damaged, or RookLab cannot read it.",
+  "documentHasPassword": "This book is protected with a password. RookLab cannot open it.",
+  "documentIsLocked": "The shop has locked this book, so that only its own programs can read it.",
+  "documentPage": "Page {page}",
+  "@documentPage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "documentGoToPage": "Go to a page",
+  "documentPageNumber": "Page, from 1 to {total}",
+  "@documentPageNumber": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "documentGo": "Go",
+  "documentContents": "Contents",
+  "documentZoomIn": "Larger",
+  "documentZoomOut": "Smaller",
+  "documentDarkPages": "Dark pages",
+  "documentDown": "Down",
+  "documentUp": "Up",
+  "documentNextWindow": "On by a window",
+  "documentPreviousWindow": "Back by a window",
+  "documentNextPage": "Next page",
+  "documentPreviousPage": "Previous page",
+  "documentFirstPage": "First page",
+  "documentLastPage": "Last page",
+  "documentLooking": "Looking for diagrams: {done} of {total} pages",
+  "@documentLooking": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "documentStopLooking": "Stop looking for diagrams",
+  "documentLook": "Look for diagrams",
+  "documentDiagrams": "Diagrams in this book",
+  "documentOpenDiagram": "Open the diagram on the board",
+  "documentDiagramPlace": "Page {page}, diagram {number}",
+  "@documentDiagramPlace": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "documentDiagramPage": "{title}, page {page}",
+  "@documentDiagramPage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "documentNextDiagram": "Next diagram",
+  "documentPreviousDiagram": "Previous diagram",
+  "documentCorrect": "Correct the position",
+  "documentWhiteToMove": "White to move",
+  "documentBlackToMove": "Black to move",
+  "documentStartAgain": "Back to the diagram",
+  "documentNoDiagram": "This is no diagram",
+  "documentNoDiagramDone": "The frame is gone",
+  "documentNote": "Note",
+  "documentAddNote": "Add a note",
+  "documentNoteSaved": "It is saved while you write.",
+  "documentNotLegal": "This position is not possible in chess. Some pieces were probably not read correctly.",
+  "documentNotDrawn": "This page cannot be drawn.",
+  "documentCloseBoard": "Close the board",
+  "documentBoardSize": "Size of the board",
+  "documentMissingHelp": "Your notes and your place in this book are here, but its file is not. Choose the file again to go on reading.",
+  "documentChooseFile": "Choose the file",
+  "documentOtherFile": "This is another file, so it is a book of its own now.",
+  "documentShowPage": "Show it in the book",
+  "documentDiagramActions": "More about this diagram"
 }
