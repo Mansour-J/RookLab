@@ -277,7 +277,7 @@ def website(rng, art, width, height, with_boards=True):
 
 def draw_row(rng, art, picture, x, y, side, look):
     """Pieces in a row beside the board: captured ones, or those to put on it."""
-    if look.printed or side < 5:
+    if look.printed or look.paint or side < 5:
         return
     for _ in range(rng.randint(2, 9)):
         kind = rng.randrange(12)

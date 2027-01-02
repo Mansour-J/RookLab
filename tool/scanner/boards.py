@@ -43,6 +43,8 @@ class Look:
     see_through: bool = False
     stretch: tuple = (1, 1, 0)  # How much wider and higher the pieces are, and how much they lean.
     thickness: int = 0
+    # Colours for figures that are from a book: lines and inside of the white pieces, inside and lines of the black ones.
+    paint: list = field(default_factory=list)
     shadow: float = 0
     ink: tuple = (0, 0, 0)
     paper: tuple = (255, 255, 255)
@@ -72,11 +74,13 @@ def random_light_and_dark(rng):
 
 def choose_look(rng, art, printed, paper=(255, 255, 255), ink=(0, 0, 0)):
     """[rng] is a random.Random."""
-    sets = art.print_sets if printed else art.sets
-    weights = None if printed else art.set_weights
+    # A set from a book in two colours looks like one of those on websites, and there are more shapes that way.
+    painted = not printed and rng.random() < 0.25
+    sets = art.print_sets if printed or painted else art.sets
+    weights = None if printed or painted else art.set_weights
     pieces = rng.choices(sets, weights)[0]
     # Now and then each kind is from another set, so that the shape of a piece counts, and not the company it is in.
-    if rng.random() < 0.08:
+    if rng.random() < 0.14:
         pairs = [rng.choices(sets, weights)[0] for _ in range(6)]
         chosen = pairs + pairs
     else:
@@ -111,6 +115,9 @@ def choose_look(rng, art, printed, paper=(255, 255, 255), ink=(0, 0, 0)):
         look.decorated = 0.06
         return look
 
+    if painted:
+        look.paint = _paint(rng)
+        look.thickness = rng.choice([0, 0, 1, 1, 2, -1])
     how = rng.random()
     if how < 0.5:
         look.light, look.dark = (colour(it) for it in rng.choice(PAIRS))
@@ -132,6 +139,19 @@ def choose_look(rng, art, printed, paper=(255, 255, 255), ink=(0, 0, 0)):
         look.mark_colours[1] = look.mark_colours[0]
     look.mark_strength = rng.uniform(0.25, 0.85)
     return look
+
+
+def _paint(rng):
+    hue, other = rng.random(), rng.random()
+
+    def one(hue, low, high, grey=0.5):
+        strength = 0 if rng.random() < grey else rng.uniform(0, 0.8)
+        return tuple(round(x * 255) for x in colorsys.hls_to_rgb(hue, rng.uniform(low, high), strength))
+
+    white, black = one(hue, 0.78, 1, 0.7), one(other, 0.05, 0.4, 0.7)
+    white_line = one(hue, 0, 0.3) if rng.random() < 0.8 else mix(white, (0, 0, 0), rng.uniform(0.2, 0.5))
+    black_line = one(other, 0.6, 1) if rng.random() < 0.5 else mix(black, (255, 255, 255), rng.uniform(0, 0.5))
+    return [white_line, white, black, black_line]
 
 
 @dataclass
@@ -201,20 +221,26 @@ def _piece(rng, art, look, kind, s, cache):
     """The picture of a piece for a square with [s] pixels, and how far from the corner of the square it goes."""
     if kind not in cache:
         size = max(4, round(s * look.scale))
-        sprite = art.sprite(look.pieces[kind], kind, look.printed)
+        figure = look.printed or bool(look.paint)
+        sprite = art.sprite(look.pieces[kind], kind, figure)
         if look.stretch != (1, 1, 0):
             wide, high, lean = look.stretch
             middle = sprite.width / 2
             sprite = sprite.transform(sprite.size, Image.AFFINE, (
                 1 / wide, lean, middle - middle / wide - lean * middle, 0, 1 / high, middle - middle / high), Image.BILINEAR)
         sprite = sprite.resize((size, size), Image.BILINEAR if size > 100 else Image.LANCZOS)
-        if look.printed:
+        if figure:
             grey, alpha = sprite.getchannel('R'), sprite.getchannel('A')
             if look.thickness and size > 26:
                 change = ImageFilter.MinFilter(3) if look.thickness > 0 else ImageFilter.MaxFilter(3)
                 changed = grey.filter(change)
                 grey = changed if abs(look.thickness) == 2 else ImageChops.blend(grey, changed, 0.5)
-            sprite = Image.merge('LA', (grey, alpha))
+            if look.paint:
+                low, high = look.paint[:2] if kind < 6 else look.paint[2:]
+                parts = [grey.point([round(a + (b - a) * v / 255) for v in range(256)]) for a, b in zip(low, high)]
+                sprite = Image.merge('RGBA', (*parts, alpha))
+            else:
+                sprite = Image.merge('LA', (grey, alpha))
         cache[kind] = sprite
     return cache[kind]
 
@@ -225,7 +251,7 @@ def draw_board(rng, art, look, s, position=None):
     black_below = rng.random() < (0.08 if look.printed else 0.35)
     marked = np.zeros(64, bool)
     marks = []
-    if not look.printed and start >= 0 and rng.random() < 0.55:
+    if not look.printed and start >= 0 and rng.random() < 0.65:
         marks += [(start, 0), (end, 0)]
         marked[[start, end]] = True
     if not look.printed and rng.random() < 0.1:
@@ -457,7 +483,7 @@ if __name__ == '__main__':
     sheet = Image.new('RGB', (6 * 330, 4 * 330), 'grey')
     spent = time.time()
     for i in range(24):
-        drawn = draw_board(rng, art, choose_look(rng, art, i % 2 == 1), rng.randint(26, 34))
+        drawn = draw_board(rng, art, choose_look(rng, art, i % 4 == 1), rng.randint(26, 34))
         sheet.paste(drawn.picture, (i % 6 * 330, i // 6 * 330))
     print((time.time() - spent) / 24)
     sheet.save(sys.argv[2])

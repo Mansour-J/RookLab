@@ -90,7 +90,8 @@ def read_loss(out, data):
     pieces, marked = data['pieces'].long(), data['marked'].long()
     knows = pieces >= 0
     loss = F.cross_entropy(squares[..., :13][knows], pieces[knows], label_smoothing=0.01)
-    marks = F.binary_cross_entropy_with_logits(squares[..., 13][knows], marked[knows].float())
+    # Few squares are marked, so without the weight the network would say that none ever is.
+    marks = F.binary_cross_entropy_with_logits(squares[..., 13][knows], marked[knows].float(), pos_weight=squares.new_tensor(4.0))
     bottom, turns, is_board = data['bottom'].long(), data['turns'].long(), data['is_board'].float()
     below = F.binary_cross_entropy_with_logits(board[:, 0][bottom >= 0], bottom[bottom >= 0].float())
     turned = F.cross_entropy(board[:, 1:5][turns >= 0], turns[turns >= 0])
@@ -99,7 +100,7 @@ def read_loss(out, data):
         right = (squares[..., :13].argmax(-1) == pieces) | ~knows
         whole = right.all(1)[knows.any(1)].float().mean()
         each = right[knows].float().mean()
-    return loss + 0.3 * marks + 0.1 * (below + turned + is_one), {
+    return loss + marks + 0.1 * (below + turned + is_one), {
         'pieces': loss, 'marks': marks, 'bottom': below, 'turns': turned, 'is board': is_one,
         'squares wrong': 1 - each, 'boards right': whole}
 
