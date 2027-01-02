@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:dartchess/dartchess.dart' hide File;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -62,6 +64,42 @@ void main() {
     expect(board.board.fen, '4kb1r/p2r1ppp/4qn2/1B2p1B1/4P3/1Q6/PPP2PPP/2KR4');
     expect(board.bottom, Side.white);
     expect(board.certainty, greaterThan(0.9));
+  });
+
+  // The first network sees a smaller board there that is not turned, so this needs another try.
+  test('finds a board that nearly stands on its corner', () async {
+    final straight = await Picture.read(File('site/img/board-0-412.webp').readAsBytesSync());
+    final Picture(:width, :height, :pixels) = straight!;
+    final buffer = await ui.ImmutableBuffer.fromUint8List(pixels);
+    final codec = await ui.ImageDescriptor.raw(
+      buffer,
+      width: width,
+      height: height,
+      pixelFormat: ui.PixelFormat.rgba8888,
+    ).instantiateCodec();
+    final image = (await codec.getNextFrame()).image;
+    final recorder = ui.PictureRecorder();
+    final side = (width + height) * 1.2;
+    ui.Canvas(recorder)
+      ..drawColor(const ui.Color(0xffe8e8e8), ui.BlendMode.src)
+      ..translate(side / 2, side / 2)
+      ..rotate(44 * math.pi / 180)
+      ..drawImage(
+        image,
+        Offset(-width / 2, -height / 2),
+        ui.Paint()..filterQuality = ui.FilterQuality.medium,
+      );
+    final turned = await recorder.endRecording().toImage(side.ceil(), side.ceil());
+    final bytes = await turned.toByteData();
+    final picture = Picture(
+      width: turned.width,
+      height: turned.height,
+      pixels: bytes!.buffer.asUint8List(),
+    );
+
+    final [board] = await container.read(findBoardsProvider)(picture);
+    expect(board.board.fen, '4kb1r/p2r1ppp/4qn2/1B2p1B1/4P3/1Q6/PPP2PPP/2KR4');
+    expect((board.corners[1] - board.corners[0]).direction * 180 / math.pi, closeTo(44, 1));
   });
 
   test('finds nothing where nothing is', () async {
