@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/documents/diagram.dart';
 import 'package:rooklab/documents/document.dart';
 import 'package:rooklab/documents/documents.dart';
+import 'package:rooklab/documents/text_document.dart';
 import 'package:rooklab/scanner/find_boards.dart';
 import 'package:rooklab/scanner/found_board.dart';
 import 'package:rooklab/scanner/picture.dart';
@@ -192,6 +193,12 @@ class DiagramFinder extends Notifier<FinderProgress> {
         }
       }
       number++;
+    }
+    // These are written in letters, and need no eyes.
+    if (document is TextDocument) {
+      for (final (number, figure) in document.blocksOf(page).figures.indexed) {
+        if (figure is BoardBlock) found.add(writtenDiagram(figure.fen, number: number));
+      }
     }
     return found;
   }

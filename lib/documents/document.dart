@@ -37,12 +37,15 @@ enum DocumentProblem {
 }
 
 final class DocumentException implements Exception {
-  const DocumentException(this.problem);
+  const DocumentException(this.problem, [this.cause]);
 
   final DocumentProblem problem;
 
+  /// For whoever looks for a mistake in RookLab.
+  final Object? cause;
+
   @override
-  String toString() => 'DocumentException: ${problem.name}';
+  String toString() => 'DocumentException: ${problem.name}${cause == null ? '' : ' ($cause)'}';
 }
 
 /// An entry in the contents of a book.
