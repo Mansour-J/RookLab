@@ -16,12 +16,13 @@ lib/
                    the opponents, hints
     training/      puzzles, puzzles from the user's games, Streak and Storm, Woodpecker, spaced repetition,
                    repeating mistakes and openings, traps, progress
-    books/         PGN files to read: the shelf, the contents of a book, the reader
+    books/         books to read: the shelf, PGN files with the moves on a board, and pages with diagrams beside it
     settings/      the Settings screen
   exercises/       pages on which the user has to find a move, and what to say about moves. Shared by features
   own_puzzles/     puzzles from analysed games: finding them, and what the user has decided about them
   training/        what can be trained, when it comes back, and how it went
   library/         the games that are kept, analysing them, and what follows from an analysis
+  documents/       books as PDF, ePub and DjVu: reading the files, where they are kept, and the diagrams in them
   notation/        chess in words and signs: the move list, scores, titles, the evaluation bar, and the dialog
                    that reads a game or a position
   marks/           what is pointed out on a board, such as pins and passed pawns: finding it, naming it, and
@@ -69,6 +70,7 @@ Stockfish.
 | `storage` | Flutter, Riverpod, `chess`, the plugins it wraps, among them file_selector |
 | `signals` | Flutter, Riverpod, flutter_soloud, `storage` |
 | `chessboard` | `chess`, `design`, `signals`, `storage`, chessground, Riverpod |
+| `documents` | archive, clock, crypto, dartchess, ffi, Flutter, html, path_provider, pdfium_flutter, Riverpod, `chess`, `scanner`, `storage` |
 | `downloads` | crypto, path_provider, Material, Riverpod, `l10n`, `online` |
 | `updates` | crypto, path_provider, Flutter, Riverpod, `online` |
 | `engine` | dartchess, multistockfish, Riverpod, `downloads`, `storage` |
@@ -1026,6 +1028,25 @@ what waits, and try again. *Reconsider* if we want more than counting, or if Pos
 It plays short sounds without delay on all five platforms, several at once, and lets the audio device rest
 when nothing is heard. `audioplayers` needs GStreamer on Linux, and `sound_effect`, which Lichess uses, is
 only for phones. We build it without the formats we do not need.
+
+### PDFium for PDFs, without a viewer
+
+Nothing else that is free draws every PDF on all five systems: Chrome uses it too. `pdfium_flutter` brings it as a
+finished library, and checks its SHA-256 while the app is built: from
+[pdfium-binaries](https://github.com/bblanchon/pdfium-binaries) for Android, Linux and Windows, and from
+[pdfium-xcframework](https://github.com/espresso3389/pdfium-xcframework) for iOS and macOS. It needs the systems that we
+need anyway, iOS 15 and macOS 12. It makes the packages larger: by 3.9 MB for Windows and Linux, 3.4 MB for Android with
+arm64, 2.9 MB with arm32, and about 7 MB for macOS, which has the code for two kinds of processors.
+
+`pdfrx` from the same author has a viewer on top of that, but we need one for DjVu as well, with diagrams that can be
+tapped. It would also bring packages that open links and get files from the internet, and the contents of some damaged
+files would keep it busy for ever. What we use of PDFium is about twenty functions, all in `pdf_pages.dart`.
+
+### archive and html for ePub
+
+An ePub is a zip file with web pages. `archive` is the usual package to unzip, and `html` from the Dart team reads pages
+that are not quite right, as browsers do. What is in them becomes our own widgets. A web view would run scripts, load
+things from the internet, and is not there on every system.
 
 ### A font for the pieces in moves
 

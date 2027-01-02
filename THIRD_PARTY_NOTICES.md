@@ -10,19 +10,23 @@ is distributed under version 3 of the GPL.
 
 | Package | Licence | Copyright | Used for |
 | --- | --- | --- | --- |
+| `archive` | MIT | Brendan Duncan | unpacking books in the ePub format |
 | `chessground` | GPL-3.0 | the Lichess contributors | the board. Modified: see [ROOKLAB_CHANGES.md](third_party/chessground/ROOKLAB_CHANGES.md) |
 | `clock` | Apache-2.0 | the Dart project authors | measuring time on the chess clock |
 | `crypto` | BSD-3-Clause | the Dart project authors | checking downloads |
 | `dartchess` | GPL-3.0 | the Lichess contributors | the rules of chess, FEN and move notation |
+| `ffi` | BSD-3-Clause | the Dart project authors | calling PDFium |
 | `file_selector` | BSD-3-Clause | the Flutter Authors | choosing files to import |
 | `flutter`, `flutter_localizations` | BSD-3-Clause | the Flutter Authors | the app framework |
 | `flutter_riverpod` | MIT | Remi Rousselet | state management |
 | `flutter_soloud` | MIT, with parts under zlib, BSD and Apache-2.0 | the flutter_soloud authors, Jari Komppa (SoLoud) and others | playing sounds |
 | `go_router` | BSD-3-Clause | the Flutter Authors | navigation |
+| `html` | MIT | the html5lib and Dart project authors | reading the chapters of books in the ePub format |
 | `intl` | BSD-3-Clause | the Dart project authors | translated texts |
 | `material_ui` | BSD-3-Clause | the Flutter Authors | user interface components |
 | `multistockfish` | GPL-3.0 | the Lichess contributors | running Stockfish on Android and iOS |
 | `path_provider` | BSD-3-Clause | the Flutter Authors | finding the settings folder |
+| `pdfium_flutter` | MIT | Takashi Kawasaki | drawing the pages of PDFs. Comes with [PDFium](#pdfium) |
 | `shared_preferences` | BSD-3-Clause | the Flutter Authors | storing settings |
 | `sqlite3` | MIT | Simon Binder | storing games. Comes with [SQLite](https://sqlite.org/copyright.html), which is in the public domain |
 
@@ -41,6 +45,14 @@ developers, under GPL-3.0. That link is also its complete source code.
 
 The neural networks were trained on data of the [Leela Chess Zero](https://lczero.org) project, which is
 available under the Open Database License.
+
+## PDFium
+
+[PDFium](https://pdfium.googlesource.com/pdfium/) is by the PDFium authors and Foxit, under the BSD-3-Clause and the
+Apache-2.0 licence. The app contains it as a library that was built by
+[pdfium-binaries](https://github.com/bblanchon/pdfium-binaries) (Android, Linux, Windows) or
+[pdfium-xcframework](https://github.com/espresso3389/pdfium-xcframework) (iOS, macOS). In it are parts of Abseil, AGG, FreeType,
+ICU, Little CMS, libjpeg-turbo, OpenJPEG and zlib, which are all under licences that go with the GPL.
 
 ## Maia
 
