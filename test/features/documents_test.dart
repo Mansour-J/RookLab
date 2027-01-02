@@ -1,24 +1,25 @@
-import 'dart:async';
-
 import 'package:dartchess/dartchess.dart' show Position, Side;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:rooklab/chess/game_text.dart';
+import 'package:rooklab/chessboard/editor_board.dart';
 import 'package:rooklab/documents/diagrams.dart';
 import 'package:rooklab/documents/document.dart';
+import 'package:rooklab/documents/text_document.dart';
 import 'package:rooklab/features/board/board_controller.dart';
+import 'package:rooklab/features/books/book_settings.dart';
 import 'package:rooklab/features/books/diagram_frame.dart';
 import 'package:rooklab/features/books/printed_page.dart';
 import 'package:rooklab/features/books/printed_pages.dart';
-import 'package:rooklab/scanner/correct_board.dart';
-import 'package:rooklab/scanner/found_board.dart';
+import 'package:rooklab/features/books/text_pages.dart';
 import 'package:rooklab/storage/backup.dart';
 
 import '../support/app.dart';
+import '../support/epub_books.dart';
 import '../support/fake_book.dart';
+import '../support/pictures.dart';
 
 const _opposition = '8/8/4k3/8/4PK2/8/8/8 w - - 0 1';
 const _rooks = '1K1k4/1P6/8/8/8/8/r7/2R5 w - - 0 1';
@@ -38,19 +39,11 @@ extension on WidgetTester {
 
 Future<FakeLibrary> _start(
   WidgetTester tester,
-  Map<String, FakeBook> books, {
+  Map<String, AnyFakeBook> books, {
   Size screen = Screens.phone,
-  CorrectBoard? correct,
 }) async {
   final library = FakeLibrary(books);
-  await tester.startApp(
-    onBoard: false,
-    screen: screen,
-    overrides: [
-      ...library.overrides,
-      if (correct != null) correctBoardProvider.overrideWithValue(correct),
-    ],
-  );
+  await tester.startApp(onBoard: false, screen: screen, overrides: library.overrides);
   await tester.openScreen('Books');
   return library;
 }
@@ -58,11 +51,12 @@ Future<FakeLibrary> _start(
 /// Opens a book that the user has just added.
 Future<FakeLibrary> _open(
   WidgetTester tester,
-  FakeBook book, {
+  AnyFakeBook book, {
   Size screen = Screens.phone,
-  CorrectBoard? correct,
 }) async {
-  final library = await _start(tester, {'book.pdf': book}, screen: screen, correct: correct);
+  final library = await _start(tester, {
+    book is FakeBook ? 'book.pdf' : 'book.epub': book,
+  }, screen: screen);
   await tester.tapAndSettle(find.text('Add a book'));
   return library;
 }
@@ -486,29 +480,24 @@ void main() {
     });
 
     _test('can be corrected, which newer eyes do not change', (tester) async {
-      FoundBoard? shown;
-      final answers = Completer<CorrectedBoard?>();
       final book = FakeBook(
         // The king of White was not recognised.
         boards: {
           1: [printedBoard('8/8/4k3/8/4P3/8/8/8 w - - 0 1', certainty: 0.3)],
         },
       );
-      final library = await _open(
-        tester,
-        book,
-        correct: (picture, found) {
-          shown = found;
-          return answers.future;
-        },
-      );
+      final library = await _open(tester, book);
       expect(find.byIcon(Icons.question_mark), findsOneWidget);
       await tester.tapAndSettle(find.byType(DiagramFrame));
       expect(find.textContaining('not possible in chess'), findsOneWidget);
-      await tester.tapAndSettle(find.text('Correct the position'));
-      expect(shown!.certainty, closeTo(0.3, 0.001));
-      answers.complete((position: readGame(_opposition).game.position, bottom: Side.white));
+      await tester.tapAndWait(find.text('Correct the position'));
+      await tester.tapAndSettle(find.bySemanticsLabel('White king'));
+      final board = tester.getRect(find.byType(EditorBoard));
+      // On f4.
+      await tester.tapAt(board.topLeft + const Offset(5.5, 4.5) * (board.width / 8));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Use this position'));
+      await tester.tapAndSettle(find.text('Use this position'));
       expect(tester.onBoard.fen, _opposition);
 
       database.execute('DELETE FROM document_pages');
@@ -575,6 +564,194 @@ void main() {
       expect(book.searched, hasLength(11));
       // It is tried again another time.
       expect(database.select('SELECT page FROM document_pages WHERE page = 1'), isEmpty);
+    });
+  });
+
+  group('a book whose text flows', () {
+    Words words(
+      String text, {
+      bool isBold = false,
+      bool isItalic = false,
+      bool isRaised = false,
+      String? link,
+      String? picture,
+    }) => (
+      text: text,
+      isBold: isBold,
+      isItalic: isItalic,
+      isRaised: isRaised,
+      link: link,
+      picture: picture,
+    );
+    FakeTextBook book() => FakeTextBook(
+      [
+        [
+          Paragraph([words('The opposition')], heading: 1),
+          Paragraph([
+            words('Two kings '),
+            words('look', isBold: true),
+            words(' at '),
+            words('each other', isItalic: true),
+            words('. See '),
+            words('the last page', link: 'end'),
+            words('2', isRaised: true, link: 'end'),
+            words('3', isRaised: true),
+            words('K', picture: 'king.png'),
+            words('Q', picture: 'gone.png'),
+          ]),
+          Paragraph([words('First')], indent: 1, marker: '1.'),
+          const PictureBlock('board.png', description: 'White wins'),
+          const PictureBlock('gone.png', description: 'A portrait'),
+          const BoardBlock('8/8/4k3/8/4PK2/8/8/8'),
+          const RuleBlock(),
+          TableBlock([
+            [
+              [words('Move')],
+              [words('Name')],
+            ],
+            [
+              [words('1. e4')],
+            ],
+          ]),
+        ],
+        for (var page = 2; page <= 30; page++)
+          [
+            for (var i = 0; i < 6; i++)
+              Paragraph([words('Page $page, paragraph $i. ${'The king walks. ' * 12}')]),
+          ],
+      ],
+      links: const {'end': 30},
+      chapters: const [(title: 'The opposition', page: 1, depth: 0)],
+      pictures: {'board.png': makePng(200, 200), 'king.png': makePng(20, 20)},
+      boards: const {'board.png': _rooks},
+    );
+    Finder onPage(String text) => find.textContaining(text, findRichText: true);
+
+    _test('has its text, and leads to other pages', (tester) async {
+      await _open(tester, book());
+      expect(onPage('Two kings look at each other'), findsOneWidget);
+      expect(tester.getSemantics(find.text('The opposition')), isSemantics(isHeader: true));
+      await tester.tapOnText(find.textRange.ofSubstring('the last page'));
+      await tester.pumpAndSettle();
+      expect(find.text('Page 30 of 30'), findsOneWidget);
+      expect(onPage('Page 30, paragraph 0').hitTestable(), findsOneWidget);
+      await tester.tapAndSettle(find.byTooltip('Contents'));
+      await tester.tapAndSettle(find.text('The opposition').last);
+      await tester.tapAndSettle(find.text('2'));
+      expect(find.text('Page 30 of 30'), findsOneWidget);
+    });
+
+    _test('goes on at the same words, also when they get larger', (tester) async {
+      final library = await _open(tester, book());
+      for (var i = 0; i < 4; i++) {
+        await tester.drag(find.byType(TextPages), const Offset(0, -700));
+        await tester.pumpAndSettle();
+      }
+      String top() {
+        final paragraphs = [
+          for (final element in onPage('paragraph').evaluate())
+            if (element.widget is RichText)
+              (
+                box: element.renderObject! as RenderBox,
+                text: (element.widget as RichText).text.toPlainText().substring(0, 20),
+              ),
+        ];
+        final edge = tester.getTopLeft(find.byType(TextPages)).dy;
+        double topOf(RenderBox box) => box.localToGlobal(Offset.zero).dy;
+        return paragraphs
+            .where(
+              (it) => topOf(it.box) <= edge + 12 && topOf(it.box) + it.box.size.height > edge - 12,
+            )
+            .last
+            .text;
+      }
+
+      final before = top();
+      final size = tester.getSize(onPage(before)).height;
+      await tester.tapAndSettle(find.byTooltip('Larger'));
+      expect(tester.getSize(onPage(before)).height, greaterThan(size));
+      expect(top(), before);
+      await tester.startApp(onBoard: false, overrides: library.overrides);
+      await tester.openScreen('Books');
+      expect(find.textContaining('ePub · Page'), findsOneWidget);
+      await tester.tapAndSettle(find.text('Openings in plain words'));
+      expect(top(), before);
+      expect(find.byTooltip('Dark pages'), findsNothing);
+    });
+
+    _test('gets larger with the wheel and with fingers', (tester) async {
+      await _open(tester, book());
+      BookTextSize size() => tester.container().read(bookTextSizeProvider);
+      final middle = tester.getCenter(find.byType(TextPages));
+      final mouse = TestPointer(1, PointerDeviceKind.mouse)..hover(middle);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      for (var i = 0; i < 2; i++) {
+        await tester.sendEventToBinding(mouse.scroll(const Offset(0, -30)));
+      }
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+      expect(size(), BookTextSize.large);
+
+      final left = await tester.startGesture(middle - const Offset(40, 0), pointer: 7);
+      final right = await tester.startGesture(middle + const Offset(40, 0), pointer: 8);
+      await left.moveBy(const Offset(-15, 0));
+      await right.moveBy(const Offset(15, 0));
+      await tester.pumpAndSettle();
+      expect(size(), BookTextSize.veryLarge);
+      // There is nothing larger than that.
+      await right.moveBy(const Offset(60, 0));
+      await tester.pumpAndSettle();
+      expect(size(), BookTextSize.veryLarge);
+      await left.up();
+      await right.up();
+
+      final pad = TestPointer(5, PointerDeviceKind.trackpad);
+      await tester.sendEventToBinding(pad.panZoomStart(middle));
+      await tester.sendEventToBinding(pad.panZoomUpdate(middle, scale: 0.9));
+      await tester.sendEventToBinding(pad.panZoomUpdate(middle, scale: 0.7));
+      await tester.sendEventToBinding(pad.panZoomUpdate(middle, scale: 0.5));
+      await tester.sendEventToBinding(pad.panZoomUpdate(middle, scale: 0.35));
+      await tester.sendEventToBinding(pad.panZoomUpdate(middle, scale: 0.2));
+      await tester.sendEventToBinding(pad.panZoomEnd());
+      await tester.pumpAndSettle();
+      expect(size(), BookTextSize.small);
+    });
+
+    _test('has keys to go through it', variant: windows, (tester) async {
+      await _open(tester, book(), screen: Screens.desktop);
+      await tester.pressKey(LogicalKeyboardKey.end);
+      expect(find.text('Page 30 of 30'), findsOneWidget);
+      await tester.pressKey(LogicalKeyboardKey.arrowLeft);
+      expect(find.text('Page 29 of 30'), findsOneWidget);
+      await tester.pressKey(LogicalKeyboardKey.home);
+      await tester.pressKey(LogicalKeyboardKey.pageDown);
+      await tester.pressKey(LogicalKeyboardKey.pageDown);
+      expect(find.text('Page 1 of 30'), findsNothing);
+      await tester.pressKey(LogicalKeyboardKey.pageUp);
+      await tester.pressKey(LogicalKeyboardKey.pageUp);
+      await tester.pressKey(LogicalKeyboardKey.pageUp);
+      expect(find.text('Page 1 of 30'), findsOneWidget);
+    });
+
+    _test('opens its diagrams beside the text', variant: windows, (tester) async {
+      await _open(tester, book(), screen: Screens.desktop);
+      expect(find.byType(DiagramFrame), findsNWidgets(2));
+      await tester.tapAndSettle(find.byType(DiagramFrame).first);
+      expect(tester.onBoard.fen, _rooks);
+      await tester.tapAndSettle(find.byTooltip('More about this diagram'));
+      expect(find.text('Correct the position'), findsOneWidget);
+      await tester.pressKey(LogicalKeyboardKey.escape);
+
+      // The next one is in letters, so it is as the book has it. And it comes into sight.
+      await tester.tapAndSettle(find.byTooltip('Next diagram'));
+      expect(tester.onBoard.fen, _opposition);
+      expect(find.byType(DiagramFrame).last.hitTestable(), findsOneWidget);
+      await tester.tapAndSettle(find.byTooltip('More about this diagram'));
+      expect(find.text('Correct the position'), findsNothing);
+      await tester.pressKey(LogicalKeyboardKey.escape);
+      await tester.pressKey(LogicalKeyboardKey.end);
+      await tester.tapAndSettle(find.byTooltip('Previous diagram'));
+      expect(find.byType(DiagramFrame).first.hitTestable(), findsOneWidget);
     });
   });
 }

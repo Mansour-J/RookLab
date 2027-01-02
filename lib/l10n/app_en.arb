@@ -1,8 +1,32 @@
 {
   "@@locale": "en",
+  "shareTitle": "Share this position",
+  "shareTurn": "Whose turn it is",
+  "sharePicture": "Share the picture",
+  "shareCopyPicture": "Copy the picture",
+  "shareSavePicture": "Save the picture",
+  "sharePictureCopied": "The picture was copied",
+  "sharePictureSaved": "The picture was saved",
+  "sharePictureFailed": "That did not work. Another program may be using the clipboard.",
+  "shareOpenIn": "Open in {site}",
+  "@shareOpenIn": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "shareVideos": "Videos about {opening}",
+  "@shareVideos": {
+    "placeholders": {
+      "opening": {
+        "type": "String"
+      }
+    }
+  },
   "scanTitle": "Scan a board",
   "scanIntro": "RookLab finds the boards in a picture, and reads what is on them. The picture stays on this device.",
-  "scanTileText": "From a photo or a screenshot",
+  "scanTileText": "From any picture",
   "scanTakePhoto": "Take a photo",
   "scanTakePhotoText": "Of a book, a newspaper or a screen",
   "scanChoosePicture": "Choose a picture",
@@ -3401,6 +3425,73 @@
   "documentOtherFile": "This is another file, so it is a book of its own now.",
   "documentShowPage": "Show it in the book",
   "documentDiagramActions": "More about this diagram",
+  "documentSearchDiagrams": "Search diagrams",
+  "documentDiagramSearch": "Diagrams",
+  "documentDiagramsFound": "{count, plural, =0{No diagram} one{1 diagram} other{{count} diagrams}}",
+  "@documentDiagramsFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "documentDiagramHint": "Book, note or opening",
+  "documentNoDiagramsYet": "RookLab finds the diagrams of a book while you read it. Then you can search them here, in all your books at once.",
+  "documentNothingFound": "No diagram in your books is like that.",
+  "documentPosition": "Position",
+  "documentSetUpPieces": "Set up the pieces",
+  "documentChangePieces": "Change the pieces",
+  "documentFromBoard": "As on the board",
+  "documentMatchExact": "Exactly this position",
+  "documentMatchSquares": "These pieces on these squares",
+  "documentMatchAnywhere": "These pieces anywhere",
+  "documentBook": "Book",
+  "documentAllBooks": "All books",
+  "documentOpening": "Opening",
+  "documentAnyOpening": "Any opening",
+  "documentPhase": "Phase of the game",
+  "documentThemes": "Themes",
+  "documentTheme": "{theme, select, castledOpposite{Castled on opposite sides} openFile{Open file} doubledPawn{Doubled pawn} isolatedPawn{Isolated pawn} passedPawn{Passed pawn} backwardPawn{Backward pawn} oppositeBishops{Bishops of opposite colours} bishopPair{Bishop pair} unequalPieces{Different pieces on each side} pawnEnding{Pawn ending} rookEnding{Rook ending} minorEnding{Ending with bishops or knights} queenEnding{Queen ending} other{}}",
+  "@documentTheme": {
+    "placeholders": {
+      "theme": {
+        "type": "String"
+      }
+    }
+  },
+  "documentOfKind": "Only those",
+  "documentWithNote": "With a note",
+  "documentUnsure": "Not read for certain",
+  "documentShowFound": "{count, plural, =0{No diagram is like that} one{Show 1 diagram} other{Show {count} diagrams}}",
+  "@documentShowFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "documentSelect": "Choose diagrams",
+  "documentSelectAll": "Select all",
+  "documentKeepStudies": "Keep as studies",
+  "documentOpenHere": "Open {title}, page {page}",
+  "@documentOpenHere": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "documentNotPossible": "{count, plural, one{1 position is not possible in chess, and was left out.} other{{count} positions are not possible in chess, and were left out.}}",
+  "@documentNotPossible": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "continueReading": "Continue with game {number}",
   "@continueReading": {
     "placeholders": {
@@ -5228,7 +5319,7 @@
       }
     }
   },
-  "studiesIntro": "Keep positions and lines, and learn them",
+  "studiesIntro": "Positions to keep",
   "studiesEmpty": "Here you keep what you want to learn: a position, an opening, an ending, or a game. Begin with something new, or keep what is on the board.",
   "studyInbox": "Not in a folder",
   "studyNew": "New",
@@ -5245,7 +5336,6 @@
   "studyTagsHelp": "With commas between them",
   "studySearch": "Search by name or tag",
   "studyNothingFound": "Nothing found.",
-  "studySort": "Order",
   "studySortOpened": "Opened last",
   "studySortNewest": "Newest first",
   "studySortName": "By name",
@@ -5317,7 +5407,6 @@
   "studyRestart": "Learn it anew",
   "studyRestarted": "Everything is new again",
   "studyNoCards": "There is nothing to ask yet. Add moves for your side on the board.",
-  "studySelect": "Select",
   "studySelected": "{count} selected",
   "@studySelected": {
     "placeholders": {
@@ -5447,5 +5536,6 @@
   },
   "studyOpenIt": "Open the study",
   "studyPrint": "Print",
-  "studyFromPicture": "From a picture"
+  "studyFromPicture": "From a picture",
+  "studySelect": "Choose studies"
 }

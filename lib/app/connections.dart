@@ -130,6 +130,7 @@ final connections = <Override>[
   ),
   openSheetProvider.overrideWith(
     (ref) => (entries, {title}) {
+      ref.read(countProvider)(Event.areaUse(Area.sheets));
       final navigator = ref.read(routerProvider).routerDelegate.navigatorKey.currentState;
       unawaited(
         navigator?.push(

@@ -71,17 +71,17 @@ Left out: boards of wood with real pieces. Chessvision cannot read them either.
 - [ ] Paste a picture, such as a screenshot, and drop one on the window (desktops)
 - [ ] Share a picture from another app to RookLab (Android), and open one with RookLab (iOS, macOS)
 - [ ] Scan the screen: a website, a video or another program (Windows; where a system does not allow it, paste does the same)
-- [ ] Choose among several boards, or draw a box around one
-- [ ] Correct what was found: pieces, whose turn, which side is at the bottom, castling. Squares that are not sure are marked
-- [ ] The picture stays beside the board while correcting
-- [ ] Open it on the board, play it against the computer, or keep it as a study. Later ones are in the inbox
-- [ ] Which games of the user have this position
-- [ ] Open in Lichess or Chess.com. Look for videos about the opening on YouTube. Each only when the user presses it
-- [ ] Copy or share as FEN, and share as a picture: with the side to move, from either side
+- [x] Choose among several boards, or draw a box around one
+- [x] Correct what was found: pieces, whose turn, which side is at the bottom, castling. Squares that are not sure are marked
+- [x] The picture stays beside the board while correcting
+- [x] Open it on the board, play it against the computer, or keep it as a study. Later ones are in the inbox
+- [x] Which games of the user have this position
+- [x] Open in Lichess or Chess.com. Look for videos about the opening on YouTube. Each only when the user presses it
+- [x] Copy or share as FEN, and share as a picture: with the side to move, from either side
 - [x] A sheet with exercises as PDF, from puzzles, games or a PGN file: one to twelve diagrams on a page, with or
       without the names of the players, lines to write on, solutions at the end, and a text at the top and the bottom
 - [x] The same from studies and their folders
-- [ ] Leads from the board, the first page, and the dialog that loads a game
+- [x] Leads from the board, the first page, and the dialog that loads a game
 
 ### Reader
 

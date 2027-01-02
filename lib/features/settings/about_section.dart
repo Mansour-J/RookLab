@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/brand_mark.dart';
 import 'package:rooklab/features/settings/app_version.dart';
 import 'package:rooklab/features/settings/feedback_dialog.dart';
-import 'package:rooklab/features/settings/open_or_copy.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/share/open_or_copy.dart';
 import 'package:rooklab/updates/update_installer.dart';
 
 /// Who made the app, what it does with data, and a way to write to them.

@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/router.dart';
+import 'package:rooklab/chessboard/mini_board.dart';
 import 'package:rooklab/documents/documents.dart';
 import 'package:rooklab/features/books/diagram_frame.dart';
 import 'package:rooklab/features/books/printed_pages.dart';
@@ -24,6 +25,7 @@ import 'package:rooklab/storage/preferences.dart';
 import '../test/flutter_test_config.dart';
 import '../test/support/app.dart';
 import '../test/support/documents.dart';
+import '../test/support/epub_books.dart';
 import '../test/support/fake_book.dart';
 import '../test/support/files.dart';
 import '../test/support/printed_boards.dart';
@@ -92,8 +94,45 @@ Future<Uint8List> _makeBook() async {
   );
 }
 
+/// A book whose text flows, with everything that can be in one.
+Future<Uint8List> _makeTextBook() async {
+  final board = await rgbOf(await drawPrintedBoard(_positions[2]));
+  const rows = ['+ + + + ', ' + + + +', '+ + L + ', ' + + + +', '+ + Pk+ ', ' + + + +', '+ + + + '];
+  final paragraph = _words.join(' ');
+  return makeEpub(
+    title: 'Openings in plain words',
+    files: {'ruy.png': makePng(480, 480, pixels: board)},
+    chapters: {
+      'title.xhtml':
+          '<h1>Openings in plain words</h1><p style="text-align: center">A book for everyone</p>',
+      for (var chapter = 1; chapter <= 8; chapter++)
+        'c$chapter.xhtml':
+            '<h2>Chapter $chapter: The Ruy Lopez</h2><p>$paragraph</p>'
+            '<p>It begins with <b>1. e4 e5 2. Nf3 Nc6 3. Bb5</b>, and <i>Black</i> has many answers.<sup><a href="#n">1</a></sup></p>'
+            '<p><img src="ruy.png" alt="The Ruy Lopez"/></p>'
+            '<h3>What both sides want</h3><ul><li>White attacks the knight, which protects the pawn.</li>'
+            '<li>Black wants to <a href="c1.xhtml">castle</a> soon.</li></ul><p>$paragraph</p>'
+            '<table><tr><th>Move</th><th>Name</th></tr><tr><td>3… a6</td><td>Morphy Defence</td></tr>'
+            '<tr><td>3… Nf6</td><td>Berlin Defence</td></tr></table>'
+            '<p>An ending that often comes from it:</p><p>${[' + + + +', ...rows].join('<br/>')}</p>'
+            '<blockquote>$paragraph</blockquote><hr/><p id="n">1. Names are only names.</p>',
+    },
+    contents: [
+      for (var chapter = 1; chapter <= 8; chapter++)
+        '<li><a href="c$chapter.xhtml">Chapter $chapter</a></li>',
+    ].join(),
+  );
+}
+
 /// Knows where the boards are, because the pages of this book are all alike.
 Future<List<FoundBoard>> _find(Picture picture) async {
+  if (picture.width == picture.height) {
+    return FakeBook(
+      boards: {
+        0: [printedBoard(_positions[2], area: const Rect.fromLTWH(0, 0, 1, 1))],
+      },
+    ).find(Picture(width: picture.width, height: picture.height, pixels: _noPage(picture)));
+  }
   // The first page has another board, which covers the place where others have words.
   bool isInk(double x, double y) {
     final at = ((y * picture.height).round() * picture.width + (x * picture.width).round()) * 4;
@@ -154,13 +193,14 @@ void main() {
       );
       ProviderContainer container() =>
           ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
-      final book = (await tester.runAsync(_makeBook))!;
-      final added = await tester.runAsync(
-        () => container().read(documentsProvider.notifier).add((
-          name: 'endings.pdf',
-          open: () => Stream.value(book),
-        )),
-      );
+      Future<String> add(Future<Uint8List> Function() make) async =>
+          (await tester.runAsync(() async {
+            final book = await make();
+            final file = (name: 'book', open: () => Stream.value(book));
+            return container().read(documentsProvider.notifier).add(file);
+          }))!.id;
+      final text = await add(_makeTextBook);
+      final printed = await add(_makeBook);
       Future<void> settle() async {
         for (var i = 0; i < 12; i++) {
           await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
@@ -176,7 +216,7 @@ void main() {
 
       await open('/books');
       await _save(tester, '$prefix-shelf');
-      await open('/books/document/${added!.id}?page=2');
+      await open('/books/document/$printed?page=2');
       await _save(tester, '$prefix-page');
       if (screen.height < 500) {
         await tester.drag(find.byType(PrintedPages), const Offset(0, -250));
@@ -185,6 +225,36 @@ void main() {
       await tester.tap(find.byType(DiagramFrame).first);
       await settle();
       await _save(tester, '$prefix-board');
+      await open('/books/document/$text?page=2');
+      await _save(tester, '$prefix-text');
+      if (screen.width > 1000) {
+        await tester.tap(find.byType(DiagramFrame).first);
+        await settle();
+        await _save(tester, '$prefix-text-board');
+      }
+      await open('/books/document/$text?page=3');
+      await _save(tester, '$prefix-text-more');
+      await open('/books/diagrams');
+      await _save(tester, '$prefix-diagrams');
+      await tester.tap(find.byIcon(Icons.tune));
+      await settle();
+      await _save(tester, '$prefix-filter');
+      await tester.tap(find.text('Set up the pieces'));
+      await settle();
+      await tester.tap(find.text('As on the board'));
+      await settle();
+      await _save(tester, '$prefix-pieces');
+      await tester.tap(find.widgetWithText(FilledButton, 'Search diagrams'));
+      await settle();
+      await tester.tap(find.byWidgetPredicate((it) => it is FilledButton).last);
+      await settle();
+      await tester.tap(find.byTooltip('Remove this filter'));
+      await tester.pump();
+      await tester.tap(find.text('Select'));
+      await tester.pump();
+      await tester.tap(find.byType(MiniBoard).first);
+      await settle();
+      await _save(tester, '$prefix-chosen');
       await open('/books');
       debugDefaultTargetPlatformOverride = null;
       debugDisableShadows = true;

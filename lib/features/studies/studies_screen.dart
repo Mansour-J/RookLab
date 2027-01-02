@@ -7,12 +7,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chess/pgn_file.dart';
-import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/messages.dart';
 import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/features/studies/folder_picker.dart';
 import 'package:rooklab/features/studies/keep_dialog.dart';
 import 'package:rooklab/features/studies/study_files.dart';
+import 'package:rooklab/features/studies/study_menu.dart';
 import 'package:rooklab/features/studies/study_tile.dart';
 import 'package:rooklab/features/studies/study_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
@@ -29,7 +29,17 @@ import 'package:rooklab/training/study_training.dart';
 import 'package:rooklab/training/training.dart';
 
 /// In which order studies are shown.
-enum StudyOrder { opened, newest, name }
+enum StudyOrder {
+  opened,
+  newest,
+  name;
+
+  String inWords(AppLocalizations l10n) => switch (this) {
+    opened => l10n.studySortOpened,
+    newest => l10n.studySortNewest,
+    name => l10n.studySortName,
+  };
+}
 
 /// What the user keeps in a [folder], or what is in none, with the folders there.
 class StudiesScreen extends ConsumerStatefulWidget {
@@ -238,30 +248,7 @@ class _StudiesScreenState extends ConsumerState<StudiesScreen> {
       actions: selected != null
           ? const []
           : [
-              if (studies.length > 1)
-                _Menu(
-                  icon: Icons.sort,
-                  label: l10n.studySort,
-                  items: [
-                    for (final order in StudyOrder.values)
-                      (
-                        icon: order == _order ? Icons.check : null,
-                        label: switch (order) {
-                          StudyOrder.opened => l10n.studySortOpened,
-                          StudyOrder.newest => l10n.studySortNewest,
-                          StudyOrder.name => l10n.studySortName,
-                        },
-                        onPressed: () => setState(() => _order = order),
-                      ),
-                  ],
-                ),
-              if (studies.isNotEmpty)
-                IconButton(
-                  onPressed: () => setState(() => _selected = {}),
-                  tooltip: l10n.studySelect,
-                  icon: const Icon(Icons.checklist),
-                ),
-              _Menu(
+              StudyMenu(
                 icon: Icons.add,
                 label: l10n.studyNew,
                 hasLabel: true,
@@ -320,6 +307,28 @@ class _StudiesScreenState extends ConsumerState<StudiesScreen> {
                         folder: folder?.id,
                         search: _search,
                         onSearch: (_) => setState(() {}),
+                        ways: [
+                          if (selected == null && studies.length > 1)
+                            StudyMenu(
+                              icon: Icons.sort,
+                              label: _order.inWords(l10n),
+                              hasLabel: true,
+                              items: [
+                                for (final order in StudyOrder.values)
+                                  (
+                                    icon: order == _order ? Icons.check : null,
+                                    label: order.inWords(l10n),
+                                    onPressed: () => setState(() => _order = order),
+                                  ),
+                              ],
+                            ),
+                          if (selected == null && studies.isNotEmpty)
+                            TextButton.icon(
+                              onPressed: () => setState(() => _selected = {}),
+                              icon: const Icon(Icons.checklist),
+                              label: Text(l10n.studySelect),
+                            ),
+                        ],
                       ),
                     ),
                     SliverList.list(
@@ -382,11 +391,19 @@ class _Heading extends StatelessWidget {
 
 /// The training of all that is here, and the search.
 class _Top extends ConsumerWidget {
-  const _Top({required this.folder, required this.search, required this.onSearch});
+  const _Top({
+    required this.folder,
+    required this.search,
+    required this.onSearch,
+    required this.ways,
+  });
 
   final String? folder;
   final TextEditingController search;
   final ValueChanged<String> onSearch;
+
+  /// The order, and choosing some.
+  final List<Widget> ways;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -426,6 +443,7 @@ class _Top extends ConsumerWidget {
               isDense: true,
             ),
           ),
+          if (ways.isNotEmpty) Wrap(alignment: WrapAlignment.spaceBetween, children: ways),
         ],
       ),
     );
@@ -495,7 +513,7 @@ class _Folder extends ConsumerWidget {
       onTap: () => context.go(folderLocation(folder.id)),
       trailing: isChoosing
           ? null
-          : _Menu(
+          : StudyMenu(
               icon: Icons.more_vert,
               label: '${l10n.moreActions}: ${folder.name}',
               items: [
@@ -603,42 +621,4 @@ class _Empty extends StatelessWidget {
       ),
     );
   }
-}
-
-typedef _MenuItem = ({IconData? icon, String label, VoidCallback onPressed});
-
-class _Menu extends StatelessWidget {
-  const _Menu({
-    required this.icon,
-    required this.label,
-    this.hasLabel = false,
-    required this.items,
-  });
-
-  final IconData icon;
-  final String label;
-
-  /// Whether the button says what it is for.
-  final bool hasLabel;
-  final List<_MenuItem> items;
-
-  @override
-  Widget build(BuildContext context) => MenuAnchor(
-    menuChildren: [
-      for (final (:icon, :label, :onPressed) in items)
-        AsButton(
-          child: MenuItemButton(
-            onPressed: onPressed,
-            leadingIcon: Icon(icon),
-            child: Padding(padding: const EdgeInsetsDirectional.only(end: 12), child: Text(label)),
-          ),
-        ),
-    ],
-    builder: (context, menu, _) {
-      void toggle() => menu.isOpen ? menu.close() : menu.open();
-      return hasLabel
-          ? TextButton.icon(onPressed: toggle, icon: Icon(icon), label: Text(label))
-          : IconButton(onPressed: toggle, tooltip: label, icon: Icon(icon));
-    },
-  );
 }

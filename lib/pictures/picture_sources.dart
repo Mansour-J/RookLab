@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,7 +22,8 @@ final choosePictureProvider = Provider<Future<Uint8List?> Function()>(
 final lostPhotoProvider = Provider<Future<Uint8List?> Function()>(
   (ref) => () async {
     if (defaultTargetPlatform != TargetPlatform.android) return null;
-    return (await ImagePicker().retrieveLostData()).file?.readAsBytes();
+    final file = (await ImagePicker().retrieveLostData()).file;
+    return file == null ? null : _takeOut(file);
   },
 );
 
@@ -30,7 +33,18 @@ bool get _isPhone =>
 Future<Uint8List?> _pick(ImageSource source) async {
   // With everything that a photo can say, iOS would ask for a permission.
   final file = await ImagePicker().pickImage(source: source, requestFullMetadata: false);
-  return file?.readAsBytes();
+  return file == null ? null : _takeOut(file);
+}
+
+/// Reads the copy that was made for this app, and leaves nothing behind.
+Future<Uint8List> _takeOut(XFile copy) async {
+  final bytes = await copy.readAsBytes();
+  try {
+    await File(copy.path).delete();
+  } on FileSystemException {
+    // The system cleans up there too.
+  }
+  return bytes;
 }
 
 Future<Uint8List?> _openFile() async {

@@ -18,6 +18,7 @@ import 'package:rooklab/storage/files.dart';
 import 'package:rooklab/studies/folders.dart';
 import 'package:rooklab/studies/studies.dart';
 import 'package:rooklab/studies/study_cards.dart';
+import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/study_training.dart';
 
 import '../support/app.dart';
@@ -143,6 +144,22 @@ void main() {
       await tester.tapAndSettle(find.text('Cancel'));
       expect(all(tester), isEmpty);
 
+      await tester.runAsync(() => tester.container().read(openingBookProvider.future));
+      // Without players there is where it is from, such as a page of a book, or the opening.
+      for (final (text, name) in [
+        (
+          '[Event "Endings for everyone, page 2"]\n[FEN "$_pawnEnding"]\n\n*',
+          'Endings for everyone, page 2',
+        ),
+        ('1. e4 e5 2. Nf3 Nc6 3. Bb5', 'Ruy Lopez'),
+      ]) {
+        await tester.show(readGame(text).game);
+        await tester.chooseFromMenu('Keep as a study');
+        expect(find.widgetWithText(TextField, name), findsOneWidget);
+        await tester.tapAndSettle(find.text('Cancel'));
+      }
+
+      await tester.show(readGame('[White "Lasker"]\n[Black "Bauer"]\n\n1. f4 d5 2. e3').game);
       await tester.chooseFromMenu('Keep as a study');
       await tester.tapAndSettle(find.text('As Black').last);
       await tester.tapAndSettle(find.text('No folder'));
@@ -306,10 +323,10 @@ void main() {
       await look('');
       expect(namesInOrder(tester), hasLength(2));
 
-      await tester.tapAndSettle(find.byTooltip('Order'));
+      await tester.tapAndSettle(find.text('Opened last'));
       await tester.tapAndSettle(find.text('By name'));
       expect(namesInOrder(tester), ['alpha', 'Beta']);
-      await tester.tapAndSettle(find.byTooltip('Order'));
+      await tester.tapAndSettle(find.text('By name'));
       await tester.tapAndSettle(find.text('Newest first'));
       await look('a');
       expect(namesInOrder(tester).toSet(), {'alpha', 'Beta', 'Lucena'});
@@ -350,11 +367,11 @@ void main() {
       expect(find.textContaining('selected'), findsNothing);
 
       await tester.tapAndSettle(find.text('Kept'));
-      await tester.tapAndSettle(find.byTooltip('Select'));
+      await tester.tapAndSettle(find.text('Choose studies'));
       await tester.tapAndSettle(find.text('One'));
       await tester.tapAndSettle(find.text('One'));
       await tester.tapAndSettle(find.byTooltip('Cancel'));
-      await tester.tapAndSettle(find.byTooltip('Select'));
+      await tester.tapAndSettle(find.text('Choose studies'));
       await tester.tapAndSettle(find.text('One'));
       await tester.tapAndSettle(find.text('Two'));
       await tester.tapAndSettle(find.text('Delete'));
@@ -420,8 +437,16 @@ void main() {
       await tester.enterText(find.byType(TextField).last, _pawnEnding);
       await tester.pumpAndSettle();
       await tester.tapAndSettle(find.text('Load').last);
-      await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Key squares');
+      // What can be said about a goal comes into sight when somebody wants one.
+      await tester.ensureVisible(find.text('To reach a goal against the computer'));
+      await tester.tapAndSettle(find.text('To reach a goal against the computer'));
+      expect(find.text('Checkmate').hitTestable(), findsOneWidget);
       await tester.tapAndSettle(find.text('Save'));
+      expect(all(tester).single.name, 'White to move');
+      expect(all(tester).single.goal.aim, GoalAim.win);
+      await tester.openAt('/training/studies/study/${all(tester).single.id}');
+      await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Key squares');
+      await tester.openBoard();
       expect(location(tester), '/board');
       final folder = tester.container().read(foldersProvider).all.single;
       expect((all(tester).single.name, all(tester).single.folder), ('Key squares', folder.id));
@@ -435,7 +460,7 @@ void main() {
     }
     await tester.openAt('/training/studies');
     Future<void> select() async {
-      await tester.tapAndSettle(find.byTooltip('Select'));
+      await tester.tapAndSettle(find.text('Choose studies'));
       await tester.tapAndSettle(find.text('One'));
       await tester.tapAndSettle(find.text('Two'));
     }
@@ -530,7 +555,8 @@ void main() {
       final id = add(tester, 'Back rank', '[FEN "$_mateInOne"]\n\n1. Ra8#');
       Study study() => studies(tester).find(id)!;
       await tester.openAt('/training/studies');
-      await tester.tapAndSettle(find.byTooltip('Name, folder and cards: Back rank'));
+      await tester.tapAndSettle(find.byTooltip('More: Back rank'));
+      await tester.tapAndSettle(find.text('Name, folder and cards'));
 
       await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Weak back rank');
       await tester.enterText(find.widgetWithText(TextField, 'Tags'), 'mate, rook');
