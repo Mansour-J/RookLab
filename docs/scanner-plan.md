@@ -192,9 +192,10 @@ somebody plays, mistakes from one's own games, puzzles from them, and games from
 ## Before the release
 
 - [ ] Every point above, or a reason here why not
-- [ ] All tests, in both themes, on phone, tablet and desktop. Looked at, not only tested
-- [ ] Tried in the real app on Windows, and on Android in the emulator
-- [ ] STATISTICS.md and the privacy policy: pictures, books and positions never leave the device
-- [ ] `store/google-play.md`, if an app needs another permission or answer
-- [ ] README.md, the website, ROADMAP.md, CHANGELOG.md and ARCHITECTURE.md
+- [x] All tests, in both themes, on phone, tablet and desktop. Looked at, not only tested
+- [ ] Tried in the real app on Windows, and on Android in the emulator. CI runs the real app on both, with other programs that
+  copy, drop, share and take photos. Open, because nobody has used it by hand yet
+- [x] STATISTICS.md and the privacy policy: pictures, books and positions never leave the device
+- [x] `store/google-play.md`, if an app needs another permission or answer: it needs none
+- [x] README.md, the website, ROADMAP.md, CHANGELOG.md and ARCHITECTURE.md
 - [ ] Version 1.16.0
