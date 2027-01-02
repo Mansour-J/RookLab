@@ -1,12 +1,10 @@
-import 'dart:async';
-
 import 'package:dartchess/dartchess.dart' show Position, Side;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:rooklab/chess/game_text.dart';
+import 'package:rooklab/chessboard/editor_board.dart';
 import 'package:rooklab/documents/diagrams.dart';
 import 'package:rooklab/documents/document.dart';
 import 'package:rooklab/documents/text_document.dart';
@@ -16,13 +14,12 @@ import 'package:rooklab/features/books/diagram_frame.dart';
 import 'package:rooklab/features/books/printed_page.dart';
 import 'package:rooklab/features/books/printed_pages.dart';
 import 'package:rooklab/features/books/text_pages.dart';
-import 'package:rooklab/scanner/correct_board.dart';
-import 'package:rooklab/scanner/found_board.dart';
 import 'package:rooklab/storage/backup.dart';
 
 import '../support/app.dart';
 import '../support/epub_books.dart';
 import '../support/fake_book.dart';
+import '../support/pictures.dart';
 
 const _opposition = '8/8/4k3/8/4PK2/8/8/8 w - - 0 1';
 const _rooks = '1K1k4/1P6/8/8/8/8/r7/2R5 w - - 0 1';
@@ -44,17 +41,9 @@ Future<FakeLibrary> _start(
   WidgetTester tester,
   Map<String, AnyFakeBook> books, {
   Size screen = Screens.phone,
-  CorrectBoard? correct,
 }) async {
   final library = FakeLibrary(books);
-  await tester.startApp(
-    onBoard: false,
-    screen: screen,
-    overrides: [
-      ...library.overrides,
-      if (correct != null) correctBoardProvider.overrideWithValue(correct),
-    ],
-  );
+  await tester.startApp(onBoard: false, screen: screen, overrides: library.overrides);
   await tester.openScreen('Books');
   return library;
 }
@@ -64,14 +53,10 @@ Future<FakeLibrary> _open(
   WidgetTester tester,
   AnyFakeBook book, {
   Size screen = Screens.phone,
-  CorrectBoard? correct,
 }) async {
-  final library = await _start(
-    tester,
-    {book is FakeBook ? 'book.pdf' : 'book.epub': book},
-    screen: screen,
-    correct: correct,
-  );
+  final library = await _start(tester, {
+    book is FakeBook ? 'book.pdf' : 'book.epub': book,
+  }, screen: screen);
   await tester.tapAndSettle(find.text('Add a book'));
   return library;
 }
@@ -495,29 +480,24 @@ void main() {
     });
 
     _test('can be corrected, which newer eyes do not change', (tester) async {
-      FoundBoard? shown;
-      final answers = Completer<CorrectedBoard?>();
       final book = FakeBook(
         // The king of White was not recognised.
         boards: {
           1: [printedBoard('8/8/4k3/8/4P3/8/8/8 w - - 0 1', certainty: 0.3)],
         },
       );
-      final library = await _open(
-        tester,
-        book,
-        correct: (picture, found) {
-          shown = found;
-          return answers.future;
-        },
-      );
+      final library = await _open(tester, book);
       expect(find.byIcon(Icons.question_mark), findsOneWidget);
       await tester.tapAndSettle(find.byType(DiagramFrame));
       expect(find.textContaining('not possible in chess'), findsOneWidget);
-      await tester.tapAndSettle(find.text('Correct the position'));
-      expect(shown!.certainty, closeTo(0.3, 0.001));
-      answers.complete((position: readGame(_opposition).game.position, bottom: Side.white));
+      await tester.tapAndWait(find.text('Correct the position'));
+      await tester.tapAndSettle(find.bySemanticsLabel('White king'));
+      final board = tester.getRect(find.byType(EditorBoard));
+      // On f4.
+      await tester.tapAt(board.topLeft + const Offset(5.5, 4.5) * (board.width / 8));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Use this position'));
+      await tester.tapAndSettle(find.text('Use this position'));
       expect(tester.onBoard.fen, _opposition);
 
       database.execute('DELETE FROM document_pages');

@@ -13,17 +13,23 @@ import 'package:rooklab/studies/keep_studies.dart';
 
 /// What can be done with a position that comes from a picture.
 class PositionActions extends ConsumerWidget {
-  const PositionActions(this.board, {super.key});
+  const PositionActions(this.board, {super.key, required this.onUsed});
 
   /// Null while it is not possible in chess.
   final CorrectedBoard? board;
+
+  /// Gets the board whenever something is done with it.
+  final void Function(CorrectedBoard board) onUsed;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     VoidCallback? withBoard(void Function(CorrectedBoard board) action) => switch (board) {
       null => null,
-      final board => () => action(board),
+      final board => () {
+        onUsed(board);
+        action(board);
+      },
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

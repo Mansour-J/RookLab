@@ -18,9 +18,12 @@ import 'package:rooklab/features/scan/scanned_picture.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/notation/page_shortcuts.dart';
 import 'package:rooklab/pictures/picture_channel.dart';
+import 'package:rooklab/scanner/correct_board.dart';
 import 'package:rooklab/scanner/find_boards.dart';
 import 'package:rooklab/scanner/found_board.dart';
 import 'package:rooklab/scanner/picture.dart';
+import 'package:rooklab/statistics/event.dart';
+import 'package:rooklab/statistics/statistics.dart';
 
 /// Finds the boards in a picture, lets the user correct one, and leads to what can be done with it.
 class ScanScreen extends ConsumerStatefulWidget {
@@ -45,6 +48,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
 
   /// Why there is no picture.
   String? _problem;
+
+  /// The board that was counted last, because a second button for it says nothing new.
+  FoundBoard? _counted;
 
   /// Goes up with each picture, so that a slow one does not take the place of a later one.
   int _turn = 0;
@@ -141,6 +147,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
       return;
     }
     _forget();
+    ref.read(countProvider)(
+      Event.pictureRead(boards: scanned.fold(0, (sum, it) => sum + it.boards.length)),
+    );
     setState(() {
       _problem = null;
       _pictures = scanned;
@@ -160,6 +169,13 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
     _board = board;
     _step = _Step.check;
   });
+
+  /// A board that was set up by hand says nothing about how well RookLab reads pictures.
+  void _countUse(CorrectedBoard corrected) {
+    if (_board == _counted || _board.board.occupied.isEmpty) return;
+    _counted = _board;
+    ref.read(countProvider)(Event.positionUse(corrections: correctionsOf(_board, corrected)));
+  }
 
   /// Looks again at the part of a picture that the user has marked.
   Future<void> _read(ScannedPicture picture, List<Offset> corners) async {
@@ -258,7 +274,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
           key: ObjectKey(_board),
           image: _picture.image,
           found: _board,
-          actions: PositionActions.new,
+          actions: (board) => PositionActions(board, onUsed: _countUse),
           others: [
             TextButton.icon(
               onPressed: () => setState(() => _step = _Step.mark),

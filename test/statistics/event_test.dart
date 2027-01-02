@@ -65,6 +65,10 @@ void main() {
     for (var number = 1; number <= 12; number++) Event.cycleFinish(number),
     for (final way in LearnWay.values) Event.openingLearn(way),
     for (final status in PuzzleStatus.values) Event.puzzleDecide(status),
+    for (final number in [0, 1, 2, 4, 5, 64]) ...[
+      Event.pictureRead(boards: number),
+      Event.positionUse(corrections: number),
+    ],
     Event.feedbackOpen(),
     Event.feedbackSend(),
   ];
@@ -95,7 +99,7 @@ void main() {
 
   test('names everything in the same way', () {
     for (final kind in EventKind.values) {
-      expect(kind.key, matches(r'^(app|games|play|training|settings):[a-z]+_[a-z]+$'));
+      expect(kind.key, matches(r'^(app|games|play|training|scan|settings):[a-z]+_[a-z]+$'));
     }
     for (final property in Property.values) {
       expect(property.key, matches(r'^[a-z]+(_[a-z]+)*$'));
