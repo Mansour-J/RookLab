@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/statistics/error_report.dart';
+import 'package:rooklab/statistics/log_line.dart';
 import 'package:rooklab/statistics/trail.dart';
 
 /// As Dart writes it in a release, with what it can also have in a build for trying out.
@@ -97,26 +98,29 @@ void main() {
   group('the last steps', () {
     test('are still there after a restart, but no more than a few', () {
       final trail = Trail(version: '1.0.0')..open('/books/:id');
-      for (var i = 0; i < 30; i++) {
-        trail.add('step $i');
+      for (var i = 0; i < 150; i++) {
+        trail.addLine(LogLine.analysisStart(i));
       }
       final again = Trail.read(jsonDecode(jsonEncode(trail)))!;
       expect(again.version, '1.0.0');
+      expect(again.session, trail.session);
       expect(again.page, '/books/:id');
       final steps = again.stepsUntil(DateTime.now());
-      expect(steps, hasLength(Trail.maxSteps));
-      expect(steps.last[r'$message'], 'step 29');
+      expect(steps, hasLength(Trail.maxStepsOfError));
+      expect(steps.last[r'$message'], 'the analysis of games begins {games: 149}');
       expect(DateTime.parse('${steps.last[r'$timestamp']}').isUtc, isTrue);
+      expect(again.takeUnsent(), hasLength(Trail.maxSteps));
+      expect(again.takeUnsent(), isEmpty);
+      expect(Trail.read(jsonDecode(jsonEncode(again)))!.takeUnsent(), isEmpty);
     });
 
     test('are those before the error', () {
       final now = DateTime(2027);
+      Step at(DateTime time, String page) =>
+          (time: time, level: LogLevel.info, words: page, facts: const {});
       final trail = Trail(
         version: '1.0.0',
-        steps: [
-          (time: now, words: '/play'),
-          (time: now.add(const Duration(minutes: 1)), words: '/board'),
-        ],
+        steps: [at(now, '/play'), at(now.add(const Duration(minutes: 1)), '/board')],
       );
       expect(trail.stepsUntil(now).single[r'$message'], '/play');
     });
@@ -131,11 +135,19 @@ void main() {
       }
       final some = Trail.read({
         'version': '1.0.0',
+        'session': 'this one',
         'page': 3,
         'steps': [
           [1, 2, 3],
-          [0, 'right'],
+          [0, 9, 'no such level', <String, Object>{}],
+          [
+            0,
+            0,
+            'right',
+            <String, Object?>{'nothing': null},
+          ],
         ],
+        'unsent': 1,
       })!;
       expect(some.page, isNull);
       expect(some.stepsUntil(DateTime.now()), hasLength(1));

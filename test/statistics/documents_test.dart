@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/statistics/error_report.dart';
 import 'package:rooklab/statistics/event.dart';
+import 'package:rooklab/statistics/log_line.dart';
+import 'package:rooklab/statistics/outbox.dart';
 import 'package:rooklab/statistics/post_hog.dart';
 import 'package:rooklab/statistics/statistics.dart';
 import 'package:rooklab/statistics/trail.dart';
@@ -64,7 +66,22 @@ void main() {
       trail: Trail(version: '1.0.0', page: '/board'),
       device: (processor: 'x64', systemVersion: '10.0'),
     );
-    return {...(message['properties']! as Map<String, Object?>).keys}..removeAll(withEveryEvent());
+    return {...message.keys, ...(message['properties']! as Map<String, Object?>).keys}
+      ..removeAll({...withEveryEvent(), 'event', 'options', 'properties'});
+  }
+
+  /// The names of what goes with every line of the log.
+  Set<String> withEveryLine() {
+    final trail = Trail(version: '1.0.0')..addLine(LogLine.hide());
+    final message = postHog.writeLog(
+      trail.takeUnsent(),
+      id: '1',
+      trail: trail,
+      device: (processor: 'x64', systemVersion: '10.0'),
+    );
+    return {
+      for (final match in RegExp('"key":"([^"]*)"').allMatches(jsonEncode(message))) match[1]!,
+    };
   }
 
   group('STATISTICS.md', () {
@@ -107,8 +124,39 @@ void main() {
       final text = part('Errors and crashes');
       expect({for (final [name, ...] in rows(text)) names(name).single}, withAnError());
       expect(text, contains('up to ${ErrorReport.maxFrames} places'));
-      expect(text, contains('The last ${Trail.maxSteps} things'));
+      expect(text, contains('The last ${Trail.maxStepsOfError} lines'));
       expect(text, contains('no more than ${Statistics.maxReports} of them'));
+    });
+
+    test('has every line of the log, with all that it says', () {
+      final [_, lines, facts, always] = part('The log')
+          .split(RegExp(r'(?=\n\| (?:Line|Fact|Name) \|)'));
+      for (final kind in LineKind.values) {
+        final [_, level, says, ...] = rows(lines)
+            .singleWhere((it) => names(it[0]).contains(kind.words));
+        expect(names(level), {kind.level.name}, reason: kind.words);
+        expect(names(says), {for (final fact in kind.facts) fact.key}, reason: kind.words);
+      }
+      expect(rows(lines), hasLength(LineKind.values.length));
+      expect(rows(facts), hasLength(Fact.values.length));
+      for (final fact in Fact.values) {
+        final [_, values, ...] = rows(facts).singleWhere((it) => names(it[0]).contains(fact.key));
+        if (fact.allowed case final allowed?) {
+          expect(names(values), allowed, reason: fact.key);
+        } else {
+          expect(values, contains('a number'), reason: fact.key);
+        }
+      }
+      expect({for (final [name, ...] in rows(always)) ...names(name)}, withEveryLine());
+    });
+
+    test('says how much of the log there can be', () {
+      final text = part('The log').replaceAll(RegExp(r'\s+'), ' ');
+      expect(text, contains('the last ${Trail.maxSteps} lines'));
+      expect(text, contains('if it was ${LogLine.longStart.inSeconds} seconds or more'));
+      expect(text, contains('no more than ${Statistics.maxLogs} times in a visit'));
+      expect(text, contains('no more than ${Outbox.maxLogs} parts wait'));
+      expect(text, contains('for ${Outbox.maxAge.inDays} days at most'));
     });
   });
 
@@ -141,6 +189,12 @@ void main() {
       final (:names, :words) = told('data-error-report').single;
       expect({...names}, withAnError());
       expect(words, contains('where in our code'));
+    });
+
+    test('tells of the log, and of all that is in it', () {
+      final (:names, :words) = told('data-log').single;
+      expect({...names}, {for (final fact in Fact.values) fact.key, ...withEveryLine()});
+      expect(words, contains('only when something goes wrong'));
     });
 
     test('calls the buttons what the app does', () {

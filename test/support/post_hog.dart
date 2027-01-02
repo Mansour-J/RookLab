@@ -13,8 +13,17 @@ class FakePostHog {
     isTest: false,
   )!;
 
-  /// Everything that has left the device, whether it was taken or not.
+  /// Everything that has left the device for the statistics, whether it was taken or not.
   final requests = <({Uri address, Map<String, String> headers, Map<String, Object?> body})>[];
+
+  /// The same for the log.
+  final logRequests = <({Uri address, Map<String, String> headers, Map<String, Object?> body})>[];
+
+  /// The lines of the log that it has taken.
+  final lines = <Map<String, Object?>>[];
+
+  /// What it says to the log instead of taking it.
+  WebAnswer? logAnswer;
 
   /// The events that it has taken.
   final events = <Map<String, Object?>>[];
@@ -35,6 +44,13 @@ class FakePostHog {
   }) async {
     // As it arrives there.
     final body = jsonDecode(jsonEncode(json)) as Map<String, Object?>;
+    if (address == target.logs) {
+      logRequests.add((address: address, headers: headers, body: body));
+      if (isOffline) throw const OnlineException(OnlineProblem.notConnected);
+      if (logAnswer case final answer?) return answer;
+      lines.addAll(_linesIn(body));
+      return (status: 200, text: '{}', retryAfter: null);
+    }
     final batch = (body['batch']! as List).cast<Map<String, Object?>>();
     requests.add((address: address, headers: headers, body: body));
     await sending?.future;
@@ -42,6 +58,29 @@ class FakePostHog {
     if (answer case final answer?) return answer(batch);
     events.addAll(batch);
     return (status: 200, text: resultOf(batch, (_) => 'ok'), retryAfter: null);
+  }
+
+  static Iterable<Map<String, Object?>> _linesIn(Map<String, Object?> body) => [
+    for (final part in (body['resourceLogs']! as List).cast<Map<String, Object?>>())
+      for (final scope in (part['scopeLogs']! as List).cast<Map<String, Object?>>())
+        ...(scope['logRecords']! as List).cast<Map<String, Object?>>(),
+  ];
+
+  /// What OpenTelemetry has as a list, by its names.
+  static Map<String, Object?> attributesOf(Map<String, Object?> line) => {
+    for (final attribute in (line['attributes']! as List).cast<Map<String, Object?>>())
+      attribute['key']! as String: (attribute['value']! as Map).values.single,
+  };
+
+  /// What the lines say: `warn a download has failed {download: maia, problem: no_room}`.
+  List<String> get log => [for (final line in lines) describeLine(line)];
+
+  static String describeLine(Map<String, Object?> line) {
+    final facts = attributesOf(line)
+      ..remove('posthogDistinctId')
+      ..remove('sessionId');
+    final level = '${line['severityText']}'.toLowerCase();
+    return [level, (line['body']! as Map)['stringValue'], if (facts.isNotEmpty) facts].join(' ');
   }
 
   /// The text of an answer that has a result for every event.
@@ -76,5 +115,7 @@ class FakePostHog {
   void clear() {
     requests.clear();
     events.clear();
+    logRequests.clear();
+    lines.clear();
   }
 }

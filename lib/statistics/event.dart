@@ -2,6 +2,7 @@ import 'package:rooklab/bots/bot.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/download_store.dart';
 import 'package:rooklab/online/online_game.dart';
+import 'package:rooklab/statistics/names.dart';
 import 'package:rooklab/storage/own_puzzle_table.dart';
 import 'package:rooklab/storage/run_table.dart';
 import 'package:rooklab/storage/training_table.dart';
@@ -93,46 +94,46 @@ enum Property {
   way;
 
   /// As PostHog knows it.
-  String get key => _inSnakeCase(name);
+  String get key => inSnakeCase(name);
 
   /// All that it can be. An [Event] says nothing else, so whoever reads this knows everything that can ever
   /// be sent about an event.
   Set<Object> get allowed => switch (this) {
-    area => _names(Area.values),
+    area => namesOf(Area.values),
     cycle => _cycles.names,
     daysOfUse => _days.names,
     decision => {for (final status in PuzzleStatus.values) status._decision},
-    download => _names(Download.values),
-    end => _names(RunEnd.values),
+    download => namesOf(Download.values),
+    end => namesOf(RunEnd.values),
     games => {for (final mark in Event.analysisMarks) '$mark'},
     hasClock || isOwn || isSolved => const {true, false},
-    item => _names(Item.values),
+    item => namesOf(Item.values),
     // What the user does with a repertoire is not counted.
     kind => {
-      ..._names(TrainingKind.values),
-      ..._names(RunKind.values),
+      ...namesOf(TrainingKind.values),
+      ...namesOf(RunKind.values),
       _woodpecker,
       _spaced,
     }..remove(TrainingKind.repertoire.name),
     level => _ratings.names,
     minutes => {for (final mark in Event.visitMarks) '$mark'},
     moves => _moves.names,
-    opponent => {'maia', 'stockfish', ..._names(Character.values), ..._names(Classic.values)},
+    opponent => {'maia', 'stockfish', ...namesOf(Character.values), ...namesOf(Classic.values)},
     opponentLevel => {..._ratings.names, for (var level = 1; level <= 8; level++) '$level'},
-    outcome => _names(DownloadOutcome.values),
-    part => {..._names(Part.values), ..._names(GameSite.values)},
-    place => _names(ExercisePlace.values),
+    outcome => namesOf(DownloadOutcome.values),
+    part => {...namesOf(Part.values), ...namesOf(GameSite.values)},
+    place => namesOf(ExercisePlace.values),
     problem => {
-      ..._names(OnlineProblem.values),
-      ..._names(DownloadProblem.values),
-      ..._names(UpdateProblem.values),
+      ...namesOf(OnlineProblem.values),
+      ...namesOf(DownloadProblem.values),
+      ...namesOf(UpdateProblem.values),
       'failed',
     },
-    result => _names(GameResult.values),
+    result => namesOf(GameResult.values),
     score => _scores.names,
-    source => {..._names(GameSite.values), 'file'},
-    start => _names(GameStart.values),
-    way => _names(LearnWay.values),
+    source => {...namesOf(GameSite.values), 'file'},
+    start => namesOf(GameStart.values),
+    way => namesOf(LearnWay.values),
   };
 }
 
@@ -187,9 +188,9 @@ final class CountedOpponent {
   CountedOpponent.maia(int rating) : this._('maia', _ratings.of(rating));
 
   CountedOpponent.character(Character character, int rating)
-    : this._(_nameOf(character), _ratings.of(rating));
+    : this._(nameOf(character), _ratings.of(rating));
 
-  CountedOpponent.classic(Classic classic, int level) : this._(_nameOf(classic), '$level');
+  CountedOpponent.classic(Classic classic, int level) : this._(nameOf(classic), '$level');
 
   CountedOpponent.stockfish(int level) : this._('stockfish', '$level');
 
@@ -214,12 +215,12 @@ final class Event {
   Event.visitContinue(int minutes)
     : this._(EventKind.visitContinue, {Property.minutes: '$minutes'});
 
-  Event.areaUse(Area area) : this._(EventKind.areaUse, {Property.area: _nameOf(area)});
+  Event.areaUse(Area area) : this._(EventKind.areaUse, {Property.area: nameOf(area)});
 
   Event.downloadFinish(Download download, DownloadOutcome outcome)
     : this._(EventKind.downloadFinish, {
-        Property.download: _nameOf(download),
-        Property.outcome: _nameOf(outcome),
+        Property.download: nameOf(download),
+        Property.outcome: nameOf(outcome),
       });
 
   Event.downloadFail(DownloadProblem problem) : this._fail(Part.download, problem);
@@ -234,17 +235,17 @@ final class Event {
   /// The [part] knows no kinds of problems.
   Event.fail(Part part) : this._fail(part, null);
 
-  Event.itemRemove(Item item) : this._(EventKind.itemRemove, {Property.item: _nameOf(item)});
+  Event.itemRemove(Item item) : this._(EventKind.itemRemove, {Property.item: nameOf(item)});
 
-  Event.changeUndo(Item item) : this._(EventKind.changeUndo, {Property.item: _nameOf(item)});
+  Event.changeUndo(Item item) : this._(EventKind.changeUndo, {Property.item: nameOf(item)});
 
   /// There are games from a player on a new [site], or from a file if that is null.
   Event.sourceAdd(GameSite? site)
-    : this._(EventKind.sourceAdd, {Property.source: site == null ? 'file' : _nameOf(site)});
+    : this._(EventKind.sourceAdd, {Property.source: site == null ? 'file' : nameOf(site)});
 
   /// The user has said that they are a player on this [site], or in games from files.
   Event.playerClaim(GameSite? site)
-    : this._(EventKind.playerClaim, {Property.source: site == null ? 'file' : _nameOf(site)});
+    : this._(EventKind.playerClaim, {Property.source: site == null ? 'file' : nameOf(site)});
 
   /// So many [games] have been analysed since the app was started, one of the [analysisMarks].
   Event.analysisFinish(int games) : this._(EventKind.analysisFinish, {Property.games: '$games'});
@@ -257,7 +258,7 @@ final class Event {
     : this._(EventKind.gameStart, {
         Property.opponent: opponent._name,
         Property.opponentLevel: opponent._level,
-        Property.start: _nameOf(start),
+        Property.start: nameOf(start),
         Property.hasClock: hasClock,
       });
 
@@ -266,7 +267,7 @@ final class Event {
     : this._(EventKind.gameFinish, {
         Property.opponent: opponent._name,
         Property.opponentLevel: opponent._level,
-        Property.result: _nameOf(result),
+        Property.result: nameOf(result),
         Property.moves: _moves.of(moves),
       });
 
@@ -277,10 +278,10 @@ final class Event {
     int? rating,
     ExercisePlace place = ExercisePlace.training,
   }) : this._(EventKind.exerciseFinish, {
-         Property.kind: _nameOf(kind),
+         Property.kind: nameOf(kind),
          Property.isSolved: isSolved,
          if (rating != null) Property.level: _ratings.of(rating),
-         Property.place: _nameOf(place),
+         Property.place: nameOf(place),
        });
 
   /// A puzzle in a set that comes again and again.
@@ -296,7 +297,7 @@ final class Event {
         Property.kind: kind,
         Property.isSolved: isSolved,
         Property.level: _ratings.of(rating),
-        Property.place: _nameOf(ExercisePlace.training),
+        Property.place: nameOf(ExercisePlace.training),
       });
 
   /// Somebody is through with the cycle of a set that has this [number].
@@ -305,12 +306,12 @@ final class Event {
 
   Event.runFinish(RunKind kind, {required int score, required RunEnd end})
     : this._(EventKind.runFinish, {
-        Property.kind: _nameOf(kind),
+        Property.kind: nameOf(kind),
         Property.score: _scores.of(score),
-        Property.end: _nameOf(end),
+        Property.end: nameOf(end),
       });
 
-  Event.openingLearn(LearnWay way) : this._(EventKind.openingLearn, {Property.way: _nameOf(way)});
+  Event.openingLearn(LearnWay way) : this._(EventKind.openingLearn, {Property.way: nameOf(way)});
 
   Event.puzzleDecide(PuzzleStatus status)
     : this._(EventKind.puzzleDecide, {Property.decision: status._decision});
@@ -321,8 +322,8 @@ final class Event {
 
   Event._fail(Enum part, Enum? problem)
     : this._(EventKind.actionFail, {
-        Property.part: _nameOf(part),
-        Property.problem: problem == null ? 'failed' : _nameOf(problem),
+        Property.part: nameOf(part),
+        Property.problem: problem == null ? 'failed' : nameOf(problem),
       });
 
   Event._(this.kind, [this._facts = const {}])
@@ -385,11 +386,3 @@ final class _Ranges {
     return next == start + 1 ? '$start' : '$start-${next - 1}';
   }
 }
-
-Set<String> _names(Iterable<Enum> values) => {for (final value in values) _nameOf(value)};
-
-/// The name in the code. Some enums also have a name for the user.
-String _nameOf(Enum value) => _inSnakeCase(value.name);
-
-String _inSnakeCase(String name) =>
-    name.replaceAllMapped(RegExp('[A-Z]'), (match) => '_${match[0]!.toLowerCase()}');

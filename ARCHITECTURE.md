@@ -555,14 +555,15 @@ found there. So the app and the page must have the same ones, which `test/site_t
 ## Statistics
 
 ```
-UsageWatcher        counts visits and pages                                       app
-UsageObserver       counts for parts of the app that know nothing of this         app
+UsageWatcher        counts visits and pages, and notes how the app is              app
+UsageObserver       counts and notes for parts that know nothing of this          app
 ErrorLog            hears of every error, and leaves out what is the user's       app
 readPastRun         how the app has crashed before this start of it               app
 Statistics          whether something is counted, and the number of the device    statistics
-Trail               the last things that the user did, for an error               statistics
+Trail               the log: what the app and the user did last                   statistics
+LogLine             what the app can write into it by itself                      statistics
 Outbox              what waits to be sent, and when to try again                  statistics
-PostHog             writes an event in the way that PostHog wants it              statistics
+PostHog             writes events and the log in the way that PostHog wants       statistics
 Web.sendJson        one attempt to deliver it                                     online
 ```
 
@@ -591,7 +592,12 @@ code keeps them:
 - **A crash ends the app before it can say anything.** So `Crashes.kt` and `windows/runner/crash_note.cpp` note where the
   app was, Android keeps a list of its own, and `readPastRun` reads all of it at the next start. The release for Android
   keeps the names of its classes (`proguard-rules.pro`), or the places in Kotlin would say nothing. `Trail` is saved with
-  the statistics, so the steps and the version are those of then.
+  the statistics, so the log and the version are those of then.
+- **The log stays on the device until something goes wrong.** `noteProvider` takes a `LogLine` at any time, and like an
+  `Event` that has a constructor for everything that it can say, and no text. An error, a crash or a line that is trouble
+  by itself sends what was not sent yet. The log has an `Outbox` of its own, so if PostHog does not want any more of it,
+  the events go on. `Web` tells `onAnswerProvider` what each site has answered, and `interruptions` counts lost
+  connections, so neither knows of the statistics.
 - **No event is needed to understand another,** because any of them can be missing. So `app:visit_start` says every time
   for about how long the user has had the app, and there is no event for the first start.
 
@@ -1003,9 +1009,10 @@ PostHog draws the charts that answer the questions in STATISTICS.md, and takes a
 package would add the name and the model of the device, the time zone and the network by itself. It brings a library of
 its own for each kind of phone, and is experimental on Windows and Linux. What we need is one request, which is the same
 everywhere, and of which we can say every word. That holds for errors too: its package sends their text, in which there
-can be anything. The price is that `Outbox` has to do what the package would: keep what
-waits, and try again. *Reconsider* if we want more than counting, or if PostHog changes
-[that request](https://posthog.com/docs/api/capture-v1).
+can be anything. The log goes to another address of PostHog in the form of OpenTelemetry, and its package would send it
+all the time, and not only when something goes wrong. The price is that `Outbox` has to do what the package would: keep
+what waits, and try again. *Reconsider* if we want more than counting, or if PostHog changes
+[that request](https://posthog.com/docs/api/capture-v1) or [the one for the log](https://posthog.com/docs/logs).
 
 ### flutter_soloud for sounds
 

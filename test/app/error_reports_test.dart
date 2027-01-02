@@ -81,6 +81,7 @@ void main() {
     expect(stepsOf(report), [
       'app:visit_start {days_of_use: 30+}',
       '/training',
+      'the app has started {milliseconds: 0}',
       '/games/players/:site/:name',
       'app:area_use {area: games}',
       'app:action_fail {part: lichess, problem: no_such_player}',
@@ -134,11 +135,13 @@ void main() {
         'crashesUntil': timeOf(const Duration(days: 1)),
         'trail': {
           'version': '1.15.9',
+          'session': 'the one before',
           'page': '/books/:id',
           'steps': [
-            [timeOf(const Duration(minutes: 2)), '/books'],
-            [timeOf(const Duration(minutes: 1)), '/books/:id'],
+            [timeOf(const Duration(minutes: 2)), 0, '/books', <String, Object>{}],
+            [timeOf(const Duration(minutes: 1)), 0, '/books/:id', <String, Object>{}],
           ],
+          'unsent': 2,
         },
       });
       await start(tester, crashes: [crash()]);

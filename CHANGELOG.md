@@ -12,6 +12,8 @@ What has changed in each release, for the people who use RookLab. The format fol
   code, so that it can be repaired sooner. Never the text of the error, your name or your games. "Count what I use" in
   the settings switches that off too, and the [privacy policy](https://rooklab.mansour.co.nz/privacy.html#statistics) says
   exactly what is sent
+- A log goes along with that, and only then: what RookLab did last, such as how far a download got or whether Lichess
+  answered. As long as nothing goes wrong, it stays on your device
 
 ### Changed
 

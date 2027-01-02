@@ -127,7 +127,9 @@ void main() {
 
     test('it goes on where it was, as often as something arrives', () async {
       final site = _UnreliableSite([300, 200, 1]);
+      final before = interruptions.value;
       expect(await get(await serve(site.call)), _UnreliableSite.content);
+      expect(interruptions.value, before + 3);
       expect(site.asked, [null, 'bytes=300-', 'bytes=500-', 'bytes=501-']);
     });
 
