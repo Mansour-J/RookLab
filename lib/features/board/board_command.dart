@@ -282,8 +282,12 @@ enum BoardCommand {
           return;
         }
         final BoardState(:game, :orientation) = ref.read(boardControllerProvider);
+        final name =
+            game.tags.players ??
+            game.tags.occasion(l10n) ??
+            (await ref.read(openingBookProvider.future)).nameOf(game.toEnd())?.name;
         final ids = await ref.read(askToKeepProvider)([
-          (name: _nameOf(game, ref, l10n), game: game.toStart(), side: orientation),
+          (name: name ?? '', game: game.toStart(), side: orientation),
         ]);
         if (ids.isNotEmpty) controller.keepIn(ids.single);
       case solution:
@@ -338,10 +342,3 @@ class BoardCommandButton extends ConsumerWidget {
     );
   }
 }
-
-/// What a study of this [game] is called until the user says something else.
-String _nameOf(Game game, WidgetRef ref, AppLocalizations l10n) =>
-    game.tags.players ??
-    game.tags.occasion(l10n) ??
-    ref.read(openingBookProvider).value?.nameOf(game)?.name ??
-    '';
