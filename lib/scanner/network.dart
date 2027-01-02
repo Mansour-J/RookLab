@@ -367,6 +367,10 @@ typedef BoardScores = ({
 
   /// That Black is at the bottom, that the picture is turned by 0, 1, 2 or 3 quarters, and that it is a board.
   Float32List board,
+
+  /// What the network has of each square before the squares look at each other. Pieces that look alike have about the same
+  /// there.
+  Float32x4List shapes,
 });
 
 /// Says what is on each square, and what kind of board it is.
@@ -404,6 +408,13 @@ final class ReadNetwork {
 
   BoardScores call(Grid picture) {
     var squares = _body(_even(picture));
+    final shapes = Float32x4List.fromList([
+      for (var row = 1; row < _side - 1; row++)
+        ...squares.numbers.getRange(
+          (row * _side + 1) * squares.depth,
+          ((row + 1) * _side - 1) * squares.depth,
+        ),
+    ]);
     squares.add(squares.withNumbers(_places));
     for (final layer in _attend) {
       squares = layer(squares);
@@ -421,6 +432,7 @@ final class ReadNetwork {
             for (var i = 0; i < 14; i++) all[(row * _side + column) * _squareScores + i],
       ]),
       board: Float32List.sublistView(_board(mean)).sublist(0, 6),
+      shapes: shapes,
     );
   }
 }

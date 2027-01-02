@@ -64,6 +64,44 @@ They meet in a few places that exist from the first commit on. Changing one of t
 
 Left out: boards of wood with real pieces. Chessvision cannot read them either.
 
+#### How good they are
+
+Measured with `tool/scanner/measure.py` on 2027-01-02: 300 drawn pictures of each kind, the same ones for each version, with
+pieces, boards and fonts that the networks have never seen. What was chosen, such as costs and thresholds, was chosen with
+other pieces. Part of all boards on which **all 64 squares** are right:
+
+| | Version 1 | Version 2 | and with rules, and looking again | and with squares that decide together | Target |
+| --- | --- | --- | --- | --- | --- |
+| Websites and apps | 89.1 % | 90.0 % | 90.7 % | **91.6 %** ± 1.1 | 97 % |
+| Pages of books, as in a file | 87.3 % | 90.8 % | 91.3 % | **92.3 %** ± 0.9 | 95 % |
+| Pages of books, scanned | 82.5 % | 87.3 % | 89.2 % | **90.9 %** ± 1.0 | |
+| Photos of pages | 82.2 % | 84.9 % | 87.0 % | **88.5 %** ± 0.9 | |
+| Photos of screens | 77.7 % | 83.8 % | 86.6 % | **86.6 %** ± 1.4 | |
+| Websites after JPEG, blur or scaling | 86.1 % | 89.0 % | 90.5 % | **90.0 %** ± 1.1 | |
+| Squares of less than 20 pixels | 79.2 % | 85.8 % | 87.7 % | **89.2 %** ± 0.6 | |
+| Turned by any angle | 69.6 % | 76.7 % | 86.2 % | **86.4 %** ± 1.7 | |
+| Scans with the figures of three real fonts | 60.1 % | 64.4 % | 67.0 % | **68.8 %** ± 1.2 | |
+| Boards seen in 300 pictures without any | 22 | 8 | 2 | **2** | |
+
+- The number after ± is one standard error of the difference to version 2. So websites, clean pages and spoilt websites are
+  better by little more than the noise, and the rest clearly. Letting squares decide together made spoilt websites worse by
+  0.4 ± 0.7, which is noise.
+- The fonts on the computer that measures are part of the pictures. The numbers from before, 87.9 % and 84.7 % for version 1,
+  are from another one and do not compare with these.
+- **Wrong squares that seem sure** (`certainty` of 0.9 or more): 589 of 1872 with version 2, and 170 of 1438 now. The price
+  is that about 1 % of the right squares are not sure (3 % with the figures of real fonts), where it was 0.5 % (1.4 %).
+  Squares that decide together made 131 right squares wrong and 315 wrong ones right. None of those 131 seems sure.
+- **Rare but legal positions**, all 64 squares right with version 2 and now, about 95 boards each: two queens 84 % and 81 %,
+  three knights 74 % and 78 %, two bishops on one colour 89 % and 93 %, no king 37 % and 80 %. Two queens is worse by 3
+  boards, which is within the noise. On these boards 2 squares that the network had sure and right became wrong, and neither
+  seems sure.
+- **Impossible positions**, with pieces anywhere, got worse: 41 % of 518 boards, where version 2 had 63 %. Without any rules
+  it would be 81 %. A second king or a ninth pawn is read as something else even if the network is sure.
+- **Time** on a laptop (Core Ultra 7 255U), compiled as in the app, while other work used part of it: a picture with one
+  board takes 0.17 to 0.28 s as before, and 0.34 to 0.46 s if it has to look again. A page with twelve boards took 1.4 to 2.2
+  s. It now takes 1.5 to 1.8 s, and 2.5 to 3.4 s if it has to look at some again. Not measured on a phone.
+- Real photos, scans and books are not measured.
+
 ### Pictures
 
 - [ ] Take a photo (Android, iOS)
