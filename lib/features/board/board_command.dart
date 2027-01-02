@@ -285,7 +285,7 @@ enum BoardCommand {
         final name =
             game.tags.players ??
             game.tags.occasion(l10n) ??
-            (await ref.read(openingBookProvider.future)).nameOf(game)?.name;
+            (await ref.read(openingBookProvider.future)).nameOf(game.toEnd())?.name;
         final ids = await ref.read(askToKeepProvider)([
           (name: name ?? '', game: game.toStart(), side: orientation),
         ]);
