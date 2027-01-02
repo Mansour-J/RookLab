@@ -44,6 +44,8 @@ def font_pieces(path, letters):
 @functools.lru_cache(maxsize=4)
 def _art(work, kind, fonts):
     art = Artwork(work, 'test')
+    # What people look at is from real games. The networks should not need that, so it is measured without, too.
+    art.positions_mix = [0, 30, 40, 30, 0] if kind == 'random' else [1, 0, 0, 0, 0]
     if kind == 'fonts':
         found = [Path(fonts) / f'{name}{end}' for name in DIAGRAMS for end in ('.ttf', '.ttc')]
         art.prints = np.stack([font_pieces(it, DIAGRAMS[it.stem]) for it in found if it.exists()])
@@ -53,6 +55,7 @@ def _art(work, kind, fonts):
 
 KINDS = {
     'websites': 'Websites and apps, as they are on the screen',
+    'random': 'The same with pieces anywhere, as they never are in a game',
     'small': 'The same with squares of less than 20 pixels',
     'spoilt': 'Websites and apps after JPEG, scaling, blur, noise or other colours',
     'pages': 'Pages of books, as they are in a file',
@@ -70,8 +73,9 @@ def draw(job):
     rng = random.Random(f'{kind} {index}')
     art = _art(work, kind, fonts)
     while True:
-        longest = rng.randint(800, 1800)
-        if kind in ('websites', 'small', 'spoilt', 'screens'):
+        # Nobody gives a page of a book to the app with fewer pixels than this.
+        longest = rng.randint(1200, 2000) if kind in ('pages', 'scans', 'fonts', 'photos') else rng.randint(800, 1800)
+        if kind in ('websites', 'random', 'small', 'spoilt', 'screens'):
             a, b = rng.choice([(16, 9), (16, 10), (4, 3), (3, 4), (9, 19.5), (9, 16), (1, 1)])
             size = (longest, round(longest * b / a)) if a > b else (round(longest * a / b), longest)
             scene = website(rng, art, *size)
@@ -182,7 +186,7 @@ def report(kind, rows, more, options):
                 mistakes[pair] = mistakes.get(pair, 0) + 1
         names = '.PNBRQKpnbrqk'
         print('  most mistakes:', ', '.join(f'{names[a]} as {names[b]} {count}' for (a, b), count in
-                                            sorted(mistakes.items(), key=lambda it: -it[1])[:10]))
+                                            sorted(mistakes.items(), key=lambda it: -it[1])[:10]), flush=True)
     return {key: float(value) for key, value in result.items()}
 
 

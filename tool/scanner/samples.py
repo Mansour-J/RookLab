@@ -129,12 +129,15 @@ def _add_read(rng, chance, pack, at, scene, smaller):
     pack.is_board[at] = is_board
 
 
-def _add_nothing(rng, pack, at, scene):
-    """Something in a picture without boards that is not one."""
-    width, height = scene.picture.size
-    side = rng.uniform(0.1, 0.9) * min(width, height)
-    x, y = rng.uniform(0, width - side), rng.uniform(0, height - side)
-    corners = np.float64([(x, y), (x + side, y), (x + side, y + side), (x, y + side)])
+def _add_nothing(rng, chance, pack, at, scene):
+    """Something in a picture that is not a board."""
+    if scene.others and rng.random() < 0.9:
+        corners = _to_picture(rng.choice(scene.others).corners, _wrong(chance, 0.05))
+    else:
+        width, height = scene.picture.size
+        side = rng.uniform(0.1, 0.9) * min(width, height)
+        x, y = rng.uniform(0, width - side), rng.uniform(0, height - side)
+        corners = np.float64([(x, y), (x + side, y), (x + side, y + side), (x, y + side)])
     pack.read[at] = np.asarray(straighten(scene.picture, corners, READ_SQUARE))
     pack.pieces[at], pack.marked[at], pack.bottom[at], pack.turns[at], pack.is_board[at] = -1, -1, -1, -1, 0
 
@@ -177,8 +180,8 @@ def fill(pack, rng, art):
                 if a < straightens:
                     _add_straighten(rng, chance, pack, a, scene, smaller)
                     a += 1
-        elif b < reads and rng.random() < 0.5:
-            _add_nothing(rng, pack, b, scene)
+        if b < reads and (scene.others or not scene.boards):
+            _add_nothing(rng, chance, pack, b, scene)
             b += 1
     while a < straightens or b < reads:
         scene = close_scene(rng, art)
