@@ -234,12 +234,12 @@ void main() {
       await tester.pumpAndSettle();
       final start = tester.getRect(find.text('Start'));
       final games = tester.getRect(tester.tile('Learn from your own games'));
-      final isBeside = screen == Screens.phoneSideways;
-      expect(games.left > start.right, isBeside, reason: name);
-      expect(games.top > start.bottom, !isBeside, reason: name);
+      expect(games.top, greaterThan(start.bottom), reason: name);
       // Three beside each other where there is room.
       final puzzles = tester.getRect(tester.tile('Puzzles'));
-      expect(puzzles.top == games.top, screen.shortestSide > 600, reason: name);
+      final isBeside = screen == Screens.phoneSideways;
+      expect(puzzles.left > start.right, isBeside, reason: name);
+      expect(puzzles.top == games.top, !isBeside && screen.shortestSide > 600, reason: name);
       expect(tester.getRect(tester.tile('Puzzle sets')).top, puzzles.top, reason: name);
     }
   });

@@ -100,7 +100,7 @@ def read_loss(out, data):
         right = (squares[..., :13].argmax(-1) == pieces) | ~knows
         whole = right.all(1)[knows.any(1)].float().mean()
         each = right[knows].float().mean()
-    return loss + marks + 0.1 * (below + turned + is_one), {
+    return loss + marks + 0.2 * (below + is_one) + 0.1 * turned, {
         'pieces': loss, 'marks': marks, 'bottom': below, 'turns': turned, 'is board': is_one,
         'squares wrong': 1 - each, 'boards right': whole}
 
@@ -162,6 +162,10 @@ def main():
     elif options.start:
         state = torch.load(work / f'{options.start}.pt', map_location='cuda', weights_only=True)
         for name in names:
+            shapes = {key: it.shape for key, it in nets[name].state_dict().items()}
+            if shapes != {key: it.shape for key, it in state['smooth'][name].items()}:
+                print(name, 'has another size now, and begins anew')
+                continue
             nets[name].load_state_dict(state['smooth'][name])
             smooth[name].load_state_dict(state['smooth'][name])
 

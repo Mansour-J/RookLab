@@ -85,14 +85,19 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
               child: TwoColumns(
                 minWidth: _minColumn,
                 gap: 12,
-                left: [TodayCard()],
-                right: [_Entries()],
+                // So the right one is no higher than the window.
+                left: [
+                  TodayCard(),
+                  SizedBox(height: _Entries._gap),
+                  _Entries(_Part.ownGames),
+                ],
+                right: [_Entries(_Part.others)],
               ),
             );
           }
           return ListView(
             padding: _padding,
-            children: [const TodayCard(), GroupTitle(l10n.groupTrain), const _Entries()],
+            children: [const TodayCard(), GroupTitle(l10n.groupTrain), const _Entries(_Part.all)],
           );
         },
       ),
@@ -100,10 +105,14 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
   }
 }
 
+enum _Part { all, ownGames, others }
+
 /// Everything that can be trained, in one style. The games of the user are one of them and no more: all that is about
 /// them is on their own page.
 class _Entries extends ConsumerWidget {
-  const _Entries();
+  const _Entries(this.part);
+
+  final _Part part;
 
   static const _gap = 8.0;
 
@@ -163,6 +172,8 @@ class _Entries extends ConsumerWidget {
       ownGamesLocation,
       hasArrow: hasArrow,
     );
+
+    if (part == _Part.ownGames) return ownGames(hasArrow: true);
 
     final others = [
       entry(
@@ -258,6 +269,7 @@ class _Entries extends ConsumerWidget {
           isEven: true,
           children: children,
         );
+        if (part == _Part.others) return inColumns(others);
         // Its title needs a whole row where there are only two.
         return hasThree
             ? inColumns([ownGames(hasArrow: false), ...others])

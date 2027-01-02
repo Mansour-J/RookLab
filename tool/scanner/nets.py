@@ -99,13 +99,13 @@ class Straighten(nn.Module):
 class Read(nn.Module):
     """Says what is on each square, and what kind of board it is."""
 
-    def __init__(self, width=192):
+    def __init__(self, width=224):
         super().__init__()
         self.body = nn.Sequential(
-            Step(3, 16, 3, 2), Step(16, 32, 2, 2), mixes(2, 32), Step(32, 64, 2, 2), mixes(3, 64),
-            Step(64, 128, 2, 2), mixes(4, 128), Step(128, width, 2, 2), mixes(1, width))
+            Step(3, 16, 3, 2), Step(16, 32, 2, 2), mixes(2, 32), Step(32, 80, 2, 2), mixes(3, 80),
+            Step(80, 160, 2, 2), mixes(4, 160), Step(160, width, 2, 2), mixes(1, width))
         self.place = nn.Parameter(torch.randn(100, width) * 0.02)
-        self.attend = nn.Sequential(Attend(width, 6), Attend(width, 6))
+        self.attend = nn.Sequential(Attend(width, 7), Attend(width, 7))
         self.norm = nn.LayerNorm(width)
         # The thirteen things that can be on a square, and whether it is marked.
         self.squares = nn.Linear(width, 14)

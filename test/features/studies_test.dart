@@ -306,10 +306,10 @@ void main() {
       await look('');
       expect(namesInOrder(tester), hasLength(2));
 
-      await tester.tapAndSettle(find.byTooltip('Order'));
+      await tester.tapAndSettle(find.text('Opened last'));
       await tester.tapAndSettle(find.text('By name'));
       expect(namesInOrder(tester), ['alpha', 'Beta']);
-      await tester.tapAndSettle(find.byTooltip('Order'));
+      await tester.tapAndSettle(find.text('By name'));
       await tester.tapAndSettle(find.text('Newest first'));
       await look('a');
       expect(namesInOrder(tester).toSet(), {'alpha', 'Beta', 'Lucena'});
@@ -350,11 +350,11 @@ void main() {
       expect(find.textContaining('selected'), findsNothing);
 
       await tester.tapAndSettle(find.text('Kept'));
-      await tester.tapAndSettle(find.byTooltip('Select'));
+      await tester.tapAndSettle(find.text('Choose studies'));
       await tester.tapAndSettle(find.text('One'));
       await tester.tapAndSettle(find.text('One'));
       await tester.tapAndSettle(find.byTooltip('Cancel'));
-      await tester.tapAndSettle(find.byTooltip('Select'));
+      await tester.tapAndSettle(find.text('Choose studies'));
       await tester.tapAndSettle(find.text('One'));
       await tester.tapAndSettle(find.text('Two'));
       await tester.tapAndSettle(find.text('Delete'));
@@ -435,7 +435,7 @@ void main() {
     }
     await tester.openAt('/training/studies');
     Future<void> select() async {
-      await tester.tapAndSettle(find.byTooltip('Select'));
+      await tester.tapAndSettle(find.text('Choose studies'));
       await tester.tapAndSettle(find.text('One'));
       await tester.tapAndSettle(find.text('Two'));
     }
@@ -530,7 +530,8 @@ void main() {
       final id = add(tester, 'Back rank', '[FEN "$_mateInOne"]\n\n1. Ra8#');
       Study study() => studies(tester).find(id)!;
       await tester.openAt('/training/studies');
-      await tester.tapAndSettle(find.byTooltip('Name, folder and cards: Back rank'));
+      await tester.tapAndSettle(find.byTooltip('More: Back rank'));
+      await tester.tapAndSettle(find.text('Name, folder and cards'));
 
       await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Weak back rank');
       await tester.enterText(find.widgetWithText(TextField, 'Tags'), 'mate, rook');

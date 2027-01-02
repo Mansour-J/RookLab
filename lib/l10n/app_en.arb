@@ -2,7 +2,7 @@
   "@@locale": "en",
   "scanTitle": "Scan a board",
   "scanIntro": "RookLab finds the boards in a picture, and reads what is on them. The picture stays on this device.",
-  "scanTileText": "From a photo or a screenshot",
+  "scanTileText": "From any picture",
   "scanTakePhoto": "Take a photo",
   "scanTakePhotoText": "Of a book, a newspaper or a screen",
   "scanChoosePicture": "Choose a picture",
@@ -5294,7 +5294,7 @@
       }
     }
   },
-  "studiesIntro": "Keep positions and lines, and learn them",
+  "studiesIntro": "Positions to keep",
   "studiesEmpty": "Here you keep what you want to learn: a position, an opening, an ending, or a game. Begin with something new, or keep what is on the board.",
   "studyInbox": "Not in a folder",
   "studyNew": "New",
@@ -5311,7 +5311,6 @@
   "studyTagsHelp": "With commas between them",
   "studySearch": "Search by name or tag",
   "studyNothingFound": "Nothing found.",
-  "studySort": "Order",
   "studySortOpened": "Opened last",
   "studySortNewest": "Newest first",
   "studySortName": "By name",
@@ -5383,7 +5382,6 @@
   "studyRestart": "Learn it anew",
   "studyRestarted": "Everything is new again",
   "studyNoCards": "There is nothing to ask yet. Add moves for your side on the board.",
-  "studySelect": "Select",
   "studySelected": "{count} selected",
   "@studySelected": {
     "placeholders": {
@@ -5513,5 +5511,6 @@
   },
   "studyOpenIt": "Open the study",
   "studyPrint": "Print",
-  "studyFromPicture": "From a picture"
+  "studyFromPicture": "From a picture",
+  "studySelect": "Choose studies"
 }

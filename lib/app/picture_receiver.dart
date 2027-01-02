@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -37,12 +38,15 @@ class _PictureReceiverState extends ConsumerState<PictureReceiver> {
   }
 
   Future<void> _take({Future<Uint8List?> Function()? orElse}) async {
+    // The file can be gone, or the other app. Something that is no picture says so on the page.
+    final unreadable = Uint8List(0);
     Uint8List? file;
     try {
       file = await ref.read(pictureChannelProvider).take() ?? await orElse?.call();
-    } on Exception {
-      // The other app may have closed in the meantime, or the file is gone. An empty one says so on the page.
-      file = Uint8List(0);
+    } on FileSystemException {
+      file = unreadable;
+    } on PlatformException {
+      file = unreadable;
     }
     if (file != null && mounted) ref.read(openPictureProvider)(file);
   }
