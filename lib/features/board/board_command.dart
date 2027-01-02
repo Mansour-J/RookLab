@@ -35,6 +35,7 @@ import 'package:rooklab/share/share_position.dart';
 import 'package:rooklab/sheets/open_sheet.dart';
 import 'package:rooklab/studies/keep_studies.dart';
 import 'package:rooklab/studies/open_study.dart';
+import 'package:rooklab/training/openings.dart';
 
 /// Everything that can be done on the Board screen, besides moving pieces. The buttons, the menu and
 /// the keyboard all go through here.
@@ -282,7 +283,7 @@ enum BoardCommand {
         }
         final BoardState(:game, :orientation) = ref.read(boardControllerProvider);
         final ids = await ref.read(askToKeepProvider)([
-          (name: game.tags.players ?? '', game: game.toStart(), side: orientation),
+          (name: _nameOf(game, ref, l10n), game: game.toStart(), side: orientation),
         ]);
         if (ids.isNotEmpty) controller.keepIn(ids.single);
       case solution:
@@ -337,3 +338,10 @@ class BoardCommandButton extends ConsumerWidget {
     );
   }
 }
+
+/// What a study of this [game] is called until the user says something else.
+String _nameOf(Game game, WidgetRef ref, AppLocalizations l10n) =>
+    game.tags.players ??
+    game.tags.occasion(l10n) ??
+    ref.read(openingBookProvider).value?.nameOf(game)?.name ??
+    '';

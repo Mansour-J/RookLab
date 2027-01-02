@@ -3470,6 +3470,7 @@
       }
     }
   },
+  "documentSelect": "Choose diagrams",
   "documentSelectAll": "Select all",
   "documentKeepStudies": "Keep as studies",
   "documentOpenHere": "Open {title}, page {page}",

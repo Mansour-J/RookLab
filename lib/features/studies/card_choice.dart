@@ -1,12 +1,15 @@
+import 'dart:async';
+
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/choice_bar.dart';
+import 'package:rooklab/design/motion.dart';
 import 'package:rooklab/features/studies/study_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/studies/study_cards.dart';
 
 /// Lets the user choose what is asked about a study.
-class CardChoice extends StatelessWidget {
+class CardChoice extends StatefulWidget {
   const CardChoice({super.key, required this.cards, required this.goal, required this.onChanged});
 
   final CardKind? cards;
@@ -14,7 +17,33 @@ class CardChoice extends StatelessWidget {
   final void Function(CardKind? cards, StudyGoal goal) onChanged;
 
   @override
+  State<CardChoice> createState() => _CardChoiceState();
+}
+
+class _CardChoiceState extends State<CardChoice> {
+  final _goalChoice = GlobalKey();
+
+  /// What can be said about a goal appears below everything else, where nobody would see it.
+  @override
+  void didUpdateWidget(CardChoice old) {
+    super.didUpdateWidget(old);
+    if (widget.cards != CardKind.goal || old.cards == CardKind.goal) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_goalChoice.currentContext case final choice?) {
+        unawaited(
+          Scrollable.ensureVisible(
+            choice,
+            duration: Motion.of(context, Motion.quick),
+            alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+          ),
+        );
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final CardChoice(:cards, :goal, :onChanged) = widget;
     final l10n = AppLocalizations.of(context);
     return RadioGroup<CardKind?>(
       groupValue: cards,
@@ -31,6 +60,7 @@ class CardChoice extends StatelessWidget {
             ),
           if (cards == CardKind.goal)
             Padding(
+              key: _goalChoice,
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
