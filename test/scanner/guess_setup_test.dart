@@ -1,5 +1,3 @@
-import 'dart:ui' show Offset;
-
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/scanner/found_board.dart';
