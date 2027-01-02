@@ -18,6 +18,7 @@ class EditorBoard extends ConsumerWidget {
     required this.onRemove,
     required this.onDrop,
     this.onPaint,
+    this.ringed = SquareSet.empty,
   });
 
   final Board board;
@@ -36,6 +37,9 @@ class EditorBoard extends ConsumerWidget {
   /// If this is not null, a tap or a stroke over a square calls it, and pieces cannot be dragged.
   final ValueChanged<Square>? onPaint;
 
+  /// The squares with a ring around them.
+  final SquareSet ringed;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) => Semantics(
     container: true,
@@ -49,21 +53,24 @@ class EditorBoard extends ConsumerWidget {
           child: EdgePieces(
             pieces: onPaint == null ? board.occupied : SquareSet.full,
             orientation: orientation,
-            child: ChessboardEditor(
-              size: context.wholePixels(constraints.maxWidth / 8) * 8,
-              orientation: orientation,
-              pieces: {for (final (square, piece) in board.pieces) square: piece},
-              pointerMode: onPaint == null ? EditorPointerMode.drag : EditorPointerMode.edit,
-              onEditedSquare: onPaint,
-              onDiscardedPiece: onRemove,
-              onDroppedPiece: (from, to, piece) =>
-                  from == null ? onDrop(to, piece) : onMove(from, to),
-              settings: ChessboardSettings(
-                colorScheme: ref.watch(boardDesignProvider).scheme,
-                pieceAssets: ref.watch(pieceDesignProvider).assets,
-                enableCoordinates: ref.watch(coordinatesProvider),
-                dragFeedbackScale: context.hasMouse ? 1.1 : 2,
-                dragFeedbackOffset: context.hasMouse ? Offset.zero : const Offset(0, -1),
+            child: CustomPaint(
+              foregroundPainter: SquareRings(ringed, orientation: orientation),
+              child: ChessboardEditor(
+                size: context.wholePixels(constraints.maxWidth / 8) * 8,
+                orientation: orientation,
+                pieces: {for (final (square, piece) in board.pieces) square: piece},
+                pointerMode: onPaint == null ? EditorPointerMode.drag : EditorPointerMode.edit,
+                onEditedSquare: onPaint,
+                onDiscardedPiece: onRemove,
+                onDroppedPiece: (from, to, piece) =>
+                    from == null ? onDrop(to, piece) : onMove(from, to),
+                settings: ChessboardSettings(
+                  colorScheme: ref.watch(boardDesignProvider).scheme,
+                  pieceAssets: ref.watch(pieceDesignProvider).assets,
+                  enableCoordinates: ref.watch(coordinatesProvider),
+                  dragFeedbackScale: context.hasMouse ? 1.1 : 2,
+                  dragFeedbackOffset: context.hasMouse ? Offset.zero : const Offset(0, -1),
+                ),
               ),
             ),
           ),
@@ -71,6 +78,44 @@ class EditorBoard extends ConsumerWidget {
       ),
     ),
   );
+}
+
+/// Rings around some squares of a board, in colours that stand out from every board.
+class SquareRings extends CustomPainter {
+  const SquareRings(this.squares, {required this.orientation});
+
+  final SquareSet squares;
+  final Side orientation;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final side = size.width / 8;
+    for (final square in squares.squares) {
+      final (column, row) = orientation == Side.white
+          ? (square.file, 7 - square.rank)
+          : (7 - square.file, square.rank);
+      final place = Rect.fromLTWH(column * side, row * side, side, side).deflate(side * 0.06);
+      final ring = RRect.fromRectAndRadius(place, Radius.circular(side * 0.16));
+      final paint = Paint()..style = PaintingStyle.stroke;
+      canvas
+        ..drawRRect(
+          ring,
+          paint
+            ..color = const Color(0xFF1B1B1B)
+            ..strokeWidth = side * 0.1,
+        )
+        ..drawRRect(
+          ring,
+          paint
+            ..color = const Color(0xFFFFC107)
+            ..strokeWidth = side * 0.06,
+        );
+    }
+  }
+
+  @override
+  bool shouldRepaint(SquareRings oldDelegate) =>
+      oldDelegate.squares != squares || oldDelegate.orientation != orientation;
 }
 
 /// A piece to drag onto an [EditorBoard].

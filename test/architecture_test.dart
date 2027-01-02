@@ -20,7 +20,9 @@ const _shared = {
   'notation',
   'online',
   'own_puzzles',
+  'pictures',
   'scanner',
+  'setup',
   'sheets',
   'signals',
   'statistics',
@@ -137,6 +139,13 @@ const _allowed = <String, Set<String>>{
     'training',
   },
   'scanner': {'package:dartchess/', 'package:flutter/', 'package:flutter_riverpod/', 'chess'},
+  'pictures': {
+    'package:file_selector/',
+    'package:flutter/',
+    'package:flutter_riverpod/',
+    'package:image_picker/',
+    'scanner',
+  },
   'sheets': {
     'package:dartchess/',
     'package:flutter/',
@@ -178,6 +187,18 @@ const _allowed = <String, Set<String>>{
     'design',
     'engine',
     'l10n',
+  },
+  // Somebody sets up a position, or corrects one.
+  'setup': {
+    'package:dartchess/',
+    'package:flutter/',
+    'package:flutter_riverpod/',
+    'package:material_ui/',
+    'chess',
+    'chessboard',
+    'design',
+    'l10n',
+    'notation',
   },
   'marks': {
     'package:dartchess/',

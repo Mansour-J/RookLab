@@ -19,6 +19,10 @@ final class PositionDraft {
         enPassant: position.epSquareOf(EnPassantMode.legal),
       );
 
+  /// The [setup] need not be possible.
+  PositionDraft.from(Setup setup)
+    : this(board: setup.board, turn: setup.turn, castling: setup.castlingRights);
+
   static const empty = PositionDraft(board: Board.empty);
 
   final Board board;
@@ -49,6 +53,22 @@ final class PositionDraft {
     castling: isAllowed ? castling.withSquare(rook) : castling.withoutSquare(rook),
     enPassant: enPassant,
   );
+
+  /// The same pieces, seen from the other side: what was on a1 is on h8. Whoever could castle there, may.
+  PositionDraft turned() {
+    final turned = PositionDraft(
+      board: board.pieces.fold(
+        Board.empty,
+        (turned, it) => turned.setPieceAt(Square(Square.h8 - it.$1), it.$2),
+      ),
+      turn: turn,
+    );
+    return PositionDraft(
+      board: turned.board,
+      turn: turn,
+      castling: SquareSet.fromSquares(turned.castlingRooks),
+    );
+  }
 
   /// The rooks with which castling could still be possible, going by where the pieces are.
   List<Square> get castlingRooks => [
