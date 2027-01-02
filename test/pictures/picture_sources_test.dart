@@ -12,6 +12,9 @@ class _Photos extends ImagePickerPlatform {
   /// The copy that the system makes for the app. Null if the user chooses nothing.
   String? copy;
 
+  /// Whether the copy is gone as soon as the app has its content.
+  bool isReadAlready = false;
+
   final asked = <ImageSource>[];
 
   @override
@@ -22,7 +25,12 @@ class _Photos extends ImagePickerPlatform {
     // Otherwise iOS would ask the user for a permission.
     expect(options.requestFullMetadata, isFalse);
     asked.add(source);
-    return copy == null ? null : XFile(copy!);
+    if (copy == null) return null;
+    if (!isReadAlready) return XFile(copy!);
+    final file = File(copy!);
+    final bytes = file.readAsBytesSync();
+    file.deleteSync();
+    return XFile.fromData(bytes, path: copy);
   }
 
   @override
@@ -95,6 +103,14 @@ void main() {
       ]);
     });
   }
+
+  test('a copy that cannot be deleted does no harm', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    photos.copy = file.path;
+    // The system was faster.
+    photos.isReadAlready = true;
+    expect(await container.read(choosePictureProvider)(), [1, 2, 3]);
+  });
 
   test('Android gives back a photo that was taken while the app was closed', () async {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
