@@ -53,12 +53,12 @@ def is_shape(corners):
 # How much alike two squares must be to count, and how much the others count at most.
 ALIKE, OTHERS = 12, 0.8
 # How many of each of the six kinds a side usually has at most, and how much less likely each one more is. People do get a
-# second queen or a third knight, so for these it is less than the 5.7 between what the network is sure of and the rest.
+# second queen or a third knight, and some exercises have no king. So these are much less than the 5.7 between what the
+# network is sure of and everything else: they only decide when it is not sure.
 USUAL = np.array([8, 2, 2, 2, 1, 1])
-ONE_MORE = np.array([12.0, 4, 4, 4, 4, 7])
-NO_KING, SAME_COLOUR, PAWN_AT_EDGE = 5.0, 3.0, 4.6
+ONE_MORE = np.array([12.0, 2, 2, 2, 2, 7])
+NO_KING, PAWN_AT_EDGE = 1.0, 4.6
 AT_EDGE = np.arange(64) // 8 % 7 == 0
-COLOUR = (np.arange(64) // 8 + np.arange(64) % 8) % 2
 
 
 def _after_all(scores, pieces):
@@ -72,9 +72,6 @@ def _after_all(scores, pieces):
         result[:, kind] -= np.where(others >= USUAL[role], ONE_MORE[role], 0)
         if role == 5:
             result[:, kind] += np.where(others == 0, NO_KING, 0)
-        if role == 2:
-            same = np.array([own[COLOUR == it].sum() for it in (0, 1)])[COLOUR] - own
-            result[:, kind] -= np.where((others == 1) & (same == 1), SAME_COLOUR, 0)
     return result
 
 

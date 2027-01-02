@@ -24,18 +24,18 @@ const _kinds = [
 /// The networks are a bit too sure of what they say. Scores are divided by this, which `tool/scanner/measure.py` found.
 const _doubt = 1.25;
 
-// How much less likely something is that hardly ever happens, as a difference between scores. When the network is sure,
-// there are 5.7 between that and everything else. People do get a second queen or a third knight, so these cost less.
+// How much less likely something is that hardly ever happens, as a difference between scores. People do get a second queen
+// or a third knight, and some exercises have no king. So these are much less than the 5.7 between what the network is sure
+// of and everything else: they only decide when it is not sure.
 
 /// How many of these a side usually has at most, and what each one more costs.
 ({int usual, double oneMore}) _limit(Role role) => switch (role) {
   Role.pawn => (usual: 8, oneMore: 12),
-  Role.knight || Role.bishop || Role.rook => (usual: 2, oneMore: 4),
-  Role.queen => (usual: 1, oneMore: 4),
+  Role.knight || Role.bishop || Role.rook => (usual: 2, oneMore: 2),
+  Role.queen => (usual: 1, oneMore: 2),
   Role.king => (usual: 1, oneMore: 7),
 };
-const _noKing = 5.0;
-const _bishopsOnSameColour = 3.0;
+const _noKing = 1.0;
 const _pawnAtEdge = 4.6;
 
 /// How much alike two squares must be to count, and how much the others count at most.
@@ -223,25 +223,16 @@ Float64List _afterAll(Float64List scores, List<int> found) {
   for (final (kind, piece) in _kinds.indexed) {
     if (piece == null) continue;
     final (:usual, :oneMore) = _limit(piece.role);
-    final all = [
-      for (final (place, it) in found.indexed)
-        if (it == kind) place,
-    ];
+    final all = found.where((it) => it == kind).length;
     for (var place = 0; place < 64; place++) {
-      final others = all.length - (found[place] == kind ? 1 : 0);
+      final others = all - (found[place] == kind ? 1 : 0);
       var cost = others >= usual ? oneMore : 0.0;
       if (piece.role == Role.king && others == 0) cost -= _noKing;
-      if (piece.role == Role.bishop && others == 1) {
-        final other = all.firstWhere((it) => it != place);
-        if (_isDark(other) == _isDark(place)) cost += _bishopsOnSameColour;
-      }
       result[place * _kinds.length + kind] -= cost;
     }
   }
   return result;
 }
-
-bool _isDark(int place) => (place ~/ 8 + place % 8).isOdd;
 
 /// Which of the [_kinds] has the highest number on a square.
 int _best(Float64List numbers, int place) {

@@ -62,16 +62,21 @@ void main() {
     ],
   ]).single;
 
-  test('believes the network when it is sure', () {
-    final squares = see({27: 'N', 30: 'N', 33: 'N', 2: 'q', 50: 'q'}, {});
-    expect(
-      _read(squares),
-      '..q.k... ........ ........ ...N..N. .N...... ........ ..q..... ....K...',
-    );
-    expect(squares[0].certainty, greaterThan(0.95));
-    // A third knight is a reason to look at all three.
-    for (final place in [27, 30, 33, 2, 50]) {
-      expect(squares[place].certainty, inInclusiveRange(0.5, 0.9));
+  group('When the network is sure, it is right about what is rare:', () {
+    for (final (what, pieces) in const [
+      ('two queens', {2: 'q', 50: 'q', 51: 'q'}),
+      ('three knights', {27: 'N', 30: 'N', 33: 'N'}),
+      ('two bishops on the same colour', {27: 'B', 29: 'B'}),
+      ('no king', {4: '.', 60: '.', 20: 'Q', 21: 'r'}),
+    ]) {
+      test(what, () {
+        final squares = see(pieces, {});
+        final expected = withPieces(pieces);
+        expect(_read(squares).replaceAll(' ', ''), expected);
+        // What is rare is worth a look, but not the rest of the board.
+        expect(squares.map((it) => it.certainty), everyElement(greaterThan(0.85)));
+        expect(squares.where((it) => it.certainty < 0.9), hasLength(lessThan(4)));
+      });
     }
   });
 
@@ -81,7 +86,7 @@ void main() {
       ('a third black knight', {24: 'n', 29: 'n', 35: 'n'}, {35: 'b'}, 35, 'b'),
       ('a second queen', {24: 'q', 29: 'q'}, {24: 'b'}, 24, 'b'),
       ('a second king', {24: 'K'}, {24: 'Q'}, 24, 'Q'),
-      ('a second bishop on the same colour', {24: 'B', 26: 'B'}, {26: 'P'}, 26, 'P'),
+      ('a third bishop', {24: 'B', 27: 'B', 29: 'B'}, {29: 'P'}, 29, 'P'),
       (
         'a ninth pawn',
         {16: 'P', 17: 'P', 18: 'P', 19: 'P', 20: 'P', 21: 'P', 22: 'P', 23: 'P', 24: 'P'},
@@ -98,11 +103,6 @@ void main() {
         expect(squares[place].certainty, lessThan(0.9));
       });
     }
-
-    test('but bishops on both colours are as usual', () {
-      final squares = see({24: 'B', 27: 'B'}, {27: 'P'});
-      expect(_letter('${squares[27].piece}'), 'B');
-    });
   });
 
   test('a side without a king gets the piece that looks most like one', () {
