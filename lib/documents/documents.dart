@@ -8,7 +8,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show FutureProviderFamily;
 import 'package:rooklab/documents/document.dart';
 import 'package:rooklab/documents/document_files.dart';
+import 'package:rooklab/documents/epub/epub_document.dart';
 import 'package:rooklab/documents/printed_document.dart';
+import 'package:rooklab/documents/text_document.dart';
+import 'package:rooklab/scanner/picture.dart';
 import 'package:rooklab/storage/backup.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/document_table.dart';
@@ -20,7 +23,7 @@ final documentOpenerProvider =
 
 Future<Document> openDocument(String path, DocumentFormat format) => switch (format) {
   DocumentFormat.pdf || DocumentFormat.djvu => openPrinted(path, format),
-  DocumentFormat.epub => throw const DocumentException(DocumentProblem.damaged),
+  DocumentFormat.epub => openEpub(path),
 };
 
 /// The books with pages that are on the shelf, the one that was read last at the top.
@@ -193,14 +196,27 @@ String titleFor(String? title, String fileName) {
   return name.isEmpty ? (own.isEmpty ? '?' : own) : name;
 }
 
-/// The first page as a small picture. Null if it cannot be drawn.
+/// The first page as a small picture, or the one that the book has for that. Null if there is none.
 Future<Uint8List?> drawCover(Document document) async {
-  const longest = 480.0;
-  if (document is! PrintedDocument) return null;
-  final (:width, :height) = pixelsFor(document.sizeOf(1), longest: longest);
-  final pixels = await document.draw(1, width: width, height: height);
-  if (pixels == null) return null;
-  final image = await imageOf(pixels, width, height);
+  const longest = 480;
+  final Picture? picture;
+  switch (document) {
+    case final PrintedDocument printed:
+      final (:width, :height) = pixelsFor(printed.sizeOf(1), longest: longest.toDouble());
+      final pixels = await printed.draw(1, width: width, height: height);
+      picture = pixels == null ? null : Picture(width: width, height: height, pixels: pixels);
+    case final TextDocument text:
+      final first = text.blocksOf(1).whereType<PictureBlock>().firstOrNull?.name;
+      final file = switch (text.cover ?? first) {
+        final name? => text.pictureFile(name),
+        null => null,
+      };
+      picture = file == null ? null : await Picture.read(file, longest: longest);
+    default:
+      return null;
+  }
+  if (picture == null) return null;
+  final image = await imageOf(picture.pixels, picture.width, picture.height);
   final png = await image.toByteData(format: ui.ImageByteFormat.png);
   image.dispose();
   return png?.buffer.asUint8List();
