@@ -232,18 +232,18 @@ class _Entries extends ConsumerWidget {
         '/training/studies',
       ),
       entry(
-        Icons.show_chart,
-        Accent.plum,
-        l10n.progressTitle,
-        state.daysInARow > 0 ? l10n.daysInARowCount(state.daysInARow) : l10n.progressIntro,
-        '/training/progress',
-      ),
-      entry(
         Icons.document_scanner_outlined,
         Accent.blue,
         l10n.scanTitle,
         l10n.scanTileText,
         scanLocation,
+      ),
+      entry(
+        Icons.show_chart,
+        Accent.plum,
+        l10n.progressTitle,
+        state.daysInARow > 0 ? l10n.daysInARowCount(state.daysInARow) : l10n.progressIntro,
+        '/training/progress',
       ),
     ];
 

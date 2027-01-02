@@ -40,6 +40,8 @@ const _entries = {
   'Explorer': '/training/openings',
   'Repertoire': '/training/repertoire',
   'Opening traps': '/training/traps',
+  'Studies': '/training/studies',
+  'Scan a board': '/training/scan',
   'Progress': '/training/progress',
 };
 

@@ -10,7 +10,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/features/board/board_controller.dart';
+import 'package:rooklab/features/scan/scan_screen.dart';
 import 'package:rooklab/features/sheet/sheet_screen.dart';
+import 'package:rooklab/features/studies/studies_screen.dart';
 import 'package:rooklab/features/studies/study_tile.dart';
 import 'package:rooklab/storage/files.dart';
 import 'package:rooklab/studies/folders.dart';
@@ -495,6 +497,16 @@ void main() {
     expect(find.textContaining('It has Bc4'), findsOneWidget);
     await tester.tapAndSettle(find.byTooltip('Open the study'));
     expect(location(tester), '/training/studies/study/$opera');
+  });
+
+  testWidgets('a picture can become a study', (tester) async {
+    await tester.startApp(onBoard: false);
+    await tester.openAt('/training/studies');
+    await tester.tapAndSettle(find.text('New'));
+    await tester.tapAndSettle(find.text('From a picture'));
+    expect(find.byType(ScanScreen), findsOneWidget);
+    await tester.tapAndSettle(find.byType(BackButton));
+    expect(find.byType(StudiesScreen), findsOneWidget);
   });
 
   testWidgets('a folder becomes a sheet with exercises', (tester) async {
