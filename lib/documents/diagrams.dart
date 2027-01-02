@@ -204,6 +204,11 @@ class DiagramFinder extends Notifier<FinderProgress> {
   }
 }
 
+/// Whether a [diagram] was seen by the eyes. Some books have them in letters, and there is nothing to look at again.
+bool isPictured(Document document, Diagram diagram) =>
+    document is! TextDocument ||
+    document.blocksOf(diagram.place.page).figures.elementAtOrNull(diagram.picture) is PictureBlock;
+
 /// What the eyes see where a [diagram] is, with how sure they are of each square, and the picture that it is in. Null if
 /// that cannot be drawn.
 Future<({Picture picture, FoundBoard found})?> lookAgain(
