@@ -99,7 +99,7 @@ class Eyes:
         squares, board = self._see(self.read, [np.asarray(straighten(picture, corners, READ_SQUARE, smaller))])
         return squares[0].cpu().numpy(), board[0].cpu().numpy()
 
-    def look(self, picture):
+    def look(self, picture, again=False):
         """Each board as its corners, the scores for its squares, and those for the whole."""
         smaller, found = {}, []
         for about in self.find_boards(picture):
@@ -113,6 +113,10 @@ class Eyes:
             if turns:
                 corners = np.roll(corners, -turns, 0)
                 squares, board = self.read_board(picture, corners, smaller)
+            if again and chances(squares).max(1).min() < 0.95:
+                other = _map(_solve(corners, NOMINAL), (NOMINAL - 4) * 1.02 + 4 + (0.06, -0.05))
+                squares2, board2 = self.read_board(picture, other, smaller)
+                squares, board = (squares + squares2) / 2, (board + board2) / 2
             if not any(is_same(it[0], corners) for it in found):
                 found.append((corners, squares, board))
         return found
