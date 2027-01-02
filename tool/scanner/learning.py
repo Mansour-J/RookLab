@@ -11,14 +11,21 @@ import torch
 import torch.nn.functional as F
 
 from artwork import prepare
-from nets import NETS
+from export import read_back
+from nets import NETS, Step
 from samples import FIND, Packs
 
 CELL = 8
+DEVICE = 'cuda' if torch.cuda.is_available() else 'cpu'
 
 
-def to_gpu(pack):
-    data = {name: torch.from_numpy(array).cuda(non_blocking=True) for name, array in pack.items()}
+def fast():
+    """A graphics card is quicker with half of the digits. Other processors are not."""
+    return torch.autocast(DEVICE, torch.float16, enabled=DEVICE == 'cuda')
+
+
+def to_device(pack):
+    data = {name: torch.from_numpy(array).to(DEVICE, non_blocking=True) for name, array in pack.items()}
     for name in ('find', 'straighten', 'read'):
         data[name] = data[name].permute(0, 3, 1, 2).float()
     return data
@@ -113,9 +120,9 @@ LOSSES = {'find': find_loss, 'straighten': straighten_loss, 'read': read_loss}
 def measure(nets, packs):
     """What the losses are for pictures that are only there to measure."""
     sums = {}
-    with torch.no_grad(), torch.autocast('cuda', torch.float16):
+    with torch.no_grad(), fast():
         for pack in packs:
-            data = to_gpu(pack)
+            data = to_device(pack)
             for name, net in nets.items():
                 _, values = LOSSES[name](net(data[name]), data)
                 for key, value in values.items():
@@ -123,19 +130,48 @@ def measure(nets, packs):
     return {key: float(np.nanmean(values)) for key, values in sums.items()}
 
 
+def loosen(nets, packs):
+    """In the file for the app the normalisation is a part of the weights. This looks at some samples to find out what it
+    would be, and takes it out again. The networks say the same as before, but now they can learn."""
+    seen = {}
+
+    def look(step):
+        def hook(module, inputs, output):
+            values = output.double()
+            seen.setdefault(step, []).append((values.mean((0, 2, 3)), (values ** 2).mean((0, 2, 3))))
+        return step.conv.register_forward_hook(hook)
+    hooks = [look(module) for net in nets.values() for module in net.modules() if isinstance(module, Step)]
+    with torch.no_grad():
+        for pack in packs:
+            data = to_device(pack)
+            for name, net in nets.items():
+                net(data[name])
+        for hook in hooks:
+            hook.remove()
+        for step, values in seen.items():
+            mean, square = (torch.stack(it).mean(0) for it in zip(*values))
+            spread = (square - mean ** 2).clamp(min=0)
+            step.norm.running_mean.copy_(mean)
+            step.norm.running_var.copy_(spread)
+            step.norm.weight.copy_((spread + step.norm.eps).sqrt())
+            step.norm.bias.add_(mean)
+
+
 def main():
     options = argparse.ArgumentParser()
     options.add_argument('work')
     options.add_argument('--name', default='eyes')
-    options.add_argument('--start', help='the name of another training to begin with')
+    options.add_argument('--start', help='the name of another training to begin with, or a file for the app, such as assets/scanner/eyes.bin')
     options.add_argument('--nets', default='find,straighten,read')
     options.add_argument('--counts', default='8,24,32', help='samples for each network in one step')
     options.add_argument('--minutes', type=float, default=50)
     options.add_argument('--steps', type=int, default=18000, help='after how many the learning ends')
     options.add_argument('--rate', type=float, default=2e-3)
     options.add_argument('--workers', type=int, default=6)
+    options.add_argument('--threads', type=int, default=4, help='for the learning, without a graphics card')
     options.add_argument('--seed', type=int, default=1)
     options = options.parse_args()
+    torch.set_num_threads(options.threads)
     work = Path(options.work)
     prepare(work)
     counts = tuple(int(it) for it in options.counts.split(','))
@@ -143,17 +179,17 @@ def main():
     torch.manual_seed(options.seed)
     torch.backends.cudnn.benchmark = True
 
-    nets = {name: NETS[name]().cuda() for name in names}
+    nets = {name: NETS[name]().to(DEVICE) for name in names}
     smooth = {name: copy.deepcopy(net).eval() for name, net in nets.items()}
     groups = []
     for net in nets.values():
         weights = [it for it in net.parameters() if it.ndim > 1]
         groups += [{'params': weights, 'weight_decay': 0.02}, {'params': [it for it in net.parameters() if it.ndim <= 1], 'weight_decay': 0}]
     learner = torch.optim.AdamW(groups, lr=options.rate, betas=(0.9, 0.98), fused=True)
-    scaler = torch.amp.GradScaler('cuda')
-    file, step, spent = work / f'{options.name}.pt', 0, 0.0
+    scaler = torch.amp.GradScaler(DEVICE, enabled=DEVICE == 'cuda')
+    file, step, spent, folded = work / f'{options.name}.pt', 0, 0.0, False
     if file.exists():
-        state = torch.load(file, map_location='cuda', weights_only=True)
+        state = torch.load(file, map_location=DEVICE, weights_only=True)
         for name in names:
             nets[name].load_state_dict(state['nets'][name])
             smooth[name].load_state_dict(state['smooth'][name])
@@ -161,8 +197,13 @@ def main():
         scaler.load_state_dict(state['scaler'])
         step, spent = state['step'], state['spent']
         print('Going on at step', step, flush=True)
+    elif options.start and options.start.endswith('.bin'):
+        folded = True
+        for name, net in read_back(options.start).items():
+            if name in names:
+                nets[name].load_state_dict(net.state_dict())
     elif options.start:
-        state = torch.load(work / f'{options.start}.pt', map_location='cuda', weights_only=True)
+        state = torch.load(work / f'{options.start}.pt', map_location=DEVICE, weights_only=True)
         for name in names:
             shapes = {key: it.shape for key, it in nets[name].state_dict().items()}
             if shapes != {key: it.shape for key, it in state['smooth'][name].items()}:
@@ -179,6 +220,13 @@ def main():
     tune = [{key: it.numpy() for key, it in pack.items()} for pack in torch.load(tune, weights_only=True)]
 
     packs = Packs(str(work), 'train', counts, options.workers, options.seed * 100 + step // 100)
+    if folded:
+        for net in nets.values():
+            net.eval()
+        loosen(nets, [packs.next() for _ in range(12)])
+        for name, net in nets.items():
+            net.train()
+            smooth[name].load_state_dict(net.state_dict())
     began, saved, sums = time.time(), time.time(), {}
     first = step
 
@@ -191,7 +239,7 @@ def main():
         new.replace(file)
 
     while step < options.steps and time.time() - began < options.minutes * 60:
-        data = to_gpu(packs.next())
+        data = to_device(packs.next())
         rate = options.rate * min(1, (step + 1) / 300) * (0.5 + 0.5 * math.cos(math.pi * step / options.steps)) + 1e-6
         for group in learner.param_groups:
             group['lr'] = rate
@@ -200,7 +248,7 @@ def main():
             if not len(data[name]):
                 continue
             x = recolour(data[name])
-            with torch.autocast('cuda', torch.float16):
+            with fast():
                 out = net(x)
             loss, values = LOSSES[name](out, data)
             scaler.scale(loss).backward()

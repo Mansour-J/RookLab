@@ -56,8 +56,8 @@ def chances(scores, doubt=1.0, sense=True):
 
 
 class Eyes:
-    def __init__(self, work, name, whole=True, device='cuda'):
-        self.device = device
+    def __init__(self, work, name, whole=True, device=None):
+        self.device = device = device or ('cuda' if torch.cuda.is_available() else 'cpu')
         nets = load(work, name, whole)
         self.find, self.straighten, self.read = (nets[it].to(device) for it in ('find', 'straighten', 'read'))
 
@@ -66,7 +66,7 @@ class Eyes:
         with torch.no_grad():
             return net(x)
 
-    def find_boards(self, picture):
+    def find_boards(self, picture, scores=False):
         small, _, _ = shrink(picture)
         width, height = (math.ceil(it / 32) * 32 for it in small.size)
         pixels = np.zeros((height, width, 3), np.uint8)
@@ -77,15 +77,16 @@ class Eyes:
         rows, columns = ((heat >= LEAST_FOUND) & (heat >= around)).nonzero(as_tuple=True)
         order = heat[rows, columns].argsort(descending=True)
         scale = max(1, max(picture.size) / FIND)
-        result = []
+        result, heats = [], []
         for row, column in zip(rows[order].tolist(), columns[order].tolist()):
             middle = np.float64([(column + 0.5) * PLACE, (row + 0.5) * PLACE])
             corners = (middle + out[1:, row, column].cpu().numpy().reshape(4, 2).astype(np.float64) * 64) * scale
             if is_shape(corners) and not any(is_same(it, corners) for it in result):
                 result.append(corners)
+                heats.append(float(heat[row, column]))
             if len(result) == MOST_BOARDS:
                 break
-        return result
+        return list(zip(result, heats)) if scores else result
 
     def correct(self, picture, corners, smaller, times=2):
         for _ in range(times):
