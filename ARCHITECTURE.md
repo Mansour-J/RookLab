@@ -830,6 +830,32 @@ Russian or Chinese, is drawn by the system into a picture, and the layout is don
 The pieces are shapes and not pictures, so they are sharp on every printer. White ones are white with a black outline,
 and the dark squares are light grey, to save ink and to leave room for notes.
 
+## Boards in pictures
+
+`findBoardsProvider` gets a picture and gives back the boards in it. `Eyes` looks for them in an isolate that stays alive,
+one picture after the other, with three small networks:
+
+1. **Find** sees the whole picture, at most 384 pixels wide and high. For each place of 8 x 8 pixels it says whether the
+   middle of a board is there, and about where its corners are. So it finds many boards at once, also turned ones.
+2. **Straighten** sees one of these boards, drawn as if from straight above, and says how far each corner is off. That is
+   done twice, which brings the corners to within a few hundredths of a square.
+3. **Read** sees the board as if from straight above, with 32 pixels for each square and a margin for the coordinates. Its
+   squares look at each other before it says what is on them: whether a shape is a bishop or a pawn is easier to tell next
+   to the other pieces. It also says which squares are marked, who is at the bottom, whether the picture is on its side,
+   and whether this is a board at all.
+
+Then comes some sense for chess: a side has one king, and pawns are never on the first and the last rank. `certainty` is
+how likely the piece is after that. Whose turn it is follows from two marked squares, if that fits.
+
+`lib/scanner/network.dart` runs the networks, with four numbers at a time. `tool/scanner/eyes.py` does the same as
+`Eyes`, to measure it with thousands of pictures. Both must draw a board from above in exactly the same way, or the
+numbers mean nothing.
+
+The networks learn from pictures that `tool/scanner` draws, and nobody has to collect any: websites, pages of books,
+photos of both, and things that only look like a board. Some sets of pieces, boards, fonts and prints are kept out of
+that, to measure with. `eyesVersion` goes up with each new file, so that the reader looks at its books again.
+[The plan of the scanner](docs/scanner-plan.md) has the numbers.
+
 ## The rules of chess
 
 dartchess decides everything that follows from a single position: legal moves, check, mate, stalemate
@@ -1069,6 +1095,17 @@ A runtime such as ONNX would add tens of megabytes and native code for five plat
 network. Its few kinds of layers are fewer than 400 lines of Dart. `test/maia` checks them against the numbers that the
 authors' program gives. The code is under the AGPL-3.0, which the GPL-3.0 allows combining with. *Reconsider* if
 we want a second or a much larger network.
+
+### Networks of our own that read chessboards
+
+A network of somebody else would need a runtime such as ONNX, with native code for each platform, and a licence that goes
+with the GPL for itself and for the pictures it has learnt from. What is needed is small: a board is flat and has 64
+squares. Ours have about 2.6 million numbers, are a file of less than 3 MB, and run in our own Dart code like Maia does,
+on every system and without a connection. We did not compare them with others.
+
+They learn only from pictures that are drawn, so all of the truth is known, and nobody's pictures are in the repository.
+The price is that the drawings must be as varied as the world is. What they do not show, the networks do not know.
+*Reconsider* if users send us pictures that it often gets wrong, and they cannot be drawn.
 
 ### Characters that bend Maia
 
