@@ -43,7 +43,9 @@ Future<Uint8List> _drawPage() async {
 Future<File> _savePage() async {
   final folder = Directory.systemTemp.createTempSync('rooklab-test');
   addTearDown(() => folder.deleteSync(recursive: true));
-  return File('${folder.path}/page.png')..writeAsBytesSync(await _drawPage());
+  // In a dialog of Windows, no other character than this one is allowed between folders.
+  return File('${folder.path}${Platform.pathSeparator}page.png')
+    ..writeAsBytesSync(await _drawPage());
 }
 
 extension on WidgetTester {
@@ -187,7 +189,8 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 \$form.Location = New-Object Drawing.Point 20, 20
 \$form.ClientSize = \$picture.Size
 \$form.BackgroundImage = \$picture
-\$form.Add_Shown({ \$form.SendToBack(); [Console]::WriteLine('ready') })
+\$form.TopMost = \$true
+\$form.Add_Shown({ [Console]::WriteLine('ready') })
 [Windows.Forms.Application]::Run(\$form)''',
     ]);
     // The file is in use until the program has ended, and RookLab gets the keyboard back then.
@@ -206,6 +209,9 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
         fail('The other program did not open. ${await problems}');
       },
     );
+    // The other program is in front of everything else, such as the console of CI, and RookLab is in front of that.
+    _keepInFront(true);
+    addTearDown(() => _keepInFront(false));
     await Future<void>.delayed(const Duration(seconds: 1));
     await _compareScreens();
     await tester.openAt(scanLocation);
@@ -249,14 +255,16 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
       expect(await tester.waitForBoard(), _shared);
     });
 
-    testWidgets('the user chooses a picture, and takes a photo', (tester) async {
+    testWidgets('the user chooses a picture', (tester) async {
       await tester.openRookLab();
       await tester.openAt(scanLocation);
       await tester.tap(find.text('Choose a picture'));
       _ask('choose the picture');
       expect(await tester.waitForBoard(), _shared);
+    });
 
-      await tester.openAt('/settings');
+    testWidgets('the user takes a photo', (tester) async {
+      await tester.openRookLab();
       await tester.openAt(scanLocation);
       await tester.tap(find.text('Take a photo'));
       _ask('take a photo');
@@ -299,6 +307,20 @@ void _dropOnWindow(String path) {
   });
   const wmDropFiles = 0x233;
   expect(post(_findWindow(), wmDropFiles, files, 0), isNot(0));
+}
+
+/// Keeps the window in front of all others, or no longer.
+void _keepInFront(bool isInFront) {
+  final setPosition = _user32
+      .lookupFunction<
+        Int32 Function(Pointer<Void>, IntPtr, Int32, Int32, Int32, Int32, Uint32),
+        int Function(Pointer<Void>, int, int, int, int, int, int)
+      >('SetWindowPos');
+  const topMost = -1;
+  const notTopMost = -2;
+  // It stays where it is, as large as it is, and does not get the keyboard.
+  const flags = 0x1 | 0x2 | 0x10;
+  expect(setPosition(_findWindow(), isInFront ? topMost : notTopMost, 0, 0, 0, 0, flags), isNot(0));
 }
 
 /// Says what RookLab takes of the screen and what Windows itself does, and keeps both in build/screens. So it can be seen
