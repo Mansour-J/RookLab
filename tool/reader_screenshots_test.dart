@@ -194,18 +194,23 @@ Uint8List _noPage(Picture picture) => Uint8List(picture.width * picture.height *
 void main() {
   setUpAll(() => testExecutable(() {}));
 
-  for (final (screen, theme, isDark) in [
-    (Screens.phone, 'light', false),
-    (Screens.phone, 'dark', true),
-    (Screens.smallPhone, 'light', false),
-    (Screens.phoneSideways, 'light', false),
-    (Screens.tablet, 'light', false),
-    (Screens.tablet, 'dark', true),
-    (Screens.desktop, 'light', false),
-    (Screens.desktop, 'dark', true),
+  for (final (screen, theme, textSize) in [
+    (Screens.phone, 'light', 1.0),
+    (Screens.phone, 'dark', 1.0),
+    (Screens.smallPhone, 'light', 1.0),
+    (Screens.phoneSideways, 'light', 1.0),
+    (Screens.tablet, 'light', 1.0),
+    (Screens.tablet, 'dark', 1.0),
+    (Screens.tablet, 'light', 2.0),
+    (Screens.desktop, 'light', 1.0),
+    (Screens.desktop, 'dark', 1.0),
   ]) {
-    final prefix = 'reader-${screen.width.toInt()}x${screen.height.toInt()}-$theme';
+    final isDark = theme == 'dark';
+    final prefix =
+        'reader-${screen.width.toInt()}x${screen.height.toInt()}-$theme${textSize == 1 ? '' : '-large'}';
     testWidgets(prefix, (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = textSize;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
       debugDisableShadows = false;
       if (screen == Screens.desktop) debugDefaultTargetPlatformOverride = TargetPlatform.windows;
       useTemporaryFolder();
