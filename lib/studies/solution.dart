@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/chess/game.dart';
@@ -40,13 +42,13 @@ class Solver {
   /// The best moves from the current position of [game], with the answers to them, added to it as variations. The game
   /// is opened where it was.
   ///
-  /// Calls [onProgress] with how many positions it has looked at. If it is no longer [isNeeded], it returns what it has
-  /// found until then. Throws an [EngineException] or a [MissingDownload] if there is no engine for it.
+  /// Calls [onProgress] with how many positions it has looked at. Whoever completes [stop] gets what it has found until
+  /// then, at once: for a single position, the engine can take many seconds. Throws an [EngineException] or a [MissingDownload] if there is no engine for it.
   Future<Game> solve(
     Game game,
     SolutionOptions options, {
     required void Function(int positions) onProgress,
-    required bool Function() isNeeded,
+    required Completer<void> stop,
   }) async {
     final side = game.position.turn;
     final listening = _ref.listen(engineProvider, (_, _) {});
@@ -59,10 +61,11 @@ class Solver {
         final next = <_Place>[];
         for (final place in waiting) {
           final isOwn = place.game.position.turn == side;
-          if (count >= mostPositions || !isNeeded() || place.game.status is GameOver) continue;
+          if (count >= mostPositions || stop.isCompleted || place.game.status is GameOver) continue;
           // An answer to the last move would ask for another one.
           if (place.ownMoves >= options.length) continue;
-          final moves = await _movesIn(place.game, options, isOwn: isOwn, isNeeded: isNeeded);
+          final moves = await _movesIn(place.game, options, isOwn: isOwn, stop: stop);
+          if (stop.isCompleted) continue;
           onProgress(++count);
           for (final move in moves) {
             place.next.add(_Place(place.game.play(move), place.ownMoves + (isOwn ? 1 : 0)));
@@ -81,7 +84,7 @@ class Solver {
     Game game,
     SolutionOptions options, {
     required bool isOwn,
-    required bool Function() isNeeded,
+    required Completer<void> stop,
   }) async {
     final task = EngineTask.analysis(
       EngineLimit(depth: options.depth, time: const Duration(seconds: 20)),
@@ -90,10 +93,11 @@ class Solver {
       position: game.position,
       lines: isOwn ? 1 : options.answers,
     );
-    while (isNeeded()) {
+    while (!stop.isCompleted) {
       final engine = await _ref.read(engineProvider.future);
-      if (!isNeeded()) break;
-      final evaluation = await engine.evaluate(task);
+      if (stop.isCompleted) break;
+      final evaluation = await engine.evaluate(task, until: stop.future);
+      if (stop.isCompleted) break;
       if (evaluation != null) {
         double chances(EngineLine line) => game.position.turn == Side.white
             ? line.score.winningChances
@@ -105,7 +109,7 @@ class Solver {
         ];
       }
       // Something came in between.
-      await engine.whenFree();
+      await Future.any([engine.whenFree(), stop.future]);
       await Future<void>.delayed(Duration.zero);
     }
     return const [];

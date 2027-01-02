@@ -143,13 +143,20 @@ class Engine {
   Stream<Evaluation> analyse(EngineTask task, {bool inBackground = false}) =>
       _begin(_Search(task, mostLines), inBackground: inBackground);
 
-  /// Thinks about [task], and returns what it says in the end. Null and errors are as with [choose].
-  Future<Evaluation?> evaluate(EngineTask task) async {
+  /// Thinks about [task], and returns what it says in the end. Null and errors are as with [choose]. It is also null if
+  /// [until] came first: then nobody wants the answer any more, and the engine stops.
+  Future<Evaluation?> evaluate(EngineTask task, {Future<void>? until}) async {
     final search = _Search(task, mostLines);
     Evaluation? last;
-    await for (final evaluation in _begin(search)) {
-      last = evaluation;
-    }
+    final end = Completer<void>();
+    final listening = _begin(search).listen(
+      (evaluation) => last = evaluation,
+      onError: end.completeError,
+      onDone: end.complete,
+      cancelOnError: true,
+    );
+    await Future.any([end.future, ?until]);
+    unawaited(listening.cancel());
     return search.choice == null ? null : last;
   }
 

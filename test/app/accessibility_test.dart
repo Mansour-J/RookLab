@@ -7,6 +7,7 @@ import 'package:rooklab/storage/preferences.dart';
 
 import '../support/app.dart';
 import '../support/contrast.dart';
+import '../support/document_screens.dart';
 import '../support/downloads.dart';
 import '../support/engine_options.dart';
 import '../support/every_screen.dart';
@@ -61,6 +62,7 @@ void main() {
           await onUpdatePrompt(tester, screen, check);
           await onEngineOptions(tester, screen, check);
           await onStatistics(tester, screen, check);
+          await onDocuments(tester, screen, check);
           await onScan(tester, screen, check);
           semantics.dispose();
         },

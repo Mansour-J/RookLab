@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,7 +7,9 @@ import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/downloads.dart';
+import 'package:rooklab/engine/engine_limit.dart';
 import 'package:rooklab/engine/engine_settings.dart';
+import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/studies/solution.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
@@ -26,6 +30,7 @@ class _Answers extends FakeEngine {
     if (!command.startsWith('go')) return;
     final moves = position.split(' moves ').elementAtOrNull(1) ?? '';
     final lines = known[moves]!;
+    if (lines.isEmpty) return;
     final count = int.parse(commands.lastWhere((it) => it.contains('MultiPV')).split(' ').last);
     report(18, lines.take(count).toList());
     finish(lines.first.split(' pv ').last.split(' ').first);
@@ -55,16 +60,16 @@ void main() {
     Game game, {
     int answers = 1,
     int length = 4,
-    bool Function()? isNeeded,
-    List<int>? progress,
+    Completer<void>? stop,
+    void Function(int positions)? onProgress,
   }) async {
     final solved = await container
         .read(solverProvider)
         .solve(
           game,
           (depth: 18, answers: answers, length: length),
-          onProgress: (positions) => progress?.add(positions),
-          isNeeded: isNeeded ?? () => true,
+          onProgress: onProgress ?? (_) {},
+          stop: stop ?? Completer(),
         );
     expect(solved.path, game.path);
     return writePgn(solved).split('\n\n').last.trim();
@@ -80,7 +85,7 @@ void main() {
       'f6f7 h8h7': ['mate 1 pv g1h1'],
     });
     final progress = <int>[];
-    expect(await solve(mateInTwo(), progress: progress), '1. Kf7 Kh7 2. Rh1# 1-0');
+    expect(await solve(mateInTwo(), onProgress: progress.add), '1. Kf7 Kh7 2. Rh1# 1-0');
     expect(progress, [1, 2, 3]);
   });
 
@@ -104,11 +109,57 @@ void main() {
       '': ['mate 2 pv f6f7 h8h7 g1h1'],
       'f6f7': ['mate -1 pv h8h7 g1h1'],
     });
-    final progress = <int>[];
+    final stop = Completer<void>();
     expect(
-      await solve(mateInTwo(), progress: progress, isNeeded: () => progress.length < 2),
+      await solve(
+        mateInTwo(),
+        stop: stop,
+        onProgress: (positions) => positions == 2 ? stop.complete() : null,
+      ),
       '1. Kf7 Kh7 *',
     );
+  });
+
+  test('does not wait for an engine that is still thinking when it is stopped', () async {
+    await start({
+      '': ['mate 2 pv f6f7 h8h7 g1h1'],
+      // It thinks about this one until it is told to stop.
+      'f6f7': [],
+    });
+    final stop = Completer<void>();
+    final solution = solve(mateInTwo(), stop: stop);
+    await pumpEventQueue();
+    expect(engine.isSearching, isTrue);
+    stop.complete();
+    expect(await solution, '1. Kf7 *');
+    expect(engine.commands.last, 'stop');
+  });
+
+  test('asks again when something else has come in between', () async {
+    final known = {
+      '': ['mate 2 pv f6f7 h8h7 g1h1'],
+      'f6f7': <String>[],
+      'f6f7 h8h7': ['mate 1 pv g1h1'],
+      'e2e4': ['cp -30 pv e7e5'],
+    };
+    await start(known);
+    final solution = solve(mateInTwo());
+    await pumpEventQueue();
+    expect(engine.position, endsWith('moves f6f7'));
+
+    known['f6f7'] = ['mate -1 pv h8h7 g1h1'];
+    final game = Game().play(NormalMove.fromUci('e2e4'));
+    final other = await (await container.read(engineProvider.future)).evaluate(
+      EngineTask.analysis(
+        const EngineLimit(depth: 18),
+        start: game.start.position,
+        moves: game.moves.map((node) => node.move),
+        position: game.position,
+        lines: 1,
+      ),
+    );
+    expect(other?.best.moves.first.uci, 'e7e5');
+    expect(await solution, '1. Kf7 Kh7 2. Rh1# 1-0');
   });
 
   test('has nothing to add to a game that is over', () async {

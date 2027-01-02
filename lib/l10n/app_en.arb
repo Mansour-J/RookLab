@@ -42,6 +42,7 @@
   "scanLooking": "Looking for boards",
   "scanNothingToPaste": "There is no picture on the clipboard.",
   "scanNotAPicture": "This is not a picture that RookLab can read.",
+  "scanFailed": "Something went wrong while RookLab looked at this picture. Try again, or try another picture.",
   "scanNoCamera": "RookLab cannot open the camera.",
   "scanScreenFailed": "The screen could not be read. Take a screenshot and paste it here.",
   "scanChoose": "Choose a board",
@@ -52,6 +53,16 @@
         "type": "int"
       },
       "total": {
+        "type": "int"
+      }
+    }
+  },
+  "scanKeepSeveral": "Keep several as studies",
+  "scanToCorrect": "Not possible in chess yet",
+  "scanToCheck": "{count, plural, one{1 square} other{{count} squares}} to check",
+  "@scanToCheck": {
+    "placeholders": {
+      "count": {
         "type": "int"
       }
     }
@@ -89,6 +100,14 @@
   "scanWholePicture": "Show the whole picture",
   "scanUse": "Use this position",
   "scanStudyName": "Scanned position",
+  "scanStudyNumber": "Scanned position {number}",
+  "@scanStudyNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "sheetSolutions": "Solutions",
   "sheetTitle": "Sheet with exercises",
   "sheetMake": "Make a sheet with exercises",
@@ -3424,7 +3443,6 @@
   "documentChooseFile": "Choose the file",
   "documentOtherFile": "This is another file, so it is a book of its own now.",
   "documentShowPage": "Show it in the book",
-  "documentDiagramActions": "More about this diagram",
   "documentSearchDiagrams": "Search diagrams",
   "documentDiagramSearch": "Diagrams",
   "documentDiagramsFound": "{count, plural, =0{No diagram} one{1 diagram} other{{count} diagrams}}",
@@ -3492,6 +3510,7 @@
       }
     }
   },
+  "documentSelect": "Choose diagrams",
   "continueReading": "Continue with game {number}",
   "@continueReading": {
     "placeholders": {

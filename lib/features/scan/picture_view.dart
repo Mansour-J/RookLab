@@ -62,6 +62,7 @@ class BoardsInPicture extends StatelessWidget {
     super.key,
     required this.image,
     required this.boards,
+    this.chosen,
     required this.onChosen,
   });
 
@@ -69,6 +70,9 @@ class BoardsInPicture extends StatelessWidget {
 
   /// The corners of each.
   final List<List<Offset>> boards;
+
+  /// The ones that stand out. Null if there is no difference between them.
+  final Set<int>? chosen;
 
   final ValueChanged<int> onChosen;
 
@@ -86,26 +90,43 @@ class BoardsInPicture extends StatelessWidget {
           final index = outlines.indexWhere((it) => it.contains(tap.localPosition));
           if (index >= 0) onChosen(index);
         },
-        child: CustomPaint(foregroundPainter: _Outlines(outlines), child: picture),
+        child: CustomPaint(
+          foregroundPainter: _Outlines(
+            chosen: [
+              for (final (index, outline) in outlines.indexed)
+                if (chosen?.contains(index) ?? true) outline,
+            ],
+            others: [
+              for (final (index, outline) in outlines.indexed)
+                if (!(chosen?.contains(index) ?? true)) outline,
+            ],
+          ),
+          child: picture,
+        ),
       );
     },
   );
 }
 
 class _Outlines extends CustomPainter {
-  const _Outlines(this.outlines);
+  const _Outlines({required this.chosen, required this.others});
 
-  final List<Path> outlines;
+  final List<Path> chosen;
+  final List<Path> others;
 
   @override
   void paint(Canvas canvas, Size size) {
-    for (final outline in outlines) {
+    for (final outline in others) {
+      canvas.drawPath(outline, Paint()..color = const Color(0x80000000));
+    }
+    for (final outline in chosen) {
       _drawLine(canvas, outline, 3);
     }
   }
 
   @override
-  bool shouldRepaint(_Outlines oldDelegate) => oldDelegate.outlines != outlines;
+  bool shouldRepaint(_Outlines oldDelegate) =>
+      oldDelegate.chosen != chosen || oldDelegate.others != others;
 }
 
 /// A picture in which the user draws a box around a board.

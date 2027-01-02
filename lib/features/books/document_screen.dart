@@ -482,9 +482,22 @@ class _Bar extends ConsumerWidget {
   final VoidCallback onLooking;
   final VoidCallback onDiagrams;
 
-  /// What a button needs, and what the title should have at least.
+  /// What a sign needs, and what the title should have at least.
   static const _button = 48.0;
   static const _title = 180.0;
+
+  /// What [label] needs as a button with its name on it.
+  static double _widthOf(BuildContext context, String label) {
+    final painter = TextPainter(
+      text: TextSpan(text: label, style: Theme.of(context).textTheme.labelLarge),
+      textScaler: MediaQuery.textScalerOf(context),
+      textDirection: Directionality.of(context),
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    // The icon, and the space around both.
+    return width + 24 + 12 + 24;
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -500,7 +513,7 @@ class _Bar extends ConsumerWidget {
       (Icons.zoom_out, l10n.documentZoomOut, () => pages.zoomBy(1 / _ReaderState._zoomStep), null),
       if (document is PrintedDocument)
         (
-          isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+          isDark ? Icons.dark_mode : Icons.dark_mode_outlined,
           l10n.documentDarkPages,
           onDark,
           isDark,
@@ -510,8 +523,12 @@ class _Bar extends ConsumerWidget {
       children: [
         LayoutBuilder(
           builder: (context, constraints) {
-            final room = (constraints.maxWidth - _title - 2 * _button) ~/ _button;
-            final shown = actions.take(room.clamp(0, actions.length)).toList();
+            // What has no room for its name is in the menu, where it has one.
+            var room = constraints.maxWidth - _title - 2 * _button - 12;
+            final shown = actions.takeWhile((action) {
+              room -= _widthOf(context, action.$2);
+              return room >= 0;
+            }).toList();
             return Padding(
               padding: const EdgeInsets.all(4),
               child: Row(
@@ -523,43 +540,52 @@ class _Bar extends ConsumerWidget {
                   ),
                   const SizedBox(width: 4),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          row.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleSmall,
-                        ),
-                        Tooltip(
-                          message: l10n.documentGoToPage,
-                          child: AsButton(
-                            child: InkWell(
-                              onTap: onGoToPage,
-                              child: ListenableBuilder(
-                                listenable: pages,
-                                builder: (context, _) => Text(
-                                  l10n.documentProgress(pages.page, document.length),
+                    // The title belongs to it, because two lines of their own would be too low to tap.
+                    child: Tooltip(
+                      message: l10n.documentGoToPage,
+                      child: AsButton(
+                        child: InkWell(
+                          onTap: onGoToPage,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: _button),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Text(
+                                  row.title,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.primary,
+                                  style: theme.textTheme.titleSmall,
+                                ),
+                                ListenableBuilder(
+                                  listenable: pages,
+                                  builder: (context, _) => Text(
+                                    l10n.documentProgress(pages.page, document.length),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: theme.colorScheme.primary,
+                                    ),
                                   ),
                                 ),
-                              ),
+                              ],
                             ),
                           ),
                         ),
-                      ],
+                      ),
                     ),
                   ),
                   for (final (icon, label, action, isOn) in shown)
-                    IconButton(
-                      onPressed: action,
-                      tooltip: label,
-                      isSelected: isOn,
-                      icon: Icon(icon),
+                    MergeSemantics(
+                      child: Semantics(
+                        toggled: isOn,
+                        child: TextButton.icon(
+                          onPressed: action,
+                          icon: Icon(icon, size: 24),
+                          label: Text(label),
+                        ),
+                      ),
                     ),
                   MenuAnchor(
                     menuChildren: [

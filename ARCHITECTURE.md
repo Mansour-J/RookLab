@@ -800,11 +800,16 @@ of a study say where a game has left it.
 it once at the start, because the app may have been opened with one.
 
 1. `Picture.read` makes plain pixels of the file, and `findBoardsProvider` finds the boards.
-2. With several boards, the user chooses one. Without any, they draw a box around it. `flatten` makes a picture of its own
-   of what is in that box, as if seen from above, and the eyes look at that once more.
+2. With several boards, the user chooses one, or keeps several of them as studies at once. Without any, they draw a box
+   around one. `flatten` makes a picture of its own of what is in that box, as if seen from above, and the eyes look at that
+   once more.
 3. `CheckBoard` shows the board beside its place in the picture. `toCorners` takes the picture of a board at any angle to a
    square, so that both can be compared square by square. Squares that the eyes are not sure of have a ring in both.
 4. Only a position that can occur in chess can be used.
+
+A `ScannedBoard` is one board of a picture with its `BoardDraft`, which is what the user has made of it so far. So what was
+corrected stays that way while they look at the other boards, and when several are kept at once. Whatever goes wrong while
+RookLab looks, and eyes that do not answer within a minute, end in a message, and the boards that were there before stay.
 
 `correctBoardProvider` shows the last two steps to somebody who has found a board elsewhere, such as in a book.
 
@@ -1165,16 +1170,49 @@ only for phones. We build it without the formats we do not need.
 
 ### PDFium for PDFs, without a viewer
 
-Nothing else that is free draws every PDF on all five systems: Chrome uses it too. `pdfium_flutter` brings it as a
-finished library, and checks its SHA-256 while the app is built: from
-[pdfium-binaries](https://github.com/bblanchon/pdfium-binaries) for Android, Linux and Windows, and from
-[pdfium-xcframework](https://github.com/espresso3389/pdfium-xcframework) for iOS and macOS. It needs the systems that we
-need anyway, iOS 15 and macOS 12. It makes the packages larger: by 3.9 MB for Windows and Linux, 3.4 MB for Android with
-arm64, 2.9 MB with arm32, and about 7 MB for macOS, which has the code for two kinds of processors.
+Nothing else that is free draws every PDF on all five systems: Chrome uses it too. `pdfium_flutter` brings PDFium 158.0.8125
+as a finished library, which is downloaded while the app is built. It needs the systems that we need anyway, iOS 15 and
+macOS 12.
+
+- For Android, Linux and Windows it is from [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries), and for iOS and
+  macOS from [pdfium-xcframework](https://github.com/espresso3389/pdfium-xcframework), both on GitHub.
+- The SHA-256 of each file is in the package, which `pubspec.lock` holds to a checksum of its own. The build stops if a file
+  has another one: in `hook/build.dart` of `pdfium_dart`, and on iOS and macOS in `Package.swift` or the podspec.
+- In the app it has 6.6 MB on Android with arm64 and 4.3 MB with arm32, 7.0 MB on iOS, and 15.2 MB on macOS, where it is made for
+  two kinds of processors. Packed, as people download it, that is between 2.7 and 3.8 MB for Android, Linux and Windows.
+- Those for 64-bit Android are made for pages of 16 KB, as Google Play wants: `readelf -lW` says 0x4000 for each LOAD segment,
+  as for all other libraries in the app. The one for arm32 has 0x1000. Devices with larger pages have only 64 bits.
 
 `pdfrx` from the same author has a viewer on top of that, but we need one for DjVu as well, with diagrams that can be
 tapped. It would also bring packages that open links and get files from the internet, and the contents of some damaged
 files would keep it busy for ever. What we use of PDFium is about twenty functions, all in `pdf_pages.dart`.
+
+### DjVu, read by our own code
+
+DjVuLibre is the only complete library for this format, and its licence goes with ours. But nobody offers it ready for all
+five systems, so we would have to build it for each. It is written in C++, where a damaged file can do more than fail, as
+[CVE-2025-53367](https://nvd.nist.gov/vuln/detail/CVE-2025-53367) has shown. So `lib/documents/djvu` reads these files in
+Dart, in the same isolate as PDFium. It was written from the public
+[specification](https://www.epapyrus.jp/docs/techinfo/DjVu3Spec.pdf). Where that leaves something open or has a misprint, we
+do what gives the same pixels as DjVuLibre.
+
+| File | What it reads |
+| --- | --- |
+| `djvu_file.dart` | the parts of a file, and where they are |
+| `zp_decoder.dart` | the bits of everything that is packed (ZP) |
+| `bzz.dart` | texts (BZZ) |
+| `jb2.dart` | ink in black and white, and the letters that several pages share (JB2) |
+| `wavelet_picture.dart` | paper, photos and the colours of the ink (IW44) |
+| `djvu_page.dart` | puts these together in the size that is wanted |
+
+- Masks and pictures have the same pixels as in DjVuLibre 3.5.28, and two checksums in `test/documents/djvu_test.dart` hold
+  them to that. Where a layer has fewer points than the page, ours are stretched in a slightly different way.
+- Pictures that are narrower or lower than about 110 points differ: there, DjVuLibre does not follow the specification,
+  and is further from the original.
+- A file says how large everything is, and a few bytes can stand for millions of points. So each step counts what it costs,
+  and ends with the message about a damaged file when that is more than any book needs.
+- Not supported, because hardly any file has it: masks packed as a fax (`Smmr`), layers packed as JPEG (`BGjp`, `FGjp`), and
+  books whose pages are in files of their own. Such pages stay empty, and such a book is not opened.
 
 ### archive and html for ePub
 
@@ -1271,7 +1309,12 @@ to allow it in the settings first, or ask with a dialog each time, and phones do
 screenshot that is pasted or shared does the same there.
 
 Android starts a small activity of its own for a picture that is shared with us, and not the one of the app. Otherwise
-the app could run twice, once in the other app, and both would write to the same files.
+the app could run twice, once in the other app, and both would write to the same files. Any app can start that activity with
+anything, so it hands on what it gets without looking at it, and the app says so if it cannot be read.
+
+`integration_test/pictures.dart` tries all of this on the real systems. What another program or the user does there comes from
+`tool/android_user.py` on an emulator of Android, from `tool/drop_file.py` on Linux, and from the system itself on Windows and
+macOS. That opens windows and moves the mouse, so it only happens with `--dart-define=ALONE=true`, as in CI.
 
 ### The runners remember the window
 

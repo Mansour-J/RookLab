@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/features/scan/check_board.dart';
 import 'package:rooklab/features/scan/flat_board.dart';
+import 'package:rooklab/features/scan/scanned_board.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/scanner/correct_board.dart';
 import 'package:rooklab/scanner/found_board.dart';
@@ -23,6 +24,7 @@ class CheckScreen extends StatefulWidget {
 
 class _CheckScreenState extends State<CheckScreen> {
   ui.Image? _image;
+  late var _draft = BoardDraft.of(widget.found);
 
   @override
   void initState() {
@@ -53,7 +55,9 @@ class _CheckScreenState extends State<CheckScreen> {
           null => const SizedBox(),
           final image => CheckBoard(
             image: image,
-            found: widget.found,
+            corners: widget.found.corners,
+            draft: _draft,
+            onChanged: (draft) => setState(() => _draft = draft),
             actions: (board) => FilledButton.icon(
               onPressed: board == null ? null : () => Navigator.pop(context, board),
               icon: const Icon(Icons.check),

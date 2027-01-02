@@ -11,6 +11,7 @@ import 'package:rooklab/documents/diagram.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/books/diagram_traits.dart';
 import 'package:rooklab/features/sheet/sheet_screen.dart';
+import 'package:rooklab/sheets/solution_text.dart';
 import 'package:rooklab/storage/files.dart';
 import 'package:rooklab/studies/keep_studies.dart';
 
@@ -126,7 +127,7 @@ void main() {
     await tester.tapAndSettle(find.text('Add a note'));
     await tester.enterText(find.byType(EditableText).last, 'Build a bridge');
     await tester.tapAndSettle(find.text('Close'));
-    await tester.tapAndSettle(find.byTooltip('Close the board'));
+    await tester.tapAndSettle(find.byTooltip('Close'));
     await tester.tapAndSettle(find.byTooltip('Back to the books'));
     expect(find.text('3 diagrams'), findsOneWidget);
     await tester.enterText(field, 'bridge');
@@ -147,6 +148,26 @@ void main() {
     expect(await tester.filter(['Middlegame', 'Not read for certain']), [_noKing]);
     await tester.filter(['Show all', 'With a note']);
     expect(find.text('No diagram'), findsOneWidget);
+  });
+
+  testWidgets('finds diagrams by what is special about them', (tester) async {
+    const doubled = '8/5k2/4p3/4p3/8/2B1K3/4P3/8';
+    const opposite = 'r4rk1/ppp2ppp/2nq1n2/3p4/3P2b1/2NBPN2/PPQ2PPP/2KR3R';
+    await _start(tester);
+    for (final (number, fen) in [(1, doubled), (2, opposite)]) {
+      database.execute('UPDATE diagrams SET fen = ? WHERE page = 2 AND number = ?', [
+        '$fen w - - 0 1',
+        number,
+      ]);
+    }
+    await tester.tapAndSettle(find.text('Search diagrams'));
+    expect(await tester.filter(['Doubled pawn']), [startsWith(doubled)]);
+    expect(await tester.filter(['Show all', 'Castled on opposite sides']), [startsWith(opposite)]);
+    // The book opens at that page.
+    await tester.tapAndSettle(tile(0));
+    expect(find.text('Page 2, diagram 2'), findsOneWidget);
+    expect(find.text('Page 2 of 12'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('finds diagrams of one book and of one opening', (tester) async {
@@ -250,12 +271,14 @@ void main() {
           }),
         ],
       );
+      database.execute("UPDATE diagrams SET note = 'Wait.' WHERE page = 2 AND number = 1");
       await tester.tapAndSettle(find.text('Search diagrams'));
       await tester.longPress(tile(1));
       await tester.pumpAndSettle();
       await tester.tapAndSettle(find.text('Save as a file'));
       expect(files.keys.single, 'Diagrams.pgn');
       expect(files.values.single, contains('[FEN "$_opposition"]'));
+      expect(files.values.single, contains('{ Wait. }'));
       await tester.tapAndSettle(find.text('Save as a file'));
       expect(find.text('The file could not be saved.'), findsOneWidget);
       // The message is in front of the buttons.
@@ -273,6 +296,8 @@ void main() {
       final one = await print();
       expect(one.title, 'Endings for everyone');
       expect(one.entries.single.title, isNull);
+      // Where the solutions are, at the end of the sheet.
+      expect(solutionOf(one.entries.single.game.start).map((it) => it.text), contains('Wait.'));
       await tester.tapAndSettle(tile(0));
       final two = await print();
       expect(two.title, isNull);

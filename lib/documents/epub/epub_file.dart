@@ -33,10 +33,15 @@ final class EpubFile {
 
   bool has(String name) => _files.containsKey(name.toLowerCase());
 
-  /// Null if it is not there, damaged, or too large. It cannot have more than it says that it has.
+  /// The only ways to pack a file that an ePub may use. Others may ask for as much memory as they like before there is
+  /// anything to count.
+  static const _packings = {CompressionType.none, CompressionType.deflate};
+
+  /// Null if it is not there, damaged, or too large. `archive` counts while it unpacks, and stops when a file has more
+  /// than it says that it has.
   Uint8List? read(String name) {
     final file = _files[name.toLowerCase()];
-    if (file == null || file.size > _maxSize) return null;
+    if (file == null || file.size > _maxSize || !_packings.contains(file.compression)) return null;
     try {
       final bytes = OutputMemoryStream();
       file.decompress(bytes);

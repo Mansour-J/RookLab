@@ -1,3 +1,5 @@
+import 'dart:io' show FileSystemException;
+
 import 'package:dartchess/dartchess.dart' show Position, Side;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -57,7 +59,12 @@ Future<FakeLibrary> _open(
   final library = await _start(tester, {
     book is FakeBook ? 'book.pdf' : 'book.epub': book,
   }, screen: screen);
-  await tester.tapAndSettle(find.text('Add a book'));
+  if (book is FakeBook && book.hasPictures) {
+    await tester.tap(find.text('Add a book'));
+    await tester.waitForPictures(isMissing: () => find.byType(PrintedPage).evaluate().isEmpty);
+  } else {
+    await tester.tapAndSettle(find.text('Add a book'));
+  }
   return library;
 }
 
@@ -70,6 +77,22 @@ FakeBook _withDiagrams() => FakeBook(
       printedBoard(_opposition, area: const Rect.fromLTWH(0.3, 0.6, 0.4, 0.27), bottom: Side.black),
     ],
   },
+);
+
+Words _words(
+  String text, {
+  bool isBold = false,
+  bool isItalic = false,
+  bool isRaised = false,
+  String? link,
+  String? picture,
+}) => (
+  text: text,
+  isBold: isBold,
+  isItalic: isItalic,
+  isRaised: isRaised,
+  link: link,
+  picture: picture,
 );
 
 /// A test that waits at the end, because the place in a book is saved a moment later.
@@ -187,6 +210,15 @@ void main() {
       await tester.tapAndSettle(find.text('Choose the file'));
       // Any file with this name begins like a PDF here, but nobody can open it.
       expect(find.textContaining('This file is damaged'), findsOneWidget);
+      library.chosen = ['letter.txt'];
+      await tester.tapAndSettle(find.text('Choose the file'));
+      expect(find.textContaining('This file is none of these'), findsOneWidget);
+      library.chosen = [FakeLibrary.lost];
+      await tester.tapAndSettle(find.text('Choose the file'));
+      expect(find.text('The file could not be read.'), findsOneWidget);
+      expect(tester.takeException(), isA<FileSystemException>());
+      library.chosen = [];
+      await tester.tapAndSettle(find.text('Choose the file'));
       library.chosen = ['other.pdf'];
       await tester.tapAndSettle(find.text('Choose the file'));
       expect(find.textContaining('This is another file'), findsOneWidget);
@@ -197,6 +229,17 @@ void main() {
       library.chosen = ['book.pdf'];
       await tester.tapAndSettle(find.text('Choose the file'));
       expect(find.text('Page 12 of 12'), findsOneWidget);
+    });
+
+    _test('says what is wrong with a file that can no longer be read', (tester) async {
+      final library = await _open(tester, FakeBook(title: 'Book'));
+      await tester.tapAndSettle(find.byTooltip('Back to the books'));
+      library.problems['book.pdf'] = DocumentProblem.damaged;
+      await tester.tapAndSettle(find.text('Book'));
+      expect(find.textContaining('This file is damaged'), findsOneWidget);
+      expect(find.text('Choose the file'), findsOneWidget);
+      await tester.tapAndSettle(find.byTooltip('Back to the books'));
+      expect(find.text('Add a book'), findsOneWidget);
     });
 
     _test('a book that is gone says so', (tester) async {
@@ -238,7 +281,7 @@ void main() {
       await tester.tapAndSettle(find.text('Go'));
       expect(find.text('Page 38 of 60'), findsOneWidget);
 
-      await tester.tapAndSettle(find.byTooltip('Contents'));
+      await tester.chooseFromMenu('Contents');
       expect(find.text('Lesson 38').hitTestable(), findsOneWidget);
       await tester.drag(find.text('Lesson 38'), const Offset(0, 3000));
       await tester.pumpAndSettle();
@@ -288,6 +331,34 @@ void main() {
       expect(tester.widget<PrintedPage>(find.byType(PrintedPage).first).isDark, isTrue);
       await tester.pressKey(LogicalKeyboardKey.f1);
       expect(find.text('Go to a page'), findsOneWidget);
+    });
+
+    _test('moves at once when the system asks to reduce motion', variant: windows, (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+        disableAnimations: true,
+      );
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      for (final (book, page) in [
+        (FakeBook(title: 'Book'), find.byType(PrintedPage)),
+        (
+          FakeTextBook([
+            for (var page = 1; page <= 9; page++)
+              [
+                for (var i = 0; i < 20; i++) Paragraph([_words('Words of page $page')]),
+              ],
+          ], title: 'Book'),
+          find.textContaining('Words of page 1'),
+        ),
+      ]) {
+        await _open(tester, book, screen: Screens.desktop);
+        final top = tester.getTopLeft(page.first).dy;
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pump();
+        final now = tester.getTopLeft(page.first).dy;
+        expect(now, lessThan(top - 20));
+        await tester.pumpAndSettle();
+        expect(tester.getTopLeft(page.first).dy, now);
+      }
     });
 
     _test('gets larger with keys and with the wheel, and stays so', variant: windows, (
@@ -364,8 +435,13 @@ void main() {
 
       await doubleTap();
       expect(tester.pageWidth, closeTo(width, 1));
+      final held = middle - tester.getTopLeft(page);
       await doubleTap();
       expect(tester.pageWidth, closeTo(width * 2.2, 1));
+      // What was below the finger still is.
+      final now = (middle - tester.getTopLeft(page)) / 2.2;
+      expect(now.dx, closeTo(held.dx, 1));
+      expect(now.dy, closeTo(held.dy, 1));
     });
 
     _test('gets larger on a touchpad', variant: windows, (tester) async {
@@ -389,6 +465,113 @@ void main() {
       // Pages nearby are ready, and no others.
       expect({for (final it in book.drawn) it.page}, {1, 2});
       expect(book.drawn.map((it) => it.width), everyElement(1680));
+    });
+  });
+
+  group('a page that is drawn', () {
+    /// The colours of some places on the first page, from 0 to 1 in both directions.
+    Future<List<Color>> coloursAt(WidgetTester tester, List<Offset> places) async {
+      final page = find.descendant(
+        of: find.byType(PrintedPage).first,
+        matching: find.byType(RepaintBoundary),
+      );
+      return (await tester.runAsync(() async {
+        final image = await captureImage(page.evaluate().first);
+        final bytes = (await image.toByteData())!;
+        final (width, height) = (image.width, image.height);
+        image.dispose();
+        return [
+          for (final place in places)
+            switch (((place.dy * height).floor() * width + (place.dx * width).floor()) * 4) {
+              final at => Color.fromARGB(
+                255,
+                bytes.getUint8(at),
+                bytes.getUint8(at + 1),
+                bytes.getUint8(at + 2),
+              ),
+            },
+        ];
+      }))!;
+    }
+
+    _test(
+      'is as sharp as the screen, and only what is in sight when it is large',
+      variant: windows,
+      (tester) async {
+        final book = FakeBook(title: 'Book', hasPictures: true);
+        await _open(tester, book, screen: Screens.desktop);
+        await tester.waitForPictures();
+        expect({for (final it in book.drawn.skip(1)) it.width}, {1680});
+        expect(
+          {for (final it in book.drawn.skip(1)) it.part},
+          {(left: 0, top: 0, width: 1680, height: 2520)},
+        );
+
+        // Now the whole page would have more points than are good for a phone.
+        book.drawn.clear();
+        for (var i = 0; i < 4; i++) {
+          await tester.pressKey(LogicalKeyboardKey.equal);
+        }
+        await tester.waitForPictures();
+        final width = (tester.pageWidth * 2).round();
+        final details = book.drawn.where((it) => it.width == width).toList();
+        expect(details, isNotEmpty);
+        final PagePart(:left, :top, width: across, :height) = details.last.part!;
+        expect(across * height, lessThan(width * width * 1.5 / 2));
+        final page = tester.getRect(find.byType(PrintedPage).first);
+        final window = tester.getRect(find.byType(PrintedPages));
+        final inSight = window.intersect(page).shift(-page.topLeft);
+        expect(left / 2, lessThanOrEqualTo(inSight.left + 1));
+        expect(top / 2, lessThanOrEqualTo(inSight.top + 1));
+        expect((left + across) / 2, greaterThanOrEqualTo(inSight.right - 1));
+        expect((top + height) / 2, greaterThanOrEqualTo(inSight.bottom - 1));
+
+        // A little further, it is there already. Further down, another part is wanted.
+        book.drawn.clear();
+        await tester.drag(find.byType(PrintedPages), const Offset(0, -20));
+        await tester.waitForPictures();
+        expect(book.drawn, isEmpty);
+        await tester.drag(find.byType(PrintedPages), const Offset(0, -700));
+        await tester.waitForPictures();
+        expect(book.drawn.last.part!.top, greaterThan(top));
+
+        // When it is small again, it is drawn as a whole.
+        book.drawn.clear();
+        for (var i = 0; i < 4; i++) {
+          await tester.pressKey(LogicalKeyboardKey.minus);
+        }
+        await tester.waitForPictures();
+        expect(book.drawn.last.part!.width, book.drawn.last.width);
+
+        // The shelf has a small picture of the first page.
+        await tester.tapAndSettle(find.byTooltip('Back to the books'));
+        await tester.waitForPictures();
+        expect(
+          find.byWidgetPredicate((it) => it is Image && it.image is MemoryImage),
+          findsOneWidget,
+        );
+      },
+    );
+
+    _test('can be dark, but its diagrams stay as they are', variant: windows, (tester) async {
+      await _open(
+        tester,
+        FakeBook(
+          hasPictures: true,
+          boards: {
+            1: [printedBoard(_rooks, area: const Rect.fromLTWH(0.3, 0.1, 0.4, 0.27))],
+          },
+        ),
+        screen: Screens.desktop,
+      );
+      await tester.waitForPictures();
+      const paper = Offset(0.1, 0.5), diagram = Offset(0.5, 0.2);
+      expect(await coloursAt(tester, [paper, diagram]), everyElement(const Color(0xFFFFFFFF)));
+      await tester.container().read(darkPagesProvider.notifier).select(true);
+      await tester.pumpAndSettle();
+      final [dark, light] = await coloursAt(tester, [paper, diagram]);
+      expect(dark, PrintedPage.darkPaper);
+      expect(light, const Color(0xFFFFFFFF));
     });
   });
 
@@ -437,7 +620,7 @@ void main() {
       await tester.tapAndSettle(find.byTooltip('Previous diagram'));
       // With the moves that the user has played.
       expect(tester.container().read(boardControllerProvider).game.moves, hasLength(2));
-      await tester.tapAndSettle(find.byTooltip('More about this diagram'));
+      await tester.tapAndSettle(find.byTooltip(RegExp('^More: Page')));
       await tester.tapAndSettle(find.text('Back to the diagram'));
       expect(tester.onBoard.fen, _opposition);
 
@@ -449,7 +632,7 @@ void main() {
       await _open(tester, _withDiagrams());
       await tester.tapAndSettle(find.byType(DiagramFrame).first);
       expect(find.byType(PrintedPages).hitTestable(), findsNothing);
-      await tester.tapAndSettle(find.byTooltip('Close the board'));
+      await tester.tapAndSettle(find.byTooltip('Close'));
       expect(find.byType(PrintedPages).hitTestable(), findsOneWidget);
 
       await tester.tapAndSettle(find.byType(DiagramFrame).first);
@@ -458,7 +641,7 @@ void main() {
       expect(find.byType(PrintedPages).hitTestable(), findsOneWidget);
 
       await tester.tapAndSettle(find.byType(DiagramFrame).first);
-      await tester.tapAndSettle(find.byTooltip('More about this diagram'));
+      await tester.tapAndSettle(find.byTooltip(RegExp('^More: Page')));
       await tester.tapAndSettle(find.text('Show it in the book'));
       expect(find.byType(PrintedPages).hitTestable(), findsOneWidget);
     });
@@ -473,6 +656,18 @@ void main() {
       await tester.drag(handle, const Offset(100, 0));
       await tester.pumpAndSettle();
       expect(tester.getCenter(handle).dx, greaterThan(before + 60));
+
+      // Screen readers have no drag, but can make it larger and smaller.
+      final semantics = tester.ensureSemantics();
+      final slider = find.semantics.byLabel('Size of the board');
+      final dragged = tester.getCenter(handle).dx;
+      tester.semantics.increase(slider);
+      await tester.pumpAndSettle();
+      expect(tester.getCenter(handle).dx, lessThan(dragged - 50));
+      tester.semantics.decrease(slider);
+      await tester.pumpAndSettle();
+      expect(tester.getCenter(handle).dx, closeTo(dragged, 2));
+      semantics.dispose();
       await tester.openAt('/books');
       await tester.tapAndSettle(find.text('Endings for everyone'));
       await tester.tapAndSettle(find.byType(DiagramFrame).first);
@@ -512,7 +707,7 @@ void main() {
       await _open(tester, _withDiagrams());
       await tester.tapAndSettle(find.byType(DiagramFrame).first);
       Future<void> choose(String action) async {
-        await tester.tapAndSettle(find.byTooltip('More about this diagram'));
+        await tester.tapAndSettle(find.byTooltip(RegExp('^More: Page')));
         await tester.tapAndSettle(find.text(action).last);
       }
 
@@ -536,7 +731,7 @@ void main() {
       expect(database.select('SELECT note FROM diagrams').first['note'], 'The pawn must wait.');
       await tester.tapAndSettle(find.text('Close'));
       expect(find.text('The pawn must wait.'), findsOneWidget);
-      await tester.tapAndSettle(find.byTooltip('Close the board'));
+      await tester.tapAndSettle(find.byTooltip('Close'));
       expect(find.byIcon(Icons.edit_note), findsOneWidget);
       await tester.tapAndSettle(find.byType(DiagramFrame).first);
       await tester.tapAndSettle(find.text('The pawn must wait.'));
@@ -568,56 +763,41 @@ void main() {
   });
 
   group('a book whose text flows', () {
-    Words words(
-      String text, {
-      bool isBold = false,
-      bool isItalic = false,
-      bool isRaised = false,
-      String? link,
-      String? picture,
-    }) => (
-      text: text,
-      isBold: isBold,
-      isItalic: isItalic,
-      isRaised: isRaised,
-      link: link,
-      picture: picture,
-    );
     FakeTextBook book() => FakeTextBook(
       [
         [
-          Paragraph([words('The opposition')], heading: 1),
+          Paragraph([_words('The opposition')], heading: 1),
           Paragraph([
-            words('Two kings '),
-            words('look', isBold: true),
-            words(' at '),
-            words('each other', isItalic: true),
-            words('. See '),
-            words('the last page', link: 'end'),
-            words('2', isRaised: true, link: 'end'),
-            words('3', isRaised: true),
-            words('K', picture: 'king.png'),
-            words('Q', picture: 'gone.png'),
+            _words('Two kings '),
+            _words('look', isBold: true),
+            _words(' at '),
+            _words('each other', isItalic: true),
+            _words('. See '),
+            _words('the last page', link: 'end'),
+            _words('2', isRaised: true, link: 'end'),
+            _words('3', isRaised: true),
+            _words('K', picture: 'king.png'),
+            _words('Q', picture: 'gone.png'),
           ]),
-          Paragraph([words('First')], indent: 1, marker: '1.'),
+          Paragraph([_words('First')], indent: 1, marker: '1.'),
           const PictureBlock('board.png', description: 'White wins'),
           const PictureBlock('gone.png', description: 'A portrait'),
           const BoardBlock('8/8/4k3/8/4PK2/8/8/8'),
           const RuleBlock(),
           TableBlock([
             [
-              [words('Move')],
-              [words('Name')],
+              [_words('Move')],
+              [_words('Name')],
             ],
             [
-              [words('1. e4')],
+              [_words('1. e4')],
             ],
           ]),
         ],
         for (var page = 2; page <= 30; page++)
           [
             for (var i = 0; i < 6; i++)
-              Paragraph([words('Page $page, paragraph $i. ${'The king walks. ' * 12}')]),
+              Paragraph([_words('Page $page, paragraph $i. ${'The king walks. ' * 12}')]),
           ],
       ],
       links: const {'end': 30},
@@ -635,7 +815,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Page 30 of 30'), findsOneWidget);
       expect(onPage('Page 30, paragraph 0').hitTestable(), findsOneWidget);
-      await tester.tapAndSettle(find.byTooltip('Contents'));
+      await tester.chooseFromMenu('Contents');
       await tester.tapAndSettle(find.text('The opposition').last);
       await tester.tapAndSettle(find.text('2'));
       expect(find.text('Page 30 of 30'), findsOneWidget);
@@ -668,7 +848,7 @@ void main() {
 
       final before = top();
       final size = tester.getSize(onPage(before)).height;
-      await tester.tapAndSettle(find.byTooltip('Larger'));
+      await tester.chooseFromMenu('Larger');
       expect(tester.getSize(onPage(before)).height, greaterThan(size));
       expect(top(), before);
       await tester.startApp(onBoard: false, overrides: library.overrides);
@@ -676,7 +856,9 @@ void main() {
       expect(find.textContaining('ePub · Page'), findsOneWidget);
       await tester.tapAndSettle(find.text('Openings in plain words'));
       expect(top(), before);
-      expect(find.byTooltip('Dark pages'), findsNothing);
+      await tester.tapAndSettle(find.byTooltip('More'));
+      expect(find.text('Smaller'), findsOneWidget);
+      expect(find.text('Dark pages'), findsNothing);
     });
 
     _test('gets larger with the wheel and with fingers', (tester) async {
@@ -738,7 +920,7 @@ void main() {
       expect(find.byType(DiagramFrame), findsNWidgets(2));
       await tester.tapAndSettle(find.byType(DiagramFrame).first);
       expect(tester.onBoard.fen, _rooks);
-      await tester.tapAndSettle(find.byTooltip('More about this diagram'));
+      await tester.tapAndSettle(find.byTooltip(RegExp('^More: Page')));
       expect(find.text('Correct the position'), findsOneWidget);
       await tester.pressKey(LogicalKeyboardKey.escape);
 
@@ -746,7 +928,7 @@ void main() {
       await tester.tapAndSettle(find.byTooltip('Next diagram'));
       expect(tester.onBoard.fen, _opposition);
       expect(find.byType(DiagramFrame).last.hitTestable(), findsOneWidget);
-      await tester.tapAndSettle(find.byTooltip('More about this diagram'));
+      await tester.tapAndSettle(find.byTooltip(RegExp('^More: Page')));
       expect(find.text('Correct the position'), findsNothing);
       await tester.pressKey(LogicalKeyboardKey.escape);
       await tester.pressKey(LogicalKeyboardKey.end);
