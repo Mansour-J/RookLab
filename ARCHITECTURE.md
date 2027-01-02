@@ -858,7 +858,8 @@ numbers mean nothing.
 
 The networks learn from pictures that `tool/scanner` draws, and nobody has to collect any: websites, pages of books,
 photos of both, and things that only look like a board. Some sets of pieces, boards, fonts and prints are kept out of
-that, to measure with. `eyesVersion` goes up with each new file, so that the reader looks at its books again.
+that, to measure with. `eyesVersion` goes up with each new file, and with new rules that read the same
+picture differently, so that the reader looks at its books again.
 [The plan of the scanner](docs/scanner-plan.md) has the numbers.
 
 ## The rules of chess
