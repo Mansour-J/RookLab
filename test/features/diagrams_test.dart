@@ -126,7 +126,7 @@ void main() {
     await tester.tapAndSettle(find.text('Add a note'));
     await tester.enterText(find.byType(EditableText).last, 'Build a bridge');
     await tester.tapAndSettle(find.text('Close'));
-    await tester.tapAndSettle(find.byTooltip('Close the board'));
+    await tester.tapAndSettle(find.byTooltip('Close'));
     await tester.tapAndSettle(find.byTooltip('Back to the books'));
     expect(find.text('3 diagrams'), findsOneWidget);
     await tester.enterText(field, 'bridge');

@@ -238,7 +238,7 @@ void main() {
       await tester.tapAndSettle(find.text('Go'));
       expect(find.text('Page 38 of 60'), findsOneWidget);
 
-      await tester.tapAndSettle(find.byTooltip('Contents'));
+      await tester.chooseFromMenu('Contents');
       expect(find.text('Lesson 38').hitTestable(), findsOneWidget);
       await tester.drag(find.text('Lesson 38'), const Offset(0, 3000));
       await tester.pumpAndSettle();
@@ -437,7 +437,7 @@ void main() {
       await tester.tapAndSettle(find.byTooltip('Previous diagram'));
       // With the moves that the user has played.
       expect(tester.container().read(boardControllerProvider).game.moves, hasLength(2));
-      await tester.tapAndSettle(find.byTooltip('More about this diagram'));
+      await tester.tapAndSettle(find.byTooltip(RegExp('^More: Page')));
       await tester.tapAndSettle(find.text('Back to the diagram'));
       expect(tester.onBoard.fen, _opposition);
 
@@ -449,7 +449,7 @@ void main() {
       await _open(tester, _withDiagrams());
       await tester.tapAndSettle(find.byType(DiagramFrame).first);
       expect(find.byType(PrintedPages).hitTestable(), findsNothing);
-      await tester.tapAndSettle(find.byTooltip('Close the board'));
+      await tester.tapAndSettle(find.byTooltip('Close'));
       expect(find.byType(PrintedPages).hitTestable(), findsOneWidget);
 
       await tester.tapAndSettle(find.byType(DiagramFrame).first);
@@ -458,7 +458,7 @@ void main() {
       expect(find.byType(PrintedPages).hitTestable(), findsOneWidget);
 
       await tester.tapAndSettle(find.byType(DiagramFrame).first);
-      await tester.tapAndSettle(find.byTooltip('More about this diagram'));
+      await tester.tapAndSettle(find.byTooltip(RegExp('^More: Page')));
       await tester.tapAndSettle(find.text('Show it in the book'));
       expect(find.byType(PrintedPages).hitTestable(), findsOneWidget);
     });
@@ -512,7 +512,7 @@ void main() {
       await _open(tester, _withDiagrams());
       await tester.tapAndSettle(find.byType(DiagramFrame).first);
       Future<void> choose(String action) async {
-        await tester.tapAndSettle(find.byTooltip('More about this diagram'));
+        await tester.tapAndSettle(find.byTooltip(RegExp('^More: Page')));
         await tester.tapAndSettle(find.text(action).last);
       }
 
@@ -536,7 +536,7 @@ void main() {
       expect(database.select('SELECT note FROM diagrams').first['note'], 'The pawn must wait.');
       await tester.tapAndSettle(find.text('Close'));
       expect(find.text('The pawn must wait.'), findsOneWidget);
-      await tester.tapAndSettle(find.byTooltip('Close the board'));
+      await tester.tapAndSettle(find.byTooltip('Close'));
       expect(find.byIcon(Icons.edit_note), findsOneWidget);
       await tester.tapAndSettle(find.byType(DiagramFrame).first);
       await tester.tapAndSettle(find.text('The pawn must wait.'));
@@ -635,7 +635,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Page 30 of 30'), findsOneWidget);
       expect(onPage('Page 30, paragraph 0').hitTestable(), findsOneWidget);
-      await tester.tapAndSettle(find.byTooltip('Contents'));
+      await tester.chooseFromMenu('Contents');
       await tester.tapAndSettle(find.text('The opposition').last);
       await tester.tapAndSettle(find.text('2'));
       expect(find.text('Page 30 of 30'), findsOneWidget);
@@ -668,7 +668,7 @@ void main() {
 
       final before = top();
       final size = tester.getSize(onPage(before)).height;
-      await tester.tapAndSettle(find.byTooltip('Larger'));
+      await tester.chooseFromMenu('Larger');
       expect(tester.getSize(onPage(before)).height, greaterThan(size));
       expect(top(), before);
       await tester.startApp(onBoard: false, overrides: library.overrides);
@@ -676,7 +676,9 @@ void main() {
       expect(find.textContaining('ePub · Page'), findsOneWidget);
       await tester.tapAndSettle(find.text('Openings in plain words'));
       expect(top(), before);
-      expect(find.byTooltip('Dark pages'), findsNothing);
+      await tester.tapAndSettle(find.byTooltip('More'));
+      expect(find.text('Smaller'), findsOneWidget);
+      expect(find.text('Dark pages'), findsNothing);
     });
 
     _test('gets larger with the wheel and with fingers', (tester) async {
@@ -738,7 +740,7 @@ void main() {
       expect(find.byType(DiagramFrame), findsNWidgets(2));
       await tester.tapAndSettle(find.byType(DiagramFrame).first);
       expect(tester.onBoard.fen, _rooks);
-      await tester.tapAndSettle(find.byTooltip('More about this diagram'));
+      await tester.tapAndSettle(find.byTooltip(RegExp('^More: Page')));
       expect(find.text('Correct the position'), findsOneWidget);
       await tester.pressKey(LogicalKeyboardKey.escape);
 
@@ -746,7 +748,7 @@ void main() {
       await tester.tapAndSettle(find.byTooltip('Next diagram'));
       expect(tester.onBoard.fen, _opposition);
       expect(find.byType(DiagramFrame).last.hitTestable(), findsOneWidget);
-      await tester.tapAndSettle(find.byTooltip('More about this diagram'));
+      await tester.tapAndSettle(find.byTooltip(RegExp('^More: Page')));
       expect(find.text('Correct the position'), findsNothing);
       await tester.pressKey(LogicalKeyboardKey.escape);
       await tester.pressKey(LogicalKeyboardKey.end);

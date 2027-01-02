@@ -1144,6 +1144,7 @@ void main() {
       ('/training/studies/1', Area.studies),
       ('/training/scan', Area.scan),
       ('/books/document/1', Area.documents),
+      ('/books/diagrams', Area.documents),
     ]) {
       expect(UsageWatcher.areaAt(location), area, reason: location);
     }

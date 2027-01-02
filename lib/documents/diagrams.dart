@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/documents/diagram.dart';
 import 'package:rooklab/documents/document.dart';
 import 'package:rooklab/documents/documents.dart';
+import 'package:rooklab/documents/reading_order.dart';
 import 'package:rooklab/documents/text_document.dart';
 import 'package:rooklab/scanner/find_boards.dart';
 import 'package:rooklab/scanner/found_board.dart';
@@ -188,7 +189,7 @@ class DiagramFinder extends Notifier<FinderProgress> {
     var number = 0;
     await for (final picture in document.picturesOf(page)) {
       if (picture != null) {
-        for (final board in await find(picture)) {
+        for (final board in inReadingOrder(await find(picture), picture)) {
           found.add(diagramOf(board, picture, number: number));
         }
       }
