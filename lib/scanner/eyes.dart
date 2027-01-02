@@ -133,30 +133,77 @@ const _kinds = [
   Piece.blackKing,
 ];
 
-/// The network is a bit too sure of what it says. This many times less is right, by what `tool/scanner/measure.py` found.
+/// The network is a bit too sure of what it says. Scores are divided by this, which `tool/scanner/measure.py` found.
 const _doubt = 1.0;
 
 /// Makes a board of what the network said about it.
 FoundBoard boardFrom(BoardScores scores, List<Offset> corners) {
+  final chances = _chances(scores.squares);
   final bottom = scores.board[0] > 0 ? Side.black : Side.white;
-  FoundSquare square(Square square) {
-    // The network counts from the top left of the picture.
-    final place = bottom == Side.white ? square ^ 56 : square ^ 7;
-    final start = place * 14;
-    final best = _highest(scores.squares, start, start + _kinds.length);
+  final squares = [
+    for (final square in Square.values)
+      // The network counts from the top left of the picture.
+      if (bottom == Side.white ? square ^ 56 : square ^ 7 case final place)
+        if (_highest(chances, place * _kinds.length, (place + 1) * _kinds.length) case final best)
+          (
+            piece: _kinds[best % _kinds.length],
+            certainty: chances[best],
+            isMarked: scores.squares[place * 14 + 13] > 0,
+          ),
+  ];
+  return FoundBoard(corners: corners, squares: squares, bottom: bottom, turn: turnFrom(squares));
+}
+
+/// How likely each of the [_kinds] is on each square, from the top left of the picture.
+///
+/// With some sense for chess: pawns are never on the first and the last rank, and a side has one king. So a second king
+/// is rather the next best thing, and if there is none, it is what looks most like one.
+Float32List _chances(Float32List scores) {
+  final count = _kinds.length;
+  final result = Float32List(64 * count);
+  void change(int place, int kind, double times) {
+    final start = place * count;
+    result[start + kind] *= times;
     var sum = 0.0;
-    for (var i = start; i < start + _kinds.length; i++) {
-      sum += math.exp((scores.squares[i] - scores.squares[best]) / _doubt);
+    for (var i = start; i < start + count; i++) {
+      sum += result[i];
     }
-    return (
-      piece: _kinds[best - start],
-      certainty: 1 / sum,
-      isMarked: scores.squares[start + 13] > 0,
-    );
+    for (var i = start; i < start + count; i++) {
+      result[i] /= sum;
+    }
   }
 
-  final squares = [for (final it in Square.values) square(it)];
-  return FoundBoard(corners: corners, squares: squares, bottom: bottom, turn: turnFrom(squares));
+  for (var place = 0; place < 64; place++) {
+    final start = place * 14;
+    final best = scores[_highest(scores, start, start + count)];
+    for (var i = 0; i < count; i++) {
+      result[place * count + i] = math.exp((scores[start + i] - best) / _doubt);
+    }
+    final isAtEdge = place < 8 || place >= 56;
+    change(place, _kinds.indexOf(Piece.whitePawn), isAtEdge ? 0.01 : 1);
+    change(place, _kinds.indexOf(Piece.blackPawn), isAtEdge ? 0.01 : 1);
+  }
+
+  for (final piece in const [Piece.whiteKing, Piece.blackKing]) {
+    final king = _kinds.indexOf(piece);
+    double chance(int place) => result[place * count + king];
+
+    /// Compared to what is most likely there.
+    double part(int place) =>
+        chance(place) / result[_highest(result, place * count, (place + 1) * count)];
+
+    final places = [for (var place = 0; place < 64; place++) place];
+    if (places.any((it) => part(it) == 1)) {
+      final best = places
+          .where((it) => part(it) == 1)
+          .reduce((a, b) => chance(a) >= chance(b) ? a : b);
+      places.where((it) => it != best).forEach((it) => change(it, king, 0.02));
+    } else {
+      final best = places.reduce((a, b) => part(a) >= part(b) ? a : b);
+      if (part(best) > 0.02) change(best, king, 50);
+    }
+  }
+  return result;
 }
 
 /// Whose turn it is if exactly two squares are marked, and a piece stands on one of them: it has just moved. Null if
