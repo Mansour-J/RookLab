@@ -1182,6 +1182,33 @@ macOS 12.
 tapped. It would also bring packages that open links and get files from the internet, and the contents of some damaged
 files would keep it busy for ever. What we use of PDFium is about twenty functions, all in `pdf_pages.dart`.
 
+### DjVu, read by our own code
+
+DjVuLibre is the only complete library for this format, and its licence goes with ours. But nobody offers it ready for all
+five systems, so we would have to build it for each. It is written in C++, where a damaged file can do more than fail, as
+[CVE-2025-53367](https://nvd.nist.gov/vuln/detail/CVE-2025-53367) has shown. So `lib/documents/djvu` reads these files in
+Dart, in the same isolate as PDFium. It was written from the public
+[specification](https://www.epapyrus.jp/docs/techinfo/DjVu3Spec.pdf). Where that leaves something open or has a misprint, we
+do what gives the same pixels as DjVuLibre.
+
+| File | What it reads |
+| --- | --- |
+| `djvu_file.dart` | the parts of a file, and where they are |
+| `zp_decoder.dart` | the bits of everything that is packed (ZP) |
+| `bzz.dart` | texts (BZZ) |
+| `jb2.dart` | ink in black and white, and the letters that several pages share (JB2) |
+| `wavelet_picture.dart` | paper, photos and the colours of the ink (IW44) |
+| `djvu_page.dart` | puts these together in the size that is wanted |
+
+- Masks and pictures have the same pixels as in DjVuLibre 3.5.28, and two checksums in `test/documents/djvu_test.dart` hold
+  them to that. Where a layer has fewer points than the page, ours are stretched in a slightly different way.
+- Pictures that are narrower or lower than about 110 points differ: there, DjVuLibre does not follow the specification,
+  and is further from the original.
+- A file says how large everything is, and a few bytes can stand for millions of points. So each step counts what it costs,
+  and ends with the message about a damaged file when that is more than any book needs.
+- Not supported, because hardly any file has it: masks packed as a fax (`Smmr`), layers packed as JPEG (`BGjp`, `FGjp`), and
+  books whose pages are in files of their own. Such pages stay empty, and such a book is not opened.
+
 ### archive and html for ePub
 
 An ePub is a zip file with web pages. `archive` is the usual package to unzip, and `html` from the Dart team reads pages

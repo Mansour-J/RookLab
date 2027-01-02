@@ -60,6 +60,13 @@ zlib, and for Android also of Catapult, cpu_features and libunwind, which are al
 Their texts are in `tool/pdfium/LICENSE.txt` and in the app, as the one for Android has them in its
 [release](https://github.com/bblanchon/pdfium-binaries/releases/tag/chromium%2F8125).
 
+## DjVu
+
+What reads DjVu files in `lib/documents/djvu` was written for RookLab, from the
+[specification](https://www.epapyrus.jp/docs/techinfo/DjVu3Spec.pdf) by LizardTech. It has no code of
+[DjVuLibre](https://djvu.sourceforge.net), by Léon Bottou, Yann LeCun and others, under GPL-2.0-or-later. But the results were
+compared with those of that program, and it has packed two small pictures of our own for the tests.
+
 ## Maia
 
 [Maia-3](https://github.com/CSSLab/maia3) is by Daniel Monroe, George Eilender, Philip Chalmers, Zhenwei
