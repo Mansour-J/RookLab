@@ -1,14 +1,22 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
-import 'dart:ui' show Offset, Rect;
+import 'dart:ui' as ui;
+import 'dart:ui' show Canvas, Offset, Rect, Size;
 
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:rooklab/documents/diagram.dart';
 import 'package:rooklab/documents/reading_order.dart';
 import 'package:rooklab/scanner/found_board.dart';
 import 'package:rooklab/scanner/picture.dart';
+import 'package:rooklab/sheets/sheet.dart';
+import 'package:rooklab/sheets/sheet_fonts.dart';
+import 'package:rooklab/sheets/sheet_page.dart';
+import 'package:rooklab/sheets/sheet_painter.dart';
 import 'package:rooklab/storage/document_table.dart';
+
+import '../support/sheets.dart';
 
 const _width = 700, _height = 1000;
 
@@ -91,6 +99,31 @@ _Page _columns({double crooked = 0, int paper = 255}) => _Page(crooked: crooked,
   ..board(400, 515)
   ..write(365, 640, top: 730, bottom: 930);
 
+/// Exercises with their captions, as many as the numbers in [rows] say.
+_Page _grid(
+  List<int> rows, {
+  double size = 190,
+  double down = 240,
+  double crooked = 0,
+  Set<int> missed = const {},
+}) {
+  final page = _Page(crooked: crooked);
+  final across = size + 25;
+  final left = (_width - across * rows.first + 25) / 2;
+  var number = 0;
+  for (final (row, count) in rows.indexed) {
+    for (var column = 0; column < count; column++) {
+      final (x, y) = (left + column * across, 60 + row * down);
+      page.write(x, x + size * 0.7, top: y - 16, bottom: y - 6);
+      // The paper has it, but the eyes have not seen it.
+      missed.contains(number++)
+          ? page.ink(Rect.fromLTWH(x, y, size, size))
+          : page.board(x, y, size: size);
+    }
+  }
+  return page;
+}
+
 void main() {
   group('boards are read', () {
     test('column by column', () {
@@ -168,29 +201,178 @@ void main() {
     });
   });
 
-  test('a diagram that was numbered by its height keeps its number, with what the user wrote', () {
-    final page = _columns();
-    final picture = Picture(width: _width, height: _height, pixels: page._pixels);
-    NewDiagram seen(FoundBoard board) => diagramOf(board, picture);
-    final byHeight = [...page._boards]..sort((a, b) => a.corners[0].dy.compareTo(b.corners[0].dy));
-    final earlier = [
-      for (final (index, board) in byHeight.indexed)
-        Diagram((
-          place: (document: 'a', page: 1, number: index + 1),
-          corners: seen(board).corners,
-          fen: seen(board).fen,
-          certainty: 1,
-          isCorrected: index == 1,
-          note: index == 2 ? 'White wins' : null,
-        )),
-    ];
-    final (:diagrams, :removed) = updateDiagrams(earlier, [
-      for (final board in inReadingOrder(page._boards, picture)) seen(board),
-    ]);
-    expect(removed, isEmpty);
-    expect(diagrams.keys.toSet(), {1, 3, 4}, reason: 'The second one was corrected');
-    for (final MapEntry(key: number, value: diagram) in diagrams.entries) {
-      expect(diagram.corners, seen(byHeight[number - 1]).corners);
+  group('exercises in a grid are read row by row', () {
+    List<int> upTo(int count) => [for (var i = 0; i < count; i++) i];
+
+    test('also on a crooked page', () {
+      for (final crooked in [0.0, 1.0, -1.0, 2.5, -2.5]) {
+        expect(_grid([2, 2, 2], crooked: crooked).order, upTo(6), reason: '$crooked');
+        final small = _grid([3, 3, 3, 3], size: 150, down: 200, crooked: crooked);
+        expect(small.order, upTo(12), reason: '$crooked');
+      }
+    });
+
+    test('also if the last row is not full', () {
+      for (final crooked in [0.0, 1.5, -1.5]) {
+        expect(_grid([2, 2, 1], crooked: crooked).order, upTo(5), reason: '$crooked');
+        expect(_grid([2, 1], crooked: crooked).order, upTo(3), reason: '$crooked');
+        for (final last in [1, 2]) {
+          final small = _grid([3, 3, 3, last], size: 150, down: 200, crooked: crooked);
+          expect(small.order, upTo(9 + last), reason: '$crooked');
+        }
+      }
+    });
+
+    test('also if the eyes have missed one', () {
+      expect(_grid([2, 2, 2], missed: {2}).order, upTo(5));
+      expect(_grid([3, 3, 3, 3], size: 150, down: 200, missed: {4}).order, upTo(11));
+    });
+
+    test('but not if the text is in columns, and its boards are at the same height', () {
+      for (final crooked in [0.0, 1.0, -1.0]) {
+        // Even if there are only a few more lines than below an exercise.
+        for (final lines in [9, 14, 28]) {
+          final page = _Page(crooked: crooked);
+          for (final x in [60.0, 365.0]) {
+            page.write(x, x + 275, top: 30, bottom: 90);
+            for (var y = 100.0; y + 200 < _height - 30; y += 210 + lines * 14) {
+              page
+                ..board(x + 35, y)
+                ..write(
+                  x,
+                  x + 275,
+                  top: y + 205,
+                  bottom: math.min(y + 207 + lines * 14, _height - 20),
+                );
+            }
+          }
+          expect(page._boards.length, greaterThanOrEqualTo(4));
+          expect(page.order, upTo(page._boards.length), reason: '$lines lines, $crooked');
+        }
+        final narrow = _Page(crooked: crooked);
+        for (final x in [30.0, 260.0, 490.0]) {
+          for (final y in [60.0, 380.0, 700.0]) {
+            narrow
+              ..board(x + 10, y, size: 160)
+              ..write(x, x + 180, top: y + 166, bottom: math.min(y + 310, _height - 20));
+          }
+        }
+        expect(narrow.order, upTo(9), reason: '$crooked');
+      }
+    });
+  });
+
+  testWidgets('a sheet with exercises is read in the order of its numbers', (tester) async {
+    await initializeDateFormatting();
+    final fonts = (await tester.runAsync(SheetFonts.load))!;
+    for (final perPage in SheetOptions.perPageChoices.where((it) => it > 2)) {
+      for (final (hasLines, showsPlayers, title) in [
+        (true, false, null),
+        (false, true, null),
+        (
+          true,
+          true,
+          'White is to move, and wins a piece or gives mate in no more than three moves',
+        ),
+      ]) {
+        // The last page is not full.
+        final pages = layOut(
+          [
+            for (var i = 0; i < perPage * 2 - 1; i++)
+              entryOf(i.isEven ? mateInOne : backRank, title: title),
+          ],
+          fonts,
+          options: SheetOptions(
+            perPage: perPage,
+            hasLines: hasLines,
+            showsPlayers: showsPlayers,
+            hasSolutions: false,
+            header: 'For Tuesday',
+            footer: 'The chess club',
+          ),
+        );
+        for (final page in pages) {
+          final picture = await _draw(tester, page);
+          final scale = picture.width / page.size.width;
+          final boards = [
+            for (final board in page.boards)
+              if (board.rect.width > 50)
+                FoundBoard(
+                  corners: [
+                    for (final corner in [
+                      board.rect.topLeft,
+                      board.rect.topRight,
+                      board.rect.bottomRight,
+                      board.rect.bottomLeft,
+                    ])
+                      corner * scale,
+                  ],
+                  squares: [
+                    for (final _ in Square.values) (piece: null, certainty: 1, isMarked: false),
+                  ],
+                ),
+          ];
+          expect(
+            inReadingOrder([...boards]..shuffle(math.Random(3)), picture),
+            boards,
+            reason: '$perPage on a page, lines: $hasLines, players: $showsPlayers',
+          );
+        }
+      }
     }
   });
+
+  for (final (name, page) in [
+    ('height', _columns()),
+    ('column', _grid([2, 2, 2])),
+  ]) {
+    test('a diagram that was numbered by its $name keeps its number, with what the user wrote', () {
+      _keepsNumbers(page, isByColumn: name == 'column');
+    });
+  }
+}
+
+void _keepsNumbers(_Page page, {required bool isByColumn}) {
+  final picture = Picture(width: _width, height: _height, pixels: page._pixels);
+  NewDiagram seen(FoundBoard board) => diagramOf(board, picture);
+  double place(FoundBoard board) =>
+      isByColumn ? board.corners[0].dx * _height + board.corners[0].dy : board.corners[0].dy;
+  final before = [...page._boards]..sort((a, b) => place(a).compareTo(place(b)));
+  final earlier = [
+    for (final (index, board) in before.indexed)
+      Diagram((
+        place: (document: 'a', page: 1, number: index + 1),
+        corners: seen(board).corners,
+        fen: seen(board).fen,
+        certainty: 1,
+        isCorrected: index == 1,
+        note: index == 2 ? 'White wins' : null,
+      )),
+  ];
+  final (:diagrams, :removed) = updateDiagrams(earlier, [
+    for (final board in inReadingOrder(page._boards, picture)) seen(board),
+  ]);
+  expect(removed, isEmpty);
+  expect(diagrams.keys.toSet(), {
+    for (var number = 1; number <= before.length; number++)
+      if (number != 2) number,
+  }, reason: 'The second one was corrected');
+  for (final MapEntry(key: number, value: diagram) in diagrams.entries) {
+    expect(diagram.corners, seen(before[number - 1]).corners);
+  }
+}
+
+/// A page of a sheet as a picture of it has it.
+Future<Picture> _draw(WidgetTester tester, SheetPage page) async {
+  const width = 1000;
+  final height = (width * page.size.height / page.size.width).round();
+  final recorder = ui.PictureRecorder();
+  SheetPainter(page).paint(Canvas(recorder), Size(width.toDouble(), height.toDouble()));
+  final recording = recorder.endRecording();
+  return (await tester.runAsync(() async {
+    final image = await recording.toImage(width, height);
+    final pixels = (await image.toByteData())!.buffer.asUint8List();
+    image.dispose();
+    return Picture(width: width, height: height, pixels: pixels);
+  }))!;
 }

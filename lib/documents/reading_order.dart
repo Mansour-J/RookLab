@@ -6,7 +6,7 @@ import 'package:rooklab/scanner/found_board.dart';
 import 'package:rooklab/scanner/picture.dart';
 
 /// The boards that were [found] on a page, in the order in which one reads them: in a book with columns, all of the first
-/// column come before those of the second one.
+/// column come before those of the second one. Exercises in a grid are numbered row by row.
 ///
 /// Where the boards are does not say whether there are columns. A book with one column can have a board at the left, and
 /// the next one at the right further down. What says so is the paper between them: no line of text goes across it.
@@ -49,11 +49,12 @@ List<_Placed> _order(List<_Placed> placed, _Page page) {
     }
   }
   final columns = <List<_Placed>>[];
-  for (final it in [...placed]..sort((a, b) => a.area.center.dy.compareTo(b.area.center.dy))) {
+  for (final it in [...placed]..sort(_byHeight)) {
     final column = columns.where((column) => _isOneColumn(column.first.area, it.area)).firstOrNull;
     column == null ? columns.add([it]) : column.add(it);
   }
   columns.sort((a, b) => a.first.area.center.dx.compareTo(b.first.area.center.dx));
+  if (_rowsOf(columns, page) case final rows?) return rows;
   // A line of text that goes from one column into the next one ends them too.
   for (var i = 1; i < columns.length; i++) {
     final middles = [for (final it in placed) it.area.center.dy]..sort();
@@ -73,6 +74,53 @@ List<_Placed> _order(List<_Placed> placed, _Page page) {
   return columns.expand((it) => it).toList();
 }
 
+/// The boards of these [columns] row by row, if they are exercises in a grid. Null if they are not.
+///
+/// Two columns of text can have boards at the same height too, but there is more text between those.
+List<_Placed>? _rowsOf(List<List<_Placed>> columns, _Page page) {
+  if (columns.length < 2) return null;
+  final rows = <List<_Placed>>[];
+  for (final it in [...columns.expand((it) => it)]..sort(_byHeight)) {
+    final last = rows.lastOrNull?.last.area;
+    // Each is compared to the one before, because all of a crooked row are not at the same height.
+    last != null && it.area.center.dy - last.center.dy < it.area.height * 0.25
+        ? rows.last.add(it)
+        : rows.add([it]);
+  }
+  // The eyes can have missed some, and the last row need not be full.
+  final full = rows.take(rows.length - 1).where((it) => it.length > 1).length;
+  if (rows.length < 2 || full * 2 < rows.length - 1) return null;
+  for (var i = 1; i < rows.length; i++) {
+    final down = rows[i].first.area.center.dy - rows[i - 1].first.area.center.dy;
+    if (down < rows[i].first.area.height * 0.8) return null;
+  }
+  for (final column in columns) {
+    for (var i = 1; i < column.length; i++) {
+      final (above, below) = (column[i - 1], column[i]);
+      final row = rows.indexWhere((it) => it.contains(above));
+      if (rows[row].contains(below)) return null;
+      if (!rows[row + 1].contains(below)) continue;
+      final room = Rect.fromLTRB(
+        math.max(above.area.left, below.area.left),
+        above.area.bottom,
+        math.min(above.area.right, below.area.right),
+        below.area.top,
+      );
+      if (page.textIn(room) > above.area.height * _mostText(columns.length)) return null;
+    }
+  }
+  return [
+    for (final row in rows) ...row..sort((a, b) => a.area.center.dx.compareTo(b.area.center.dx)),
+  ];
+}
+
+/// How much text there is at most between two exercises, in parts of the height of a board. Where text fills the paper,
+/// its lines are about half of that. So this is half a board of it. Three boards in a row are small, but what is written
+/// above them is not.
+double _mostText(int columns) => columns > 2 ? 0.4 : 0.25;
+
+int _byHeight(_Placed a, _Placed b) => a.area.center.dy.compareTo(b.area.center.dy);
+
 /// Whether one of two boards is below the other. On a crooked page, the columns can overlap a little.
 bool _isOneColumn(Rect a, Rect b) =>
     math.min(a.right, b.right) - math.max(a.left, b.left) > math.min(a.width, b.width) * 0.3;
@@ -88,6 +136,32 @@ final class _Page {
     final pixels = _picture.pixels;
     return (pixels[at] * 3 + pixels[at + 1] * 6 + pixels[at + 2]) ~/ 10;
   }
+
+  /// How high the lines of text in this [room] are together, without the paper between them. Lines to write on are thin,
+  /// so they do not count for much.
+  double textIn(Rect room) {
+    final left = room.left.round().clamp(0, _picture.width);
+    final width = room.right.round().clamp(0, _picture.width) - left;
+    final top = room.top.round().clamp(0, _picture.height);
+    final bottom = room.bottom.round().clamp(0, _picture.height);
+    if (width < _strips || bottom <= top) return 0;
+    final ink = _inkOf(left, width, top, bottom);
+    var inked = 0;
+    // In narrow strips, because in a wide one even a thin line that is crooked covers everything.
+    for (var strip = 0; strip < _strips; strip++) {
+      final end = left + width * (strip + 1) ~/ _strips;
+      for (var y = top; y < bottom; y++) {
+        for (var x = left + width * strip ~/ _strips; x < end; x++) {
+          if (_lightOf(x, y) >= ink) continue;
+          inked++;
+          break;
+        }
+      }
+    }
+    return inked / _strips;
+  }
+
+  static const _strips = 6;
 
   /// Where a line goes across everything between [left] and [right], below [from] and above [to]. Null if there is a gap
   /// from one end to the other.
