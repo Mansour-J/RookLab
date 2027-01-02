@@ -18,6 +18,7 @@ lib/
                    repeating mistakes and openings, traps, progress
     books/         books to read: the shelf, PGN files with the moves on a board, and pages with diagrams beside it
     settings/      the Settings screen
+    sheet/         choosing how a sheet with exercises looks, and saving it
   exercises/       pages on which the user has to find a move, and what to say about moves. Shared by features
   own_puzzles/     puzzles from analysed games: finding them, and what the user has decided about them
   training/        what can be trained, when it comes back, and how it went
@@ -27,6 +28,7 @@ lib/
                    that reads a game or a position
   marks/           what is pointed out on a board, such as pins and passed pawns: finding it, naming it, and
                    where the user wants to see it
+  sheets/          exercises on paper: where everything is on a page, the same on the screen and in a PDF
   chessboard/      the board, how it looks, and the layout of a board with a panel
   downloads/       what is not part of the app: getting it, asking for it, deleting it
   updates/         a new version of the app itself: finding it, checking it, putting it in place
@@ -84,6 +86,7 @@ Stockfish.
 | `own_puzzles` | dartchess, Riverpod, `chess`, `downloads`, `engine`, `insights`, `library`, `online`, `storage`, `training` |
 | `notation` | dartchess, Flutter, Material, `chess`, `design`, `engine`, `l10n` |
 | `marks` | dartchess, Flutter, Material, Riverpod, `chess`, `chessboard`, `downloads`, `engine`, `insights`, `l10n`, `notation`, `storage` |
+| `sheets` | dartchess, Flutter, Riverpod, pdf, path_parsing, `chess`, `chessboard`, `l10n`, `notation`, `storage` |
 | `exercises` | everything that `features` may use, except `storage` |
 | `features/*` | all of the above and `l10n`, but **not another feature** |
 | `app` | everything |
@@ -733,6 +736,23 @@ two analyses or two devices is one, and keeps its decisions and results. When a 
 puzzles without either can disappear. When a game is deleted, its puzzles are hidden at once and deleted at the
 next start, because the user can take the deletion back.
 
+## Sheets with exercises
+
+`openSheetProvider` shows the page on which a sheet is made, from anywhere in the app. It gets the exercises as games:
+the first position is the exercise, and the moves are its solution.
+
+1. `layOutSheet` works out what is where, and returns pages. A `SheetPage` is a list of what is on it: texts, lines, boxes
+   and pieces, each with its place in points from the top left corner.
+2. `SheetPainter` draws these on the screen, and `writeSheet` writes them into a PDF. Because both only follow the list,
+   the preview is always what comes out of the printer.
+
+To break the lines, the layout has to know how wide each word is. `SheetFonts` reads that from our own fonts, which also
+become part of the PDF. They have the Latin letters of most European languages. A word with other signs, such as a name in
+Russian or Chinese, is drawn by the system into a picture, and the layout is done once more with its width.
+
+The pieces are shapes and not pictures, so they are sharp on every printer. White ones are white with a black outline,
+and the dark squares are light grey, to save ink and to leave room for notes.
+
 ## The rules of chess
 
 dartchess decides everything that follows from a single position: legal moves, check, mate, stalemate
@@ -1047,6 +1067,17 @@ files would keep it busy for ever. What we use of PDFium is about twenty functio
 An ePub is a zip file with web pages. `archive` is the usual package to unzip, and `html` from the Dart team reads pages
 that are not quite right, as browsers do. What is in them becomes our own widgets. A web view would run scripts, load
 things from the internet, and is not there on every system.
+
+### pdf for sheets, and our own layout
+
+The `pdf` package writes the file: pages, lines, shapes, and only those letters of a font that are used. It is Dart, so it
+is the same on all systems and needs no device in a test. We do not use its widgets. They could not be shown on the
+screen without another package, which renders the finished PDF, and comes with a library for each system. Our layout
+is a few hundred lines, and the preview follows every change at once. `path_parsing` reads the shapes of the pieces for
+the screen. The `pdf` package needs it anyway.
+
+Each system would print for us in its own way, and that would be code for five of them. Everybody has a program that prints
+a PDF, and it can be sent to a whole class. *Reconsider* if people ask for a button that prints.
 
 ### A font for the pieces in moves
 

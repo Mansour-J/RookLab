@@ -54,7 +54,6 @@ class DocumentTile extends ConsumerWidget {
     final DocumentRow(:id, :title, :pages, :place, :isPinned) = document;
     final page = pageOf(place, length: pages).floor();
     final isMissing = !(ref.watch(presentDocumentsProvider).value?.contains(id) ?? true);
-    final documents = ref.read(documentsProvider.notifier);
     return Row(
       children: [
         Expanded(
@@ -74,27 +73,7 @@ class DocumentTile extends ConsumerWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Row(
-                              children: [
-                                if (isPinned) ...[
-                                  Icon(
-                                    Icons.push_pin,
-                                    size: 16,
-                                    color: colors.primary,
-                                    semanticLabel: l10n.documentIsPinned,
-                                  ),
-                                  const SizedBox(width: 4),
-                                ],
-                                Expanded(
-                                  child: Text(
-                                    title,
-                                    maxLines: 3,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.titleMedium,
-                                  ),
-                                ),
-                              ],
-                            ),
+                            BookTitle(title, isPinned: isPinned),
                             const SizedBox(height: 2),
                             Text(
                               [
@@ -130,12 +109,12 @@ class DocumentTile extends ConsumerWidget {
         ),
         MenuAnchor(
           menuChildren: [
+            PinItem(
+              isPinned: isPinned,
+              onPressed: () =>
+                  ref.read(documentsProvider.notifier).setPinned(id, isPinned: !isPinned),
+            ),
             for (final (icon, label, action) in [
-              (
-                isPinned ? Icons.push_pin : Icons.push_pin_outlined,
-                isPinned ? l10n.documentUnpin : l10n.documentPin,
-                () => documents.setPinned(id, isPinned: !isPinned),
-              ),
               (Icons.edit_outlined, l10n.renameBook, () => _rename(context, ref)),
               (Icons.delete_outline, l10n.removeBook, () => _remove(context, ref)),
             ])
@@ -154,6 +133,60 @@ class DocumentTile extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The title of a book on the shelf, with a pin if it stays at the top.
+class BookTitle extends StatelessWidget {
+  const BookTitle(this.title, {super.key, required this.isPinned});
+
+  final String title;
+  final bool isPinned;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      children: [
+        if (isPinned) ...[
+          Icon(
+            Icons.push_pin,
+            size: 16,
+            color: theme.colorScheme.primary,
+            semanticLabel: AppLocalizations.of(context).documentIsPinned,
+          ),
+          const SizedBox(width: 4),
+        ],
+        Expanded(
+          child: Text(
+            title,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.titleMedium,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Keeps a book at the top of the shelf, or no longer.
+class PinItem extends StatelessWidget {
+  const PinItem({super.key, required this.isPinned, required this.onPressed});
+
+  final bool isPinned;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return AsButton(
+      child: MenuItemButton(
+        onPressed: onPressed,
+        leadingIcon: Icon(isPinned ? Icons.push_pin : Icons.push_pin_outlined),
+        child: Text(isPinned ? l10n.documentUnpin : l10n.documentPin),
+      ),
     );
   }
 }

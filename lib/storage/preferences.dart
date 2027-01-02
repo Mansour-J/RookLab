@@ -95,6 +95,8 @@ enum PreferenceKey {
   woodpeckerClock('training.woodpeckerClock'),
   spacedByItself('training.spacedByItself'),
   spacedClock('training.spacedClock'),
+  sheetPaper('sheets.paper'),
+  sheetOptions('sheets.options'),
   countsUse('statistics.countsUse');
 
   const PreferenceKey(this.storageKey, {this.isOnlyHere = false});

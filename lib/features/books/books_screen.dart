@@ -114,7 +114,7 @@ class _BooksScreenState extends ConsumerState<BooksScreen> {
     final books = ref.watch(bookShelfProvider);
     final shelf = [
       for (final book in books)
-        (title: book.title, isPinned: false, time: book.usedAt, tile: _Book(book)),
+        (title: book.title, isPinned: book.isPinned, time: book.usedAt, tile: _Book(book)),
       for (final document in ref.watch(documentsProvider))
         (
           title: document.title,
@@ -341,7 +341,7 @@ class _Book extends ConsumerWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text(book.title, style: theme.textTheme.titleMedium),
+                            BookTitle(book.title, isPinned: book.isPinned),
                             const SizedBox(height: 2),
                             Text(
                               book.read == 0
@@ -372,6 +372,11 @@ class _Book extends ConsumerWidget {
         ),
         MenuAnchor(
           menuChildren: [
+            PinItem(
+              isPinned: book.isPinned,
+              onPressed: () =>
+                  ref.read(bookShelfProvider.notifier).setPinned(book.id, isPinned: !book.isPinned),
+            ),
             for (final (icon, label, action) in [
               (Icons.edit_outlined, l10n.renameBook, _rename),
               (Icons.delete_outline, l10n.removeBook, _remove),

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/chess/annotations.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/documents/document_files.dart';
@@ -571,10 +572,14 @@ void main() {
     });
   }
 
-  testWidgets('a book can be renamed and removed', (tester) async {
+  testWidgets('a book can be kept at the top, renamed and removed', (tester) async {
     await tester.startApp(onBoard: false);
     await tester.addBook();
     await tester.openScreen('Books');
+    await tester.tapAndSettle(find.byTooltip('More: My book'));
+    await tester.tapAndSettle(find.text('Keep at the top'));
+    expect(tester.container().read(bookShelfProvider).single.isPinned, isTrue);
+    expect(find.byIcon(Icons.push_pin), findsOneWidget);
     await tester.tapAndSettle(find.byTooltip('More: My book'));
     await tester.tapAndSettle(find.text('Rename'));
     await tester.enterText(find.byType(EditableText), 'Greco');

@@ -19,6 +19,7 @@ import 'package:rooklab/features/board/board_header.dart';
 import 'package:rooklab/features/board/drawing_controls.dart';
 import 'package:rooklab/features/board/engine_panel.dart';
 import 'package:rooklab/features/board/no_moves.dart';
+import 'package:rooklab/features/board/study_bar.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/marks/mark_settings.dart';
 import 'package:rooklab/marks/marks_on_board.dart';
@@ -146,10 +147,12 @@ class _BoardPanelState extends ConsumerState<BoardPanel> {
         },
         // The field and the buttons. The two never are together on a phone.
         controlsHeight: context.hasMouse ? 96 : 56,
-        moves: MoveList(
-          game: game,
-          onOpen: ref.read(boardControllerProvider.notifier).goTo,
-          placeholder: const NoMoves(),
+        moves: BelowStudyBar(
+          child: MoveList(
+            game: game,
+            onOpen: ref.read(boardControllerProvider.notifier).goTo,
+            placeholder: const NoMoves(),
+          ),
         ),
       ),
     );

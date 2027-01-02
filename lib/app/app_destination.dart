@@ -32,6 +32,9 @@ import 'package:rooklab/features/settings/marks_introduction.dart';
 import 'package:rooklab/features/settings/marks_screen.dart';
 import 'package:rooklab/features/settings/settings_part.dart';
 import 'package:rooklab/features/settings/settings_screen.dart';
+import 'package:rooklab/features/studies/studies_screen.dart';
+import 'package:rooklab/features/studies/study_screen.dart';
+import 'package:rooklab/features/studies/train_studies_screen.dart';
 import 'package:rooklab/features/training/mistakes_card.dart';
 import 'package:rooklab/features/training/new_set_screen.dart';
 import 'package:rooklab/features/training/own_games_progress.dart';
@@ -481,6 +484,33 @@ enum AppDestination {
         builder: (_, _) => const TrapsScreen(),
         routes: [
           GoRoute(path: ':name', builder: (_, state) => TrapScreen(state.pathParameters['name']!)),
+        ],
+      ),
+      GoRoute(
+        path: 'studies',
+        builder: (_, _) => const StudiesScreen(),
+        routes: [
+          GoRoute(
+            path: 'folder/:folder',
+            builder: (_, state) => StudiesScreen(
+              // Another folder is another page, with a search of its own.
+              key: ValueKey(state.uri.path),
+              folder: state.pathParameters['folder'],
+            ),
+          ),
+          GoRoute(
+            path: 'study/:study',
+            builder: (_, state) =>
+                StudyScreen(state.pathParameters['study']!, key: ValueKey(state.uri.path)),
+          ),
+          GoRoute(
+            path: 'train',
+            builder: (_, state) => TrainStudiesScreen(
+              key: ValueKey(state.uri),
+              studies: state.uri.queryParameters['studies']?.split(' '),
+              folder: state.uri.queryParameters['folder'],
+            ),
+          ),
         ],
       ),
       GoRoute(

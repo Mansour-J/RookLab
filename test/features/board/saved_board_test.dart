@@ -42,16 +42,18 @@ void main() {
         (variation, Side.white),
         (gameFrom('4k3/8/8/8/8/8/4P3/4K3 b - - 3 40', ['e8d7', 'e2e4']), Side.black),
       ]) {
-        final board = readBoard(writeBoard((game: game, orientation: orientation)));
+        final study = orientation == Side.black ? 'a study' : null;
+        final board = readBoard(writeBoard((game: game, orientation: orientation, study: study)));
         expect(writePgn(board.game), writePgn(game));
         expect(board.game.line, game.line);
         expect(board.game.path, game.path);
         expect(board.orientation, orientation);
+        expect(board.study, study);
       }
     });
 
     test('is a game or an exception, however damaged', () {
-      final text = writeBoard((game: _annotated.toEnd(), orientation: Side.black));
+      final text = writeBoard((game: _annotated.toEnd(), orientation: Side.black, study: null));
       final random = Random(1);
       var damaged = 0;
       for (var i = 0; i < 3000; i++) {

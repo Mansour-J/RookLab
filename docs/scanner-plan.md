@@ -42,6 +42,8 @@ They meet in a few places that exist from the first commit on. Changing one of t
 - `keepStudiesProvider` in `lib/studies/keep_studies.dart`: keeps positions or games as studies. `studiesProvider` has all
   of them.
 - `makeSheetProvider` in `lib/sheets/sheet.dart`: positions go in, and a PDF comes out.
+- `openSheetProvider` in `lib/sheets/open_sheet.dart`: positions go in, and the user sees the sheet, changes how it looks,
+  and saves it. This is what a button for a sheet should call.
 - The tables in the last step of `lib/storage/database.dart`. Until the release, that step may still change.
 
 ## Features
@@ -76,40 +78,42 @@ Left out: boards of wood with real pieces. Chessvision cannot read them either.
 - [ ] Which games of the user have this position
 - [ ] Open in Lichess or Chess.com. Look for videos about the opening on YouTube. Each only when the user presses it
 - [ ] Copy or share as FEN, and share as a picture: with the side to move, from either side
-- [ ] A sheet with exercises as PDF, from studies, puzzles, games or a PGN file: one to twelve diagrams on a page, with or
+- [x] A sheet with exercises as PDF, from puzzles, games or a PGN file: one to twelve diagrams on a page, with or
       without the names of the players, lines to write on, solutions at the end, and a text at the top and the bottom
+- [x] The same from studies and their folders
 - [ ] Leads from the board, the first page, and the dialog that loads a game
 
 ### Reader
 
 - [ ] Opens books as PDF, ePub and DjVu, beside the PGN files that are on the shelf already
-- [ ] Finds the diagrams page by page in the background, once for each book, while one reads. Goes on after a break
-- [ ] A tap on a diagram opens it on a board beside the page (phones: in front of it), with the engine, moves of one's own and
+- [x] Finds the diagrams page by page in the background, once for each book, while one reads. Goes on after a break
+- [x] A tap on a diagram opens it on a board beside the page (phones: in front of it), with the engine, moves of one's own and
       everything else that the board can do
-- [ ] Corrects a diagram, and remembers that
-- [ ] Notes on a diagram. Diagrams with a note look different
-- [ ] The documents: with the one read last at the top, search by title, pin, rename, remove
-- [ ] Goes on at the page where one stopped. Zoom, go to a page, contents of the book if it has any, light and dark
+- [x] Corrects a diagram, and remembers that
+- [x] Notes on a diagram. Diagrams with a note look different
+- [x] The documents: with the one read last at the top, search by title, pin, rename, remove
+- [x] Goes on at the page where one stopped. Zoom, go to a page, contents of the book if it has any, light and dark
 - [ ] Searches the diagrams of all books: by position, opening, phase of the game, and themes such as a doubled pawn or
       castling on opposite sides. A find opens the book at that page
 - [ ] Choose diagrams, and keep them as studies, as PGN or as a sheet with exercises, with their notes
 
 ### Studies
 
-- [ ] A study is a position or a game with variations, comments, arrows and marked squares
-- [ ] Folders within folders, tags, search, sorting, move, rename, delete with undo
-- [ ] The inbox has what was kept and not put anywhere yet
-- [ ] New from the starting position, a FEN, a PGN with one or many games, a picture, or the board
-- [ ] A game or variation becomes a study, and a variation becomes the main line
-- [ ] Works out a solution: with the depth, the number of answers and the length that the user chooses
-- [ ] Opening builder: adds the answers that people play most, and the user says what they play against each
-- [ ] Cards of three kinds. **Opening**: the user's moves in every position. **Tactic**: the line from the first position, one at
+- [x] A study is a position or a game with variations, comments, arrows and marked squares
+- [x] Folders within folders, tags, search, sorting, move, rename, delete with undo
+- [x] The inbox has what was kept and not put anywhere yet
+- [x] New from the starting position, a FEN, a PGN with one or many games, or the board
+- [ ] New from a picture, when the scanner can be opened
+- [x] A game or variation becomes a study, and a variation becomes the main line
+- [x] Works out a solution: with the depth, the number of answers and the length that the user chooses
+- [x] Opening builder: adds the answers that people play most, and the user says what they play against each
+- [x] Cards of three kinds. **Opening**: the user's moves in every position. **Tactic**: the line from the first position, one at
       random or all of them. **Goal**: play against the computer until the goal is reached, such as a won or an equal position
-- [ ] Cards come back when they are due, like the sets of spaced repetition, and are part of what Today says
-- [ ] Trains what is due, or the studies and folders that the user chooses, with hints
-- [ ] Games of one's own against the studies of openings: where one left them, and what the other side played that is not in there
-- [ ] Saved as PGN, one or several
-- [ ] Part of the backup
+- [x] Cards come back when they are due, like the sets of spaced repetition, and are part of what Today says
+- [x] Trains what is due, or the studies and folders that the user chooses, with hints
+- [x] Games of one's own against the studies of openings: where one left them, and what the other side played that is not in there
+- [x] Saved as PGN, one or several
+- [x] Part of the backup
 
 ### What RookLab had before
 

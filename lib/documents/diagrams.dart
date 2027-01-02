@@ -17,9 +17,6 @@ import 'package:rooklab/storage/document_table.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/storage/setting.dart';
 
-/// Which eyes these are. Better ones have a higher number, and look at every book again.
-const eyesVersion = 0;
-
 /// The diagrams of a book by their page, without those that the user says are none.
 final diagramsOnPagesProvider = NotifierProvider.autoDispose
     .family<DiagramsOnPages, Map<int, List<Diagram>>, String>(DiagramsOnPages.new);

@@ -89,6 +89,11 @@ class BookShelf extends Notifier<List<BookRow>> {
     _refresh();
   }
 
+  void setPinned(String id, {required bool isPinned}) {
+    _table.setPinned(id, isPinned: isPinned, now: DateTime.now());
+    _refresh();
+  }
+
   void delete(String id) {
     _table.delete(id);
     _refresh();
