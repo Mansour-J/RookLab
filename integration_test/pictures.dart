@@ -54,7 +54,10 @@ extension on WidgetTester {
   Future<void> waitFor(Finder finder) async {
     final time = Stopwatch()..start();
     while (finder.evaluate().isEmpty) {
-      if (time.elapsed > const Duration(seconds: 90)) fail('Nothing came: $finder');
+      if (time.elapsed > const Duration(seconds: 90)) {
+        final texts = widgetList<Text>(find.byType(Text)).map((text) => text.data).nonNulls;
+        fail('Nothing came: $finder. The page says: ${texts.join(' | ')}');
+      }
       await pump(const Duration(milliseconds: 200));
     }
     await pumpAndSettle();
@@ -65,6 +68,14 @@ extension on WidgetTester {
     await waitFor(find.byType(EditorBoard));
     return widget<EditorBoard>(find.byType(EditorBoard)).board.fen;
   }
+}
+
+final _isDesktop = Platform.isWindows || Platform.isMacOS || Platform.isLinux;
+
+/// Runs another program until it ends, and fails with what that says if something is wrong.
+Future<void> _run(String program, List<String> arguments) async {
+  final answer = await Process.run(program, arguments);
+  if (answer.exitCode != 0) fail('$program: ${answer.stdout}${answer.stderr}');
 }
 
 /// Has the program outside of the emulator do something.
@@ -102,6 +113,59 @@ void testPictures() {
     expect(await _channel.take(), isNull);
   });
 
+  testWidgets('pastes a picture that another program has copied', (tester) async {
+    final file = await _savePage();
+    if (Platform.isWindows) {
+      await _run('powershell', [
+        '-NoProfile',
+        '-STA',
+        '-Command',
+        'Add-Type -AssemblyName System.Windows.Forms, System.Drawing; '
+            "[Windows.Forms.Clipboard]::SetImage([Drawing.Image]::FromFile('${file.path}'))",
+      ]);
+    } else if (Platform.isMacOS) {
+      await _run('/usr/bin/osascript', [
+        '-e',
+        'set the clipboard to (read (POSIX file "${file.path}") as «class PNGf»)',
+      ]);
+    } else {
+      // It goes on in the background until somebody else copies something.
+      await Process.start('xclip', [
+        ...['-selection', 'clipboard', '-t', 'image/png', '-i'],
+        file.path,
+      ], mode: ProcessStartMode.detached);
+      await Future<void>.delayed(const Duration(seconds: 1));
+    }
+    await tester.openRookLab();
+    await tester.openAt(scanLocation);
+    await tester.tap(find.text('Paste a picture'));
+    expect(await tester.waitForBoard(), _drawn);
+  }, skip: !(_isDesktop && _isAlone));
+
+  testWidgets('opens the file that the user chooses', (tester) async {
+    final file = await _savePage();
+    await tester.openRookLab();
+    await tester.openAt(scanLocation);
+    // The user types the name when the window of the system is there.
+    final user = Platform.isWindows
+        ? _run('powershell', [
+            '-NoProfile',
+            '-Command',
+            'Start-Sleep 5; Add-Type -AssemblyName System.Windows.Forms; '
+                "[Windows.Forms.SendKeys]::SendWait('${file.path.replaceAll('~', '{~}')}{ENTER}')",
+          ])
+        : _run('bash', [
+            '-c',
+            // Typing letter by letter would complete the names of folders.
+            r'printf %s "$0" | xclip -selection clipboard > /dev/null 2>&1; '
+                'sleep 3; xdotool key ctrl+l; sleep 1; xdotool key ctrl+v; sleep 1; xdotool key Return',
+            file.path,
+          ]);
+    await tester.tap(find.text('Choose a picture'));
+    expect(await tester.waitForBoard(), _drawn);
+    await user;
+  }, skip: !((Platform.isWindows || Platform.isLinux) && _isAlone));
+
   testWidgets('scans the screens', (tester) async {
     expect(await _channel.captureScreens(), isNotEmpty);
   }, skip: !Platform.isWindows);
@@ -120,7 +184,8 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 \$form.Location = New-Object Drawing.Point 20, 20
 \$form.ClientSize = \$picture.Size
 \$form.BackgroundImage = \$picture
-\$form.Add_Shown({ \$form.SendToBack(); [Console]::WriteLine('ready') })
+\$form.TopMost = \$true
+\$form.Add_Shown({ [Console]::WriteLine('ready') })
 [Windows.Forms.Application]::Run(\$form)''',
     ]);
     // The file is in use until the program has ended, and RookLab gets the keyboard back then.
@@ -139,6 +204,9 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
         fail('The other program did not open. ${await problems}');
       },
     );
+    // In front of everything else, such as the console of CI, and behind RookLab.
+    _keepInFront(true);
+    addTearDown(() => _keepInFront(false));
     await Future<void>.delayed(const Duration(seconds: 1));
     await tester.openAt(scanLocation);
     await tester.tap(find.text('Scan the screen'));
@@ -153,8 +221,7 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
     if (Platform.isWindows) {
       _dropOnWindow(file.path);
     } else {
-      final user = await Process.run('python3', ['tool/drop_file.py', file.path]);
-      expect(user.exitCode, 0, reason: '${user.stdout}${user.stderr}');
+      await _run('python3', ['tool/drop_file.py', file.path]);
     }
     expect(await tester.waitForBoard(), _drawn);
   }, skip: !((Platform.isWindows || Platform.isLinux) && _isAlone));
@@ -164,8 +231,7 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
     await tester.openRookLab();
     // RookLab.app/Contents/MacOS/RookLab
     final app = File(Platform.resolvedExecutable).parent.parent.parent.path;
-    final answer = await Process.run('/usr/bin/open', ['-a', app, file.path]);
-    expect(answer.exitCode, 0, reason: '${answer.stdout}${answer.stderr}');
+    await _run('/usr/bin/open', ['-a', app, file.path]);
     expect(await tester.waitForBoard(), _drawn);
   }, skip: !(Platform.isMacOS && _isAlone));
 
@@ -214,48 +280,75 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
   }, skip: !(Platform.isAndroid && _isAlone));
 }
 
+final _kernel32 = DynamicLibrary.open('kernel32.dll');
+final _user32 = DynamicLibrary.open('user32.dll');
+
 /// Does what the Explorer does when somebody drops the file at [path] on the window.
 void _dropOnWindow(String path) {
-  final kernel = DynamicLibrary.open('kernel32.dll');
-  final user = DynamicLibrary.open('user32.dll');
-  final allocate = kernel
-      .lookupFunction<Pointer<Void> Function(Uint32, IntPtr), Pointer<Void> Function(int, int)>(
-        'GlobalAlloc',
-      );
-  final lock = kernel
-      .lookupFunction<
-        Pointer<Uint8> Function(Pointer<Void>),
-        Pointer<Uint8> Function(Pointer<Void>)
-      >('GlobalLock');
-  final unlock = kernel.lookupFunction<Int32 Function(Pointer<Void>), int Function(Pointer<Void>)>(
-    'GlobalUnlock',
-  );
-  final findWindow = user
-      .lookupFunction<
-        Pointer<Void> Function(Pointer<Uint16>, Pointer<Void>),
-        Pointer<Void> Function(Pointer<Uint16>, Pointer<Void>)
-      >('FindWindowW');
-  final post = user
+  final post = _user32
       .lookupFunction<
         Int32 Function(Pointer<Void>, Uint32, Pointer<Void>, IntPtr),
         int Function(Pointer<Void>, int, Pointer<Void>, int)
       >('PostMessageW');
-
-  // Memory that can be moved, full of zeros.
-  const kind = 0x42;
-  const window = 'FLUTTER_RUNNER_WIN32_WINDOW';
-  final name = lock(allocate(kind, (window.length + 1) * 2)).cast<Uint16>();
-  name.asTypedList(window.length).setAll(0, window.codeUnits);
   // What Windows calls DROPFILES: where the names begin, a place, and whether the names are in UTF-16. Two zeros end them.
   const header = 20;
-  final files = allocate(kind, header + (path.length + 2) * 2);
-  final content = lock(files);
-  content.cast<Uint32>()[0] = header;
-  content.cast<Uint32>()[4] = 1;
-  (content + header).cast<Uint16>().asTypedList(path.length).setAll(0, path.codeUnits);
-  unlock(files);
-  final owner = findWindow(name, nullptr);
-  expect(owner, isNot(nullptr));
+  final files = _allocate(header + (path.length + 2) * 2, (content) {
+    content.cast<Uint32>()[0] = header;
+    content.cast<Uint32>()[4] = 1;
+    (content + header).cast<Uint16>().asTypedList(path.length).setAll(0, path.codeUnits);
+  });
   const wmDropFiles = 0x233;
-  expect(post(owner, wmDropFiles, files, 0), isNot(0));
+  expect(post(_findWindow(), wmDropFiles, files, 0), isNot(0));
+}
+
+/// Keeps the window in front of all others, or no longer.
+void _keepInFront(bool isInFront) {
+  final setPosition = _user32
+      .lookupFunction<
+        Int32 Function(Pointer<Void>, IntPtr, Int32, Int32, Int32, Int32, Uint32),
+        int Function(Pointer<Void>, int, int, int, int, int, int)
+      >('SetWindowPos');
+  const topMost = -1;
+  const notTopMost = -2;
+  // It stays where it is, as large as it is, and does not get the keyboard.
+  const flags = 0x1 | 0x2 | 0x10;
+  expect(setPosition(_findWindow(), isInFront ? topMost : notTopMost, 0, 0, 0, 0, flags), isNot(0));
+}
+
+/// The window of RookLab.
+Pointer<Void> _findWindow() {
+  final find = _user32
+      .lookupFunction<
+        Pointer<Void> Function(Pointer<Void>, Pointer<Void>),
+        Pointer<Void> Function(Pointer<Void>, Pointer<Void>)
+      >('FindWindowW');
+  const kind = 'FLUTTER_RUNNER_WIN32_WINDOW';
+  // This memory does not move, so its address is what Windows calls a handle of it.
+  final name = _allocate(
+    (kind.length + 1) * 2,
+    (content) => content.cast<Uint16>().asTypedList(kind.length).setAll(0, kind.codeUnits),
+    canMove: false,
+  );
+  final window = find(name, nullptr);
+  expect(window, isNot(nullptr));
+  return window;
+}
+
+/// Memory full of zeros that Windows can take over, after [fill] has written into it.
+Pointer<Void> _allocate(int size, void Function(Pointer<Uint8>) fill, {bool canMove = true}) {
+  final allocate = _kernel32
+      .lookupFunction<Pointer<Void> Function(Uint32, IntPtr), Pointer<Void> Function(int, int)>(
+        'GlobalAlloc',
+      );
+  final lock = _kernel32
+      .lookupFunction<
+        Pointer<Uint8> Function(Pointer<Void>),
+        Pointer<Uint8> Function(Pointer<Void>)
+      >('GlobalLock');
+  final unlock = _kernel32
+      .lookupFunction<Int32 Function(Pointer<Void>), int Function(Pointer<Void>)>('GlobalUnlock');
+  final memory = allocate(canMove ? 0x42 : 0x40, size);
+  fill(lock(memory));
+  unlock(memory);
+  return memory;
 }
