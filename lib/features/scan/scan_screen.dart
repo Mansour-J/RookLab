@@ -129,9 +129,10 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
   });
 
   Future<void> _look(List<Picture> pictures, int turn) async {
+    final findBoards = ref.read(findBoardsProvider);
     final scanned = <ScannedPicture>[
       for (final picture in pictures)
-        (image: await imageOf(picture), boards: await ref.read(findBoardsProvider)(picture)),
+        (image: await imageOf(picture), boards: await findBoards(picture)),
     ];
     if (!mounted || turn != _turn) {
       for (final (:image, boards: _) in scanned) {
@@ -163,9 +164,10 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
   /// Looks again at the part of a picture that the user has marked.
   Future<void> _read(ScannedPicture picture, List<Offset> corners) async {
     final turn = ++_turn;
+    final findBoards = ref.read(findBoardsProvider);
     setState(() => _step = _Step.looking);
     final flat = await flatten(picture.image, corners);
-    final boards = await ref.read(findBoardsProvider)(flat);
+    final boards = await findBoards(flat);
     if (!mounted || turn != _turn) return;
     final board = boards.firstOrNull;
     _check(

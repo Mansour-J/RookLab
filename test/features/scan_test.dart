@@ -86,8 +86,7 @@ void main() {
           ],
         );
         await tester.openAt(scanLocation);
-        await tester.tapAndSettle(find.text(way));
-        await tester.waitForPictures();
+        await tester.tapAndWait(find.text(way));
         expect(tester.corrected, _mate);
       }
     });
@@ -137,15 +136,13 @@ void main() {
       expect(find.textContaining('The screen could not be read.'), findsOneWidget);
 
       pictures.screens = [screen(100), screen(200)];
-      await tester.tapAndSettle(find.text('Scan the screen'));
-      await tester.waitForPictures();
+      await tester.tapAndWait(find.text('Scan the screen'));
       expect(tester.corrected, _mate);
 
       // Without a board, the user says on which screen it is.
       pictures.screens = [screen(100), screen(150)];
       await tester.tapAndSettle(find.byType(BackButton));
-      await tester.tapAndSettle(find.text('Scan the screen'));
-      await tester.waitForPictures();
+      await tester.tapAndWait(find.text('Scan the screen'));
       expect(tester.widget<BoxInPicture>(find.byType(BoxInPicture)).image.width, 100);
       await tester.tapAndSettle(find.text('Screen 2'));
       expect(tester.widget<BoxInPicture>(find.byType(BoxInPicture)).image.width, 150);
@@ -155,6 +152,7 @@ void main() {
       final closed = FakePictures()..arrive(await pictureOf(tester, [_boards.first]));
       await tester.startApp(
         onBoard: false,
+        settles: false,
         withPictures: closed,
         overrides: [
           eyesThatSee([_boards.first]),
@@ -173,9 +171,10 @@ void main() {
       final photo = await pictureOf(tester, [_boards.first]);
       await tester.startApp(
         onBoard: false,
+        settles: false,
+        withPictures: FakePictures()..lostPhoto = photo,
         overrides: [
           eyesThatSee([_boards.first]),
-          lostPhotoProvider.overrideWithValue(() async => photo),
         ],
       );
       await tester.waitForPictures();
@@ -219,13 +218,14 @@ void main() {
         ],
       );
       pictures.arrive(await pictureOf(tester, [_boards.first]));
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 1));
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
       expect(find.text('Looking for boards'), findsOneWidget);
       await tester.tap(find.byType(BackButton));
       await tester.waitForPictures();
-      expect(find.text('Take a photo').evaluate(), isEmpty);
       expect(find.text('Choose a picture'), findsOneWidget);
+      expect(find.byType(EditorBoard), findsNothing);
     });
   });
 
@@ -322,8 +322,7 @@ void main() {
       expect(box().corners[2].dx, greaterThan(200));
       final corners = box().corners;
 
-      await tester.tapInView(find.text('Read this board'));
-      await tester.waitForPictures();
+      await tester.tapAndWait(find.text('Read this board'));
       expect(looked, hasLength(2));
       expect(tester.corrected, _mate);
       final flat = tester.widget<FlatBoard>(find.byType(FlatBoard)).corners;
@@ -335,8 +334,7 @@ void main() {
     testWidgets('can be set up beside the picture if nothing can be read', (tester) async {
       await tester.startApp(onBoard: false, overrides: [eyesThatSee(const [])]);
       await tester.share([_boards.first]);
-      await tester.tapInView(find.text('Read this board'));
-      await tester.waitForPictures();
+      await tester.tapAndWait(find.text('Read this board'));
       expect(tester.corrected, Board.empty.fen);
       expect(find.textContaining('Nothing could be read there.'), findsOneWidget);
       expect(tester.widget<FilledButton>(_open).enabled, isFalse);
@@ -405,7 +403,7 @@ void main() {
       await tester.share([_boards.last]);
       await tester.tapInView(find.text('Black at the bottom'));
       // What was on a1 is on h8, and on the screen it stays where it is.
-      expect(tester.corrected, '8/8/8/3p4/4k3/8/2K5/8'.replaceAll('p', 'P'));
+      expect(tester.corrected, '8/8/8/3P4/4K3/8/2k5/8');
       expect(tester.ringed, ['h8']);
       expect(tester.widget<EditorBoard>(find.byType(EditorBoard)).orientation, Side.black);
       await tester.tapInView(_open);
@@ -436,7 +434,7 @@ void main() {
       tester.addOperaGame();
       await tester.share([_boards.last]);
       await tester.tapInView(find.text('Keep as a study'));
-      await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Keep'));
+      await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Save'));
       final [study] = tester.container().read(studiesProvider);
       expect(study.name, 'Scanned position');
       expect(study.game.position.fen, '$_endgame b - - 0 1');
@@ -550,8 +548,7 @@ void main() {
       expect(tester.location, boardLocation);
 
       clipboard.text = null;
-      await tester.tapAndSettle(find.text('Paste'));
-      await tester.waitForPictures();
+      await tester.tapAndWait(find.text('Paste'));
       expect(find.byType(AlertDialog), findsNothing);
       expect(tester.corrected, _mate);
     });

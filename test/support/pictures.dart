@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show Element;
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/pictures/picture_channel.dart';
@@ -16,6 +17,9 @@ class FakePictures implements PictureChannel {
   Uint8List? clipboard;
 
   List<Picture> screens = const [];
+
+  /// What was taken while the app was closed.
+  Uint8List? lostPhoto;
 
   /// What the user has given to other apps, by the name of the file.
   final shared = <String, Uint8List>{};
@@ -150,6 +154,14 @@ Override eyesThatSee(
 );
 
 extension PictureTester on WidgetTester {
+  /// Taps something that leads to a picture.
+  Future<void> tapAndWait(FinderBase<Element> finder) async {
+    await ensureVisible(finder);
+    await pumpAndSettle();
+    await tap(finder);
+    await waitForPictures();
+  }
+
   /// Pictures are decoded in real time, which stands still in a test otherwise.
   Future<void> waitForPictures() async {
     for (var i = 0; i < 12; i++) {
