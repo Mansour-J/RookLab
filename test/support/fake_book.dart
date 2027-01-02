@@ -183,3 +183,6 @@ class FakeLibrary {
   /// The book that is open.
   FakeBook get _open => books.values.firstWhere((book) => !book.isClosed);
 }
+
+/// Other eyes than those of the book.
+Override findBoardsOf(FindBoards find) => findBoardsProvider.overrideWithValue(find);
