@@ -38,11 +38,13 @@ class AppShell extends StatefulWidget {
     ['games' || 'training', ..., 'insights', _, _] => true,
     ['training', 'games', 'finding', _, _] => true,
     ['training', 'puzzles' || 'streak' || 'storm' || 'today' || 'openings', ...] => true,
+    ['training', 'scan'] => true,
     ['training', 'games', 'mistakes'] => true,
     ['training', 'games', 'own', ..., 'puzzle'] => true,
     ['training', 'repertoire' || 'traps', _, ...] => true,
     ['training', 'progress', 'puzzles'] => true,
     ['training', 'woodpecker' || 'spaced', _, 'train' || 'more'] => true,
+    ['training', 'studies', 'train'] => true,
     ['books', _, _] => true,
     _ => false,
   };
@@ -58,6 +60,7 @@ class AppShell extends StatefulWidget {
     ['training', 'traps', _] => true,
     ['training', 'progress', 'puzzles'] => true,
     ['training', 'woodpecker' || 'spaced', _, 'train' || 'more'] => true,
+    ['training', 'studies', 'train'] => true,
     _ => false,
   };
 

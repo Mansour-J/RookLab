@@ -28,7 +28,7 @@
   <div class="hero">
     <div class="wrap">
       <h1>Privacy</h1>
-      <p>This is the privacy policy of the RookLab app, on every system it runs on, and of this site. It is from 2 January 2027.</p>
+      <p>This is the privacy policy of the RookLab app, on every system it runs on, and of this site. It is from 3 January 2027.</p>
     </div>
   </div>
 
@@ -37,6 +37,7 @@
 
     <h2>What stays on your device</h2>
     <p>Your games, notes, analyses, puzzles, results and settings are saved on your device only. The analysis of your games happens there too. The statistics say for example that you have solved a puzzle, but not which one. You can delete games and players in the app, and everything by deleting the app. On Windows and Linux, the folder with its data stays until you delete it.</p>
+    <p>After version 1.15.1, RookLab can read a chess diagram from a photo, a picture, the clipboard, your screen or a book. <b>That happens on your device only, and no picture is sent to anybody.</b> The app uses the camera, a picture, the clipboard or the screen only when you press the button for it, or when you give it a picture yourself, for example from another app. It does not keep the picture, only the position if you keep that. It makes a copy of a book that you add, to open it again, and deletes that after you remove the book. A backup has your notes and the diagrams, but not the books themselves.</p>
     <p>You can save a backup to a file. Where that file goes is up to you. If the backup of your Android or Apple device is switched on, the data of the app can be part of it, as with other apps.</p>
 
     <h2>When the app uses the internet</h2>
@@ -56,6 +57,7 @@
     <ul>
       <li><b>Your visits:</b> <span data-event="app:visit_start days_of_use">when you open the app, and for about how long you have had it: less than a day, a week or a month, or longer</span>; <span data-event="app:visit_continue minutes">and when you have been in it for 1, 5, 15 and 60 minutes</span>.</li>
       <li><b>What you use:</b> <span data-event="app:area_use area">which parts of the app, such as the board, the puzzles or the books</span>.</li>
+      <li><b>Scanned boards:</b> <span data-event="scan:picture_read boards">how many boards were found in a picture</span>, <span data-event="scan:position_use corrections">and on about how many squares you have corrected one before you used it</span>. Never the picture or the position.</li>
       <li><b>Your own games:</b> <span data-event="games:source_add source">that you have added games, and whether they are from Lichess, Chess.com or a file</span>; <span data-event="games:player_claim source">that you have said which player you are, on one of these sites or in a file, but not the name</span>; <span data-event="games:analysis_finish games">when the first, the tenth and the hundredth game are analysed</span>; <span data-event="games:report_open is_own">that you open the report on a game, and whether you played it yourself</span>; <span data-event="games:practice_start">and that you practise the mistakes in it</span>.</li>
       <li><b>Games against the computer:</b> <span data-event="play:game_start opponent opponent_level start has_clock">when one begins, against which opponent, how strong it is, whether you play with a clock, and whether from the usual position, one of Chess960 or another</span>; <span data-event="play:game_finish opponent opponent_level result moves">and when it is over or you leave it, how it has ended, and about how many moves it had</span>.</li>
       <li><b>Exercises:</b> <span data-event="training:exercise_finish kind is_solved level place">of which kind they are, about how difficult, whether you have solved them, and whether they were in the training or in a report</span>; <span data-event="training:run_finish kind score end">in Puzzle Streak and Puzzle Storm, about how many puzzles you have solved, and why the run is over</span>; <span data-event="training:cycle_finish cycle">and in Woodpecker, that you are through a set, and for which time</span>.</li>

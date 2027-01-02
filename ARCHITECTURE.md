@@ -16,16 +16,26 @@ lib/
                    the opponents, hints
     training/      puzzles, puzzles from the user's games, Streak and Storm, Woodpecker, spaced repetition,
                    repeating mistakes and openings, traps, progress
-    books/         PGN files to read: the shelf, the contents of a book, the reader
+    books/         books to read: the shelf, PGN files with the moves on a board, and pages with diagrams beside it
+    scan/          finding a board in a picture, and correcting it
     settings/      the Settings screen
+    sheet/         choosing how a sheet with exercises looks, and saving it
+    studies/       what the user keeps: the list with its folders, a study, training them
+  studies/         positions and games that the user keeps, in folders, and working out their solution
   exercises/       pages on which the user has to find a move, and what to say about moves. Shared by features
   own_puzzles/     puzzles from analysed games: finding them, and what the user has decided about them
   training/        what can be trained, when it comes back, and how it went
   library/         the games that are kept, analysing them, and what follows from an analysis
+  documents/       books as PDF, ePub and DjVu: reading the files, where they are kept, and the diagrams in them
   notation/        chess in words and signs: the move list, scores, titles, the evaluation bar, and the dialog
                    that reads a game or a position
   marks/           what is pointed out on a board, such as pins and passed pawns: finding it, naming it, and
                    where the user wants to see it
+  scanner/         finding chessboards in a picture, and reading them. Nothing leaves the device for that
+  pictures/        getting pictures from the system and giving it some: clipboard, camera, other apps, the screen
+  setup/           setting up a position by hand, or correcting one
+  share/           giving a position to other people, apps and sites
+  sheets/          exercises on paper: where everything is on a page, the same on the screen and in a PDF
   chessboard/      the board, how it looks, and the layout of a board with a panel
   downloads/       what is not part of the app: getting it, asking for it, deleting it
   updates/         a new version of the app itself: finding it, checking it, putting it in place
@@ -43,6 +53,7 @@ lib/
   storage/         what is kept on the device
   l10n/            the texts, in .arb files
 assets/maia/       the network. Not in the build: the app downloads it from here
+assets/scanner/    the networks that read chessboards, made by tool/scanner
 assets/sounds/     our own sounds, made by tool/make_sounds.dart, and four sets from Lichess
 assets/training/   puzzles and the opening book
 test/              follows the structure of lib
@@ -69,6 +80,7 @@ Stockfish.
 | `storage` | Flutter, Riverpod, `chess`, the plugins it wraps, among them file_selector |
 | `signals` | Flutter, Riverpod, flutter_soloud, `storage` |
 | `chessboard` | `chess`, `design`, `signals`, `storage`, chessground, Riverpod |
+| `documents` | archive, clock, crypto, dartchess, ffi, Flutter, html, path_provider, pdfium_flutter, Riverpod, `chess`, `scanner`, `storage` |
 | `downloads` | crypto, path_provider, Material, Riverpod, `l10n`, `online` |
 | `updates` | crypto, path_provider, Flutter, Riverpod, `online` |
 | `engine` | dartchess, multistockfish, Riverpod, `downloads`, `storage` |
@@ -76,12 +88,18 @@ Stockfish.
 | `bots` | dartchess, Riverpod, `maia` |
 | `online` | dartchess, clock, Flutter, Riverpod, `chess`, `storage` |
 | `library` | clock, dartchess, Riverpod, sqlite3, `chess`, `downloads`, `engine`, `online`, `storage` |
-| `training` | dartchess, Flutter, Riverpod, `chess`, `downloads`, `library`, `storage` |
+| `studies` | clock, dartchess, Riverpod, `chess`, `engine`, `storage` |
+| `training` | dartchess, Flutter, Riverpod, `chess`, `downloads`, `library`, `storage`, `studies` |
 | `insights` | dartchess, Riverpod, `chess`, `engine`, `library`, `storage`, `training` |
 | `statistics` | clock, Flutter, Riverpod, `bots`, `design`, `downloads`, `online`, `storage`, `training`, `updates` |
 | `own_puzzles` | dartchess, Riverpod, `chess`, `downloads`, `engine`, `insights`, `library`, `online`, `storage`, `training` |
 | `notation` | dartchess, Flutter, Material, `chess`, `design`, `engine`, `l10n` |
 | `marks` | dartchess, Flutter, Material, Riverpod, `chess`, `chessboard`, `downloads`, `engine`, `insights`, `l10n`, `notation`, `storage` |
+| `scanner` | dartchess, Flutter, Riverpod, `chess` |
+| `pictures` | file_selector, image_picker, Flutter, Riverpod, `scanner` |
+| `setup` | dartchess, Flutter, Material, Riverpod, `chess`, `chessboard`, `design`, `l10n`, `notation` |
+| `share` | chessground, dartchess, Flutter, Material, Riverpod, `chess`, `chessboard`, `design`, `l10n`, `notation`, `pictures`, `storage`, `training`, `updates` |
+| `sheets` | dartchess, Flutter, Riverpod, pdf, path_parsing, `chess`, `chessboard`, `l10n`, `notation`, `storage` |
 | `exercises` | everything that `features` may use, except `storage` |
 | `features/*` | all of the above and `l10n`, but **not another feature** |
 | `app` | everything |
@@ -731,6 +749,130 @@ two analyses or two devices is one, and keeps its decisions and results. When a 
 puzzles without either can disappear. When a game is deleted, its puzzles are hidden at once and deleted at the
 next start, because the user can take the deletion back.
 
+## Studies
+
+A study is one game: a position or a whole game, with its variations, comments, arrows and marked squares. `Studies` keeps
+it as PGN, and reads that only when somebody opens it, because there can be thousands. A study without a folder is in the
+inbox. Folders are in folders, and `Folders` deletes one together with everything in it, which can be undone.
+
+**On the board** a study is open and not a copy of it. `BoardController` writes every change into the study whose identifier
+is in `BoardState.study`, with nothing to save. Undo knows to which study an earlier game belonged, so going back never
+writes one study into another.
+
+**Cards** are what a study asks when it is trained, and `CardKind` says which:
+
+| Kind | One card for | Asks |
+| --- | --- | --- |
+| `opening` | each position in which the user is to move | the move. A repertoire does the same |
+| `lines` | each line from the first position to its end | the moves of the user along it |
+| `oneLine` | the whole study | the same, along a line that is chosen by chance each time |
+| `goal` | the whole study | to play against Stockfish until a goal is reached, such as a mate in ten or a position that is still equal |
+
+`studyCardsProvider` works out the cards from the game and keeps only how they went, under a name that comes from the
+position. So a card keeps its progress when something else in the study changes, and disappears with its move. They come
+back after the same intervals as spaced repetition, and Today counts them.
+
+In `GoalExercise`, nobody has to find the only move. A goal is missed when the winning chances fall below a limit, which is
+lower than the one for having reached it. So a small mistake can be made up for.
+
+**Solutions** come from `Solver`. It looks at all first moves before any second one, so that the variations are about as
+long as each other if it has to stop: after 250 positions, or when the user has seen enough. It always ends with a move of
+the side that has to find them.
+
+**Openings** in a study are compared with the book and with the games of the user like a repertoire, by the same code:
+`studyCoverageProvider` says which answers are missing, and `openingStudiesProvider` lets the report on a game and the page
+of a study say where a game has left it.
+
+## Boards in pictures
+
+`openPictureProvider` shows the page that scans a picture, from anywhere in the app. A picture comes there in these ways:
+
+| From | Where | How |
+| --- | --- | --- |
+| The camera | phones | `takePhotoProvider`, with the camera app of the system |
+| A file or the photos | everywhere | `choosePictureProvider`, with the dialog of the system |
+| The clipboard | everywhere | `PictureChannel.paste` |
+| The screen | Windows | `PictureChannel.captureScreens` |
+| Another app | phones and macOS | `PictureChannel.listen` and `take` |
+| A file that is dropped on the window | computers | the same |
+
+`PictureReceiver` is around the whole app. It hears when another app or the user gives us a picture, and asks the channel for
+it once at the start, because the app may have been opened with one.
+
+1. `Picture.read` makes plain pixels of the file, and `findBoardsProvider` finds the boards.
+2. With several boards, the user chooses one, or keeps several of them as studies at once. Without any, they draw a box
+   around one. `flatten` makes a picture of its own of what is in that box, as if seen from above, and the eyes look at that
+   once more.
+3. `CheckBoard` shows the board beside its place in the picture. `toCorners` takes the picture of a board at any angle to a
+   square, so that both can be compared square by square. Squares that the eyes are not sure of have a ring in both.
+4. Only a position that can occur in chess can be used.
+
+A `ScannedBoard` is one board of a picture with its `BoardDraft`, which is what the user has made of it so far. So what was
+corrected stays that way while they look at the other boards, and when several are kept at once. Whatever goes wrong while
+RookLab looks, and eyes that do not answer within a minute, end in a message, and the boards that were there before stay.
+
+`correctBoardProvider` shows the last two steps to somebody who has found a board elsewhere, such as in a book.
+
+Nothing of a picture is kept. Where a system makes a copy for us, that is deleted as soon as it is read.
+
+`showShareDialog` does the opposite: it gives a position away as a picture, as FEN, or to Lichess or Chess.com. `PositionPicture`
+draws the same on the screen and in the file, with the largest pieces that we have and not those of the screen.
+
+## Sheets with exercises
+
+`openSheetProvider` shows the page on which a sheet is made, from anywhere in the app. It gets the exercises as games:
+the first position is the exercise, and the moves are its solution.
+
+1. `layOutSheet` works out what is where, and returns pages. A `SheetPage` is a list of what is on it: texts, lines, boxes
+   and pieces, each with its place in points from the top left corner.
+2. `SheetPainter` draws these on the screen, and `writeSheet` writes them into a PDF. Because both only follow the list,
+   the preview is always what comes out of the printer.
+
+To break the lines, the layout has to know how wide each word is. `SheetFonts` reads that from our own fonts, which also
+become part of the PDF. They have the Latin letters of most European languages. A word with other signs, such as a name in
+Russian or Chinese, is drawn by the system into a picture, and the layout is done once more with its width.
+
+The pieces are shapes and not pictures, so they are sharp on every printer. White ones are white with a black outline,
+and the dark squares are light grey, to save ink and to leave room for notes.
+
+## Boards in pictures
+
+`findBoardsProvider` gets a picture and gives back the boards in it. `Eyes` looks for them in an isolate that stays alive,
+one picture after the other, with three small networks:
+
+1. **Find** sees the whole picture, at most 384 pixels wide and high. For each place of 8 x 8 pixels it says whether the
+   middle of a board is there, and about where its corners are. So it finds many boards at once, also turned ones.
+2. **Straighten** sees one of these boards, drawn as if from straight above, and says how far each corner is off. That is
+   done two to four times, until the corners stay where they are, mostly within a few hundredths of a square. A board that
+   stands on its corner looks to the first network like a smaller one that does not. So if nothing comes of a place, `Eyes`
+   tries it once more, turned by an eighth.
+3. **Read** sees the board as if from straight above, with 32 pixels for each square and a margin for the coordinates. Its
+   squares look at each other before it says what is on them: whether a shape is a bishop or a pawn is easier to tell next
+   to the other pieces. It also says which squares are marked, who is at the bottom, whether the picture is on its side,
+   and whether this is a board at all.
+
+`lib/scanner/understand.dart` makes pieces of these scores:
+
+- **Squares that look alike decide together.** In one picture, all white knights are mostly the same drawing. So the scores
+  of a square become a mean with those of the squares that look most like it, on all boards of the picture.
+- **Sense for chess.** A side has one king and at most eight pawns, and pawns are never on the first and the last rank. What
+  is rare but legal, such as a second queen or no king, costs so little that it only matters when the network is not sure.
+- `certainty` is how likely the piece is, as the mean of the chance with and without the sense for chess. So a square on
+  which only the rules decide is not sure.
+
+If a square of a board has a certainty under 0.8, `Eyes` looks at the board from two more places, a bit larger and a bit
+smaller, and takes all three together. Whose turn it is follows from two marked squares, if that fits.
+
+`lib/scanner/network.dart` runs the networks, with four numbers at a time. `tool/scanner/eyes.py` does the same as
+`Eyes`, to measure it with thousands of pictures. Both must draw a board from above in exactly the same way, or the
+numbers mean nothing.
+
+The networks learn from pictures that `tool/scanner` draws, and nobody has to collect any: websites, pages of books,
+photos of both, and things that only look like a board. Some sets of pieces, boards, fonts and prints are kept out of
+that, to measure with. `eyesVersion` goes up with each new file, and with new rules that read the same
+picture differently, so that the reader looks at its books again.
+[The plan of the scanner](docs/scanner-plan.md) has the numbers.
+
 ## The rules of chess
 
 dartchess decides everything that follows from a single position: legal moves, check, mate, stalemate
@@ -971,6 +1113,17 @@ network. Its few kinds of layers are fewer than 400 lines of Dart. `test/maia` c
 authors' program gives. The code is under the AGPL-3.0, which the GPL-3.0 allows combining with. *Reconsider* if
 we want a second or a much larger network.
 
+### Networks of our own that read chessboards
+
+A network of somebody else would need a runtime such as ONNX, with native code for each platform, and a licence that goes
+with the GPL for itself and for the pictures it has learnt from. What is needed is small: a board is flat and has 64
+squares. Ours have about 2.6 million numbers, are a file of less than 3 MB, and run in our own Dart code like Maia does,
+on every system and without a connection. We did not compare them with others.
+
+They learn only from pictures that are drawn, so all of the truth is known, and nobody's pictures are in the repository.
+The price is that the drawings must be as varied as the world is. What they do not show, the networks do not know.
+*Reconsider* if users send us pictures that it often gets wrong, and they cannot be drawn.
+
 ### Characters that bend Maia
 
 A character could also be an engine with odd values, such as one that overrates its queen. But an engine that is
@@ -1026,6 +1179,69 @@ what waits, and try again. *Reconsider* if we want more than counting, or if Pos
 It plays short sounds without delay on all five platforms, several at once, and lets the audio device rest
 when nothing is heard. `audioplayers` needs GStreamer on Linux, and `sound_effect`, which Lichess uses, is
 only for phones. We build it without the formats we do not need.
+
+### PDFium for PDFs, without a viewer
+
+Nothing else that is free draws every PDF on all five systems: Chrome uses it too. `pdfium_flutter` brings PDFium 158.0.8125
+as a finished library, which is downloaded while the app is built. It needs the systems that we need anyway, iOS 15 and
+macOS 12.
+
+- For Android, Linux and Windows it is from [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries), and for iOS and
+  macOS from [pdfium-xcframework](https://github.com/espresso3389/pdfium-xcframework), both on GitHub.
+- The SHA-256 of each file is in the package, which `pubspec.lock` holds to a checksum of its own. The build stops if a file
+  has another one: in `hook/build.dart` of `pdfium_dart`, and on iOS and macOS in `Package.swift` or the podspec.
+- In the app it has 6.6 MB on Android with arm64 and 4.3 MB with arm32, 7.0 MB on iOS, and 15.2 MB on macOS, where it is made for
+  two kinds of processors. Packed, as people download it, that is between 2.7 and 3.8 MB for Android, Linux and Windows.
+- Those for 64-bit Android are made for pages of 16 KB, as Google Play wants: `readelf -lW` says 0x4000 for each LOAD segment,
+  as for all other libraries in the app. The one for arm32 has 0x1000. Devices with larger pages have only 64 bits.
+
+`pdfrx` from the same author has a viewer on top of that, but we need one for DjVu as well, with diagrams that can be
+tapped. It would also bring packages that open links and get files from the internet, and the contents of some damaged
+files would keep it busy for ever. What we use of PDFium is about twenty functions, all in `pdf_pages.dart`.
+
+### DjVu, read by our own code
+
+DjVuLibre is the only complete library for this format, and its licence goes with ours. But nobody offers it ready for all
+five systems, so we would have to build it for each. It is written in C++, where a damaged file can do more than fail, as
+[CVE-2025-53367](https://nvd.nist.gov/vuln/detail/CVE-2025-53367) has shown. So `lib/documents/djvu` reads these files in
+Dart, in the same isolate as PDFium. It was written from the public
+[specification](https://www.epapyrus.jp/docs/techinfo/DjVu3Spec.pdf). Where that leaves something open or has a misprint, we
+do what gives the same pixels as DjVuLibre.
+
+| File | What it reads |
+| --- | --- |
+| `djvu_file.dart` | the parts of a file, and where they are |
+| `zp_decoder.dart` | the bits of everything that is packed (ZP) |
+| `bzz.dart` | texts (BZZ) |
+| `jb2.dart` | ink in black and white, and the letters that several pages share (JB2) |
+| `wavelet_picture.dart` | paper, photos and the colours of the ink (IW44) |
+| `djvu_page.dart` | puts these together in the size that is wanted |
+
+- Masks and pictures have the same pixels as in DjVuLibre 3.5.28, and two checksums in `test/documents/djvu_test.dart` hold
+  them to that. Where a layer has fewer points than the page, ours are stretched in a slightly different way.
+- Pictures that are narrower or lower than about 110 points differ: there, DjVuLibre does not follow the specification,
+  and is further from the original.
+- A file says how large everything is, and a few bytes can stand for millions of points. So each step counts what it costs,
+  and ends with the message about a damaged file when that is more than any book needs.
+- Not supported, because hardly any file has it: masks packed as a fax (`Smmr`), layers packed as JPEG (`BGjp`, `FGjp`), and
+  books whose pages are in files of their own. Such pages stay empty, and such a book is not opened.
+
+### archive and html for ePub
+
+An ePub is a zip file with web pages. `archive` is the usual package to unzip, and `html` from the Dart team reads pages
+that are not quite right, as browsers do. What is in them becomes our own widgets. A web view would run scripts, load
+things from the internet, and is not there on every system.
+
+### pdf for sheets, and our own layout
+
+The `pdf` package writes the file: pages, lines, shapes, and only those letters of a font that are used. It is Dart, so it
+is the same on all systems and needs no device in a test. We do not use its widgets. They could not be shown on the
+screen without another package, which renders the finished PDF, and comes with a library for each system. Our layout
+is a few hundred lines, and the preview follows every change at once. `path_parsing` reads the shapes of the pieces for
+the screen. The `pdf` package needs it anyway.
+
+Each system would print for us in its own way, and that would be code for five of them. Everybody has a program that prints
+a PDF, and it can be sent to a whole class. *Reconsider* if people ask for a button that prints.
 
 ### A font for the pieces in moves
 
@@ -1088,6 +1304,30 @@ and not ten.
 file_selector asks where to save a file on desktops, but not on phones. The plugins that do bring much more
 than that. The few lines in `MainActivity.kt` and `AppDelegate.swift` use the dialogs of the systems, which
 need no permission.
+
+### Our own channel for pictures, and image_picker for the camera
+
+The clipboard of Flutter knows only text. There are packages for pictures on the clipboard, for dropping files and for
+sharing, but together they would bring three more sets of native code, and each has gaps, such as no copying on Linux. All
+of it is about a hundred lines for each system, in `Pictures.kt`, `AppDelegate.swift`, `MainFlutterWindow.swift`,
+`pictures.cpp` and `pictures.cc`. Every system says the same with it: here is a file, or here is its content.
+
+For the camera and the photos there is `image_picker` from the Flutter team. It opens the apps of the system, so we need
+no permission for the camera, and see only the photo that the user chooses. It also brings back a photo that was taken while
+Android had closed our app.
+
+On Windows, a program can read the screen without asking, and leave its own window out. macOS and Linux want the user
+to allow it in the settings first, or ask with a dialog each time, and phones do not let an app do it in this way. A
+screenshot that is pasted or shared does the same there.
+
+Android starts a small activity of its own for a picture that is shared with us, and not the one of the app. Otherwise
+the app could run twice, once in the other app, and both would write to the same files. Any app can start that activity with
+anything, so it hands on what it gets without looking at it, and the app says so if it cannot be read.
+
+`integration_test/pictures.dart` tries all of this on the real systems. What another program or the user does there comes from
+`tool/android_user.py` on an emulator of Android, from `tool/drop_file.py` on Linux, and from the system itself on Windows and
+macOS. That opens windows and moves the mouse, so it only happens with `--dart-define=ALONE=true`, as in CI. On Windows the
+test also keeps what RookLab and Windows itself take of the screen in `build/screens`, and CI offers both when it fails.
 
 ### The runners remember the window
 

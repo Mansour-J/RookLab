@@ -13,6 +13,7 @@ import 'package:rooklab/storage/people_table.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/storage/repertoire_table.dart';
 import 'package:rooklab/storage/spaced_table.dart';
+import 'package:rooklab/storage/study_table.dart';
 import 'package:rooklab/storage/woodpecker_table.dart';
 import 'package:rooklab/training/puzzles.dart';
 import 'package:rooklab/training/woodpecker.dart';
@@ -524,6 +525,94 @@ void main() {
     expect(readAll(here), all);
     await there.backup.restore(fromHere);
     expect(readAll(there), all);
+  });
+
+  test('puts studies and folders together, and keeps what was changed or deleted later', () async {
+    final here = await _Device.make();
+    final there = await _Device.make();
+    DateTime at(int time) => DateTime.fromMillisecondsSinceEpoch(time);
+    void save(_Device device, String id, String name, int time) => StudyTable(device.database)
+        .save((
+          id: id,
+          folder: 'folder',
+          name: name,
+          side: 'white',
+          pgn: '1. e4 *',
+          tags: 'one\ntwo',
+          cards: null,
+          goal: null,
+          addedAt: at(1),
+          openedAt: null,
+        ), now: at(time));
+    save(here, 'older here', 'here', 1);
+    save(there, 'older here', 'there', 2);
+    save(here, 'newer here', 'here', 2);
+    save(there, 'newer here', 'there', 1);
+    save(here, 'deleted there', 'here', 1);
+    save(there, 'deleted there', 'there', 1);
+    StudyTable(there.database).delete('deleted there', now: at(2));
+    save(there, 'only there', 'there', 1);
+    StudyTable(here.database)
+      ..saveFolder((id: 'folder', parent: null, name: 'Here'), now: at(2))
+      ..saveFolder((id: 'gone', parent: null, name: 'Gone'), now: at(1));
+    StudyTable(there.database)
+      ..saveFolder((id: 'folder', parent: null, name: 'There'), now: at(1))
+      ..saveFolder((id: 'gone', parent: null, name: 'Gone'), now: at(1))
+      ..deleteFolder('gone', now: at(2));
+    for (final (device, time) in [(here, 5), (there, 5), (there, 6)]) {
+      device.database.execute(
+        "INSERT INTO study_log (study_id, card, event, done_at) VALUES ('only there', '', 'solved', ?)",
+        [time],
+      );
+    }
+
+    void check(_Device device) {
+      final table = StudyTable(device.database);
+      expect(
+        {for (final row in table.readAll()) row.id: row.name},
+        {'older here': 'there', 'newer here': 'here', 'only there': 'there'},
+      );
+      expect(table.readAll().first.tags, 'one\ntwo');
+      expect(table.readFolders(), [(id: 'folder', parent: null, name: 'Here')]);
+      expect(device.database.select('SELECT done_at FROM study_log ORDER BY done_at').rows, [
+        [5],
+        [6],
+      ]);
+    }
+
+    final fromHere = here.backup.make();
+    await here.backup.restore(there.backup.make());
+    check(here);
+    await there.backup.restore(fromHere);
+    check(there);
+  });
+
+  test('brings the diagrams and notes of a book', () async {
+    final here = await _Device.make();
+    final there = await _Device.make();
+    void add(_Device device, {required String? note, required int time}) {
+      device.database
+        ..execute(
+          'INSERT INTO documents (id, title, format, pages, place, added_at, changed_at) '
+          "VALUES ('book', 'Endings', 'pdf', 9, ?1, 1, ?1)",
+          [time],
+        )
+        ..execute("INSERT INTO document_pages (document_id, page, eyes) VALUES ('book', ?, 1)", [
+          time,
+        ])
+        ..execute(
+          'INSERT INTO diagrams (document_id, page, number, corners, fen, certainty, note, changed_at) '
+          "VALUES ('book', 3, 0, '0 0 1 0 1 1 0 1', '8/8/8/8/8/8/8/8', 0.9, ?, ?)",
+          [note, time],
+        );
+    }
+
+    add(here, note: null, time: 1);
+    add(there, note: 'Remember this', time: 2);
+    await here.backup.restore(there.backup.make());
+    expect(here.database.select('SELECT place FROM documents').single['place'], 2);
+    expect(here.database.select('SELECT note FROM diagrams').single['note'], 'Remember this');
+    expect(here.database.select('SELECT page FROM document_pages'), hasLength(2));
   });
 
   test('counts each game against a bot once', () async {

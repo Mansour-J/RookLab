@@ -137,26 +137,3 @@ class _Writer {
     }
   }
 }
-
-extension BookWordsOfNode on GameNode {
-  /// What is written here, without what only means something to the program that wrote it.
-  String get words => _clean(note);
-}
-
-extension on MoveNode {
-  String get startingWords => _clean(
-    [
-      for (final comment in startingComments)
-        GameNode(position: position, comments: [comment]).note,
-    ].join(' '),
-  );
-}
-
-/// Marks for diagrams, and the brackets of some web sites, which cannot be written in a comment.
-String _clean(String text) => text
-    .replaceAll('@@StartBracket@@', '(')
-    .replaceAll('@@EndBracket@@', ')')
-    .replaceAll(RegExp(r'@@StartFEN@@.*?@@EndFEN@@'), ' ')
-    .replaceAll(RegExp(r'@@\w+@@|\[[#%][^\]]*\]'), ' ')
-    .replaceAll(RegExp(r'\s+'), ' ')
-    .trim();

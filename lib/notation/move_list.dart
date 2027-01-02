@@ -17,6 +17,7 @@ class MoveList extends StatefulWidget {
     super.key,
     required this.game,
     required this.onOpen,
+    this.header,
     this.placeholder,
     this.isCompact = false,
   });
@@ -25,6 +26,9 @@ class MoveList extends StatefulWidget {
 
   /// Called with the move at which the user wants to open the game.
   final ValueChanged<MoveNode> onOpen;
+
+  /// Stands above everything else and scrolls with it.
+  final Widget? header;
 
   /// Shown instead of a game of which nothing is known.
   final Widget? placeholder;
@@ -139,13 +143,25 @@ class _MoveListState extends State<MoveList> {
     final l10n = AppLocalizations.of(context);
     final Game(:tags, :result) = widget.game;
     final hasTitle = !widget.isCompact && (tags.players != null || tags.occasion(l10n) != null);
-    if (_items.isEmpty && !hasTitle) return widget.placeholder ?? const SizedBox();
+    if (_items.isEmpty && !hasTitle) {
+      final placeholder = widget.placeholder ?? const SizedBox();
+      return switch (widget.header) {
+        null => placeholder,
+        final header => CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(child: header),
+            SliverFillRemaining(hasScrollBody: false, child: placeholder),
+          ],
+        ),
+      };
+    }
 
     return NotificationListener<ScrollMetricsNotification>(
       onNotification: _onMetricsChanged,
       child: CustomScrollView(
         controller: _scroll,
         slivers: [
+          if (widget.header case final header?) SliverToBoxAdapter(child: header),
           SliverToBoxAdapter(child: hasTitle ? _GameTitle(tags) : const SizedBox(height: 4)),
           SliverList.builder(
             key: _listKey,

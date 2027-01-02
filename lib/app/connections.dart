@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/app_destination.dart';
 import 'package:rooklab/app/error_log.dart';
 import 'package:rooklab/app/router.dart';
@@ -17,17 +19,29 @@ import 'package:rooklab/features/games/report_screen.dart';
 import 'package:rooklab/features/openings/openings_screen.dart';
 import 'package:rooklab/features/play/pairing.dart';
 import 'package:rooklab/features/play/play_start.dart';
+import 'package:rooklab/features/scan/arrived_picture.dart';
+import 'package:rooklab/features/scan/check_screen.dart';
+import 'package:rooklab/features/sheet/sheet_screen.dart';
+import 'package:rooklab/features/studies/keep_dialog.dart';
+import 'package:rooklab/features/studies/study_words.dart';
 import 'package:rooklab/library/analyse_game.dart';
 import 'package:rooklab/library/find_games.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/library/open_report.dart';
 import 'package:rooklab/online/web.dart';
+import 'package:rooklab/pictures/scan_page.dart';
+import 'package:rooklab/scanner/correct_board.dart';
+import 'package:rooklab/scanner/open_picture.dart';
+import 'package:rooklab/sheets/open_sheet.dart';
 import 'package:rooklab/statistics/event.dart';
 import 'package:rooklab/statistics/log_line.dart';
 import 'package:rooklab/statistics/statistics.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/storage/setting.dart';
+import 'package:rooklab/studies/keep_studies.dart';
+import 'package:rooklab/studies/open_study.dart';
+import 'package:rooklab/studies/studies.dart';
 import 'package:rooklab/training/open_opening.dart';
 
 /// How the app and the board look.
@@ -47,6 +61,42 @@ final connections = <Override>[
     (ref) => (game, orientation) {
       ref.read(boardControllerProvider.notifier).load(game, orientation: orientation);
       ref.read(routerProvider).go(boardLocation);
+    },
+  ),
+  putOnBoardProvider.overrideWith(
+    (ref) =>
+        (game, orientation) =>
+            ref.read(boardControllerProvider.notifier).load(game, orientation: orientation),
+  ),
+  gameOnBoardProvider.overrideWith((ref) => ref.watch(boardControllerProvider).game),
+  openStudyProvider.overrideWith(
+    (ref) => (id) {
+      final studies = ref.read(studiesProvider.notifier);
+      final study = studies.find(id);
+      if (study == null) return;
+      // It may be there already, at the move where the user has left it.
+      if (ref.read(boardControllerProvider).study != id) {
+        ref
+            .read(boardControllerProvider.notifier)
+            .load(study.game, orientation: study.side, study: id);
+      }
+      studies.change(id, (study) => study.copyWith(openedAt: clock.now()));
+      ref.read(routerProvider).go(boardLocation);
+    },
+  ),
+  openStudyPageProvider.overrideWith(
+    (ref) =>
+        (id) => ref.read(routerProvider).go(studyLocation(id)),
+  ),
+  trainStudyProvider.overrideWith(
+    (ref) =>
+        (id) => ref.read(routerProvider).go(trainLocation(studies: [id])),
+  ),
+  askToKeepProvider.overrideWith(
+    (ref) => (studies) async {
+      final context = ref.read(routerProvider).routerDelegate.navigatorKey.currentContext;
+      if (context == null || studies.isEmpty) return const [];
+      return showKeepDialog(context, studies);
     },
   ),
   playFromProvider.overrideWith(
@@ -77,6 +127,36 @@ final connections = <Override>[
       if (context == null) return;
       unawaited(showPositionGames(context, position, group: group, where: where));
     },
+  ),
+  openSheetProvider.overrideWith(
+    (ref) => (entries, {title}) {
+      ref.read(countProvider)(Event.areaUse(Area.sheets));
+      final navigator = ref.read(routerProvider).routerDelegate.navigatorKey.currentState;
+      unawaited(
+        navigator?.push(
+          MaterialPageRoute<void>(builder: (_) => SheetScreen(entries, title: title)),
+        ),
+      );
+    },
+  ),
+  openPictureProvider.overrideWith(
+    (ref) => (file) {
+      ref.read(arrivedPictureProvider.notifier).put(file);
+      ref.read(routerProvider).go(scanLocation);
+    },
+  ),
+  correctBoardProvider.overrideWith(
+    (ref) =>
+        (picture, found) async => ref
+            .read(routerProvider)
+            .routerDelegate
+            .navigatorKey
+            .currentState
+            ?.push(
+              MaterialPageRoute<CorrectedBoard>(
+                builder: (_) => CheckScreen(picture: picture, found: found),
+              ),
+            ),
   ),
   onDownloadRefusedProvider.overrideWith(
     (ref) =>

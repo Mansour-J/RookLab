@@ -23,40 +23,76 @@ import 'package:rooklab/notation/move_words.dart';
 
 /// The way back, the state of the game, and what can be done with it as a whole.
 class BoardHeader extends ConsumerWidget {
-  const BoardHeader({super.key, required this.onBack});
+  const BoardHeader({super.key, required this.onBack, this.isBeside = false});
 
   final VoidCallback onBack;
 
+  /// Whether the board is beside another page, and [onBack] closes it.
+  final bool isBeside;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final game = ref.watch(boardControllerProvider.select((state) => state.game));
     return LayoutBuilder(
-      builder: (context, constraints) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
-        child: Row(
-          children: [
-            IconButton(
-              onPressed: onBack,
-              tooltip: AppLocalizations.of(context).leaveBoard,
-              icon: const Icon(Icons.arrow_back),
-            ),
-            const SizedBox(width: 4),
-            Expanded(child: _Status(game: game)),
-            const BoardCommandButton(BoardCommand.undo),
-            const BoardCommandButton(BoardCommand.redo),
-            // The buttons for the moves are as wide as this.
-            _Menu(hasFlip: !BoardControls.hasFlip(context, constraints.maxWidth)),
-          ],
-        ),
-      ),
+      builder: (context, constraints) {
+        final width = constraints.maxWidth - 2 * _margin;
+        // So wide is what says whose turn it is, on one line.
+        final words = MediaQuery.textScalerOf(context).scale(112);
+        final besideButtons = width - 4 * _button - _gap;
+        final hasOwnLine = isBeside && besideButtons < words;
+        final room = hasOwnLine ? width - 2 * _inset : besideButtons;
+        final status = _Status(game: game, hasSign: !isBeside || room - _Status.signWidth >= words);
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: _margin, vertical: 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    onPressed: onBack,
+                    tooltip: isBeside ? l10n.close : l10n.leaveBoard,
+                    icon: Icon(isBeside ? Icons.close : Icons.arrow_back),
+                  ),
+                  const SizedBox(width: _gap),
+                  Expanded(child: hasOwnLine ? const SizedBox() : status),
+                  const BoardCommandButton(BoardCommand.undo),
+                  const BoardCommandButton(BoardCommand.redo),
+                  // The buttons for the moves are as wide as this.
+                  _Menu(hasFlip: !BoardControls.hasFlip(context, constraints.maxWidth)),
+                ],
+              ),
+              if (hasOwnLine)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: _inset),
+                  child: status,
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
+
+  static const _margin = 4.0;
+  static const _button = 48.0;
+  static const _gap = 4.0;
+
+  /// So that the words are below the icon of the first button, and not below its edge.
+  static const _inset = 12.0;
 }
 
 class _Status extends ConsumerWidget {
-  const _Status({required this.game});
+  const _Status({required this.game, required this.hasSign});
 
   final Game game;
+
+  /// Whether there is room for the sign of the side to move. The words say that too.
+  final bool hasSign;
+
+  static const _gap = 12.0;
+  static const signWidth = SideTile.size + _gap;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -85,13 +121,15 @@ class _Status extends ConsumerWidget {
       excludeSemantics: true,
       child: Row(
         children: [
-          SideTile(
-            side: switch (status) {
-              GameOngoing(:final turn) => turn,
-              GameOver(:final winner) => winner,
-            },
-          ),
-          const SizedBox(width: 12),
+          if (hasSign) ...[
+            SideTile(
+              side: switch (status) {
+                GameOngoing(:final turn) => turn,
+                GameOver(:final winner) => winner,
+              },
+            ),
+            const SizedBox(width: _gap),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -156,7 +194,7 @@ class _Material extends StatelessWidget {
             Flexible(
               child: Padding(
                 padding: const EdgeInsetsDirectional.only(end: 12),
-                child: MaterialBalance(board: board, side: side, name: name),
+                child: MaterialBalance(board: board, side: side, name: name, maxLines: 4),
               ),
             ),
       ],
@@ -237,7 +275,8 @@ class _Menu extends ConsumerWidget {
         BoardCommand.marks,
         BoardCommand.findGames,
       ],
-      [BoardCommand.copyGame, BoardCommand.copyPosition],
+      [if (ref.watch(boardStudyProvider) == null) BoardCommand.keepStudy, BoardCommand.solution],
+      [BoardCommand.copyGame, BoardCommand.copyPosition, BoardCommand.share, BoardCommand.sheet],
       [BoardCommand.annotate, if (hasActions) BoardCommand.draw],
       [BoardCommand.makeMainLine, BoardCommand.delete],
       // With a mouse there is a keyboard, and the field for typing moves is always there.

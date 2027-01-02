@@ -22,7 +22,8 @@ extension PlannedFigurines on NormalMove {
   }
 }
 
-extension on String {
+/// For moves in standard algebraic notation that are only there as text.
+extension TextFigurines on String {
   /// The solid pieces, for both sides: the outlined ones are hard to tell apart when they are small.
   static const _figurines = {'K': '♚', 'Q': '♛', 'R': '♜', 'B': '♝', 'N': '♞'};
 

@@ -19,6 +19,8 @@ Play forbids them. Upload `RookLab-google-play.aab` from the run of CI for the r
   - Feedback, for "App functionality": "Other user-generated content" for the message, "Email address" if there is one,
     and "Diagnostics" for the version and the system
   - The name of a player, for "App functionality": "User IDs", because it goes to Lichess or Chess.com to get the games
+  - Pictures, books and what is in them stay on the device, so Google does not count them as collected. Android asks for
+    no permission either: the camera app takes the photo, and the user picks each file
   - How to ask for that to be deleted: https://rooklab.mansour.co.nz/privacy.html#statistics
 
 ## Pictures
@@ -70,10 +72,23 @@ GO THROUGH YOUR GAMES
 • Why was it a mistake? RookLab says what it cost, and what was better
 • Try again at the moments that went wrong
 
+SCAN A BOARD
+• Turn a photo, a screenshot or a picture from another app into a position
+• RookLab marks the squares that it is not sure of, and you correct them beside the picture
+• Then analyse it, play on from it, keep it, or send it to a friend
+• It happens on your device, as often as you like
+
 READ CHESS BOOKS
+• Open a PDF, an ePub or a DjVu: RookLab finds the diagrams, and a tap puts one on a board beside the page
+• Write a note on any diagram
 • Open PGN files with any number of games, and read them with a board that follows the text
 • Let the book turn its own pages, or guess the moves
 • Start with a free one, such as Chess Fundamentals by Capablanca
+
+KEEP WHAT YOU WANT TO REMEMBER
+• Studies hold openings, positions and games, in folders and with tags
+• Train them as cards that come back just before you would forget them
+• Make a sheet with exercises to print, with the solutions if you like
 
 PUZZLES FROM YOUR OWN GAMES
 • RookLab finds the positions in which you missed a chance, and makes puzzles from them

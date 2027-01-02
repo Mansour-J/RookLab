@@ -4,6 +4,7 @@ import 'package:rooklab/app/app_destination.dart';
 import 'package:rooklab/app/app_shell.dart';
 import 'package:rooklab/app/branch_switcher.dart';
 import 'package:rooklab/app/engine_notice.dart';
+import 'package:rooklab/app/picture_receiver.dart';
 import 'package:rooklab/app/update_prompt.dart';
 import 'package:rooklab/app/usage_watcher.dart';
 import 'package:rooklab/downloads/download_prompt.dart';
@@ -25,7 +26,9 @@ final routerProvider = Provider<GoRouter>((ref) {
             child: DownloadPrompt(
               child: EngineNotice(
                 location: state.uri.path,
-                child: AppShell(location: state.uri.path, shell: shell),
+                child: PictureReceiver(
+                  child: AppShell(location: state.uri.path, shell: shell),
+                ),
               ),
             ),
           ),

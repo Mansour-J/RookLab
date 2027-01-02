@@ -13,7 +13,7 @@ class SideTile extends ConsumerWidget {
 
   final Side? side;
 
-  static const _size = 40.0;
+  static const size = 40.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -21,7 +21,7 @@ class SideTile extends ConsumerWidget {
     final Widget content = switch (side) {
       final side? => PieceWidget(
         piece: Piece(color: side, role: Role.king),
-        size: _size - 6,
+        size: size - 6,
         pieceAssets: ref.watch(pieceDesignProvider).assets,
       ),
       null => Text(
@@ -33,8 +33,8 @@ class SideTile extends ConsumerWidget {
     };
     return ExcludeSemantics(
       child: Container(
-        width: _size,
-        height: _size,
+        width: size,
+        height: size,
         alignment: Alignment.center,
         decoration: BoxDecoration(
           color: colors.dark,

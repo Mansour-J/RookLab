@@ -32,6 +32,9 @@ key.properties
 .build/
 .swiftpm/
 
+# Python
+__pycache__/
+
 # Editors and operating systems
 *.iml
 .idea/

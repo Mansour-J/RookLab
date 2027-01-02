@@ -53,6 +53,7 @@ import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/online/players.dart';
 import 'package:rooklab/own_puzzles/own_puzzles.dart';
 import 'package:rooklab/own_puzzles/puzzle_finder.dart';
+import 'package:rooklab/sheets/open_sheet.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/own_puzzle_table.dart';
 import 'package:rooklab/storage/spaced_table.dart';
@@ -76,7 +77,9 @@ import 'games.dart';
 import 'own_puzzles.dart';
 import 'post_hog.dart';
 import 'puzzles.dart';
+import 'sheets.dart';
 import 'spaced.dart';
+import 'study_screens.dart';
 import 'updates.dart';
 import 'web.dart';
 import 'woodpecker.dart';
@@ -160,6 +163,7 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await tester.chooseFromMenu('Draw on the board');
   await check('drawing');
   await tester.tapAndSettle(find.byTooltip('Stop drawing'));
+  await onSheet(tester, check);
 
   tester.container().read(routerProvider).go('/board/editor');
   await tester.pumpAndSettle();
@@ -663,6 +667,7 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await check('traps');
   await go('traps/acceptedGambit');
   await check('trap');
+  await onStudies(tester, check);
   await go('progress');
   await check('progress');
   await go('progress/themes');
@@ -794,6 +799,19 @@ Future<void> _openingsAndRatings(
   await go('/people/${person.id}');
   await tester.tapAndSettle(find.byTooltip('More').hitTestable());
   await tester.tapAndSettle(find.text('Separate the accounts'));
+}
+
+/// The sheet with exercises, and what can be chosen about it.
+Future<void> onSheet(WidgetTester tester, Future<void> Function(String name) check) async {
+  tester.container().read(openSheetProvider)([
+    for (var i = 0; i < 7; i++) entryOf(i.isEven ? mateInOne : backRank),
+  ], title: 'Tactics for Tuesday');
+  await tester.pumpAndSettle();
+  await check('sheet with exercises');
+  await tester.ensureVisible(find.text('US Letter'));
+  await tester.pumpAndSettle();
+  await check('sheet with exercises, further down');
+  await tester.tapAndSettle(find.byTooltip('Close'));
 }
 
 Future<void> _marks(WidgetTester tester, Future<void> Function(String name) check) async {

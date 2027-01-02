@@ -1,5 +1,156 @@
 {
   "@@locale": "en",
+  "shareTitle": "Share this position",
+  "shareTurn": "Whose turn it is",
+  "sharePicture": "Share the picture",
+  "shareCopyPicture": "Copy the picture",
+  "shareSavePicture": "Save the picture",
+  "sharePictureCopied": "The picture was copied",
+  "sharePictureSaved": "The picture was saved",
+  "sharePictureFailed": "That did not work. Another program may be using the clipboard.",
+  "shareOpenIn": "Open in {site}",
+  "@shareOpenIn": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "shareVideos": "Videos about {opening}",
+  "@shareVideos": {
+    "placeholders": {
+      "opening": {
+        "type": "String"
+      }
+    }
+  },
+  "scanTitle": "Scan a board",
+  "scanIntro": "RookLab finds the boards in a picture, and reads what is on them. The picture stays on this device.",
+  "scanTileText": "From any picture",
+  "scanTakePhoto": "Take a photo",
+  "scanTakePhotoText": "Of a book, a newspaper or a screen",
+  "scanChoosePicture": "Choose a picture",
+  "scanChoosePictureText": "From your photos and screenshots",
+  "scanChooseFileText": "PNG, JPEG, WebP, GIF or BMP",
+  "scanPaste": "Paste a picture",
+  "scanPasteText": "Such as a screenshot",
+  "scanScreen": "Scan the screen",
+  "scanScreenText": "A website, a video or another program behind this window",
+  "scanDropHint": "You can also drop a picture on this window.",
+  "scanScreenshotHint": "To scan what is on the screen, take a screenshot and paste it here.",
+  "scanShareHint": "In other apps, you can also share a picture or a screenshot with RookLab.",
+  "scanLooking": "Looking for boards",
+  "scanNothingToPaste": "There is no picture on the clipboard.",
+  "scanNotAPicture": "This is not a picture that RookLab can read.",
+  "scanFailed": "Something went wrong while RookLab looked at this picture. Try again, or try another picture.",
+  "scanNoCamera": "RookLab cannot open the camera.",
+  "scanScreenFailed": "The screen could not be read. Take a screenshot and paste it here.",
+  "scanChoose": "Choose a board",
+  "scanBoardOf": "Board {number} of {total}",
+  "@scanBoardOf": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "scanKeepSeveral": "Keep several as studies",
+  "scanToCorrect": "Not possible in chess yet",
+  "scanToCheck": "{count, plural, one{1 square} other{{count} squares}} to check",
+  "@scanToCheck": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scanNothingFound": "No board was found. Draw a box around one, or set the position up yourself.",
+  "scanBoxHint": "Draw a box around the board. If it is at an angle, pull the corners of the box to those of the board.",
+  "scanBox": "Mark the board",
+  "scanScreenNumber": "Screen {number}",
+  "@scanScreenNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "scanReadBox": "Read this board",
+  "scanNothingInBox": "Nothing could be read there. Choose a piece below, and tap the squares where it is.",
+  "scanByHand": "Set it up yourself",
+  "scanAnotherPart": "Mark another board",
+  "scanCheck": "Check the position",
+  "scanCompare": "Compare it with the picture. To correct it, drag a piece, or choose one below and tap a square.",
+  "scanUnsure": "{count, plural, =1{This square is} other{These squares are}} not certain: {squares}. Compare {count, plural, =1{it} other{them}} with the picture.",
+  "@scanUnsure": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "squares": {
+        "type": "String"
+      }
+    }
+  },
+  "scanWhiteAtBottom": "White at the bottom",
+  "scanBlackAtBottom": "Black at the bottom",
+  "scanWholePicture": "Show the whole picture",
+  "scanUse": "Use this position",
+  "scanStudyName": "Scanned position",
+  "scanStudyNumber": "Scanned position {number}",
+  "@scanStudyNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "sheetSolutions": "Solutions",
+  "sheetTitle": "Sheet with exercises",
+  "sheetMake": "Make a sheet with exercises",
+  "sheetOfPosition": "Print this position",
+  "sheetNoPositions": "A sheet needs positions to solve. These games all begin at the first move.",
+  "sheetSummary": "{exercises, plural, =1{1 exercise} other{{exercises} exercises}} on {pages, plural, =1{1 page} other{{pages} pages}}",
+  "@sheetSummary": {
+    "placeholders": {
+      "exercises": {
+        "type": "int"
+      },
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "sheetPageOf": "Page {page} of {pages}",
+  "@sheetPageOf": {
+    "description": "Read out by screen readers.",
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "sheetPerPage": "Diagrams on a page",
+  "sheetHeader": "Text at the top",
+  "sheetFooter": "Text at the bottom",
+  "sheetLines": "Lines to write on",
+  "sheetHasSolutions": "Solutions",
+  "sheetAboutSolutions": "On pages of their own, at the end",
+  "sheetPlayers": "Players",
+  "sheetAboutPlayers": "Who played, where and when",
+  "sheetFromTurn": "Seen by the side to move",
+  "sheetAboutFromTurn": "Otherwise White is always at the bottom",
+  "sheetPaper": "Paper",
+  "sheetLetter": "US Letter",
+  "sheetSave": "Save as PDF",
+  "sheetSaved": "Sheet saved",
+  "sheetFileName": "Chess exercises",
   "destinationBoard": "Board",
   "destinationSettings": "Settings",
   "whiteToMove": "White to move",
@@ -3110,10 +3261,10 @@
   "aboutBlocked": "You have left these puzzles out. Open one to restore it.",
   "puzzleGone": "This puzzle is no longer there.",
   "destinationBooks": "Books",
-  "booksEmpty": "Read chess books on a real board. Choose a PGN file, such as a book, a course or a collection of games, or start with a free one. Your books stay on this device.",
+  "booksEmpty": "Read chess books on a real board. Choose a PDF, an ePub, a DjVu or a PGN file, or start with a free one. Your books stay on this device.",
   "addBook": "Add a book",
   "addingBook": "Adding the book…",
-  "notABook": "There are no games in this file. RookLab reads books in PGN.",
+  "notABook": "RookLab reads books in PDF, ePub, DjVu and PGN. This file is none of these, or there are no games in it.",
   "bookNotAdded": "The file could not be read.",
   "freeBooks": "Free books to download",
   "publicDomain": "Public domain",
@@ -3171,6 +3322,195 @@
   "bookTitle": "Title",
   "backToBooks": "Back to the books",
   "bookGone": "This book is no longer there.",
+  "documentSearch": "Search your books",
+  "documentPages": "{pages, plural, one{1 page} other{{pages} pages}}",
+  "@documentPages": {
+    "placeholders": {
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "documentProgress": "Page {page} of {total}",
+  "@documentProgress": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "documentPin": "Keep at the top",
+  "documentUnpin": "No longer at the top",
+  "documentIsPinned": "Stays at the top",
+  "documentRemoved": "“{title}” is no longer on the shelf",
+  "@documentRemoved": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "documentFileMissing": "The file is not here",
+  "documentDamaged": "This file is damaged, or RookLab cannot read it.",
+  "documentHasPassword": "This book is protected with a password. RookLab cannot open it.",
+  "documentIsLocked": "The shop has locked this book, so that only its own programs can read it.",
+  "documentPage": "Page {page}",
+  "@documentPage": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "documentGoToPage": "Go to a page",
+  "documentPageNumber": "Page, from 1 to {total}",
+  "@documentPageNumber": {
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "documentGo": "Go",
+  "documentContents": "Contents",
+  "documentZoomIn": "Larger",
+  "documentZoomOut": "Smaller",
+  "documentDarkPages": "Dark pages",
+  "documentDown": "Down",
+  "documentUp": "Up",
+  "documentNextWindow": "On by a window",
+  "documentPreviousWindow": "Back by a window",
+  "documentNextPage": "Next page",
+  "documentPreviousPage": "Previous page",
+  "documentFirstPage": "First page",
+  "documentLastPage": "Last page",
+  "documentLooking": "Looking for diagrams: {done} of {total} pages",
+  "@documentLooking": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "documentStopLooking": "Stop looking for diagrams",
+  "documentLook": "Look for diagrams",
+  "documentDiagrams": "Diagrams in this book",
+  "documentOpenDiagram": "Open the diagram on the board",
+  "documentDiagramPlace": "Page {page}, diagram {number}",
+  "@documentDiagramPlace": {
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "documentDiagramPage": "{title}, page {page}",
+  "@documentDiagramPage": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "documentNextDiagram": "Next diagram",
+  "documentPreviousDiagram": "Previous diagram",
+  "documentCorrect": "Correct the position",
+  "documentWhiteToMove": "White to move",
+  "documentBlackToMove": "Black to move",
+  "documentStartAgain": "Back to the diagram",
+  "documentNoDiagram": "This is no diagram",
+  "documentNoDiagramDone": "The frame is gone",
+  "documentNote": "Note",
+  "documentAddNote": "Add a note",
+  "documentNoteSaved": "It is saved while you write.",
+  "documentNotLegal": "This position is not possible in chess. Some pieces were probably not read correctly.",
+  "documentNotDrawn": "This page cannot be drawn.",
+  "documentCloseBoard": "Close the board",
+  "documentBoardSize": "Size of the board",
+  "documentMissingHelp": "Your notes and your place in this book are here, but its file is not. Choose the file again to go on reading.",
+  "documentChooseFile": "Choose the file",
+  "documentOtherFile": "This is another file, so it is a book of its own now.",
+  "documentShowPage": "Show it in the book",
+  "documentSearchDiagrams": "Search diagrams",
+  "documentDiagramSearch": "Diagrams",
+  "documentDiagramsFound": "{count, plural, =0{No diagram} one{1 diagram} other{{count} diagrams}}",
+  "@documentDiagramsFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "documentDiagramHint": "Book, note or opening",
+  "documentNoDiagramsYet": "RookLab finds the diagrams of a book while you read it. Then you can search them here, in all your books at once.",
+  "documentNothingFound": "No diagram in your books is like that.",
+  "documentPosition": "Position",
+  "documentSetUpPieces": "Set up the pieces",
+  "documentChangePieces": "Change the pieces",
+  "documentFromBoard": "As on the board",
+  "documentMatchExact": "Exactly this position",
+  "documentMatchSquares": "These pieces on these squares",
+  "documentMatchAnywhere": "These pieces anywhere",
+  "documentBook": "Book",
+  "documentAllBooks": "All books",
+  "documentOpening": "Opening",
+  "documentAnyOpening": "Any opening",
+  "documentPhase": "Phase of the game",
+  "documentThemes": "Themes",
+  "documentTheme": "{theme, select, castledOpposite{Castled on opposite sides} openFile{Open file} doubledPawn{Doubled pawn} isolatedPawn{Isolated pawn} passedPawn{Passed pawn} backwardPawn{Backward pawn} oppositeBishops{Bishops of opposite colours} bishopPair{Bishop pair} unequalPieces{Different pieces on each side} pawnEnding{Pawn ending} rookEnding{Rook ending} minorEnding{Ending with bishops or knights} queenEnding{Queen ending} other{}}",
+  "@documentTheme": {
+    "placeholders": {
+      "theme": {
+        "type": "String"
+      }
+    }
+  },
+  "documentOfKind": "Only those",
+  "documentWithNote": "With a note",
+  "documentUnsure": "Not read for certain",
+  "documentShowFound": "{count, plural, =0{No diagram is like that} one{Show 1 diagram} other{Show {count} diagrams}}",
+  "@documentShowFound": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "documentSelect": "Choose diagrams",
+  "documentSelectAll": "Select all",
+  "documentKeepStudies": "Keep as studies",
+  "documentOpenHere": "Open {title}, page {page}",
+  "@documentOpenHere": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "documentNotPossible": "{count, plural, one{1 position is not possible in chess, and was left out.} other{{count} positions are not possible in chess, and were left out.}}",
+  "@documentNotPossible": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "documentSelect": "Choose diagrams",
   "continueReading": "Continue with game {number}",
   "@continueReading": {
     "placeholders": {
@@ -4943,5 +5283,278 @@
         "type": "int"
       }
     }
-  }
+  },
+  "studies": "Studies",
+  "studyLineQuestion": "Play the line. What is your first move?",
+  "studyPositionQuestion": "What do you play here?",
+  "studyGoalMate": "Checkmate the computer, in at most {count, plural, =1{1 move} other{{count} moves}}.",
+  "@studyGoalMate": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyGoalWin": "Play on against the computer. After {count, plural, =1{1 move} other{{count} moves}} you should be winning.",
+  "@studyGoalWin": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyGoalHold": "Do not lose against the computer. After {count, plural, =1{1 move} other{{count} moves}} you should be about as good.",
+  "@studyGoalHold": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyGoalMove": "Move {number} of {total}",
+  "@studyGoalMove": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "studyGoalThinking": "The computer is thinking…",
+  "studyGoalReached": "You have reached the goal!",
+  "studyGoalReachedHelped": "You have reached the goal, with help.",
+  "studyGoalSlipped": "After this move the goal is out of reach.",
+  "studyGoalLate": "That was the last move, and there is no checkmate.",
+  "studyGoalOver": "The game is over, without the goal.",
+  "studyGoalAgain": "From the start",
+  "studyGoalNeedsEngine": "Playing on needs the engine, which is not there.",
+  "dueStudies": "{count, plural, one{1 card} other{{count} cards}}",
+  "@dueStudies": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studiesIntro": "Positions to keep",
+  "studiesEmpty": "Here you keep what you want to learn: a position, an opening, an ending, or a game. Begin with something new, or keep what is on the board.",
+  "studyInbox": "Not in a folder",
+  "studyNew": "New",
+  "studyFromStart": "From the starting position",
+  "studyFromText": "From a position or a game",
+  "studyFromFile": "From files with many games",
+  "studyNewFolder": "New folder",
+  "studyRenameFolder": "Rename",
+  "studyFolderName": "Name of the folder",
+  "studyFolder": "Folder",
+  "studyNoFolder": "No folder",
+  "studyName": "Name",
+  "studyTags": "Tags",
+  "studyTagsHelp": "With commas between them",
+  "studySearch": "Search by name or tag",
+  "studyNothingFound": "Nothing found.",
+  "studySortOpened": "Opened last",
+  "studySortNewest": "Newest first",
+  "studySortName": "By name",
+  "studyOpen": "Open",
+  "studyOptions": "Name, folder and cards",
+  "studyMove": "Move",
+  "studyMoveTo": "Move to",
+  "studyDelete": "Delete",
+  "studiesDeleted": "{count, plural, one{1 study is deleted} other{{count} studies are deleted}}",
+  "@studiesDeleted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyFolderDeleted": "The folder is deleted, with all that was in it",
+  "studyTrain": "Train",
+  "studyNewCards": "{count} new",
+  "@studyNewCards": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyKnows": "All learned for now",
+  "studyKeep": "Keep as a study",
+  "studyKeepMany": "Keep {count} studies",
+  "@studyKeepMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyKept": "{count, plural, one{Kept in Studies} other{{count} studies kept}}",
+  "@studyKept": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyShow": "Show",
+  "studyCardsTitle": "What do you want to learn?",
+  "studyCardsNone": "Nothing, only keep it",
+  "studyCardsOpening": "Your move in each position",
+  "studyCardsOpeningHelp": "For openings. Each position comes back on its own.",
+  "studyCardsLines": "Every line to its end",
+  "studyCardsLinesHelp": "For combinations. Each line comes back on its own.",
+  "studyCardsOneLine": "One line, chosen by chance",
+  "studyCardsOneLineHelp": "The same, but with only one line each time.",
+  "studyCardsGoal": "To reach a goal against the computer",
+  "studyCardsGoalHelp": "For endings, and for positions that you should win.",
+  "studyAimMate": "Checkmate",
+  "studyAimWin": "Be winning",
+  "studyAimHold": "Hold",
+  "studyGoalMoves": "{count, plural, =1{1 move} other{{count} moves}}",
+  "@studyGoalMoves": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studySide": "Your side",
+  "studyProgress": "How well you know it",
+  "studyRestart": "Learn it anew",
+  "studyRestarted": "Everything is new again",
+  "studyNoCards": "There is nothing to ask yet. Add moves for your side on the board.",
+  "studySelected": "{count} selected",
+  "@studySelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyGone": "This study is not there any more.",
+  "studyBack": "Back to Studies",
+  "studyBackToFolder": "Back to {name}",
+  "@studyBackToFolder": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "studyImported": "{count, plural, one{1 study added} other{{count} studies added}}",
+  "@studyImported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyImportedFirst": "The first {count} games were added. There are more in the file.",
+  "@studyImportedFirst": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyNotRead": "There is no game in the file.",
+  "studyMoves": "{count, plural, =0{No moves yet} one{1 move} other{{count} moves}}",
+  "@studyMoves": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyTrainingDone": "Done for now",
+  "studyIn": "{count, plural, =0{Empty} one{1 study} other{{count} studies}}",
+  "@studyIn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyOnBoard": "Your changes are kept in this study",
+  "studySolution": "Work out the solution",
+  "studySolutionHelp": "The engine plays the best moves for the side to move, and adds them here.",
+  "studySolutionDepth": "How exact",
+  "studySolutionQuick": "Quick",
+  "studySolutionNormal": "Normal",
+  "studySolutionExact": "Exact",
+  "studySolutionStart": "Begin",
+  "studySolutionWorking": "{count, plural, =0{Looking at the first position…} =1{1 position looked at} other{{count} positions looked at}}",
+  "@studySolutionWorking": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studySolutionStop": "Stop, and keep what is there",
+  "studySolutionNothing": "There is nothing to work out here.",
+  "studyAddReplies": "{count, plural, =1{Add the answer that people play} other{Add {count} answers that people play}}",
+  "@studyAddReplies": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyNextGap": "Next without your answer: {moves}",
+  "@studyNextGap": {
+    "placeholders": {
+      "moves": {
+        "type": "String"
+      }
+    }
+  },
+  "studyNoGaps": "You have an answer to everything that is played often",
+  "studySolutionAnswers": "Answers that are followed",
+  "studySolutionLength": "Moves",
+  "studyAddTags": "Add tags",
+  "studyGames": "In your games",
+  "studyGamesNone": "None of your games has left it.",
+  "studyGamesOwn": "You played {move} instead of {expected}",
+  "@studyGamesOwn": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      },
+      "expected": {
+        "type": "String"
+      }
+    }
+  },
+  "studyGamesOther": "{move} was played, and you have no answer",
+  "@studyGamesOther": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "studyGamesAfter": "After {moves}",
+  "@studyGamesAfter": {
+    "placeholders": {
+      "moves": {
+        "type": "String"
+      }
+    }
+  },
+  "studyGamesCount": "{count, plural, =1{1 game} other{{count} games}}",
+  "@studyGamesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyOpenIt": "Open the study",
+  "studyPrint": "Print",
+  "studyFromPicture": "From a picture",
+  "studySelect": "Choose studies"
 }

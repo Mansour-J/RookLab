@@ -10,19 +10,26 @@ is distributed under version 3 of the GPL.
 
 | Package | Licence | Copyright | Used for |
 | --- | --- | --- | --- |
+| `archive` | MIT | Brendan Duncan | unpacking books in the ePub format |
 | `chessground` | GPL-3.0 | the Lichess contributors | the board. Modified: see [ROOKLAB_CHANGES.md](third_party/chessground/ROOKLAB_CHANGES.md) |
 | `clock` | Apache-2.0 | the Dart project authors | measuring time on the chess clock |
 | `crypto` | BSD-3-Clause | the Dart project authors | checking downloads |
 | `dartchess` | GPL-3.0 | the Lichess contributors | the rules of chess, FEN and move notation |
+| `ffi` | BSD-3-Clause | the Dart project authors | calling PDFium |
 | `file_selector` | BSD-3-Clause | the Flutter Authors | choosing files to import |
 | `flutter`, `flutter_localizations` | BSD-3-Clause | the Flutter Authors | the app framework |
 | `flutter_riverpod` | MIT | Remi Rousselet | state management |
 | `flutter_soloud` | MIT, with parts under zlib, BSD and Apache-2.0 | the flutter_soloud authors, Jari Komppa (SoLoud) and others | playing sounds |
 | `go_router` | BSD-3-Clause | the Flutter Authors | navigation |
+| `html` | MIT | the html5lib and Dart project authors | reading the chapters of books in the ePub format |
+| `image_picker` | BSD-3-Clause and Apache-2.0 | the Flutter Authors | taking a photo, and choosing one on phones |
 | `intl` | BSD-3-Clause | the Dart project authors | translated texts |
 | `material_ui` | BSD-3-Clause | the Flutter Authors | user interface components |
 | `multistockfish` | GPL-3.0 | the Lichess contributors | running Stockfish on Android and iOS |
+| `path_parsing` | MIT | Dan Field | drawing the pieces of a sheet on the screen |
 | `path_provider` | BSD-3-Clause | the Flutter Authors | finding the settings folder |
+| `pdfium_flutter` | MIT | Takashi Kawasaki | drawing the pages of PDFs. Comes with [PDFium](#pdfium) |
+| `pdf` | Apache-2.0 | David PHAM-VAN | writing sheets with exercises |
 | `shared_preferences` | BSD-3-Clause | the Flutter Authors | storing settings |
 | `sqlite3` | MIT | Simon Binder | storing games. Comes with [SQLite](https://sqlite.org/copyright.html), which is in the public domain |
 
@@ -41,6 +48,24 @@ developers, under GPL-3.0. That link is also its complete source code.
 
 The neural networks were trained on data of the [Leela Chess Zero](https://lczero.org) project, which is
 available under the Open Database License.
+
+## PDFium
+
+[PDFium](https://pdfium.googlesource.com/pdfium/) is by the PDFium authors and Foxit, under the BSD-3-Clause and the
+Apache-2.0 licence. The app contains it as a library that was built by
+[pdfium-binaries](https://github.com/bblanchon/pdfium-binaries) (Android, Linux, Windows) or
+[pdfium-xcframework](https://github.com/espresso3389/pdfium-xcframework) (iOS, macOS). In it are parts of Abseil, AGG,
+dragonbox, fast_float, FreeType, HarfBuzz, Highway, ICU, libjpeg-turbo, libpng, Little CMS, LLVM, OpenJPEG, simdutf and
+zlib, and for Android also of Catapult, cpu_features and libunwind, which are all under licences that go with the GPL.
+Their texts are in `tool/pdfium/LICENSE.txt` and in the app, as the one for Android has them in its
+[release](https://github.com/bblanchon/pdfium-binaries/releases/tag/chromium%2F8125).
+
+## DjVu
+
+What reads DjVu files in `lib/documents/djvu` was written for RookLab, from the
+[specification](https://www.epapyrus.jp/docs/techinfo/DjVu3Spec.pdf) by LizardTech. It has no code of
+[DjVuLibre](https://djvu.sourceforge.net), by Léon Bottou, Yann LeCun and others, under GPL-2.0-or-later. But the results were
+compared with those of that program, and it has packed two small pictures of our own for the tests.
 
 ## Maia
 
@@ -130,6 +155,9 @@ licences are those recorded in
 [Lichess's COPYING.md](https://github.com/lichess-org/lila/blob/master/COPYING.md), and for `kosal` those
 of its designer.
 
+The pieces on sheets with exercises are the same `cburnett`, as shapes in `lib/sheets/piece_shapes.dart`. They come from
+[python-chess](https://github.com/niklasf/python-chess), which has them from Wikimedia Commons, also under the GPL.
+
 `staunty` and `monarchy` may not be used commercially, so they are not free software. They are separate
 works that the app only shows. Whoever wants to sell RookLab has to take them out first.
 
@@ -185,6 +213,11 @@ GPL-3.0. We have these from it, converted by `tool/import_sharechess.py`:
 What is under CC BY-NC-SA may not be used commercially, so it is not free software. The same goes for it as
 for `staunty` and `monarchy`. ShareChess has more pieces, which are called "freeware" or are for personal use.
 RookLab leaves them out, because nobody has said that others may change them and pass them on.
+
+The networks in `assets/scanner/eyes.bin` are RookLab's own. They have learnt to read chessboards from pictures that
+`tool/scanner` draws with the boards and pieces above, also with those under CC BY-NC-SA. The file holds no picture of
+them, only what the networks know about how chess pieces look. Whoever wants to be sure for a commercial use can leave
+these sets out in `tool/scanner/artwork.py` and train again, which takes about an hour.
 
 ## Sounds
 

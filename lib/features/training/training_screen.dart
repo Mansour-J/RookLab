@@ -10,8 +10,10 @@ import 'package:rooklab/features/training/own_games_words.dart';
 import 'package:rooklab/features/training/set_words.dart';
 import 'package:rooklab/features/training/today_card.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/pictures/scan_page.dart';
 import 'package:rooklab/storage/run_table.dart';
 import 'package:rooklab/storage/training_table.dart';
+import 'package:rooklab/studies/studies.dart';
 import 'package:rooklab/training/due.dart';
 import 'package:rooklab/training/runs.dart';
 import 'package:rooklab/training/saved_repertoires.dart';
@@ -83,14 +85,19 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
               child: TwoColumns(
                 minWidth: _minColumn,
                 gap: 12,
-                left: [TodayCard()],
-                right: [_Entries()],
+                // So the right one is no higher than the window.
+                left: [
+                  TodayCard(),
+                  SizedBox(height: _Entries._gap),
+                  _Entries(_Part.ownGames),
+                ],
+                right: [_Entries(_Part.others)],
               ),
             );
           }
           return ListView(
             padding: _padding,
-            children: [const TodayCard(), GroupTitle(l10n.groupTrain), const _Entries()],
+            children: [const TodayCard(), GroupTitle(l10n.groupTrain), const _Entries(_Part.all)],
           );
         },
       ),
@@ -98,10 +105,14 @@ class _TrainingScreenState extends ConsumerState<TrainingScreen> {
   }
 }
 
+enum _Part { all, ownGames, others }
+
 /// Everything that can be trained, in one style. The games of the user are one of them and no more: all that is about
 /// them is on their own page.
 class _Entries extends ConsumerWidget {
-  const _Entries();
+  const _Entries(this.part);
+
+  final _Part part;
 
   static const _gap = 8.0;
 
@@ -130,6 +141,7 @@ class _Entries extends ConsumerWidget {
     final due = ref.watch(dueProvider);
     final runs = ref.watch(runsProvider);
     final mistakes = due.whereType<DueMistake>().length;
+    final studies = ref.watch(studiesProvider.select((all) => all.length));
     final traps = state.reviews(TrainingKind.trap).where((it) => it.level > 0).length;
 
     /// What waits is more important than what there is to say otherwise.
@@ -160,6 +172,8 @@ class _Entries extends ConsumerWidget {
       ownGamesLocation,
       hasArrow: hasArrow,
     );
+
+    if (part == _Part.ownGames) return ownGames(hasArrow: true);
 
     final others = [
       entry(
@@ -219,6 +233,23 @@ class _Entries extends ConsumerWidget {
         '/training/traps',
       ),
       entry(
+        Icons.collections_bookmark_outlined,
+        Accent.green,
+        l10n.studies,
+        dueOr(
+          due.whereType<DueStudy>().length,
+          () => studies > 0 ? l10n.studyIn(studies) : l10n.studiesIntro,
+        ),
+        '/training/studies',
+      ),
+      entry(
+        Icons.document_scanner_outlined,
+        Accent.blue,
+        l10n.scanTitle,
+        l10n.scanTileText,
+        scanLocation,
+      ),
+      entry(
         Icons.show_chart,
         Accent.plum,
         l10n.progressTitle,
@@ -238,6 +269,7 @@ class _Entries extends ConsumerWidget {
           isEven: true,
           children: children,
         );
+        if (part == _Part.others) return inColumns(others);
         // Its title needs a whole row where there are only two.
         return hasThree
             ? inColumns([ownGames(hasArrow: false), ...others])

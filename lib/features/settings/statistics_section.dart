@@ -5,8 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/selection_feedback.dart';
 import 'package:rooklab/features/settings/feedback_dialog.dart';
 import 'package:rooklab/features/settings/feedback_draft.dart';
-import 'package:rooklab/features/settings/open_or_copy.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/share/open_or_copy.dart';
 import 'package:rooklab/statistics/statistics.dart';
 
 /// Says everything that is counted, and what happens with it.

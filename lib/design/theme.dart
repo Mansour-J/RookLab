@@ -141,6 +141,9 @@ ThemeData _themeFor(ColorScheme colors) {
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
       fillColor: colors.surfaceContainer,
+      // Large text needs more than one line for what is below a field. Without this, it is cut off.
+      helperMaxLines: 4,
+      errorMaxLines: 4,
       border: const OutlineInputBorder(
         borderRadius: AppTheme.controlRadius,
         borderSide: BorderSide.none,

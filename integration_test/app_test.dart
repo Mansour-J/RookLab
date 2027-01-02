@@ -4,8 +4,8 @@
 //
 // The other tests put stand-ins in the place of the platform. This one checks what they cannot:
 // that the app starts through `main`, that the pieces, the sounds and the licences are in the build, that the
-// engine and Maia can be downloaded and run, that the bots move, that settings and the game reach the disk, and
-// that the system answers what the app asks it about updates.
+// engine and Maia can be downloaded and run, that the bots move, that settings and the game reach the disk, that
+// pictures come in and go out, and that the system answers what the app asks it about updates.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi' show Abi;
@@ -55,6 +55,7 @@ import 'package:rooklab/updates/update_installer.dart';
 
 import '../test/support/app.dart';
 import '../test/support/chess.dart';
+import 'pictures.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -65,6 +66,8 @@ void main() {
   setUpAll(() async {
     folder = Directory('${(await getApplicationSupportDirectory()).path}/test-downloads');
     downloads = DownloadStore(folder);
+    // A run that was cut off has left what it had loaded. See tool/test_on_device.sh.
+    if (folder.existsSync()) await folder.delete(recursive: true);
   });
   tearDownAll(() async {
     for (final download in Download.values) {
@@ -421,6 +424,8 @@ void main() {
       throwsA(isA<PlatformException>()),
     );
   }, skip: !Platform.isAndroid);
+
+  testPictures();
 
   testWidgets('the build credits everybody whose work is in it', (tester) async {
     // This is the file behind the licence page.
