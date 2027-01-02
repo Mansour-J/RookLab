@@ -57,7 +57,7 @@ class _TextPagesState extends State<TextPages> implements MovingPages {
 
   /// The fingers on the screen, and how far they were from each other when the letters got their size.
   final _fingers = <int, Offset>{};
-  double? _distance;
+  double _distance = 1;
   double _padScale = 1;
 
   /// How much two fingers, or the wheel, have to do for the next size.
@@ -236,17 +236,22 @@ class _TextPagesState extends State<TextPages> implements MovingPages {
     if (!_fingers.containsKey(event.pointer)) return;
     _fingers[event.pointer] = event.localPosition;
     if (_fingers.length != 2) return;
-    final [a, b] = _fingers.values.toList();
-    final distance = math.max(1.0, (a - b).distance);
-    final ratio = distance / (_distance ??= distance);
+    final distance = _measureFingers();
+    final ratio = distance / _distance;
     if (ratio < _step && ratio > 1 / _step) return;
     _distance = distance;
     zoomBy(ratio);
   }
 
-  void _onFingerGone(PointerEvent event) {
-    _fingers.remove(event.pointer);
-    _distance = null;
+  double _measureFingers() {
+    final [a, b] = _fingers.values.toList();
+    return math.max(1, (a - b).distance);
+  }
+
+  void _onFinger(PointerDownEvent event) {
+    if (event.kind != PointerDeviceKind.touch) return;
+    _fingers[event.pointer] = event.localPosition;
+    if (_fingers.length == 2) _distance = _measureFingers();
   }
 
   Widget _pageAt(int page) {
@@ -291,12 +296,10 @@ class _TextPagesState extends State<TextPages> implements MovingPages {
       }
       return Listener(
         onPointerSignal: _onSignal,
-        onPointerDown: (event) {
-          if (event.kind == PointerDeviceKind.touch) _fingers[event.pointer] = event.localPosition;
-        },
+        onPointerDown: _onFinger,
         onPointerMove: _onFingerMoved,
-        onPointerUp: _onFingerGone,
-        onPointerCancel: _onFingerGone,
+        onPointerUp: (event) => _fingers.remove(event.pointer),
+        onPointerCancel: (event) => _fingers.remove(event.pointer),
         onPointerPanZoomStart: (_) => _padScale = 1,
         onPointerPanZoomUpdate: (event) {
           final ratio = event.scale / _padScale;
