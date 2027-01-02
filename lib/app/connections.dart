@@ -19,6 +19,8 @@ import 'package:rooklab/features/games/report_screen.dart';
 import 'package:rooklab/features/openings/openings_screen.dart';
 import 'package:rooklab/features/play/pairing.dart';
 import 'package:rooklab/features/play/play_start.dart';
+import 'package:rooklab/features/scan/check_screen.dart';
+import 'package:rooklab/features/scan/scan_location.dart';
 import 'package:rooklab/features/sheet/sheet_screen.dart';
 import 'package:rooklab/features/studies/keep_dialog.dart';
 import 'package:rooklab/features/studies/study_words.dart';
@@ -28,6 +30,8 @@ import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/library/open_report.dart';
 import 'package:rooklab/online/web.dart';
+import 'package:rooklab/scanner/correct_board.dart';
+import 'package:rooklab/scanner/open_picture.dart';
 import 'package:rooklab/sheets/open_sheet.dart';
 import 'package:rooklab/statistics/event.dart';
 import 'package:rooklab/statistics/log_line.dart';
@@ -126,6 +130,24 @@ final connections = <Override>[
         ),
       );
     },
+  ),
+  openPictureProvider.overrideWith(
+    (ref) => (file) {
+      ref.read(arrivedPictureProvider.notifier).put(file);
+      ref.read(routerProvider).go(scanLocation);
+    },
+  ),
+  correctBoardProvider.overrideWith(
+    (ref) => (picture, found) async => ref
+        .read(routerProvider)
+        .routerDelegate
+        .navigatorKey
+        .currentState
+        ?.push(
+          MaterialPageRoute<CorrectedBoard>(
+            builder: (_) => CheckScreen(picture: picture, found: found),
+          ),
+        ),
   ),
   onDownloadRefusedProvider.overrideWith(
     (ref) =>

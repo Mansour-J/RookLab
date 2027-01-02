@@ -49,10 +49,14 @@ class PictureChannel {
   /// if there is none.
   Future<Uint8List?> take() async => _contentOf(await _channel.invokeMapMethod('take'));
 
-  /// Calls [onArrival] whenever there is something to [take].
-  void listen(void Function() onArrival) => _channel.setMethodCallHandler((call) async {
-    if (call.method == 'arrive') onArrival();
-  });
+  /// Calls [onArrival] whenever there is something to [take], until it is called with null.
+  void listen(void Function()? onArrival) => _channel.setMethodCallHandler(
+    onArrival == null
+        ? null
+        : (call) async {
+            if (call.method == 'arrive') onArrival();
+          },
+  );
 
   /// No picture is as large as this, but a film is.
   static const _largestFile = 200 * 1024 * 1024;
