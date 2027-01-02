@@ -85,7 +85,7 @@ Left out: boards of wood with real pieces. Chessvision cannot read them either.
 
 ### Reader
 
-- [ ] Opens books as PDF, ePub and DjVu, beside the PGN files that are on the shelf already
+- [x] Opens books as PDF, ePub and DjVu, beside the PGN files that are on the shelf already
 - [x] Finds the diagrams page by page in the background, once for each book, while one reads. Goes on after a break
 - [x] A tap on a diagram opens it on a board beside the page (phones: in front of it), with the engine, moves of one's own and
       everything else that the board can do
@@ -93,9 +93,9 @@ Left out: boards of wood with real pieces. Chessvision cannot read them either.
 - [x] Notes on a diagram. Diagrams with a note look different
 - [x] The documents: with the one read last at the top, search by title, pin, rename, remove
 - [x] Goes on at the page where one stopped. Zoom, go to a page, contents of the book if it has any, light and dark
-- [ ] Searches the diagrams of all books: by position, opening, phase of the game, and themes such as a doubled pawn or
+- [x] Searches the diagrams of all books: by position, opening, phase of the game, and themes such as a doubled pawn or
       castling on opposite sides. A find opens the book at that page
-- [ ] Choose diagrams, and keep them as studies, as PGN or as a sheet with exercises, with their notes
+- [x] Choose diagrams, and keep them as studies, as PGN or as a sheet with exercises, with their notes
 
 ### Studies
 
