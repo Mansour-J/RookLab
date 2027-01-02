@@ -57,10 +57,10 @@ final class PositionDraft {
   /// The same pieces, seen from the other side: what was on a1 is on h8. Whoever could castle there, may.
   PositionDraft turned() {
     final turned = PositionDraft(
-      board: Board.empty.withPieces({
-        for (final (square, piece) in board.pieces)
-          Square(Square.values.length - 1 - square): piece,
-      }),
+      board: board.pieces.fold(
+        Board.empty,
+        (turned, it) => turned.setPieceAt(Square(Square.h8 - it.$1), it.$2),
+      ),
       turn: turn,
     );
     return PositionDraft(
