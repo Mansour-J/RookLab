@@ -42,6 +42,16 @@ void main() {
     expect(of([]), isNull);
   });
 
+  test('says what is wrong, for whoever looks for a mistake', () async {
+    expect(
+      '${const DocumentException(DocumentProblem.damaged, 'No end')}',
+      'DocumentException: damaged (No end)',
+    );
+    expect('${const DocumentException(DocumentProblem.isLocked)}', 'DocumentException: isLocked');
+    // A mistake in RookLab is not the fault of the file.
+    await expectLater(openPrinted('book.epub', DocumentFormat.epub), throwsStateError);
+  });
+
   test('has the pages, their sizes, the contents and the title of a PDF', () async {
     final document = await _open(
       makePdf(
