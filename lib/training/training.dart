@@ -7,6 +7,7 @@ import 'package:rooklab/storage/backup.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/new_id.dart';
 import 'package:rooklab/storage/spaced_table.dart';
+import 'package:rooklab/storage/study_table.dart';
 import 'package:rooklab/storage/training_table.dart';
 import 'package:rooklab/storage/woodpecker_table.dart';
 import 'package:rooklab/training/openings.dart';
@@ -28,6 +29,7 @@ final class TrainingState {
     required this.attempts,
     this.themes = const {},
     this.inSets = const [],
+    this.inStudies = const [],
     required DateTime now,
   }) : today = dayOf(now);
 
@@ -43,6 +45,9 @@ final class TrainingState {
   /// repetition. They are no [attempts], because most of them come again and again, and say nothing about how good the
   /// user is.
   final List<({DateTime at, int count, int solved})> inSets;
+
+  /// When cards of studies were trained. They are neither [attempts] nor puzzles.
+  final List<DateTime> inStudies;
 
   /// The start of the current day.
   final DateTime today;
@@ -106,10 +111,11 @@ final class TrainingState {
   late final int puzzlesUntilRating = math.max(0, settlingPuzzles - puzzles.length);
 
   /// Whether the user has trained anything yet.
-  bool get isEmpty => attempts.isEmpty && inSets.isEmpty;
+  bool get isEmpty => attempts.isEmpty && inSets.isEmpty && inStudies.isEmpty;
 
   late final int doneToday =
       attempts.where((it) => !it.doneAt.isBefore(today)).length +
+      inStudies.where((it) => !it.isBefore(today)).length +
       inSets.fold(0, (sum, it) => it.at.isBefore(today) ? sum : sum + it.count);
 
   /// Whether the user solved each of the puzzles from their games the last time they tried it.
@@ -123,6 +129,7 @@ final class TrainingState {
     final days = {
       for (final attempt in attempts) dayOf(attempt.doneAt),
       for (final (:at, count: _, solved: _) in inSets) dayOf(at),
+      for (final at in inStudies) dayOf(at),
     };
     var day = days.contains(today) ? today : dayAfter(today, -1);
     var count = 0;
@@ -174,6 +181,7 @@ class Training extends Notifier<TrainingState> {
       ...WoodpeckerTable(ref.read(databaseProvider)).readTimes(),
       ...SpacedTable(ref.read(databaseProvider)).readTimes(),
     ],
+    inStudies: StudyTable(ref.read(databaseProvider)).readTimes(),
     now: _now,
   );
 

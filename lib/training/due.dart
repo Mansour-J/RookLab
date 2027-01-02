@@ -7,6 +7,7 @@ import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/repertoire.dart';
 import 'package:rooklab/training/saved_repertoires.dart';
 import 'package:rooklab/training/spaced_repetition.dart';
+import 'package:rooklab/training/study_training.dart';
 import 'package:rooklab/training/training.dart';
 import 'package:rooklab/training/traps.dart';
 import 'package:rooklab/training/woodpecker.dart';
@@ -58,6 +59,16 @@ final class DuePosition extends Due {
   String get _name => position.item;
 }
 
+/// A [card] of a study of the user.
+final class DueStudy extends Due {
+  const DueStudy(this.card);
+
+  final StudyCard card;
+
+  @override
+  String get _name => '${card.study.id} ${card.name}';
+}
+
 final class DueTrap extends Due {
   const DueTrap(this.trap);
 
@@ -93,7 +104,7 @@ enum DuePart {
 }
 
 /// All that is due today, in the order in which it is trained: the mistakes, the openings, the positions from the
-/// repertoires, the traps, and the puzzles. Of each kind, that which has been waiting the longest comes first, but the
+/// repertoires, the studies, the traps, and the puzzles. Of each kind, that which has been waiting the longest comes first, but the
 /// puzzles of a set are in the order that the user has chosen.
 ///
 /// What cannot be trained is not there, so a number on a page is that of the exercises that follow it.
@@ -125,6 +136,8 @@ List<Due> _dueIn(Ref ref, {int days = 0}) {
       if (analysed.contains(review.gameId)) DueMistake(review),
     for (final review in state.due(TrainingKind.opening, inDays: days)) DueOpening(review),
     for (final review in state.due(TrainingKind.repertoire, inDays: days)) ?positions[review.item],
+    for (final card in ref.watch(studyCardsProvider).dueOn(dayAfter(state.today, days)))
+      DueStudy(card),
     for (final review in state.due(TrainingKind.trap, inDays: days))
       if (traps[review.item] case final trap?) DueTrap(trap),
     for (final set in ref.watch(spacedProvider))
@@ -180,6 +193,10 @@ final firstBoardProvider = FutureProvider.autoDispose.family<FirstBoard?, Due>((
     },
     DueOpening(:final line) => _boardOf(line.start()),
     DuePosition(:final position) => _boardOf(position.start()),
+    DueStudy(:final card) => switch (card.start()) {
+      final exercise? => _boardOf(exercise),
+      null => (fen: card.study.game.position.fen, lastMove: null, side: card.study.side),
+    },
     DueTrap(:final trap) => _boardOf(trap.start()),
     DuePuzzle(:final puzzle) => _boardOf(puzzle.puzzle.start()),
   };

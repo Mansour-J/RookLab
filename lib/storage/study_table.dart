@@ -27,6 +27,17 @@ typedef StudyRow = ({
 /// A folder can be in another one.
 typedef FolderRow = ({String id, String? parent, String name});
 
+/// What can happen to a card of a study. The names are stored. Never change them.
+enum CardEvent {
+  missed,
+  solved,
+
+  /// The user wants to learn it anew. What was before does not count any more.
+  restarted,
+}
+
+typedef StudyLogRow = ({String study, String card, CardEvent event, DateTime at});
+
 class StudyTable {
   StudyTable(this._database);
 
@@ -100,5 +111,32 @@ class StudyTable {
   void deleteFolder(String id, {required DateTime now}) => _database.execute(
     'UPDATE folders SET name = NULL, changed_at = ? WHERE id = ?',
     [now.millisecondsSinceEpoch, id],
+  );
+
+  /// What happened to the cards of all studies, the oldest first.
+  List<StudyLogRow> readLog() => [
+    for (final row in _database.select(
+      'SELECT study_id, card, event, done_at FROM study_log ORDER BY done_at',
+    ))
+      if (CardEvent.values.asNameMap()[row['event']] case final event?)
+        (
+          study: row['study_id'] as String,
+          card: row['card'] as String,
+          event: event,
+          at: DateTime.fromMillisecondsSinceEpoch(row['done_at'] as int),
+        ),
+  ];
+
+  /// When cards were trained.
+  List<DateTime> readTimes() => [
+    for (final row in _database.select(
+      "SELECT done_at FROM study_log WHERE event <> 'restarted' ORDER BY done_at",
+    ))
+      DateTime.fromMillisecondsSinceEpoch(row['done_at'] as int),
+  ];
+
+  void addToLog(StudyLogRow row) => _database.execute(
+    'INSERT OR REPLACE INTO study_log (study_id, card, event, done_at) VALUES (?, ?, ?, ?)',
+    [row.study, row.card, row.event.name, row.at.millisecondsSinceEpoch],
   );
 }

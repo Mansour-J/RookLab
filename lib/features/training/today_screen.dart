@@ -7,6 +7,7 @@ import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/exercises/exercise_progress.dart';
 import 'package:rooklab/exercises/exercise_view.dart';
 import 'package:rooklab/exercises/practice_view.dart';
+import 'package:rooklab/exercises/study_exercise.dart';
 import 'package:rooklab/features/training/opening_exercise.dart';
 import 'package:rooklab/features/training/spaced_exercise.dart';
 import 'package:rooklab/features/training/today_end.dart';
@@ -181,6 +182,16 @@ class _TodayScreenState extends ConsumerState<TodayScreen> {
           training.finishPosition(position, isSolved: outcome.isSolved);
           _finish(outcome);
         },
+        nextLabel: nextLabel,
+        onNext: _next,
+        onClose: _close,
+      ),
+      DueStudy(:final card) => StudyExercise(
+        card,
+        key: key,
+        subtitle: l10n.studies,
+        progress: progress,
+        onFinished: _finish,
         nextLabel: nextLabel,
         onNext: _next,
         onClose: _close,
