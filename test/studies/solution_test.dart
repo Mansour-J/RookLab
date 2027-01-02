@@ -7,7 +7,9 @@ import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/downloads.dart';
+import 'package:rooklab/engine/engine_limit.dart';
 import 'package:rooklab/engine/engine_settings.dart';
+import 'package:rooklab/engine/evaluation.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/studies/solution.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
@@ -131,6 +133,33 @@ void main() {
     stop.complete();
     expect(await solution, '1. Kf7 *');
     expect(engine.commands.last, 'stop');
+  });
+
+  test('asks again when something else has come in between', () async {
+    final known = {
+      '': ['mate 2 pv f6f7 h8h7 g1h1'],
+      'f6f7': <String>[],
+      'f6f7 h8h7': ['mate 1 pv g1h1'],
+      'e2e4': ['cp -30 pv e7e5'],
+    };
+    await start(known);
+    final solution = solve(mateInTwo());
+    await pumpEventQueue();
+    expect(engine.position, endsWith('moves f6f7'));
+
+    known['f6f7'] = ['mate -1 pv h8h7 g1h1'];
+    final game = Game().play(NormalMove.fromUci('e2e4'));
+    final other = await (await container.read(engineProvider.future)).evaluate(
+      EngineTask.analysis(
+        const EngineLimit(depth: 18),
+        start: game.start.position,
+        moves: game.moves.map((node) => node.move),
+        position: game.position,
+        lines: 1,
+      ),
+    );
+    expect(other?.best.moves.first.uci, 'e7e5');
+    expect(await solution, '1. Kf7 Kh7 2. Rh1# 1-0');
   });
 
   test('has nothing to add to a game that is over', () async {
