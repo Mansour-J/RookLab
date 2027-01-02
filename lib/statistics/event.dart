@@ -49,6 +49,8 @@ enum EventKind {
   cycleFinish('training:cycle_finish', {Property.cycle}),
   openingLearn('training:opening_learn', {Property.way}),
   puzzleDecide('training:puzzle_decide', {Property.decision}),
+  pictureRead('scan:picture_read', {Property.boards}),
+  positionUse('scan:position_use', {Property.corrections}),
   feedbackOpen('settings:feedback_open'),
   feedbackSend('settings:feedback_send');
 
@@ -67,6 +69,8 @@ enum EventKind {
 /// What can be said about an event. Each means the same wherever it is used.
 enum Property {
   area,
+  boards,
+  corrections,
   cycle,
   daysOfUse,
   decision,
@@ -100,6 +104,8 @@ enum Property {
   /// be sent about an event.
   Set<Object> get allowed => switch (this) {
     area => namesOf(Area.values),
+    boards => _boards.names,
+    corrections => _corrections.names,
     cycle => _cycles.names,
     daysOfUse => _days.names,
     decision => {for (final status in PuzzleStatus.values) status._decision},
@@ -158,11 +164,20 @@ enum Area {
   ownPuzzles,
   studies,
 
+  /// The page that finds boards in pictures.
+  scan,
+
+  /// A sheet with exercises.
+  sheets,
+
   /// There is a game against the computer.
   play,
 
   /// A game of a book is open.
   books,
+
+  /// A book with pages is open: a PDF or an ePub.
+  documents,
 
   /// Something about the look of the app or the board was chosen.
   look,
@@ -317,6 +332,14 @@ final class Event {
   Event.puzzleDecide(PuzzleStatus status)
     : this._(EventKind.puzzleDecide, {Property.decision: status._decision});
 
+  /// So many [boards] were found in what the user gave RookLab to look at.
+  Event.pictureRead({required int boards})
+    : this._(EventKind.pictureRead, {Property.boards: _boards.of(boards)});
+
+  /// The user has done something with a position from a picture, after changing so many squares of it.
+  Event.positionUse({required int corrections})
+    : this._(EventKind.positionUse, {Property.corrections: _corrections.of(corrections)});
+
   Event.feedbackOpen() : this._(EventKind.feedbackOpen);
 
   Event.feedbackSend() : this._(EventKind.feedbackSend);
@@ -365,6 +388,8 @@ extension on PuzzleStatus {
 const _woodpecker = 'woodpecker';
 const _spaced = 'spaced';
 
+const _boards = _Ranges([0, 1, 2]);
+const _corrections = _Ranges([0, 1, 2, 5]);
 const _cycles = _Ranges([1, 2, 3, 4, 5, 6, 7, 8]);
 const _days = _Ranges([0, 1, 7, 30]);
 const _moves = _Ranges([0, 10, 30, 60]);

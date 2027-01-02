@@ -4,7 +4,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:clock/clock.dart';
-import 'package:dartchess/dartchess.dart' show Side;
+import 'package:dartchess/dartchess.dart' show Board, Side;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -12,7 +12,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/usage_watcher.dart';
 import 'package:rooklab/bots/bot.dart';
+import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
+import 'package:rooklab/chessboard/editor_board.dart';
 import 'package:rooklab/chessboard/play_from.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/download_store.dart';
@@ -34,6 +36,7 @@ import 'package:rooklab/features/training/streak_controller.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/report_kind.dart';
 import 'package:rooklab/online/online_game.dart';
+import 'package:rooklab/sheets/open_sheet.dart';
 import 'package:rooklab/signals/signals.dart';
 import 'package:rooklab/statistics/event.dart';
 import 'package:rooklab/storage/database.dart';
@@ -54,6 +57,7 @@ import '../support/engine_options.dart';
 import '../support/exercises.dart';
 import '../support/games.dart';
 import '../support/own_puzzles.dart';
+import '../support/pictures.dart';
 import '../support/post_hog.dart';
 import '../support/puzzles.dart';
 import '../support/spaced.dart';
@@ -233,6 +237,8 @@ void main() {
       ('/training/openings', 'openings'),
       ('/training/traps', 'traps'),
       ('/training/games/own', 'own_puzzles'),
+      ('/training/studies', 'studies'),
+      ('/training/scan', 'scan'),
     ]) {
       await tester.openAt(location);
       expect(await tester.takeTold(), ['app:area_use {area: $area}'], reason: location);
@@ -1011,6 +1017,58 @@ void main() {
     ]);
   });
 
+  _testEvent(EventKind.areaUse, 'knows a sheet with exercises', (tester) async {
+    await tester.startCounted();
+    tester.container().read(openSheetProvider)([(game: Game(), title: null)]);
+    await tester.pumpAndSettle();
+    expect(await tester.takeTold(), ['app:area_use {area: sheets}']);
+  });
+
+  const mate = 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR';
+
+  _testEvent(EventKind.pictureRead, 'says how many boards there were', (tester) async {
+    for (final (boards, number) in [
+      (const <String>[], '0'),
+      ([mate, mate], '2+'),
+    ]) {
+      final found = boards.map(Board.parseFen).toList();
+      await tester.startCounted(overrides: [eyesThatSee(found)]);
+      pictures.arrive(await pictureOf(tester, found));
+      await tester.waitForPictures();
+      expect(await tester.takeTold(), [
+        'app:area_use {area: scan}',
+        'scan:picture_read {boards: $number}',
+      ]);
+    }
+  });
+
+  _testEvent(EventKind.positionUse, 'says how much had to be corrected', (tester) async {
+    final found = [Board.parseFen(mate)];
+    await tester.startCounted(overrides: [eyesThatSee(found)]);
+    pictures.arrive(await pictureOf(tester, found));
+    await tester.waitForPictures();
+    await tester.takeTold();
+    Future<void> tapInView(Finder finder) async {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tapAndSettle(finder);
+    }
+
+    // What was on a1 is on h8 then, which is no correction.
+    await tapInView(find.text('Black at the bottom'));
+    await tapInView(find.bySemanticsLabel('Remove pieces'));
+    final board = tester.getRect(find.byType(EditorBoard));
+    // The rook on a8 stands on h1 now, which is at the top left.
+    await tester.tapAt(board.topLeft + Offset(board.width, board.width) / 16);
+    await tester.pumpAndSettle();
+    await tapInView(find.text('Share this position'));
+    expect(await tester.takeTold(), ['scan:position_use {corrections: 1}']);
+
+    await tester.tapAndSettle(find.text('Close'));
+    await tapInView(find.widgetWithText(FilledButton, 'Open on the board'));
+    expect(await tester.takeTold(), ['app:area_use {area: board}']);
+  });
+
   _testEvent(EventKind.feedbackOpen, 'is followed by whether something was sent', (tester) async {
     await tester.startCounted();
     await tester.openFeedback();
@@ -1052,8 +1110,6 @@ void main() {
       ('/books', null),
       ('/books/1', null),
       ('/books/1/2', Area.books),
-      ('/books/document/1', Area.books),
-      ('/books/diagrams', Area.books),
       ('/settings', null),
       ('/settings/board', null),
       ('/settings/engine/advanced', null),
@@ -1084,6 +1140,11 @@ void main() {
       ('/training/games/own/other/puzzle', Area.ownPuzzles),
       ('/training/woodpecker/1/train', Area.woodpecker),
       ('/training/spaced/1/train', Area.spaced),
+      ('/training/studies', Area.studies),
+      ('/training/studies/1', Area.studies),
+      ('/training/scan', Area.scan),
+      ('/books/document/1', Area.documents),
+      ('/books/diagrams', Area.documents),
     ]) {
       expect(UsageWatcher.areaAt(location), area, reason: location);
     }

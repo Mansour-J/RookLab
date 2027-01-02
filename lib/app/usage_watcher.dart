@@ -55,7 +55,9 @@ class UsageWatcher extends ConsumerStatefulWidget {
     ['training', 'traps', ...] => Area.traps,
     ['training', 'own', ...] => Area.ownPuzzles,
     ['training', 'studies', ...] => Area.studies,
-    ['books', 'diagrams'] || ['books', _, _, ...] => Area.books,
+    ['training', 'scan', ...] => Area.scan,
+    ['books', 'document' || 'diagrams', ...] => Area.documents,
+    ['books', _, _, ...] => Area.books,
     _ => null,
   };
 

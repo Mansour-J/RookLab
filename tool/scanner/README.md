@@ -10,7 +10,9 @@ one folder of your choice, except for the result.
 ```sh
 python tool/scanner/train.py work --name eyes --minutes 50   # start it again to go on
 python tool/scanner/eyes.py work eyes some-picture.png       # what the networks see in a picture
+python tool/scanner/measure.py work --name eyes              # how good they are with what they have never seen
 python tool/scanner/export.py work --name eyes               # writes assets/scanner/eyes.bin
+python tool/scanner/speed.py work                            # how long lib/scanner takes with that
 ```
 
 | File | What it does |
@@ -22,3 +24,7 @@ python tool/scanner/export.py work --name eyes               # writes assets/sca
 | `nets.py` | The networks. `lib/scanner/network.dart` has the same ones |
 | `learning.py` | Trains them |
 | `eyes.py` | Does the same as `lib/scanner/eyes.dart` |
+| `measure.py` | Draws pictures with what was kept away from the training, and counts what is right |
+| `export.py` | Writes the file for the app |
+| `speed.py` | Compiles `lib/scanner` without Flutter, and measures how long it takes |
+| `fixtures.py` | Draws the pictures for `test/scanner` |

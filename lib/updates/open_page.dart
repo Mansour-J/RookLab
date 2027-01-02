@@ -5,10 +5,17 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/updates/android_installer.dart' show updatesChannel;
 
-/// Opens a page of RookLab in the browser. Returns whether that worked. Tests replace it.
+/// Opens a page in the browser: one of RookLab, or one where the user can go on with a position. Returns whether that
+/// worked. Tests replace it.
 final openPageProvider = Provider<Future<bool> Function(Uri page)>((ref) => _openPage);
 
-const _hosts = {'github.com', 'rooklab.mansour.co.nz'};
+const _hosts = {
+  'github.com',
+  'rooklab.mansour.co.nz',
+  'lichess.org',
+  'www.chess.com',
+  'www.youtube.com',
+};
 
 Future<bool> _openPage(Uri page) async {
   // What is opened this way could also be a program.

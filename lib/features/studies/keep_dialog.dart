@@ -66,7 +66,15 @@ class _KeepDialogState extends ConsumerState<_KeepDialog> {
         for (final study in widget.studies)
           _one == null
               ? study
-              : (name: name.isEmpty ? l10n.studies : name, game: study.game, side: _side),
+              : (
+                  name: name.isNotEmpty
+                      ? name
+                      : study.game.position.turn == Side.white
+                      ? l10n.whiteToMove
+                      : l10n.blackToMove,
+                  game: study.game,
+                  side: _side,
+                ),
       ],
       folder: _folder,
       tags: readTags(_tags.text),

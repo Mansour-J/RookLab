@@ -12,6 +12,7 @@ import '../support/downloads.dart';
 import '../support/engine_options.dart';
 import '../support/every_screen.dart';
 import '../support/roles.dart';
+import '../support/scan_screens.dart';
 import '../support/updates.dart';
 
 const _tightTapTargets = MinimumTapTargetGuideline(
@@ -62,6 +63,7 @@ void main() {
           await onEngineOptions(tester, screen, check);
           await onStatistics(tester, screen, check);
           await onDocuments(tester, screen, check);
+          await onScan(tester, screen, check);
           semantics.dispose();
         },
       );

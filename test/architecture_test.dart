@@ -24,6 +24,7 @@ const _shared = {
   'pictures',
   'scanner',
   'setup',
+  'share',
   'sheets',
   'signals',
   'statistics',
@@ -203,6 +204,23 @@ const _allowed = <String, Set<String>>{
     'design',
     'engine',
     'l10n',
+  },
+  // Gives a position to other people, apps and sites.
+  'share': {
+    'package:chessground/',
+    'package:dartchess/',
+    'package:flutter/',
+    'package:flutter_riverpod/',
+    'package:material_ui/',
+    'chess',
+    'chessboard',
+    'design',
+    'l10n',
+    'notation',
+    'pictures',
+    'storage',
+    'training',
+    'updates',
   },
   // Somebody sets up a position, or corrects one.
   'setup': {

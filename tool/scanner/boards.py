@@ -42,6 +42,8 @@ class Look:
     halo: float = 0
     see_through: bool = False
     bent: list = field(default_factory=list)  # See [_bend].
+    waves: list = field(default_factory=list)  # See [_wave].
+    feet: list = field(default_factory=list)  # See [_put_on].
     thickness: int = 0
     # Colours for figures that are from a book: lines and inside of the white pieces, inside and lines of the black ones.
     paint: list = field(default_factory=list)
@@ -84,12 +86,17 @@ def choose_look(rng, art, printed, paper=(255, 255, 255), ink=(0, 0, 0)):
     look = Look(printed, chosen, rng.uniform(0.78, 1.02) if rng.random() < 0.8 else rng.uniform(0.62, 1.12),
                 rng.uniform(-0.04, 0.04), paper=paper, ink=ink, letter_font=rng.choice(art.fonts))
     look.letter_size = rng.uniform(0.17, 0.3)
-    if rng.random() < 0.4:
-        # Shapes that no set has, so that the networks do not learn the sets by heart. Each kind becomes wider and
-        # narrower in other places, but White and Black alike.
+    # Shapes that no set has, so that the networks do not learn the sets by heart. What is done to a kind is the same for
+    # White and Black.
+    if rng.random() < 0.5:
         strength = rng.choice([0.08, 0.16, 0.24])
         look.bent = [([1 + rng.uniform(-1, 1) * strength for _ in range(5)], [rng.uniform(-1, 1) * strength / 5 for _ in range(5)],
                       rng.uniform(-0.1, 0.1)) for _ in range(6)]
+    if rng.random() < 0.35:
+        strength = rng.choice([0.02, 0.035, 0.05])
+        look.waves = [[rng.gauss(0, strength) for _ in range(50)] for _ in range(6)]
+    if (printed or painted) and rng.random() < 0.3:
+        look.feet = [(rng.choice(sets), rng.choice([kind, rng.randrange(6)]), rng.uniform(0.55, 0.8)) for kind in range(6)]
     look.upper = rng.random() < 0.15
     if printed:
         look.scale = rng.uniform(0.75, 1.0)
@@ -229,14 +236,52 @@ def _bend(sprite, widths, shifts, lean):
     return Image.fromarray(pixels[rows[:, None], columns])
 
 
+def _wave(sprite, away):
+    """Moves everything a bit, but what is close together in about the same direction."""
+    pixels = np.asarray(sprite)
+    size = len(pixels)
+    across, down = (np.asarray(Image.fromarray(np.float32(it).reshape(5, 5)).resize((size, size), Image.BICUBIC))
+                    for it in (away[:25], away[25:]))
+    y, x = np.mgrid[0:size, 0:size]
+    rows, columns = (np.clip(at + shift * size, 0, size - 1).astype(int) for at, shift in ((y, down), (x, across)))
+    return Image.fromarray(pixels[rows, columns])
+
+
+def _put_on(sprite, other, seam):
+    """The head of one piece on the foot of another one."""
+    upper, lower = np.array(sprite), np.asarray(other)
+    size = len(upper)
+    row = int(size * seam)
+
+    def sides(pixels):
+        solid = np.flatnonzero(pixels[row, :, 3] > 128)
+        return (solid[0], solid[-1] + 1) if len(solid) > size * 0.08 else None
+
+    here, there = sides(upper), sides(lower)
+    if here is None or there is None:
+        return sprite
+    columns = (np.arange(size) - here[0]) / (here[1] - here[0]) * (there[1] - there[0]) + there[0]
+    foot = lower[row:, np.clip(columns, 0, size - 1).astype(int)]
+    if foot[:, [0, -1], 3].any():
+        # It would be wider than the square.
+        return sprite
+    upper[row:] = foot
+    return Image.fromarray(upper)
+
+
 def _piece(rng, art, look, kind, s, cache):
     """The picture of a piece for a square with [s] pixels, and how far from the corner of the square it goes."""
     if kind not in cache:
         size = max(4, round(s * look.scale))
         figure = look.printed or bool(look.paint)
         sprite = art.sprite(look.pieces[kind], kind, figure)
+        if look.feet:
+            other, foot, seam = look.feet[kind % 6]
+            sprite = _put_on(sprite, art.sprite(other, kind // 6 * 6 + foot, figure), seam)
         if look.bent:
             sprite = _bend(sprite, *look.bent[kind % 6])
+        if look.waves:
+            sprite = _wave(sprite, look.waves[kind % 6])
         sprite = sprite.resize((size, size), Image.BILINEAR if size > 100 else Image.LANCZOS)
         if figure:
             grey, alpha = sprite.getchannel('R'), sprite.getchannel('A')

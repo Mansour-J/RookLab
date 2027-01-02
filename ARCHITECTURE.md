@@ -17,6 +17,7 @@ lib/
     training/      puzzles, puzzles from the user's games, Streak and Storm, Woodpecker, spaced repetition,
                    repeating mistakes and openings, traps, progress
     books/         books to read: the shelf, PGN files with the moves on a board, and pages with diagrams beside it
+    scan/          finding a board in a picture, and correcting it
     settings/      the Settings screen
     sheet/         choosing how a sheet with exercises looks, and saving it
     studies/       what the user keeps: the list with its folders, a study, training them
@@ -33,6 +34,7 @@ lib/
   scanner/         finding chessboards in a picture, and reading them. Nothing leaves the device for that
   pictures/        getting pictures from the system and giving it some: clipboard, camera, other apps, the screen
   setup/           setting up a position by hand, or correcting one
+  share/           giving a position to other people, apps and sites
   sheets/          exercises on paper: where everything is on a page, the same on the screen and in a PDF
   chessboard/      the board, how it looks, and the layout of a board with a panel
   downloads/       what is not part of the app: getting it, asking for it, deleting it
@@ -96,6 +98,7 @@ Stockfish.
 | `scanner` | dartchess, Flutter, Riverpod, `chess` |
 | `pictures` | file_selector, image_picker, Flutter, Riverpod, `scanner` |
 | `setup` | dartchess, Flutter, Material, Riverpod, `chess`, `chessboard`, `design`, `l10n`, `notation` |
+| `share` | chessground, dartchess, Flutter, Material, Riverpod, `chess`, `chessboard`, `design`, `l10n`, `notation`, `pictures`, `storage`, `training`, `updates` |
 | `sheets` | dartchess, Flutter, Riverpod, pdf, path_parsing, `chess`, `chessboard`, `l10n`, `notation`, `storage` |
 | `exercises` | everything that `features` may use, except `storage` |
 | `features/*` | all of the above and `l10n`, but **not another feature** |
@@ -780,6 +783,36 @@ the side that has to find them.
 `studyCoverageProvider` says which answers are missing, and `openingStudiesProvider` lets the report on a game and the page
 of a study say where a game has left it.
 
+## Boards in pictures
+
+`openPictureProvider` shows the page that scans a picture, from anywhere in the app. A picture comes there in these ways:
+
+| From | Where | How |
+| --- | --- | --- |
+| The camera | phones | `takePhotoProvider`, with the camera app of the system |
+| A file or the photos | everywhere | `choosePictureProvider`, with the dialog of the system |
+| The clipboard | everywhere | `PictureChannel.paste` |
+| The screen | Windows | `PictureChannel.captureScreens` |
+| Another app | phones and macOS | `PictureChannel.listen` and `take` |
+| A file that is dropped on the window | computers | the same |
+
+`PictureReceiver` is around the whole app. It hears when another app or the user gives us a picture, and asks the channel for
+it once at the start, because the app may have been opened with one.
+
+1. `Picture.read` makes plain pixels of the file, and `findBoardsProvider` finds the boards.
+2. With several boards, the user chooses one. Without any, they draw a box around it. `flatten` makes a picture of its own
+   of what is in that box, as if seen from above, and the eyes look at that once more.
+3. `CheckBoard` shows the board beside its place in the picture. `toCorners` takes the picture of a board at any angle to a
+   square, so that both can be compared square by square. Squares that the eyes are not sure of have a ring in both.
+4. Only a position that can occur in chess can be used.
+
+`correctBoardProvider` shows the last two steps to somebody who has found a board elsewhere, such as in a book.
+
+Nothing of a picture is kept. Where a system makes a copy for us, that is deleted as soon as it is read.
+
+`showShareDialog` does the opposite: it gives a position away as a picture, as FEN, or to Lichess or Chess.com. `PositionPicture`
+draws the same on the screen and in the file, with the largest pieces that we have and not those of the screen.
+
 ## Sheets with exercises
 
 `openSheetProvider` shows the page on which a sheet is made, from anywhere in the app. It gets the exercises as games:
@@ -1184,6 +1217,24 @@ and not ten.
 file_selector asks where to save a file on desktops, but not on phones. The plugins that do bring much more
 than that. The few lines in `MainActivity.kt` and `AppDelegate.swift` use the dialogs of the systems, which
 need no permission.
+
+### Our own channel for pictures, and image_picker for the camera
+
+The clipboard of Flutter knows only text. There are packages for pictures on the clipboard, for dropping files and for
+sharing, but together they would bring three more sets of native code, and each has gaps, such as no copying on Linux. All
+of it is about a hundred lines for each system, in `Pictures.kt`, `AppDelegate.swift`, `MainFlutterWindow.swift`,
+`pictures.cpp` and `pictures.cc`. Every system says the same with it: here is a file, or here is its content.
+
+For the camera and the photos there is `image_picker` from the Flutter team. It opens the apps of the system, so we need
+no permission for the camera, and see only the photo that the user chooses. It also brings back a photo that was taken while
+Android had closed our app.
+
+On Windows, a program can read the screen without asking, and leave its own window out. macOS and Linux want the user
+to allow it in the settings first, or ask with a dialog each time, and phones do not let an app do it in this way. A
+screenshot that is pasted or shared does the same there.
+
+Android starts a small activity of its own for a picture that is shared with us, and not the one of the app. Otherwise
+the app could run twice, once in the other app, and both would write to the same files.
 
 ### The runners remember the window
 
