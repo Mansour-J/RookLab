@@ -48,6 +48,7 @@ class FakePictures implements PictureChannel {
 
   @override
   Future<bool> copy(Uint8List png) async {
+    _check();
     clipboard = png;
     return true;
   }
@@ -162,9 +163,12 @@ extension PictureTester on WidgetTester {
     await waitForPictures();
   }
 
-  /// Pictures are decoded in real time, which stands still in a test otherwise.
-  Future<void> waitForPictures() async {
-    for (var i = 0; i < 12; i++) {
+  /// Pictures are decoded in real time, which stands still in a test otherwise. Waits longer as long as something
+  /// [isMissing], or the page still looks for boards.
+  Future<void> waitForPictures({bool Function()? isMissing}) async {
+    bool isBusy() =>
+        find.text('Looking for boards').evaluate().isNotEmpty || (isMissing?.call() ?? false);
+    for (var i = 0; i < 12 || i < 400 && isBusy(); i++) {
       await runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
       await pump(const Duration(milliseconds: 50));
     }

@@ -243,7 +243,7 @@ class _Menu extends ConsumerWidget {
         BoardCommand.findGames,
       ],
       [if (ref.watch(boardStudyProvider) == null) BoardCommand.keepStudy, BoardCommand.solution],
-      [BoardCommand.copyGame, BoardCommand.copyPosition, BoardCommand.sheet],
+      [BoardCommand.copyGame, BoardCommand.copyPosition, BoardCommand.share, BoardCommand.sheet],
       [BoardCommand.annotate, if (hasActions) BoardCommand.draw],
       [BoardCommand.makeMainLine, BoardCommand.delete],
       // With a mouse there is a keyboard, and the field for typing moves is always there.
