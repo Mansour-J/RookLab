@@ -16,6 +16,12 @@ RookLab is being built one [release](ROADMAP.md) at a time. **This is what it do
 - reports on your own games: where they turned, how accurately you played, and what would have been better
 - what your games have in common, or those of any player: what costs points, what goes well, and the games behind
   every number
+- any chess diagram as a position to work with: from a photo, a screenshot, your screen on Windows, or a book. It is
+  read on your own device, without a limit
+- books as PDF: a tap on a diagram opens it on a board beside the page, with the engine
+- studies: positions and games that you keep, in folders, with cards that come back until you know them, and solutions
+  that the engine works out
+- sheets with exercises to print, from your studies, puzzles and games
 - games against [Maia](https://www.maiachess.com), which plays like people rated 600 to 2600 do, and against
   Stockfish on eight levels, with clocks, hints, and comments on your moves
 - eight bots with a character of their own: one brings out its queen at once, another copies your moves. And three

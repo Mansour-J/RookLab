@@ -8,6 +8,18 @@ What has changed in each release, for the people who use RookLab. The format fol
 
 ### Added
 
+- **Studies** keep what you want to come back to: a position or a whole game, with your variations, comments and arrows.
+  Put them in folders, give them tags, search and sort them. "Keep as a study" is in the menu of the board, and a PGN file
+  with many games becomes as many studies. An open study keeps every change by itself
+- A study can ask you: for your move in every position of an opening, for the solution from its first position, or to play
+  against the computer until you have reached a goal, such as a mate in ten moves or holding a worse position. The cards
+  come back when it is time, and Today counts them
+- RookLab works out the solution of a position, with as many answers and as many moves as you like
+- While you build an opening, a study says which answers people play that you have nothing against yet, and adds them with
+  one tap. It also says where your own games have left it
+- **Sheets with exercises**: studies, puzzles, games and PGN files become a PDF to print, with one to twelve diagrams on a
+  page, lines to write on, and the solutions at the end
+
 - When something goes wrong in RookLab, or it crashes, it tells its maker what kind of error that was and where in the
   code, so that it can be repaired sooner. Never the text of the error, your name or your games. "Count what I use" in
   the settings switches that off too, and the [privacy policy](https://rooklab.mansour.co.nz/privacy.html#statistics) says

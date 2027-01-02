@@ -16,6 +16,7 @@ import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/features/board/analysis.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/board_location.dart';
+import 'package:rooklab/features/board/board_menu.dart';
 import 'package:rooklab/features/board/board_threat.dart';
 import 'package:rooklab/features/board/note_dialog.dart';
 import 'package:rooklab/features/board/solution_dialog.dart';
@@ -29,6 +30,7 @@ import 'package:rooklab/notation/copy_text.dart';
 import 'package:rooklab/notation/game_title.dart';
 import 'package:rooklab/notation/load_dialog.dart';
 import 'package:rooklab/notation/page_shortcuts.dart';
+import 'package:rooklab/pictures/scan_page.dart';
 import 'package:rooklab/sheets/open_sheet.dart';
 import 'package:rooklab/studies/keep_studies.dart';
 import 'package:rooklab/studies/open_study.dart';
@@ -243,10 +245,18 @@ enum BoardCommand {
       case newGame:
         controller.newGame();
       case load || paste:
+        // A picture needs no dialog. If there is a text as well, as from Excel, that says more.
+        if (this == paste &&
+            !await Clipboard.hasStrings() &&
+            await ref.read(openPastedPictureProvider)()) {
+          return;
+        }
+        if (!context.mounted) return;
         final game = await showLoadDialog(
           context,
           paste: this == paste,
           chooseFiles: ref.read(chooseGameTextsProvider),
+          pictures: picturesFor(context, ref),
         );
         if (game != null) controller.load(game);
       case copyGame:

@@ -79,6 +79,7 @@ import 'post_hog.dart';
 import 'puzzles.dart';
 import 'sheets.dart';
 import 'spaced.dart';
+import 'study_screens.dart';
 import 'updates.dart';
 import 'web.dart';
 import 'woodpecker.dart';
@@ -666,6 +667,7 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await check('traps');
   await go('traps/acceptedGambit');
   await check('trap');
+  await onStudies(tester, check);
   await go('progress');
   await check('progress');
   await go('progress/themes');

@@ -102,8 +102,7 @@ Left out: boards of wood with real pieces. Chessvision cannot read them either.
 - [x] A study is a position or a game with variations, comments, arrows and marked squares
 - [x] Folders within folders, tags, search, sorting, move, rename, delete with undo
 - [x] The inbox has what was kept and not put anywhere yet
-- [x] New from the starting position, a FEN, a PGN with one or many games, or the board
-- [ ] New from a picture, when the scanner can be opened
+- [x] New from the starting position, a FEN, a PGN with one or many games, the board, or a picture
 - [x] A game or variation becomes a study, and a variation becomes the main line
 - [x] Works out a solution: with the depth, the number of answers and the length that the user chooses
 - [x] Opening builder: adds the answers that people play most, and the user says what they play against each

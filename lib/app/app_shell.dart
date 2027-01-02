@@ -38,6 +38,7 @@ class AppShell extends StatefulWidget {
     ['games' || 'training', ..., 'insights', _, _] => true,
     ['training', 'games', 'finding', _, _] => true,
     ['training', 'puzzles' || 'streak' || 'storm' || 'today' || 'openings', ...] => true,
+    ['training', 'scan'] => true,
     ['training', 'games', 'mistakes'] => true,
     ['training', 'games', 'own', ..., 'puzzle'] => true,
     ['training', 'repertoire' || 'traps', _, ...] => true,

@@ -10,6 +10,7 @@ import 'package:rooklab/features/training/own_games_words.dart';
 import 'package:rooklab/features/training/set_words.dart';
 import 'package:rooklab/features/training/today_card.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/pictures/scan_page.dart';
 import 'package:rooklab/storage/run_table.dart';
 import 'package:rooklab/storage/training_table.dart';
 import 'package:rooklab/studies/studies.dart';
@@ -229,6 +230,13 @@ class _Entries extends ConsumerWidget {
           () => studies > 0 ? l10n.studyIn(studies) : l10n.studiesIntro,
         ),
         '/training/studies',
+      ),
+      entry(
+        Icons.document_scanner_outlined,
+        Accent.blue,
+        l10n.scanTitle,
+        l10n.scanTileText,
+        scanLocation,
       ),
       entry(
         Icons.show_chart,

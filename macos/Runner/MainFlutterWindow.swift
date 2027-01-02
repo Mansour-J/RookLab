@@ -2,6 +2,8 @@ import Cocoa
 import FlutterMacOS
 
 class MainFlutterWindow: NSWindow {
+  let pictures = Pictures()
+
   override func awakeFromNib() {
     let flutterViewController = FlutterViewController()
     self.contentViewController = flutterViewController
@@ -35,6 +37,70 @@ class MainFlutterWindow: NSWindow {
       result(NSWorkspace.shared.open(address))
     }
 
+    pictures.listen(to: flutterViewController.engine.binaryMessenger)
+    registerForDraggedTypes([.fileURL, .png, .tiff])
+
     super.awakeFromNib()
+  }
+
+  // Somebody drags something over the window.
+  @objc func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+    return .copy
+  }
+
+  @objc func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+    guard let picture = Pictures.picture(on: sender.draggingPasteboard) else { return false }
+    pictures.receive(picture)
+    return true
+  }
+}
+
+/// Takes pictures from other apps, and gives them some. The other side is in lib/pictures/picture_channel.dart.
+class Pictures {
+  /// The content of a file that came from another app, until somebody asks for it.
+  private var waiting: Data?
+  private var channel: FlutterMethodChannel?
+
+  func listen(to messenger: FlutterBinaryMessenger) {
+    channel = FlutterMethodChannel(name: "app.rooklab/pictures", binaryMessenger: messenger)
+    channel?.setMethodCallHandler { [weak self] call, result in
+      switch call.method {
+      case "paste":
+        result(Self.answer(Self.picture(on: .general)))
+      case "copy":
+        let arguments = call.arguments as? [String: Any]
+        guard let png = (arguments?["png"] as? FlutterStandardTypedData)?.data else {
+          result(false)
+          return
+        }
+        NSPasteboard.general.clearContents()
+        result(NSPasteboard.general.setData(png, forType: .png))
+      case "take":
+        result(Self.answer(self?.waiting))
+        self?.waiting = nil
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
+  }
+
+  func receive(_ picture: Data) {
+    waiting = picture
+    channel?.invokeMethod("arrive", arguments: nil)
+  }
+
+  private static func answer(_ picture: Data?) -> [String: Any]? {
+    return picture.map { ["bytes": FlutterStandardTypedData(bytes: $0)] }
+  }
+
+  /// A file that was copied or dropped comes first: some apps add a picture of its icon.
+  static func picture(on pasteboard: NSPasteboard) -> Data? {
+    let files = pasteboard.readObjects(
+      forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])
+    if let file = files?.first as? URL { return try? Data(contentsOf: file) }
+    if let png = pasteboard.data(forType: .png) { return png }
+    return pasteboard.data(forType: .tiff)
+      .flatMap { NSBitmapImageRep(data: $0) }?
+      .representation(using: .png, properties: [:])
   }
 }
