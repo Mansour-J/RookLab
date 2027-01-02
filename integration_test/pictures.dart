@@ -120,16 +120,31 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 \$form.Location = New-Object Drawing.Point 20, 20
 \$form.ClientSize = \$picture.Size
 \$form.BackgroundImage = \$picture
-\$form.Add_Shown({ \$form.SendToBack(); Write-Output 'ready' })
+\$form.Add_Shown({ \$form.SendToBack(); [Console]::WriteLine('ready') })
 [Windows.Forms.Application]::Run(\$form)''',
     ]);
-    addTearDown(program.kill);
+    // The file is in use until the program has ended, and RookLab gets the keyboard back then.
+    Future<void> end() async {
+      program.kill();
+      await program.exitCode;
+    }
+
+    addTearDown(end);
+    final problems = program.stderr.transform(systemEncoding.decoder).join();
     await tester.openRookLab();
-    await program.stdout.first.timeout(const Duration(minutes: 1));
+    await program.stdout.first.timeout(
+      const Duration(minutes: 1),
+      onTimeout: () async {
+        program.kill();
+        fail('The other program did not open. ${await problems}');
+      },
+    );
     await Future<void>.delayed(const Duration(seconds: 1));
     await tester.openAt(scanLocation);
     await tester.tap(find.text('Scan the screen'));
     expect(await tester.waitForBoard(), _drawn);
+    await end();
+    await tester.pump(const Duration(milliseconds: 500));
   }, skip: !(Platform.isWindows && _isAlone));
 
   testWidgets('opens a file that is dropped on the window', (tester) async {

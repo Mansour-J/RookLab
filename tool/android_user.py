@@ -22,7 +22,14 @@ DEVICE = sys.argv[1]
 
 
 def adb(*arguments, seconds=60):
-    run = subprocess.run(["adb", "-s", DEVICE, *arguments], capture_output=True, text=True, timeout=seconds)
+    """What adb says. An emulator that is busy can take very long to answer, and then this is empty."""
+    try:
+        run = subprocess.run(
+            ["adb", "-s", DEVICE, *arguments], capture_output=True, text=True, errors="replace", timeout=seconds
+        )
+    except subprocess.TimeoutExpired:
+        say(f"No answer to {arguments}")
+        return ""
     return run.stdout + run.stderr
 
 
@@ -36,15 +43,17 @@ def say(text):
 
 def put_picture():
     """Puts a picture among the photos, where the app may not read it by itself. Returns its address."""
-    adb("push", str(PICTURE), ON_DEVICE)
-    shell("content call --method scan_volume --uri content://media --arg external_primary")
-    for _ in range(30):
-        rows = shell(f"content query --uri {IMAGES} --projection _id:_display_name")
-        found = re.search(r"_id=(\d+), _display_name=rooklab-test.webp", rows)
-        if found:
-            return f"{IMAGES}/{found[1]}"
-        time.sleep(1)
-    sys.exit(f"The picture is not among the photos: {rows}")
+    # This begins while the app is still being built, which keeps the emulator busy for minutes.
+    while True:
+        say(adb("push", str(PICTURE), ON_DEVICE).strip())
+        for _ in range(10):
+            rows = shell(f"content query --uri {IMAGES} --projection _id:_display_name", seconds=30)
+            found = re.search(r"_id=(\d+), _display_name=rooklab-test.webp", rows)
+            if found:
+                return f"{IMAGES}/{found[1]}"
+            time.sleep(2)
+        say(f"The picture is not among the photos yet: {rows.strip()}")
+        shell(f"am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file://{ON_DEVICE}", seconds=30)
 
 
 def share(extra, more=""):
@@ -58,10 +67,11 @@ def share(extra, more=""):
 
 def on_screen():
     """All that is on the screen: what it says or is called, and where its middle is."""
-    shell("uiautomator dump /sdcard/screen.xml")
+    answer = shell("rm -f /sdcard/screen.xml; uiautomator dump /sdcard/screen.xml")
     try:
         screen = ElementTree.fromstring(shell("cat /sdcard/screen.xml"))
     except ElementTree.ParseError:
+        say(f"The screen cannot be read: {answer.strip()}")
         return []
     found = []
     for node in screen.iter("node"):
@@ -119,6 +129,7 @@ def close_apps():
 
 def main():
     signal.signal(signal.SIGTERM, lambda *_: sys.exit())
+    adb("logcat", "-c")
     address = put_picture()
     say(f"The picture is {address}")
     for permission in ("CAMERA", "RECORD_AUDIO", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"):
@@ -130,17 +141,20 @@ def main():
         "share no picture": lambda: share(""),
         "share a text instead": lambda: share("--es android.intent.extra.STREAM hello"),
         "choose the picture": lambda: tap_until_back(
-            [r"rooklab-test", r"Photo taken", r"icon_thumbnail", r"Recent|Images|Photos"]
+            [r"^Add\b|^Done\b", r"rooklab-test", r"Photo taken|Media item", r"icon_thumbnail", r"Recent|Images|Photos"]
         ),
         "take a photo": lambda: tap_until_back(
             [r"done_button|\bDone\b", r"(?i)while using the app", r"confirm_button|\bNEXT\b", r"shutter_button|Shutter"]
         ),
         "close the list of apps": close_apps,
     }
+    only_new = []
     while True:
-        # Only what comes from now on. The connection can end, and then this begins again.
         log = subprocess.Popen(
-            ["adb", "-s", DEVICE, "logcat", "-T", "1", "-s", "flutter:I"], stdout=subprocess.PIPE, text=True
+            ["adb", "-s", DEVICE, "logcat", *only_new, "-s", "flutter:I"],
+            stdout=subprocess.PIPE,
+            text=True,
+            errors="replace",
         )
         try:
             for line in log.stdout:
@@ -150,6 +164,8 @@ def main():
                     wishes[wish.strip()]()
         finally:
             log.kill()
+        # The connection can end, and then this begins again.
+        only_new = ["-T", "1"]
         time.sleep(2)
 
 
