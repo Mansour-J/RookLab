@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:rooklab/documents/document.dart';
 import 'package:rooklab/documents/document_files.dart';
 import 'package:rooklab/documents/documents.dart';
+import 'package:rooklab/documents/text_document.dart';
 import 'package:rooklab/scanner/find_boards.dart';
 import 'package:rooklab/scanner/found_board.dart';
 import 'package:rooklab/scanner/picture.dart';
@@ -23,8 +24,18 @@ PrintedBoard printedBoard(
   double certainty = 0.95,
 }) => (fen: fen, area: area, bottom: bottom, certainty: certainty);
 
-/// A book that is there at once, unlike a real file. Its pages are white, and only the [find] knows what is on them.
-class FakeBook implements PrintedDocument {
+/// A book that is there at once, unlike a real file, and knows itself what is on its diagrams.
+abstract class AnyFakeBook implements Document {
+  bool isClosed = false;
+
+  @override
+  Future<void> close() async => isClosed = true;
+
+  Future<List<FoundBoard>> find(Picture picture);
+}
+
+/// Pages that were printed. They are white, and only the [find] knows what is on them.
+class FakeBook extends AnyFakeBook implements PrintedDocument {
   FakeBook({
     this.title = 'Endings for everyone',
     this.length = 12,
@@ -47,8 +58,6 @@ class FakeBook implements PrintedDocument {
 
   /// Whether the pages can be drawn. Making a picture takes real time, which stands still in most tests.
   final bool hasPictures;
-
-  bool isClosed = false;
 
   /// The pages that were looked at, in this order.
   final searched = <int>[];
@@ -87,8 +96,6 @@ class FakeBook implements PrintedDocument {
   Future<String> textOf(int page) async => 'The words of page $page';
 
   @override
-  Future<void> close() async => isClosed = true;
-
   Future<List<FoundBoard>> find(Picture picture) async {
     final page = picture.pixels[0];
     searched.add(page);
@@ -111,6 +118,60 @@ class FakeBook implements PrintedDocument {
       turn: Setup.parseFen(fen).turn,
     );
   }
+}
+
+/// A book whose text flows. Its [pictures] are white, and [boards] says what is on them.
+class FakeTextBook extends AnyFakeBook implements TextDocument {
+  FakeTextBook(
+    this.pages, {
+    this.title = 'Openings in plain words',
+    this.chapters = const [],
+    this.links = const {},
+    this.pictures = const {},
+    this.boards = const {},
+  });
+
+  final List<List<Block>> pages;
+  @override
+  final String title;
+  @override
+  final List<Chapter> chapters;
+  final Map<String, int> links;
+  final Map<String, Uint8List> pictures;
+  final Map<String, String> boards;
+
+  @override
+  int get length => pages.length;
+
+  /// A name without a picture, because reading one takes real time, which stands still in most tests.
+  @override
+  String get cover => 'cover.png';
+
+  @override
+  List<Block> blocksOf(int page) => pages[page - 1];
+
+  @override
+  Uint8List? pictureFile(String name) => pictures[name];
+
+  @override
+  int? pageOfLink(String target) => links[target];
+
+  /// The first point says which picture it is.
+  @override
+  Stream<Picture?> picturesOf(int page) async* {
+    for (final figure in blocksOf(page).figures) {
+      final index = figure is PictureBlock ? pictures.keys.toList().indexOf(figure.name) : -1;
+      yield index < 0
+          ? null
+          : Picture(width: 20, height: 20, pixels: Uint8List(20 * 20 * 4)..[0] = index);
+    }
+  }
+
+  @override
+  Future<List<FoundBoard>> find(Picture picture) async => [
+    if (boards[pictures.keys.elementAt(picture.pixels[0])] case final fen?)
+      FakeBook._seen(printedBoard(fen, area: const Rect.fromLTWH(0, 0, 1, 1)), picture),
+  ];
 }
 
 /// The folder with the books, in memory.
@@ -152,7 +213,7 @@ class FakeDocumentFiles implements DocumentFiles {
 class FakeLibrary {
   FakeLibrary(this.books);
 
-  final Map<String, FakeBook> books;
+  final Map<String, AnyFakeBook> books;
   final files = FakeDocumentFiles();
 
   /// What the user chooses next.
@@ -161,10 +222,12 @@ class FakeLibrary {
   /// Instead of a book, for a file with this name.
   final problems = <String, DocumentProblem>{};
 
-  static ChosenBook fileOf(String name, [String? content]) =>
-      (name: name, open: () => Stream.value(utf8.encode(content ?? '%PDF-$name')));
+  static Uint8List _contentOf(String name) =>
+      utf8.encode(name.endsWith('.epub') ? 'PK\x03\x04$name' : '%PDF-$name');
 
-  static String idOf(String name) => '${sha256.convert(utf8.encode('%PDF-$name'))}';
+  static ChosenBook fileOf(String name) => (name: name, open: () => Stream.value(_contentOf(name)));
+
+  static String idOf(String name) => '${sha256.convert(_contentOf(name))}';
 
   late final overrides = <Override>[
     documentFilesProvider.overrideWithValue(files),
@@ -181,7 +244,7 @@ class FakeLibrary {
   ];
 
   /// The book that is open.
-  FakeBook get _open => books.values.firstWhere((book) => !book.isClosed);
+  AnyFakeBook get _open => books.values.firstWhere((book) => !book.isClosed);
 }
 
 /// Other eyes than those of the book.

@@ -2,7 +2,7 @@
 
 import io
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -14,9 +14,9 @@ from boards import MARKS, PAIRS, choose_look, colour, draw_board, mix, random_li
 @dataclass
 class Board:
     corners: np.ndarray  # Four times x and y: top left, top right, bottom right and bottom left as it is printed.
-    pieces: np.ndarray
-    marked: np.ndarray
-    bottom: int
+    pieces: np.ndarray = None  # None if it only looks a bit like a board.
+    marked: np.ndarray = None
+    bottom: int = -1
 
 
 @dataclass
@@ -25,6 +25,8 @@ class Scene:
     boards: list
     # Places that nobody should learn anything from, such as half a board: left, top, right, bottom.
     unclear: list
+    # What only looks like a board. [_visible] takes these out of the boards.
+    others: list = field(default_factory=list)
 
 
 def grey_noise(rng, width, height, roughness=3):
@@ -67,11 +69,15 @@ def write_lines(rng, art, picture, box, size, paint, path=None, gap=1.35):
 
 # Things that look a bit like a board.
 
-def draw_distractor(rng, art, picture, box, paint, paper):
+def draw_distractor(rng, art, picture, box, paint, paper, boards):
     left, top, right, bottom = (int(it) for it in box)
     width, height = right - left, bottom - top
     if width < 20 or height < 20:
         return
+
+    def remember(left, top, side):
+        boards.append(Board(np.float64([(left, top), (left + side, top), (left + side, top + side), (left, top + side)])))
+
     draw = ImageDraw.Draw(picture)
     kind = rng.choice(['table', 'crossword', 'squares', 'keys', 'calendar', 'chart', 'code', 'icons', 'piano', 'tiles',
                        'pieces', 'texture'])
@@ -127,6 +133,12 @@ def draw_distractor(rng, art, picture, box, paint, paper):
                 if rng.random() < 0.5:
                     draw.text((left + (column + 0.5) * side, top + (row + 0.5) * side), rng.choice('ABCDEGIKLMNORST12345'),
                               paint, font, 'mm')
+        if columns >= 8 and rows >= 8:
+            # Eight times eight of them are still no board, if there are more around.
+            remember(left + side * rng.randint(0, columns - 8), top + side * rng.randint(0, rows - 8), side * 8)
+        else:
+            remember(left, top, side * min(columns, rows))
+        return
     elif kind == 'chart':
         count = rng.randint(4, 16)
         bar = width / count
@@ -160,6 +172,8 @@ def draw_distractor(rng, art, picture, box, paint, paper):
     else:
         texture = Image.fromarray(np.asarray(art.backgrounds[rng.randrange(len(art.backgrounds))]))
         picture.paste(texture.resize((width, height)), (left, top))
+    side = min(width, height) * rng.uniform(0.7, 1)
+    remember(left + rng.uniform(0, width - side), top + rng.uniform(0, height - side), side)
 
 
 def _paste_board(rng, art, picture, look, s, x, y, boards, position=None, center=False):
@@ -209,11 +223,11 @@ def website(rng, art, width, height, with_boards=True):
             x, y = rng.uniform(0, 0.8) * width, rng.uniform(0.05, 0.85) * height
             area = (x, y, min(width, x + rng.uniform(0.15, 0.8) * width), min(height, y + rng.uniform(0.08, 0.6) * height))
             if rng.random() < 0.45:
-                draw_distractor(rng, art, picture, area, paint, paper)
+                draw_distractor(rng, art, picture, area, paint, paper, boards)
             else:
                 draw.rectangle(area, fill=panel if rng.random() < 0.5 else None)
                 write_lines(rng, art, picture, (area[0] + size, area[1] + size, area[2] - size, area[3]), size, paint)
-        return Scene(picture, [], [])
+        return Scene(picture, boards, [])
 
     look = choose_look(rng, art, rng.random() < 0.05, paper)
     if rng.random() < 0.16:
@@ -266,7 +280,7 @@ def website(rng, art, width, height, with_boards=True):
         if area[2] - area[0] > size * 6 and rng.random() < 0.8:
             draw.rectangle(area, fill=panel)
             if rng.random() < 0.25:
-                draw_distractor(rng, art, picture, area, paint, panel)
+                draw_distractor(rng, art, picture, area, paint, panel, boards)
             else:
                 write_lines(rng, art, picture, (area[0] + size, area[1] + size, area[2] - size, area[3]), size, paint,
                             gap=rng.uniform(1.3, 2.2))
@@ -338,7 +352,7 @@ def page(rng, art, width, height, with_boards=True, most=9):
                 y += size
             elif not with_boards and rng.random() < 0.3:
                 tall = min(room, height * rng.uniform(0.08, 0.35))
-                draw_distractor(rng, art, picture, (x, y, x + column_width * rng.uniform(0.5, 1), y + tall), ink, paper)
+                draw_distractor(rng, art, picture, (x, y, x + column_width * rng.uniform(0.5, 1), y + tall), ink, paper, boards)
                 y += tall + size
             else:
                 tall = min(room, size * rng.uniform(4, 22))
@@ -450,16 +464,19 @@ def photograph(rng, art, scene, longest):
     if abs(bend) > 1:
         # The page is not flat: its lines are a bit curved.
         phase = rng.uniform(0, math.pi)
-        strips = 24
+        cells = 16
         mesh = []
 
         def lift(x):
             return bend * math.sin(phase + math.pi * x / out[0])
 
-        for i in range(strips):
-            x1, x2 = round(out[0] * i / strips), round(out[0] * (i + 1) / strips)
-            quad = _map(back, np.float64([(x1, -lift(x1)), (x1, out[1] - lift(x1)), (x2, out[1] - lift(x2)), (x2, -lift(x2))]))
-            mesh.append(((x1, 0, x2, out[1]), tuple(quad.ravel())))
+        # Small cells, because within each of them PIL knows nothing of the distance.
+        for i in range(cells):
+            x1, x2 = round(out[0] * i / cells), round(out[0] * (i + 1) / cells)
+            for j in range(cells):
+                y1, y2 = round(out[1] * j / cells), round(out[1] * (j + 1) / cells)
+                quad = _map(back, np.float64([(x1, y1 - lift(x1)), (x1, y2 - lift(x1)), (x2, y2 - lift(x2)), (x2, y1 - lift(x2))]))
+                mesh.append(((x1, y1, x2, y2), tuple(quad.ravel())))
         layer = source.transform(out, Image.MESH, mesh, Image.BILINEAR)
         mask = Image.new('L', source.size, 255).transform(out, Image.MESH, mesh, Image.BILINEAR)
     else:
@@ -564,8 +581,11 @@ def quarter_turns(scene, count):
 def _visible(scene):
     """Takes out the boards that are partly outside the picture, and says where they are."""
     width, height = scene.picture.size
+    scene.others = [it for it in scene.boards if it.pieces is None]
     boards = []
     for board in scene.boards:
+        if board.pieces is None:
+            continue
         side = np.linalg.norm(board.corners[1] - board.corners[0]) / 8
         low, high = board.corners.min(0), board.corners.max(0)
         if low[0] < -side * 0.25 or low[1] < -side * 0.25 or high[0] > width + side * 0.25 or high[1] > height + side * 0.25:
@@ -595,7 +615,7 @@ def choose_scene(rng, art, longest=None, kind=None, clean=False):
     else:
         scene = (page if rng.random() < 0.5 else website)(rng, art, width, height, with_boards=False)
     if clean:
-        return scene
+        return _visible(scene)
     how = rng.random()
     if how < 0.25:
         scene = photograph(rng, art, scene, longest)
@@ -622,7 +642,7 @@ if __name__ == '__main__':
         spent += time.time() - began
         picture = scene.picture.copy()
         draw = ImageDraw.Draw(picture)
-        for board in scene.boards:
+        for board in scene.boards + scene.others:
             points = [tuple(it) for it in board.corners]
             draw.line(points + points[:1], (255, 0, 0), 3)
             draw.ellipse((points[0][0] - 6, points[0][1] - 6, points[0][0] + 6, points[0][1] + 6), fill=(0, 0, 255))

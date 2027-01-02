@@ -32,6 +32,29 @@ def is_shape(corners):
     return bool((a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0] >= 0.15 * side * side).all())
 
 
+def chances(scores, doubt=1.0, sense=True):
+    """How likely each of the thirteen things is on each square. With some sense for chess: a side has one king, and
+    pawns are never on the first and the last rank. So a second king is rather the next best thing."""
+    chance = np.exp(scores[:, :13] / doubt - (scores[:, :13] / doubt).max(1, keepdims=True))
+    chance /= chance.sum(1, keepdims=True)
+    if not sense:
+        return chance
+    chance[:8, [1, 7]] *= 0.01
+    chance[56:, [1, 7]] *= 0.01
+    chance /= chance.sum(1, keepdims=True)
+    for king in (6, 12):
+        places = np.flatnonzero(chance.argmax(1) == king)
+        if len(places):
+            others = np.arange(64) != places[chance[places, king].argmax()]
+            chance[others, king] *= 0.02
+        else:
+            part = chance[:, king] / chance.max(1)
+            if part.max() > 0.02:
+                chance[part.argmax(), king] *= 50
+        chance /= chance.sum(1, keepdims=True)
+    return chance
+
+
 class Eyes:
     def __init__(self, work, name, whole=True, device='cuda'):
         self.device = device
@@ -105,8 +128,8 @@ if __name__ == '__main__':
         flat = Image.new('RGBA', picture.size, 'white')
         picture = Image.alpha_composite(flat, picture.convert('RGBA')).convert('RGB')
         for corners, squares, board in eyes.look(picture):
-            chance = torch.softmax(torch.from_numpy(squares[:, :13]), 1).numpy()
-            best = squares[:, :13].argmax(1)
+            chance = chances(squares)
+            best = chance.argmax(1)
             rows = [''.join('.' if it == 0 else KINDS[it - 1][1] if it < 7 else KINDS[it - 1][1].lower()
                             for it in best[row * 8:row * 8 + 8]) for row in range(8)]
             print('  ', '/'.join(rows), 'black below' if board[0] > 0 else 'white below', f'{chance.max(1).min():.3f}',

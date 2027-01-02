@@ -41,7 +41,7 @@ class Look:
     hatch: dict = field(default_factory=dict)
     halo: float = 0
     see_through: bool = False
-    stretch: tuple = (1, 1, 0)  # How much wider and higher the pieces are, and how much they lean.
+    bent: list = field(default_factory=list)  # See [_bend].
     thickness: int = 0
     # Colours for figures that are from a book: lines and inside of the white pieces, inside and lines of the black ones.
     paint: list = field(default_factory=list)
@@ -74,23 +74,22 @@ def random_light_and_dark(rng):
 
 def choose_look(rng, art, printed, paper=(255, 255, 255), ink=(0, 0, 0)):
     """[rng] is a random.Random."""
+    # Now and then each kind is from another set, so that the shape of a piece counts, and not the company it is in.
+    mixed = rng.random() < 0.14
     # A set from a book in two colours looks like one of those on websites, and there are more shapes that way.
-    painted = not printed and rng.random() < 0.25
+    painted = not printed and (mixed or rng.random() < 0.2)
     sets = art.print_sets if printed or painted else art.sets
     weights = None if printed or painted else art.set_weights
-    pieces = rng.choices(sets, weights)[0]
-    # Now and then each kind is from another set, so that the shape of a piece counts, and not the company it is in.
-    if rng.random() < 0.14:
-        pairs = [rng.choices(sets, weights)[0] for _ in range(6)]
-        chosen = pairs + pairs
-    else:
-        chosen = [pieces] * 12
+    chosen = [rng.choices(sets, weights)[0] for _ in range(6)] * 2 if mixed else [rng.choices(sets, weights)[0]] * 12
     look = Look(printed, chosen, rng.uniform(0.78, 1.02) if rng.random() < 0.8 else rng.uniform(0.62, 1.12),
                 rng.uniform(-0.04, 0.04), paper=paper, ink=ink, letter_font=rng.choice(art.fonts))
     look.letter_size = rng.uniform(0.17, 0.3)
-    if rng.random() < 0.3:
-        # Shapes that no set has, so that the networks do not learn the sets by heart.
-        look.stretch = (rng.uniform(0.82, 1.1), rng.uniform(0.85, 1.1), rng.uniform(-0.12, 0.12))
+    if rng.random() < 0.4:
+        # Shapes that no set has, so that the networks do not learn the sets by heart. Each kind becomes wider and
+        # narrower in other places, but White and Black alike.
+        strength = rng.choice([0.08, 0.16, 0.24])
+        look.bent = [([1 + rng.uniform(-1, 1) * strength for _ in range(5)], [rng.uniform(-1, 1) * strength / 5 for _ in range(5)],
+                      rng.uniform(-0.1, 0.1)) for _ in range(6)]
     look.upper = rng.random() < 0.15
     if printed:
         look.scale = rng.uniform(0.75, 1.0)
@@ -168,7 +167,7 @@ def choose_position(rng, art):
     index = rng.randrange(len(art.positions))
     squares = np.array(art.positions[index])
     start, end = (int(it) for it in art.moves[index])
-    kind = rng.choices(['real', 'mixed', 'any', 'few', 'empty'], [55, 13, 17, 13, 2])[0]
+    kind = rng.choices(['real', 'mixed', 'any', 'few', 'empty'], art.positions_mix)[0]
     if kind == 'real':
         if start < 0 and rng.random() < 0.7:
             free, taken = np.flatnonzero(squares == 0), np.flatnonzero(squares)
@@ -217,17 +216,27 @@ def _hatching(look, size, count):
     return lines(angle)
 
 
+def _bend(sprite, widths, shifts, lean):
+    """Makes a piece wider or narrower from its top to its bottom, and moves its parts up and down."""
+    pixels = np.asarray(sprite)
+    size = len(pixels)
+    place = np.linspace(0, 1, size)
+    knots = np.linspace(0, 1, len(widths))
+    rows = np.clip((place + np.interp(place, knots, shifts) * np.sin(np.pi * place)) * (size - 1), 0, size - 1).astype(int)
+    away = np.arange(size) - size / 2
+    columns = away[None] / np.interp(place, knots, widths)[:, None] + lean * (place[:, None] - 0.5) * size + size / 2
+    columns = np.clip(columns, 0, size - 1).astype(int)
+    return Image.fromarray(pixels[rows[:, None], columns])
+
+
 def _piece(rng, art, look, kind, s, cache):
     """The picture of a piece for a square with [s] pixels, and how far from the corner of the square it goes."""
     if kind not in cache:
         size = max(4, round(s * look.scale))
         figure = look.printed or bool(look.paint)
         sprite = art.sprite(look.pieces[kind], kind, figure)
-        if look.stretch != (1, 1, 0):
-            wide, high, lean = look.stretch
-            middle = sprite.width / 2
-            sprite = sprite.transform(sprite.size, Image.AFFINE, (
-                1 / wide, lean, middle - middle / wide - lean * middle, 0, 1 / high, middle - middle / high), Image.BILINEAR)
+        if look.bent:
+            sprite = _bend(sprite, *look.bent[kind % 6])
         sprite = sprite.resize((size, size), Image.BILINEAR if size > 100 else Image.LANCZOS)
         if figure:
             grey, alpha = sprite.getchannel('R'), sprite.getchannel('A')

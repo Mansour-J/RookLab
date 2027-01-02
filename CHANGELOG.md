@@ -8,6 +8,12 @@ What has changed in each release, for the people who use RookLab. The format fol
 
 ### Added
 
+- **Scan a board**: a chess diagram from a photo, a picture, the clipboard or another app becomes a position. On Windows
+  also whatever is on your screen, such as a video. RookLab marks the squares that it is not sure of, and you correct them
+  beside the picture. Then analyse the position, play on from it, or keep it. Everything happens on your device, without a
+  limit
+- **Books with pages**: read a PDF or an ePub in RookLab. It finds the diagrams while you read, and a tap opens one on a
+  board beside the page, with the engine. You can write a note on each, and correct it if it was read wrongly
 - **Studies** keep what you want to come back to: a position or a whole game, with your variations, comments and arrows.
   Put them in folders, give them tags, search and sort them. "Keep as a study" is in the menu of the board, and a PGN file
   with many games becomes as many studies. An open study keeps every change by itself

@@ -46,7 +46,7 @@ Future<void> onStudies(WidgetTester tester, Future<void> Function(String name) c
   await tester.tapAndSettle(find.text('New'));
   await check('studies, new');
   await tester.tapAndSettle(find.text('New').first);
-  await tester.tapAndSettle(find.byTooltip('Select'));
+  await tester.tapAndSettle(find.text('Choose studies'));
   await tester.scrollUntilVisible(
     find.text('King pawn'),
     100,

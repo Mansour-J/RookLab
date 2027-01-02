@@ -107,6 +107,23 @@ NewDiagram diagramOf(FoundBoard found, Picture picture, {int number = 0}) => (
   certainty: found.certainty,
 );
 
+/// A diagram that a text has in letters, so that nobody has to guess what is on it.
+NewDiagram writtenDiagram(String pieces, {required int number}) {
+  final board = Board.parseFen(pieces);
+  final found = FoundBoard(
+    corners: const [Offset.zero, Offset(1, 0), Offset(1, 1), Offset(0, 1)],
+    squares: [
+      for (final square in Square.values)
+        (piece: board.pieceAt(square), certainty: 1, isMarked: false),
+    ],
+  );
+  return (
+    corners: writeCorners(found.corners, bottom: Side.white, picture: number),
+    fen: guessSetup(found).fen,
+    certainty: 1,
+  );
+}
+
 /// The corners as they are printed, from the top left, in the form that `Diagram.corners` reads.
 String writeCorners(List<Offset> corners, {required Side bottom, int picture = 0}) => [
   for (final corner in bottom == Side.white ? corners : _turned(corners)) ...[
