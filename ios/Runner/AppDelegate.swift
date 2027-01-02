@@ -47,7 +47,7 @@ private func topScreen() -> UIViewController? {
 /// Takes pictures from other apps, and gives them some. The other side is in lib/pictures/picture_channel.dart.
 class Pictures {
   /// A file that another app has given to this one, until somebody asks for it.
-  private var waiting: URL?
+  private var waiting: UIOpenURLContext?
   private var channel: FlutterMethodChannel?
 
   func listen(to messenger: FlutterBinaryMessenger) {
@@ -74,16 +74,18 @@ class Pictures {
   /// The app was opened with these files.
   func receive(_ files: Set<UIOpenURLContext>) {
     guard let file = files.first(where: \.url.isFileURL) else { return }
-    waiting = file.url
+    waiting = file
     channel?.invokeMethod("arrive", arguments: nil)
   }
 
-  /// What another app gives is a copy for this one, which nobody else would delete.
+  /// What another app gives is a copy for this one, which nobody else would delete. Never deletes a file of the user.
   private func takeWaiting() -> Data? {
     guard let file = waiting else { return nil }
     waiting = nil
-    defer { try? FileManager.default.removeItem(at: file) }
-    return try? Data(contentsOf: file)
+    defer {
+      if !file.options.openInPlace { try? FileManager.default.removeItem(at: file.url) }
+    }
+    return try? Data(contentsOf: file.url)
   }
 
   private static var onClipboard: Data? {
