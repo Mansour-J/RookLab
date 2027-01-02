@@ -1,0 +1,131 @@
+# Release 34: Scanner, books and studies (1.16.0)
+
+Any chess diagram becomes a position to work with: from a photo, a screenshot, the screen, or a book. What is worth keeping
+becomes a study, and comes back until it is known. Everything happens on the device. There is no account, no limit and
+nothing to pay.
+
+The reference for the features is [Chessvision.ai](https://chessvision.ai/docs/intro), with what it sells as "Membership"
+and "eBook Reader subscription". Read on 2027-01-02: its documentation of the browser extension, the mobile app, the eBook
+Reader, the library, the bots and the tools. We take the ideas, and none of its code, texts, pictures, data or names.
+
+## Where this stands
+
+**This file says what is done.** Whoever finishes something ticks it here, in the same commit. Everything is pushed to the
+branch `scanner`, which is pull request #72, a draft until the end.
+
+To go on from another computer or account:
+
+1. `git fetch && git switch scanner`, then `flutter pub get`.
+2. Read this file, [ARCHITECTURE.md](../ARCHITECTURE.md) and [CONTRIBUTING.md](../CONTRIBUTING.md).
+3. Look for branches that are not merged into `scanner` yet: `scanner-eyes`, `scanner-pictures` and `scanner-reader`. Each
+   has a pull request into `scanner` that says how far it is.
+4. Take the next open point below.
+
+## The parts
+
+| Part | Folder | Branch |
+| --- | --- | --- |
+| **Eyes**: finds boards in a picture, and says what is on them | `lib/scanner`, `tool/scanner`, `assets/scanner` | `scanner-eyes` |
+| **Pictures**: gets pictures in, lets the user correct and use what was found, and gives positions out as pictures and sheets | `lib/features/scan`, `lib/sheets`, the runners | `scanner-pictures` |
+| **Reader**: books as PDF, ePub and DjVu, with diagrams that can be played through | `lib/features/books`, `lib/documents` | `scanner-reader` |
+| **Studies**: what the user keeps, with folders, cards and training | `lib/studies`, `lib/features/studies` | `scanner` |
+
+They meet in a few places that exist from the first commit on. Changing one of these concerns everybody, so it happens on
+`scanner` and not on the branch of a part:
+
+- `findBoardsProvider` in `lib/scanner/find_boards.dart`: a picture goes in, and the boards come out. Until the eyes are
+  there it finds nothing, and tests replace it.
+- `studiesProvider` in `lib/studies/studies.dart`: keeps a position or a game.
+- `makeSheetProvider` in `lib/sheets/sheet.dart`: positions go in, and a PDF comes out.
+- The tables in the last step of `lib/storage/database.dart`. Until the release, that step may still change.
+
+## Features
+
+### Eyes
+
+- [ ] Finds a board anywhere in a picture, also a small one, rotated, or photographed at an angle
+- [ ] Finds all boards, for example on a page with six diagrams
+- [ ] Reads the pieces in the styles of websites, apps and printed books, also hatched squares and figures in one colour
+- [ ] Says how sure it is of each square, so that the user looks at the right places
+- [ ] Says which side is at the bottom, from the coordinates or the pieces
+- [ ] Guesses whose turn it is, from the squares of the last move if they are marked, or from a check
+- [ ] Guesses the castling rights from where kings and rooks are
+- [ ] Is not disturbed by arrows, circles, marked squares, coordinates, or a mouse pointer
+- [ ] Runs in Dart, away from the screen, in less than a second on a PC and about two on a phone
+- [ ] `tool/scanner` draws the pictures to learn from, trains, measures and writes the file for the app. Anybody can run it again
+- [ ] Measured with pieces and boards it has never seen. The numbers are in this file
+
+Left out: boards of wood with real pieces. Chessvision cannot read them either.
+
+### Pictures
+
+- [ ] Take a photo (Android, iOS)
+- [ ] Choose a picture (all systems)
+- [ ] Paste a picture, such as a screenshot, and drop one on the window (desktops)
+- [ ] Share a picture from another app to RookLab (Android), and open one with RookLab (iOS, macOS)
+- [ ] Scan the screen: a website, a video or another program (Windows; where a system does not allow it, paste does the same)
+- [ ] Choose among several boards, or draw a box around one
+- [ ] Correct what was found: pieces, whose turn, which side is at the bottom, castling. Squares that are not sure are marked
+- [ ] The picture stays beside the board while correcting
+- [ ] Open it on the board, play it against the computer, or keep it as a study. Later ones are in the inbox
+- [ ] Which games of the user have this position
+- [ ] Open in Lichess or Chess.com. Look for videos about the opening on YouTube. Each only when the user presses it
+- [ ] Copy or share as FEN, and share as a picture: with the side to move, from either side
+- [ ] A sheet with exercises as PDF, from studies, puzzles, games or a PGN file: one to twelve diagrams on a page, with or
+      without the names of the players, lines to write on, solutions at the end, and a text at the top and the bottom
+- [ ] Leads from the board, the first page, and the dialog that loads a game
+
+### Reader
+
+- [ ] Opens books as PDF, ePub and DjVu, beside the PGN files that are on the shelf already
+- [ ] Finds the diagrams page by page in the background, once for each book, while one reads. Goes on after a break
+- [ ] A tap on a diagram opens it on a board beside the page (phones: in front of it), with the engine, moves of one's own and
+      everything else that the board can do
+- [ ] Corrects a diagram, and remembers that
+- [ ] Notes on a diagram. Diagrams with a note look different
+- [ ] The documents: with the one read last at the top, search by title, pin, rename, remove
+- [ ] Goes on at the page where one stopped. Zoom, go to a page, contents of the book if it has any, light and dark
+- [ ] Searches the diagrams of all books: by position, opening, phase of the game, and themes such as a doubled pawn or
+      castling on opposite sides. A find opens the book at that page
+- [ ] Choose diagrams, and keep them as studies, as PGN or as a sheet with exercises, with their notes
+
+### Studies
+
+- [ ] A study is a position or a game with variations, comments, arrows and marked squares
+- [ ] Folders within folders, tags, search, sorting, move, rename, delete with undo
+- [ ] The inbox has what was kept and not put anywhere yet
+- [ ] New from the starting position, a FEN, a PGN with one or many games, a picture, or the board
+- [ ] A game or variation becomes a study, and a variation becomes the main line
+- [ ] Works out a solution: with the depth, the number of answers and the length that the user chooses
+- [ ] Opening builder: adds the answers that people play most, and the user says what they play against each
+- [ ] Cards of three kinds. **Opening**: the user's moves in every position. **Tactic**: the line from the first position, one at
+      random or all of them. **Goal**: play against the computer until the goal is reached, such as a won or an equal position
+- [ ] Cards come back when they are due, like the sets of spaced repetition, and are part of what Today says
+- [ ] Trains what is due, or the studies and folders that the user chooses, with hints
+- [ ] Games of one's own against the studies of openings: where one left them, and what the other side played that is not in there
+- [ ] Saved as PGN, one or several
+- [ ] Part of the backup
+
+### What RookLab had before
+
+Analysis with Stockfish, threats, openings with names and statistics, repertoires and their training, the openings that
+somebody plays, mistakes from one's own games, puzzles from them, and games from Lichess and Chess.com.
+
+### What is left out, and why
+
+| Feature | Why |
+| --- | --- |
+| Videos that show exactly this position | Needs their collection of 30,000 videos with every position in them. We look for the opening on YouTube instead |
+| The extension for browsers | "Scan the screen" does the same for every program, and sharing does it on phones |
+| Bots for Reddit, Discord, Telegram and X | Needs a server that always runs, and accounts there |
+| The same library on all devices | Needs accounts and a server. The backup takes studies and notes along |
+
+## Before the release
+
+- [ ] Every point above, or a reason here why not
+- [ ] All tests, in both themes, on phone, tablet and desktop. Looked at, not only tested
+- [ ] Tried in the real app on Windows, and on Android in the emulator
+- [ ] STATISTICS.md and the privacy policy: pictures, books and positions never leave the device
+- [ ] `store/google-play.md`, if an app needs another permission or answer
+- [ ] README.md, the website, ROADMAP.md, CHANGELOG.md and ARCHITECTURE.md
+- [ ] Version 1.16.0

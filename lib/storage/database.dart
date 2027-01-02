@@ -287,6 +287,67 @@ const _steps = [
     UNIQUE (set_id, puzzle, done_at, event)
   ) STRICT;
   ''',
+  // What the user keeps to study, in folders, and books with diagrams. As above, deleted ones stay here without what was
+  // in them. The log says what happened to each card of a study, and when it is due follows from that.
+  '''
+  CREATE TABLE folders (
+    id TEXT NOT NULL PRIMARY KEY,
+    parent_id TEXT,
+    name TEXT,
+    added_at INTEGER NOT NULL,
+    changed_at INTEGER NOT NULL
+  ) STRICT;
+  CREATE TABLE studies (
+    id TEXT NOT NULL PRIMARY KEY,
+    folder_id TEXT,
+    name TEXT NOT NULL,
+    side TEXT NOT NULL,
+    pgn TEXT,
+    tags TEXT NOT NULL DEFAULT '',
+    cards TEXT,
+    goal TEXT,
+    added_at INTEGER NOT NULL,
+    opened_at INTEGER,
+    changed_at INTEGER NOT NULL
+  ) STRICT;
+  CREATE TABLE study_log (
+    study_id TEXT NOT NULL,
+    card TEXT NOT NULL,
+    event TEXT NOT NULL,
+    done_at INTEGER NOT NULL,
+    PRIMARY KEY (study_id, card, done_at)
+  ) STRICT, WITHOUT ROWID;
+  CREATE TABLE documents (
+    id TEXT NOT NULL PRIMARY KEY,
+    title TEXT NOT NULL,
+    format TEXT NOT NULL,
+    pages INTEGER NOT NULL,
+    place INTEGER,
+    is_pinned INTEGER NOT NULL DEFAULT 0,
+    is_deleted INTEGER NOT NULL DEFAULT 0,
+    added_at INTEGER NOT NULL,
+    opened_at INTEGER,
+    changed_at INTEGER NOT NULL
+  ) STRICT;
+  CREATE TABLE document_pages (
+    document_id TEXT NOT NULL,
+    page INTEGER NOT NULL,
+    eyes INTEGER NOT NULL,
+    PRIMARY KEY (document_id, page)
+  ) STRICT, WITHOUT ROWID;
+  CREATE TABLE diagrams (
+    document_id TEXT NOT NULL,
+    page INTEGER NOT NULL,
+    number INTEGER NOT NULL,
+    corners TEXT NOT NULL,
+    fen TEXT NOT NULL,
+    certainty REAL NOT NULL,
+    is_corrected INTEGER NOT NULL DEFAULT 0,
+    note TEXT,
+    changed_at INTEGER NOT NULL,
+    PRIMARY KEY (document_id, page, number)
+  ) STRICT;
+  ''',
 ];
 
 /// The version that this app makes.

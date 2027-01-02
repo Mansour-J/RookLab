@@ -353,4 +353,48 @@ const _merges = [
       opened_at = excluded.opened_at, changed_at = excluded.changed_at
       WHERE excluded.changed_at > changed_at
   ''',
+  '''
+  INSERT INTO main.folders (id, parent_id, name, added_at, changed_at)
+    SELECT id, parent_id, name, added_at, changed_at FROM backup.folders WHERE true ORDER BY rowid
+    ON CONFLICT (id) DO UPDATE SET parent_id = excluded.parent_id, name = excluded.name,
+      changed_at = excluded.changed_at
+      WHERE excluded.changed_at > changed_at
+  ''',
+  // Like repertoires: two versions of the moves cannot be joined without asking.
+  '''
+  INSERT INTO main.studies (id, folder_id, name, side, pgn, tags, cards, goal, added_at, opened_at, changed_at)
+    SELECT id, folder_id, name, side, pgn, tags, cards, goal, added_at, opened_at, changed_at
+    FROM backup.studies WHERE true ORDER BY rowid
+    ON CONFLICT (id) DO UPDATE SET folder_id = excluded.folder_id, name = excluded.name, side = excluded.side,
+      pgn = excluded.pgn, tags = excluded.tags, cards = excluded.cards, goal = excluded.goal,
+      opened_at = excluded.opened_at, changed_at = excluded.changed_at
+      WHERE excluded.changed_at > changed_at
+  ''',
+  '''
+  INSERT OR IGNORE INTO main.study_log (study_id, card, event, done_at)
+    SELECT study_id, card, event, done_at FROM backup.study_log
+  ''',
+  // The files of the books are not in a backup. What was found in them, and the notes, are there when the same file is
+  // opened again.
+  '''
+  INSERT INTO main.documents (id, title, format, pages, place, is_pinned, is_deleted, added_at, opened_at, changed_at)
+    SELECT id, title, format, pages, place, is_pinned, is_deleted, added_at, opened_at, changed_at
+    FROM backup.documents WHERE true ORDER BY rowid
+    ON CONFLICT (id) DO UPDATE SET title = excluded.title, place = excluded.place, is_pinned = excluded.is_pinned,
+      is_deleted = excluded.is_deleted, opened_at = excluded.opened_at, changed_at = excluded.changed_at
+      WHERE excluded.changed_at > changed_at
+  ''',
+  '''
+  INSERT INTO main.diagrams (document_id, page, number, corners, fen, certainty, is_corrected, note, changed_at)
+    SELECT document_id, page, number, corners, fen, certainty, is_corrected, note, changed_at
+    FROM backup.diagrams WHERE true ORDER BY rowid
+    ON CONFLICT (document_id, page, number) DO UPDATE SET corners = excluded.corners, fen = excluded.fen,
+      certainty = excluded.certainty, is_corrected = excluded.is_corrected, note = excluded.note,
+      changed_at = excluded.changed_at
+      WHERE excluded.changed_at > changed_at
+  ''',
+  '''
+  INSERT OR IGNORE INTO main.document_pages (document_id, page, eyes)
+    SELECT document_id, page, eyes FROM backup.document_pages
+  ''',
 ];
