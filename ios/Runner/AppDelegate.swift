@@ -64,8 +64,7 @@ class Pictures {
       case ("share", let png?):
         Self.share(png, as: arguments?["name"] as? String ?? "position.png", result: result)
       case ("take", _):
-        result(self?.waiting.map { ["path": $0.path] })
-        self?.waiting = nil
+        result(self?.takeWaiting().map { ["bytes": FlutterStandardTypedData(bytes: $0)] })
       default:
         result(FlutterMethodNotImplemented)
       }
@@ -77,6 +76,14 @@ class Pictures {
     guard let file = files.first(where: \.url.isFileURL) else { return }
     waiting = file.url
     channel?.invokeMethod("arrive", arguments: nil)
+  }
+
+  /// What another app gives is a copy for this one, which nobody else would delete.
+  private func takeWaiting() -> Data? {
+    guard let file = waiting else { return nil }
+    waiting = nil
+    defer { try? FileManager.default.removeItem(at: file) }
+    return try? Data(contentsOf: file)
   }
 
   private static var onClipboard: Data? {

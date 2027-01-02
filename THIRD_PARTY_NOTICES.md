@@ -22,6 +22,7 @@ is distributed under version 3 of the GPL.
 | `flutter_soloud` | MIT, with parts under zlib, BSD and Apache-2.0 | the flutter_soloud authors, Jari Komppa (SoLoud) and others | playing sounds |
 | `go_router` | BSD-3-Clause | the Flutter Authors | navigation |
 | `html` | MIT | the html5lib and Dart project authors | reading the chapters of books in the ePub format |
+| `image_picker` | BSD-3-Clause and Apache-2.0 | the Flutter Authors | taking a photo, and choosing one on phones |
 | `intl` | BSD-3-Clause | the Dart project authors | translated texts |
 | `material_ui` | BSD-3-Clause | the Flutter Authors | user interface components |
 | `multistockfish` | GPL-3.0 | the Lichess contributors | running Stockfish on Android and iOS |
