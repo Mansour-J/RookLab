@@ -1,0 +1,246 @@
+import 'dart:ffi';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/chessboard/editor_board.dart';
+import 'package:rooklab/main.dart' as rooklab;
+import 'package:rooklab/pictures/picture_channel.dart';
+import 'package:rooklab/pictures/scan_page.dart';
+import 'package:rooklab/scanner/find_boards.dart';
+import 'package:rooklab/scanner/picture.dart';
+
+import '../test/support/app.dart';
+import '../test/support/printed_boards.dart';
+
+/// Whether nobody else uses this device, so that the test may open windows on it and move the mouse. CI says so with
+/// `--dart-define=ALONE=true`. On an emulator of Android, `tool/android_user.py` has to run then.
+const _isAlone = bool.fromEnvironment('ALONE');
+
+/// What is on the board of this picture, and of the one that Android shares.
+const _drawn = 'r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R';
+const _shared = '4kb1r/p2r1ppp/4qn2/1B2p1B1/4P3/1Q6/PPP2PPP/2KR4';
+
+const _channel = PictureChannel();
+final _unreadable = find.text('This is not a picture that RookLab can read.');
+
+/// A page with a board on it, as a PNG file.
+Future<Uint8List> _drawPage() async {
+  final board = await drawPrintedBoard(_drawn);
+  final recorder = ui.PictureRecorder();
+  Canvas(recorder)
+    ..drawColor(const Color(0xFFFFFFFF), BlendMode.src)
+    ..drawImage(board, const Offset(120, 60), Paint());
+  final page = await recorder.endRecording().toImage(900, 600);
+  return (await page.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
+}
+
+Future<File> _savePage() async {
+  final folder = Directory.systemTemp.createTempSync('rooklab-test');
+  addTearDown(() => folder.deleteSync(recursive: true));
+  return File('${folder.path}/page.png')..writeAsBytesSync(await _drawPage());
+}
+
+extension on WidgetTester {
+  Future<void> openRookLab() async {
+    await rooklab.main();
+    await pumpAndSettle();
+  }
+
+  /// Waits for something that another program does.
+  Future<void> waitFor(Finder finder) async {
+    final time = Stopwatch()..start();
+    while (finder.evaluate().isEmpty) {
+      if (time.elapsed > const Duration(seconds: 90)) fail('Nothing came: $finder');
+      await pump(const Duration(milliseconds: 200));
+    }
+    await pumpAndSettle();
+  }
+
+  /// Waits until the page has read a board, and returns what is on it.
+  Future<String> waitForBoard() async {
+    await waitFor(find.byType(EditorBoard));
+    return widget<EditorBoard>(find.byType(EditorBoard)).board.fen;
+  }
+}
+
+/// Has the program outside of the emulator do something.
+void _ask(String what) => debugPrint('rooklab-test: $what');
+
+/// What only the real system can show about pictures.
+void testPictures() {
+  testWidgets('finds a board and reads it', (tester) async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final page = (await Picture.read(await _drawPage()))!;
+    final time = Stopwatch()..start();
+    final [board] = await container.read(findBoardsProvider)(page);
+    debugPrint('The first picture took ${time.elapsedMilliseconds} ms');
+    expect(board.board.fen, _drawn);
+    time.reset();
+    await container.read(findBoardsProvider)(page);
+    debugPrint('The second picture took ${time.elapsedMilliseconds} ms');
+  });
+
+  testWidgets('copies a picture, and pastes it', (tester) async {
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder)..drawColor(const Color(0xFF336699), BlendMode.src);
+    canvas.drawRect(const Rect.fromLTWH(0, 0, 5, 1), Paint()..color = const Color(0xFFFF8000));
+    final image = await recorder.endRecording().toImage(30, 20);
+    final png = (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
+
+    expect(await _channel.copy(png), isTrue);
+    final pasted = await Picture.read((await _channel.paste())!);
+    expect((pasted!.width, pasted.height), (30, 20));
+    expect(pasted.pixels.take(4), [0xFF, 0x80, 0, 0xFF]);
+    expect(pasted.pixels.skip(pasted.pixels.length - 4), [0x33, 0x66, 0x99, 0xFF]);
+
+    // Nothing was shared with the app.
+    expect(await _channel.take(), isNull);
+  });
+
+  testWidgets('scans the screens', (tester) async {
+    expect(await _channel.captureScreens(), isNotEmpty);
+  }, skip: !Platform.isWindows);
+
+  testWidgets('scans another program behind this window', (tester) async {
+    final file = await _savePage();
+    final program = await Process.start('powershell', [
+      '-NoProfile',
+      '-Command',
+      '''
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+\$picture = [Drawing.Image]::FromFile('${file.path}')
+\$form = New-Object Windows.Forms.Form
+\$form.FormBorderStyle = 'None'
+\$form.StartPosition = 'Manual'
+\$form.Location = New-Object Drawing.Point 20, 20
+\$form.ClientSize = \$picture.Size
+\$form.BackgroundImage = \$picture
+\$form.Add_Shown({ \$form.SendToBack(); Write-Output 'ready' })
+[Windows.Forms.Application]::Run(\$form)''',
+    ]);
+    addTearDown(program.kill);
+    await tester.openRookLab();
+    await program.stdout.first.timeout(const Duration(minutes: 1));
+    await Future<void>.delayed(const Duration(seconds: 1));
+    await tester.openAt(scanLocation);
+    await tester.tap(find.text('Scan the screen'));
+    expect(await tester.waitForBoard(), _drawn);
+  }, skip: !(Platform.isWindows && _isAlone));
+
+  testWidgets('opens a file that is dropped on the window', (tester) async {
+    final file = await _savePage();
+    await tester.openRookLab();
+    if (Platform.isWindows) {
+      _dropOnWindow(file.path);
+    } else {
+      final user = await Process.run('python3', ['tool/drop_file.py', file.path]);
+      expect(user.exitCode, 0, reason: '${user.stdout}${user.stderr}');
+    }
+    expect(await tester.waitForBoard(), _drawn);
+  }, skip: !((Platform.isWindows || Platform.isLinux) && _isAlone));
+
+  testWidgets('opens a file that macOS gives to it', (tester) async {
+    final file = await _savePage();
+    await tester.openRookLab();
+    // RookLab.app/Contents/MacOS/RookLab
+    final app = File(Platform.resolvedExecutable).parent.parent.parent.path;
+    final answer = await Process.run('/usr/bin/open', ['-a', app, file.path]);
+    expect(answer.exitCode, 0, reason: '${answer.stdout}${answer.stderr}');
+    expect(await tester.waitForBoard(), _drawn);
+  }, skip: !(Platform.isMacOS && _isAlone));
+
+  group('on Android', () {
+    testWidgets('another app shares a picture', (tester) async {
+      await tester.openRookLab();
+      // None of these may end the app.
+      for (final what in ['a picture that it may not read', 'no picture', 'a text instead']) {
+        await tester.openAt('/settings');
+        _ask('share $what');
+        await tester.waitFor(_unreadable);
+      }
+      await tester.openAt('/settings');
+      _ask('share a picture');
+      expect(await tester.waitForBoard(), _shared);
+    });
+
+    testWidgets('the user chooses a picture, and takes a photo', (tester) async {
+      await tester.openRookLab();
+      await tester.openAt(scanLocation);
+      await tester.tap(find.text('Choose a picture'));
+      _ask('choose the picture');
+      expect(await tester.waitForBoard(), _shared);
+
+      await tester.openAt('/settings');
+      await tester.openAt(scanLocation);
+      await tester.tap(find.text('Take a photo'));
+      _ask('take a photo');
+      // There is no board in front of this camera.
+      await tester.waitFor(find.textContaining('No board was found.'));
+    });
+
+    testWidgets('what was copied is still there after something was shared', (tester) async {
+      await tester.openRookLab();
+      final page = await _drawPage();
+      expect(await _channel.copy(page), isTrue);
+      await _channel.share(Uint8List.sublistView(page, 0, 100), name: 'position.png');
+      // No frame is drawn as long as the list of apps is in front of this one.
+      _ask('close the list of apps');
+      await tester.waitFor(find.byType(Scaffold));
+      for (var i = 0; i < 100 && await _channel.paste() == null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+      }
+      expect(await _channel.paste(), page);
+    });
+  }, skip: !(Platform.isAndroid && _isAlone));
+}
+
+/// Does what the Explorer does when somebody drops the file at [path] on the window.
+void _dropOnWindow(String path) {
+  final kernel = DynamicLibrary.open('kernel32.dll');
+  final user = DynamicLibrary.open('user32.dll');
+  final allocate = kernel
+      .lookupFunction<Pointer<Void> Function(Uint32, IntPtr), Pointer<Void> Function(int, int)>(
+        'GlobalAlloc',
+      );
+  final lock = kernel
+      .lookupFunction<
+        Pointer<Uint8> Function(Pointer<Void>),
+        Pointer<Uint8> Function(Pointer<Void>)
+      >('GlobalLock');
+  final unlock = kernel.lookupFunction<Int32 Function(Pointer<Void>), int Function(Pointer<Void>)>(
+    'GlobalUnlock',
+  );
+  final findWindow = user
+      .lookupFunction<
+        Pointer<Void> Function(Pointer<Uint16>, Pointer<Void>),
+        Pointer<Void> Function(Pointer<Uint16>, Pointer<Void>)
+      >('FindWindowW');
+  final post = user
+      .lookupFunction<
+        Int32 Function(Pointer<Void>, Uint32, Pointer<Void>, IntPtr),
+        int Function(Pointer<Void>, int, Pointer<Void>, int)
+      >('PostMessageW');
+
+  // Memory that can be moved, full of zeros.
+  const kind = 0x42;
+  const window = 'FLUTTER_RUNNER_WIN32_WINDOW';
+  final name = lock(allocate(kind, (window.length + 1) * 2)).cast<Uint16>();
+  name.asTypedList(window.length).setAll(0, window.codeUnits);
+  // What Windows calls DROPFILES: where the names begin, a place, and whether the names are in UTF-16. Two zeros end them.
+  const header = 20;
+  final files = allocate(kind, header + (path.length + 2) * 2);
+  final content = lock(files);
+  content.cast<Uint32>()[0] = header;
+  content.cast<Uint32>()[4] = 1;
+  (content + header).cast<Uint16>().asTypedList(path.length).setAll(0, path.codeUnits);
+  unlock(files);
+  final owner = findWindow(name, nullptr);
+  expect(owner, isNot(nullptr));
+  const wmDropFiles = 0x233;
+  expect(post(owner, wmDropFiles, files, 0), isNot(0));
+}

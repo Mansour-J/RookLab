@@ -5,6 +5,8 @@
 #
 # Now and then a new device never connects to the test, or Flutter cannot reach it. No test has run then,
 # so that is a reason to try again, once. A test that fails is not.
+#
+# Nobody else uses these devices, so the test may also do what would disturb somebody. See integration_test/pictures.dart.
 set -uo pipefail
 
 log=$(mktemp)
@@ -18,8 +20,12 @@ run_test() {
     alarm $seconds;
     waitpid $child, 0;
     exit($? & 127 ? 1 : $? >> 8);
-  ' "$2" flutter test integration_test -d "$1"
+  ' "$2" flutter test integration_test -d "$1" --dart-define=ALONE=true
 }
+if [[ $1 == emulator-* ]]; then
+  python3 tool/android_user.py "$1" &
+  trap "kill $!" EXIT
+fi
 run_test "$1" "$2" 2>&1 | tee "$log"
 status=${PIPESTATUS[0]}
 # A test that has passed is a `+1` here, and a `✅` on GitHub.

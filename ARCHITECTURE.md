@@ -800,11 +800,16 @@ of a study say where a game has left it.
 it once at the start, because the app may have been opened with one.
 
 1. `Picture.read` makes plain pixels of the file, and `findBoardsProvider` finds the boards.
-2. With several boards, the user chooses one. Without any, they draw a box around it. `flatten` makes a picture of its own
-   of what is in that box, as if seen from above, and the eyes look at that once more.
+2. With several boards, the user chooses one, or keeps several of them as studies at once. Without any, they draw a box
+   around one. `flatten` makes a picture of its own of what is in that box, as if seen from above, and the eyes look at that
+   once more.
 3. `CheckBoard` shows the board beside its place in the picture. `toCorners` takes the picture of a board at any angle to a
    square, so that both can be compared square by square. Squares that the eyes are not sure of have a ring in both.
 4. Only a position that can occur in chess can be used.
+
+A `ScannedBoard` is one board of a picture with its `BoardDraft`, which is what the user has made of it so far. So what was
+corrected stays that way while they look at the other boards, and when several are kept at once. Whatever goes wrong while
+RookLab looks, and eyes that do not answer within a minute, end in a message, and the boards that were there before stay.
 
 `correctBoardProvider` shows the last two steps to somebody who has found a board elsewhere, such as in a book.
 
@@ -1234,7 +1239,12 @@ to allow it in the settings first, or ask with a dialog each time, and phones do
 screenshot that is pasted or shared does the same there.
 
 Android starts a small activity of its own for a picture that is shared with us, and not the one of the app. Otherwise
-the app could run twice, once in the other app, and both would write to the same files.
+the app could run twice, once in the other app, and both would write to the same files. Any app can start that activity with
+anything, so it hands on what it gets without looking at it, and the app says so if it cannot be read.
+
+`integration_test/pictures.dart` tries all of this on the real systems. What another program or the user does there comes from
+`tool/android_user.py` on an emulator of Android, from `tool/drop_file.py` on Linux, and from the system itself on Windows and
+macOS. That opens windows and moves the mouse, so it only happens with `--dart-define=ALONE=true`, as in CI.
 
 ### The runners remember the window
 
