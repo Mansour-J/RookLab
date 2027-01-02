@@ -77,6 +77,45 @@ Uint8List makeEpub({
   return ZipEncoder().encodeBytes(archive);
 }
 
+/// A zip file with one file in it, which [says] that it has so many bytes when it is unpacked. [packed] is what is in the
+/// zip file, by default as `deflate` has it.
+Uint8List zipOf(String name, List<int> packed, {required int says, int method = 8}) {
+  List<int> little(int number, int bytes) => [
+    for (var i = 0; i < bytes; i++) number >> 8 * i & 0xFF,
+  ];
+  // What both of its two headers have: the version, the flags, the way it is packed, the time, a checksum, the sizes,
+  // and the length of its name.
+  final facts = [
+    ...little(20, 2),
+    ...little(0, 2),
+    ...little(method, 2),
+    ...little(0, 8),
+    ...little(packed.length, 4),
+    ...little(says, 4),
+    ...little(name.length, 2),
+    ...little(0, 2),
+  ];
+  final file = [...'PK\x03\x04'.codeUnits, ...facts, ...name.codeUnits, ...packed];
+  final entry = [
+    ...'PK\x01\x02'.codeUnits,
+    ...little(20, 2),
+    ...facts,
+    ...little(0, 14),
+    ...name.codeUnits,
+  ];
+  return Uint8List.fromList([
+    ...file,
+    ...entry,
+    ...'PK\x05\x06'.codeUnits,
+    ...little(0, 4),
+    ...little(1, 2),
+    ...little(1, 2),
+    ...little(entry.length, 4),
+    ...little(file.length, 4),
+    ...little(0, 2),
+  ]);
+}
+
 /// A white picture in a PNG file, or one with these [pixels]: red, green and blue of each.
 Uint8List makePng(int width, int height, {Uint8List? pixels}) {
   Uint8List part(String type, List<int> content) {

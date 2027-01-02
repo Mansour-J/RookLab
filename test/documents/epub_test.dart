@@ -3,10 +3,11 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' show Size;
 
-import 'package:archive/archive.dart';
+import 'package:archive/archive.dart' hide ZLibEncoder;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/documents/document.dart';
 import 'package:rooklab/documents/documents.dart';
+import 'package:rooklab/documents/epub/epub_file.dart';
 import 'package:rooklab/documents/picture_size.dart';
 import 'package:rooklab/documents/text_document.dart';
 
@@ -398,6 +399,39 @@ void main() {
         about: {'META-INF/encryption.xml': locked('OEBPS/a.xhtml')},
       );
       await expectLater(_open(book), _fails(DocumentProblem.isLocked));
+    });
+
+    test('never unpacks more than a book needs, whatever it says about itself', () async {
+      const mega = 1024 * 1024;
+      // Half a gigabyte of spaces, which is half a megabyte when it is packed.
+      final packed = BytesBuilder();
+      final packer = ZLibEncoder(
+        raw: true,
+        level: 1,
+      ).startChunkedConversion(ByteConversionSink.withCallback(packed.add));
+      final spaces = Uint8List(mega)..fillRange(0, mega, 0x20);
+      for (var i = 0; i < 512; i++) {
+        packer.add(spaces);
+      }
+      packer.close();
+      final bomb = packed.takeBytes();
+      for (final says in [0, 1000, 48 * mega, 48 * mega + 1, 512 * mega, 0xFFFFFFFF]) {
+        final file = File('${_folder.path}/bomb.zip')
+          ..writeAsBytesSync(zipOf('a.xhtml', bomb, says: says));
+        final before = ProcessInfo.maxRss;
+        final epub = EpubFile.open(file.path);
+        expect(epub.has('a.xhtml'), isTrue);
+        expect(epub.read('a.xhtml'), isNull, reason: 'It says that it has $says bytes');
+        epub.close();
+        // The buffer grows by doubling, so for a moment there are two of them.
+        expect(ProcessInfo.maxRss - before, lessThan(200 * mega), reason: '$says');
+      }
+      // What it says is true here, but no ePub is packed in this way.
+      final file = File('${_folder.path}/other.zip')
+        ..writeAsBytesSync(zipOf('a.xhtml', utf8.encode('BZh9'), says: 4, method: 12));
+      final epub = EpubFile.open(file.path);
+      expect(epub.read('a.xhtml'), isNull);
+      epub.close();
     });
 
     test('says if it is damaged', () async {
