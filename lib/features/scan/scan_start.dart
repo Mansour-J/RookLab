@@ -12,12 +12,15 @@ import 'package:rooklab/pictures/picture_sources.dart';
 class ScanStart extends ConsumerWidget {
   const ScanStart({
     super.key,
+    required this.scroll,
     required this.problem,
     required this.onPhoto,
     required this.onFile,
     required this.onPaste,
     required this.onScreen,
   });
+
+  final ScrollController scroll;
 
   /// Why there is no picture yet.
   final String? problem;
@@ -43,6 +46,7 @@ class ScanStart extends ConsumerWidget {
           onTap: onTap,
         );
     return ListView(
+      controller: scroll,
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
       children: [
         Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Text(l10n.scanIntro)),

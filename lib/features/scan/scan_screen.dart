@@ -63,6 +63,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
 
   /// Why there is no picture.
   String? _problem;
+  final _startScroll = ScrollController();
 
   /// The boards that were counted, because a second button for one says nothing new.
   final _counted = <ScannedBoard>{};
@@ -89,6 +90,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
 
   @override
   void dispose() {
+    _startScroll.dispose();
     _forget();
     super.dispose();
   }
@@ -175,6 +177,8 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
       _problem = hasPicture ? null : problem;
     });
     if (hasPicture) showMessage(context, problem);
+    // The message is at the top, and the last way to get a picture can be further down.
+    if (_startScroll.hasClients) _startScroll.jumpTo(0);
   }
 
   static void _report(Object error, StackTrace stackTrace, String context) =>
@@ -356,6 +360,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
       _Step.start => (
         l10n.scanTitle,
         ScanStart(
+          scroll: _startScroll,
           problem: _problem,
           onPhoto: _takePhoto,
           onFile: _open,

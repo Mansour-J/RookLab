@@ -27,26 +27,36 @@ class ChoiceBar<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final widest = choices.map((choice) => _widthOf(context, choice.label)).reduce(math.max);
+      final widest = choices.map((choice) => _sizeOf(context, choice.label).width).reduce(math.max);
       final room = constraints.maxWidth / choices.length - _padding;
       final isRow = widest <= room;
       final hasIcons = !isRow || widest + _iconWidth <= room;
+      // Large text can need more than one line, which [SegmentedButton] does not expect.
+      double roomBelow(Choice<T> choice) =>
+          math.max(0, constraints.maxWidth - _padding - (choice.icon == null ? 0 : _iconWidth));
+      final tallest = choices
+          .map((choice) => _sizeOf(context, choice.label, roomBelow(choice)).height)
+          .reduce(math.max);
       return SegmentedButton<T>(
         direction: isRow ? Axis.horizontal : Axis.vertical,
         showSelectedIcon: false,
         segments: [
-          for (final (:value, :label, :icon) in choices)
+          for (final choice in choices)
             ButtonSegment(
-              value: value,
-              icon: icon != null && hasIcons ? Icon(icon) : null,
+              value: choice.value,
+              icon: choice.icon != null && hasIcons ? Icon(choice.icon) : null,
               label: isRow
-                  ? Text(label)
-                  // Large text can need more than one line.
+                  ? Text(choice.label)
                   : ConstrainedBox(
                       constraints: BoxConstraints(
-                        maxWidth: constraints.maxWidth - _padding - (icon == null ? 0 : _iconWidth),
+                        maxWidth: roomBelow(choice),
+                        minHeight: tallest,
+                        maxHeight: tallest,
                       ),
-                      child: Text(label, textAlign: TextAlign.center),
+                      child: Center(
+                        widthFactor: 1,
+                        child: Text(choice.label, textAlign: TextAlign.center),
+                      ),
                     ),
             ),
         ],
@@ -59,14 +69,14 @@ class ChoiceBar<T> extends StatelessWidget {
     },
   );
 
-  static double _widthOf(BuildContext context, String label) {
+  static Size _sizeOf(BuildContext context, String label, [double maxWidth = double.infinity]) {
     final painter = TextPainter(
       text: TextSpan(text: label, style: Theme.of(context).textTheme.labelLarge),
       textScaler: MediaQuery.textScalerOf(context),
       textDirection: Directionality.of(context),
-    )..layout();
-    final width = painter.width;
+    )..layout(maxWidth: maxWidth);
+    final size = painter.size;
     painter.dispose();
-    return width;
+    return size;
   }
 }

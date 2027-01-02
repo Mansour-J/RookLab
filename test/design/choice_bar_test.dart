@@ -81,6 +81,9 @@ void main() {
       final text = tester.getRect(find.text(label));
       expect(text.left, greaterThanOrEqualTo(bar.left));
       expect(text.right, lessThanOrEqualTo(bar.right));
+      final lines = tester.renderObject<RenderParagraph>(find.text(label));
+      expect(lines.size.height, lines.getMaxIntrinsicHeight(lines.size.width));
+      expect(lines.size.height, greaterThan(60));
     }
   });
 
