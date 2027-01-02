@@ -60,6 +60,14 @@ extension on WidgetTester {
     await waitForPictures();
   }
 
+  /// Waits until the page is looking at a picture, and not until it is done.
+  Future<void> waitToLook() async {
+    for (var i = 0; i < 20; i++) {
+      await pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('Looking for boards'), findsOneWidget);
+  }
+
   Future<void> see(Finder finder) async {
     await ensureVisible(finder);
     await pumpAndSettle();
@@ -115,14 +123,7 @@ void main() {
     testWidgets('is what is on all screens, on Windows', variant: windows, (tester) async {
       Future<List<FoundBoard>> look(Picture picture) async => [
         // The second screen has a board, and the first has none.
-        if (picture.width == 200)
-          FoundBoard(
-            corners: cornersOfBoard(0),
-            squares: [
-              for (final square in Square.values)
-                (piece: _boards.first.pieceAt(square), certainty: 1.0, isMarked: false),
-            ],
-          ),
+        if (picture.width == 200) foundBoard(_boards.first),
       ];
       Picture screen(int width) =>
           Picture(width: width, height: 100, pixels: Uint8List(width * 100 * 4));
@@ -210,6 +211,80 @@ void main() {
       expect(find.text('This is not a picture that RookLab can read.'), findsOneWidget);
     });
 
+    testWidgets('that RookLab fails to look at ends in a message', (tester) async {
+      Future<List<FoundBoard>> Function() look = () => throw StateError('no eyes');
+      await tester.startApp(
+        onBoard: false,
+        overrides: [findBoardsProvider.overrideWithValue((_) => look())],
+      );
+      const message = 'Something went wrong while RookLab looked at this picture.';
+      await tester.share([_boards.first]);
+      expect(
+        tester.takeException(),
+        isStateError,
+        reason: 'whoever counts errors has to hear of it',
+      );
+      expect(find.textContaining(message), findsOneWidget);
+      expect(find.text('Choose a picture'), findsOneWidget);
+
+      // It can also be that nobody answers.
+      var asked = 0;
+      look = () {
+        asked++;
+        return Completer<List<FoundBoard>>().future;
+      };
+      Future<void> waitToAsk(int times) async {
+        while (asked < times) {
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        expect(find.text('Looking for boards'), findsOneWidget);
+      }
+
+      pictures.arrive(await pictureOf(tester, [_boards.first]));
+      await waitToAsk(1);
+      expect(find.textContaining(message), findsNothing);
+      await tester.pump(const Duration(minutes: 2));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isA<TimeoutException>());
+      expect(find.textContaining(message), findsOneWidget);
+
+      // Nobody hears of it who has gone back.
+      pictures.arrive(await pictureOf(tester, [_boards.first]));
+      await waitToAsk(2);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(minutes: 2));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isA<TimeoutException>());
+      expect(find.textContaining(message), findsNothing);
+    });
+
+    testWidgets('of the screen that fails ends in a message', variant: windows, (tester) async {
+      await tester.startApp(onBoard: false, screen: Screens.desktop);
+      await tester.openAt(scanLocation);
+      pictures.isBroken = true;
+      await tester.tapAndWait(find.text('Scan the screen'));
+      expect(tester.takeException(), isA<PlatformException>());
+      expect(find.textContaining('The screen could not be read.'), findsOneWidget);
+      expect(find.text('Scan the screen'), findsOneWidget);
+    });
+
+    testWidgets('that is none leaves the one before', (tester) async {
+      await tester.startApp(onBoard: false, overrides: [eyesThatSee(_boards)]);
+      await tester.share(_boards);
+      pictures.arrive(Uint8List.fromList([1, 2, 3]));
+      await tester.waitForPictures();
+      expect(find.text('This is not a picture that RookLab can read.'), findsOneWidget);
+      expect(find.byType(MiniBoard), findsNWidgets(2));
+      // So does one that somebody does not wait for.
+      pictures.arrive(await pictureOf(tester, _boards));
+      await tester.waitToLook();
+      await tester.tap(find.byType(BackButton));
+      await tester.waitForPictures();
+      expect(find.byType(MiniBoard), findsNWidgets(2));
+    });
+
     testWidgets('can be left while RookLab looks at it', (tester) async {
       await tester.startApp(
         onBoard: false,
@@ -218,10 +293,7 @@ void main() {
         ],
       );
       pictures.arrive(await pictureOf(tester, [_boards.first]));
-      for (var i = 0; i < 20; i++) {
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-      expect(find.text('Looking for boards'), findsOneWidget);
+      await tester.waitToLook();
       await tester.tap(find.byType(BackButton));
       await tester.waitForPictures();
       expect(find.text('Choose a picture'), findsOneWidget);
@@ -329,6 +401,162 @@ void main() {
       for (final (index, corner) in corners.indexed) {
         expect(flat[index], offsetMoreOrLessEquals(corner, epsilon: 1));
       }
+    });
+
+    testWidgets('that fail to be read can be set up by hand', (tester) async {
+      var looks = 0;
+      await tester.startApp(
+        onBoard: false,
+        overrides: [
+          findBoardsProvider.overrideWithValue(
+            (_) async => looks++ == 0 ? const [] : throw StateError('no eyes'),
+          ),
+        ],
+      );
+      await tester.share([_boards.first]);
+      await tester.tapAndWait(find.text('Read this board'));
+      expect(tester.takeException(), isStateError);
+      expect(find.textContaining('Nothing could be read there.'), findsOneWidget);
+      expect(tester.corrected, Board.empty.fen);
+    });
+
+    testWidgets('that were marked are beside those that were found', (tester) async {
+      await tester.startApp(
+        onBoard: false,
+        overrides: [
+          // The second board is only found once it is marked.
+          findBoardsProvider.overrideWithValue(
+            (picture) async => [
+              FoundBoard(
+                corners: picture.width == picture.height
+                    ? const [Offset(50, 50), Offset(350, 50), Offset(350, 350), Offset(50, 350)]
+                    : cornersOfBoard(0),
+                squares: [
+                  for (final square in Square.values)
+                    (
+                      piece: _boards[picture.width == picture.height ? 1 : 0].pieceAt(square),
+                      certainty: 1.0,
+                      isMarked: false,
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      );
+      Future<void> mark(List<Offset> corners) async {
+        await tester.tapInView(find.text('Mark another board'));
+        final picture = tester.getRect(find.byType(RawImage));
+        final scale =
+            picture.width / tester.widget<BoxInPicture>(find.byType(BoxInPicture)).image.width;
+        await tester.dragFrom(
+          picture.topLeft + corners[0] * scale,
+          (corners[2] - corners[0]) * scale,
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await tester.share(_boards);
+      expect(tester.corrected, _mate);
+      await mark(cornersOfBoard(1));
+      // Back from there leads to the board that was found.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(tester.corrected, _mate);
+      await mark(cornersOfBoard(1));
+      await tester.tapAndWait(find.text('Read this board'));
+      expect(tester.corrected, _endgame);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(MiniBoard), findsNWidgets(2));
+
+      // The same board once more takes the place of the one before.
+      await mark(cornersOfBoard(0));
+      await tester.tapAndWait(find.text('Read this board'));
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(MiniBoard), findsNWidgets(2));
+      // Without any pieces, it does not.
+      await mark(cornersOfBoard(0));
+      await tester.tapInView(find.text('Set it up yourself'));
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(MiniBoard), findsNWidgets(2));
+    });
+
+    testWidgets('can be kept as studies at once', (tester) async {
+      final impossible = _boards.last.removePieceAt(Square.f7);
+      final boards = [..._boards, impossible, _boards.first];
+      await tester.startApp(
+        onBoard: false,
+        overrides: [
+          eyesThatSee(boards, unsure: {Square.a1, Square.a2}),
+        ],
+      );
+      await tester.share(boards);
+      expect(find.text('2 squares to check'), findsNWidgets(3));
+      expect(find.text('Not possible in chess yet'), findsOneWidget);
+
+      // What was corrected stays corrected.
+      await tester.tapInView(find.text('Board 2 of 4'));
+      await tester.tapInView(_eraser);
+      await tester.tapAt(tester.centreOf('e4'));
+      await tester.pumpAndSettle();
+      await tester.tapInView(find.bySemanticsLabel('White rook'));
+      await tester.tapAt(tester.centreOf('a1'));
+      await tester.pumpAndSettle();
+      await tester.tapInView(find.text('Black at the bottom'));
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('2 squares to check'), findsNWidgets(2));
+      await tester.tapInView(find.text('Board 2 of 4'));
+      expect(tester.ringed, ['h7']);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      await tester.tapInView(find.text('Keep several as studies'));
+      // The one that is not possible cannot be chosen.
+      expect(find.text('3 selected'), findsOneWidget);
+      await tester.tapInView(find.text('Board 3 of 4'));
+      expect(find.text('3 selected'), findsOneWidget);
+      await tester.tapInView(find.text('Board 4 of 4'));
+      expect(find.text('Keep 2 studies'), findsOneWidget);
+      await tester.tapAndSettle(find.byTooltip('Cancel'));
+      expect(find.text('Choose a board'), findsOneWidget);
+
+      await tester.tapInView(find.text('Keep several as studies'));
+      await tester.tapInView(find.text('Board 1 of 4'));
+      await tester.tapInView(find.text('Board 1 of 4'));
+      // In the picture as well.
+      await tester.see(find.byType(RawImage));
+      final picture = tester.getRect(find.byType(RawImage));
+      final shown = tester.widget<BoardsInPicture>(find.byType(BoardsInPicture));
+      expect(shown.chosen, {0, 1, 3});
+      Future<void> tapInPicture(int index) async {
+        final [a, _, c, _] = shown.boards[index];
+        await tester.tapAt(picture.topLeft + (a + c) / 2 * (picture.width / shown.image.width));
+        await tester.pumpAndSettle();
+      }
+
+      await tapInPicture(2);
+      await tapInPicture(3);
+      expect(find.text('2 selected'), findsOneWidget);
+
+      await tester.tapAndSettle(find.text('Keep 2 studies'));
+      // Somebody can change their mind.
+      await tester.tapAndSettle(find.text('Cancel'));
+      expect(tester.container().read(studiesProvider), isEmpty);
+      await tester.tapAndSettle(find.text('Keep 2 studies'));
+      await tester.tapAndSettle(find.widgetWithText(FilledButton, 'Save'));
+      expect(find.text('2 studies kept'), findsOneWidget);
+      expect(find.text('Choose a board'), findsOneWidget);
+      final studies = {for (final it in tester.container().read(studiesProvider)) it.name: it};
+      expect(studies.keys, unorderedEquals(['Scanned position 1', 'Scanned position 2']));
+      expect(studies['Scanned position 1']!.game.position.board.fen, _mate);
+      expect(studies['Scanned position 1']!.side, Side.white);
+      final second = studies['Scanned position 2']!;
+      expect(second.game.position.board.fen, '7R/8/8/8/4K3/8/2k5/8');
+      expect(second.side, Side.black);
     });
 
     testWidgets('can be set up beside the picture if nothing can be read', (tester) async {
@@ -470,13 +698,7 @@ void main() {
 
   testWidgets('another page can have a board corrected', (tester) async {
     await tester.startApp(onBoard: false);
-    final found = FoundBoard(
-      corners: cornersOfBoard(0),
-      squares: [
-        for (final square in Square.values)
-          (piece: _boards.last.pieceAt(square), certainty: 1.0, isMarked: false),
-      ],
-    );
+    final found = foundBoard(_boards.last);
     final file = await pictureOf(tester, [_boards.last]);
     final picture = (await tester.runAsync(() => Picture.read(file)))!;
     CorrectedBoard? answer;

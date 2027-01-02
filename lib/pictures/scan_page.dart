@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/pictures/picture_channel.dart';
@@ -18,6 +20,9 @@ final openPastedPictureProvider = Provider<Future<bool> Function()>(
       return true;
     } on PlatformException {
       // On Windows, only one program at a time can use the clipboard.
+      return false;
+    } on FileSystemException {
+      // A file that was copied can be gone.
       return false;
     }
   },

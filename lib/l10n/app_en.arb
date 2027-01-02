@@ -42,6 +42,7 @@
   "scanLooking": "Looking for boards",
   "scanNothingToPaste": "There is no picture on the clipboard.",
   "scanNotAPicture": "This is not a picture that RookLab can read.",
+  "scanFailed": "Something went wrong while RookLab looked at this picture. Try again, or try another picture.",
   "scanNoCamera": "RookLab cannot open the camera.",
   "scanScreenFailed": "The screen could not be read. Take a screenshot and paste it here.",
   "scanChoose": "Choose a board",
@@ -52,6 +53,16 @@
         "type": "int"
       },
       "total": {
+        "type": "int"
+      }
+    }
+  },
+  "scanKeepSeveral": "Keep several as studies",
+  "scanToCorrect": "Not possible in chess yet",
+  "scanToCheck": "{count, plural, one{1 square} other{{count} squares}} to check",
+  "@scanToCheck": {
+    "placeholders": {
+      "count": {
         "type": "int"
       }
     }
@@ -89,6 +100,14 @@
   "scanWholePicture": "Show the whole picture",
   "scanUse": "Use this position",
   "scanStudyName": "Scanned position",
+  "scanStudyNumber": "Scanned position {number}",
+  "@scanStudyNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "sheetSolutions": "Solutions",
   "sheetTitle": "Sheet with exercises",
   "sheetMake": "Make a sheet with exercises",

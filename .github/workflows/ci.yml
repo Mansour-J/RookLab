@@ -102,14 +102,14 @@ jobs:
             package: >
               tar --create --gzip --file packages/RookLab-linux-x64.tar.gz
               --directory build/linux/x64/release --transform 's/^bundle/RookLab/' bundle
-            test: xvfb-run --auto-servernum flutter test integration_test -d linux
+            test: xvfb-run --auto-servernum flutter test integration_test -d linux --dart-define=ALONE=true
           - platform: macOS
             runner: macos-latest
             build: flutter build macos $STATISTICS
             package: >
               ditto -c -k --keepParent build/macos/Build/Products/Release/RookLab.app
               packages/RookLab-macos.zip
-            test: flutter test integration_test -d macos
+            test: flutter test integration_test -d macos --dart-define=ALONE=true
           - platform: Windows
             runner: windows-latest
             build: flutter build windows $STATISTICS
@@ -117,7 +117,7 @@ jobs:
               cp -r build/windows/x64/runner/Release build/RookLab
               cd build
               7z a ../packages/RookLab-windows-x64.zip RookLab
-            test: flutter test integration_test -d windows
+            test: flutter test integration_test -d windows --dart-define=ALONE=true
     defaults:
       run:
         shell: bash
@@ -134,6 +134,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev xvfb
+          # For a test that drags a file.
+          sudo apt-get install --yes gir1.2-gtk-3.0 python3-gi xdotool
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -193,7 +195,7 @@ jobs:
           api-level: 35
           arch: x86_64
           target: google_apis
-          script: tool/test_on_device.sh emulator-5554 600
+          script: tool/test_on_device.sh emulator-5554 800
 
   release:
     name: Release

@@ -93,11 +93,17 @@ class Pictures {
     return picture.map { ["bytes": FlutterStandardTypedData(bytes: $0)] }
   }
 
+  /// What is in a file. That is nothing if it cannot be read, or is as large as a film, and then the app says so.
+  static func content(of file: URL) -> Data {
+    let size = (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+    return size > 200 * 1024 * 1024 ? Data() : (try? Data(contentsOf: file)) ?? Data()
+  }
+
   /// A file that was copied or dropped comes first: some apps add a picture of its icon.
   static func picture(on pasteboard: NSPasteboard) -> Data? {
     let files = pasteboard.readObjects(
       forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])
-    if let file = files?.first as? URL { return try? Data(contentsOf: file) }
+    if let file = files?.first as? URL { return content(of: file) }
     if let png = pasteboard.data(forType: .png) { return png }
     return pasteboard.data(forType: .tiff)
       .flatMap { NSBitmapImageRep(data: $0) }?

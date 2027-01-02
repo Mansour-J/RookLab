@@ -78,14 +78,15 @@ class Pictures {
     channel?.invokeMethod("arrive", arguments: nil)
   }
 
-  /// What another app gives is a copy for this one, which nobody else would delete. Never deletes a file of the user.
+  /// What another app gives is a copy for this one, which nobody else would delete. Never deletes a file of the user. If
+  /// it cannot be read, this is empty, and then the app says so.
   private func takeWaiting() -> Data? {
     guard let file = waiting else { return nil }
     waiting = nil
     defer {
       if !file.options.openInPlace { try? FileManager.default.removeItem(at: file.url) }
     }
-    return try? Data(contentsOf: file.url)
+    return (try? Data(contentsOf: file.url)) ?? Data()
   }
 
   private static var onClipboard: Data? {

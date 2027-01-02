@@ -163,7 +163,7 @@ Future<void> onEveryScreen(WidgetTester tester, Future<void> Function(String nam
   await tester.chooseFromMenu('Draw on the board');
   await check('drawing');
   await tester.tapAndSettle(find.byTooltip('Stop drawing'));
-  await _sheet(tester, check);
+  await onSheet(tester, check);
 
   tester.container().read(routerProvider).go('/board/editor');
   await tester.pumpAndSettle();
@@ -801,7 +801,8 @@ Future<void> _openingsAndRatings(
   await tester.tapAndSettle(find.text('Separate the accounts'));
 }
 
-Future<void> _sheet(WidgetTester tester, Future<void> Function(String name) check) async {
+/// The sheet with exercises, and what can be chosen about it.
+Future<void> onSheet(WidgetTester tester, Future<void> Function(String name) check) async {
   tester.container().read(openSheetProvider)([
     for (var i = 0; i < 7; i++) entryOf(i.isEven ? mateInOne : backRank),
   ], title: 'Tactics for Tuesday');
