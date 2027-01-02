@@ -29,7 +29,8 @@ extension on WidgetTester {
   Future<void> openDialog() async {
     await show(Game().playAll(['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5']));
     await chooseFromMenu('Share this position');
-    await waitForPictures();
+    final copy = _button('Copy the picture');
+    await waitForPictures(isMissing: () => !widget<OutlinedButton>(copy).enabled);
   }
 
   Future<void> tapInView(Finder finder) async {
