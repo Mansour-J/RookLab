@@ -125,15 +125,18 @@ class _CheckBoardState extends State<CheckBoard> {
         onSelected: _turn,
       ),
     ];
-    Widget scroll(List<Widget> children, {EdgeInsets padding = EdgeInsets.zero}) =>
-        SingleChildScrollView(
-          padding: padding,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: 12,
-            children: children,
-          ),
-        );
+    // What the tools paint on would otherwise not end where this does.
+    Widget scroll(List<Widget> children, {EdgeInsets padding = EdgeInsets.zero}) => Material(
+      type: MaterialType.transparency,
+      child: SingleChildScrollView(
+        padding: padding,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 12,
+          children: children,
+        ),
+      ),
+    );
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -199,18 +202,14 @@ class _CheckBoardState extends State<CheckBoard> {
             const SizedBox(height: 8),
             SizedBox.square(dimension: side, child: board),
             Expanded(
-              // What the tools paint on would otherwise not end where this does.
-              child: Material(
-                type: MaterialType.transparency,
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 560),
-                    child: scroll(padding: const EdgeInsets.fromLTRB(12, 12, 12, 24), [
-                      actions,
-                      ...tools,
-                      ...widget.others,
-                    ]),
-                  ),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: scroll(padding: const EdgeInsets.fromLTRB(12, 12, 12, 24), [
+                    actions,
+                    ...tools,
+                    ...widget.others,
+                  ]),
                 ),
               ),
             ),

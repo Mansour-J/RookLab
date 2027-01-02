@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../support/app.dart';
 import '../support/engine_options.dart';
 import '../support/every_screen.dart';
+import '../support/scan_screens.dart';
 import '../support/updates.dart';
 
 /// Signs that everybody knows. Everything else has its name on it or beside it, because nobody holds a button down to
@@ -89,6 +90,7 @@ void main() {
           await onUpdatePrompt(tester, screen, check);
           await onEngineOptions(tester, screen, check);
           await onStatistics(tester, screen, check);
+          await onScan(tester, screen, check);
           expect(unknown, isEmpty, reason: 'These buttons need a name.');
           visits++;
         },
