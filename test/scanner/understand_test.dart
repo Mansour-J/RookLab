@@ -8,7 +8,13 @@ const _kinds = '.PNBRQKpnbrqk';
 
 /// What the network would say about these pieces, from the top left. There are seven between what it is sure of and
 /// everything else, and two if it could also be what is in [orElse].
-BoardScores _scores(String pieces, {Map<int, String> orElse = const {}}) {
+///
+/// Two squares look alike if they have the same letter in [looksLike]. Where nothing is said, it is the piece.
+BoardScores _scores(
+  String pieces, {
+  Map<int, String> orElse = const {},
+  Map<int, String> looksLike = const {},
+}) {
   final squares = Float32List(64 * 14);
   for (final (place, piece) in pieces.replaceAll(' ', '').split('').indexed) {
     squares[place * 14 + _kinds.indexOf(piece)] = 7;
@@ -16,10 +22,14 @@ BoardScores _scores(String pieces, {Map<int, String> orElse = const {}}) {
   for (final MapEntry(key: place, value: piece) in orElse.entries) {
     squares[place * 14 + _kinds.indexOf(piece)] = 5;
   }
-  return (squares: squares, board: Float32List(6));
+  final shapes = Float32List(64 * 128);
+  for (final (place, piece) in pieces.replaceAll(' ', '').split('').indexed) {
+    shapes[place * 128 + (looksLike[place] ?? piece).codeUnitAt(0)] = 1;
+  }
+  return (squares: squares, board: Float32List(6), shapes: Float32x4List.sublistView(shapes));
 }
 
-String _read(List<({Object? piece, double certainty})> squares) =>
+String _read(List<Understood> squares) =>
     [for (final (:piece, certainty: _) in squares) piece == null ? '.' : _letter('$piece')]
         .join()
         .replaceAllMapped(RegExp('.{8}'), (it) => '${it[0]} ')
@@ -40,9 +50,17 @@ void main() {
     return squares.join();
   }
 
-  /// What is there if the network says [pieces], but each could also be what is in [orElse].
-  List<({Object? piece, double certainty})> see(Map<int, String> pieces, Map<int, String> orElse) =>
-      understand([_scores(withPieces(pieces), orElse: orElse)]);
+  /// What is there if the network says [pieces], but some could also be what is in [orElse]. Those look like none of the
+  /// others.
+  List<Understood> see(Map<int, String> pieces, Map<int, String> orElse) => understand([
+    [
+      _scores(
+        withPieces(pieces),
+        orElse: orElse,
+        looksLike: orElse.map((place, _) => MapEntry(place, 'x')),
+      ),
+    ],
+  ]).single;
 
   test('believes the network when it is sure', () {
     final squares = see({27: 'N', 30: 'N', 33: 'N', 2: 'q', 50: 'q'}, {});
@@ -90,18 +108,56 @@ void main() {
   test('a side without a king gets the piece that looks most like one', () {
     final pieces = withPieces({4: 'q', 27: 'q'});
     final squares = understand([
-      _scores(pieces, orElse: {4: 'k'}),
-    ]);
+      [
+        _scores(pieces, orElse: {4: 'k'}, looksLike: {4: 'x'}),
+      ],
+    ]).single;
     expect(_letter('${squares[4].piece}'), 'k');
     expect(_letter('${squares[27].piece}'), 'q');
   });
 
   test('what looks different from another place is not sure', () {
     final bishop = _scores(withPieces({27: 'B'})), pawn = _scores(withPieces({27: 'P'}));
-    final once = understand([bishop]), often = understand([bishop, bishop, pawn]);
+    final [once, often] = [
+      for (final looks in [
+        [bishop],
+        [bishop, bishop, pawn],
+      ])
+        understand([looks]).single,
+    ];
     expect(once[27].certainty, greaterThan(0.9));
     expect(_letter('${often[27].piece}'), 'B');
     expect(often[27].certainty, lessThan(0.7));
     expect(often[28].certainty, closeTo(once[28].certainty, 0.001));
+  });
+
+  group('Squares of a picture that look alike', () {
+    // On the first board, the network takes a knight for a rook, but is not sure. On the second one, it knows two.
+    final first = withPieces({27: 'R'}), second = withPieces({20: 'N', 42: 'N'});
+
+    test('are the same piece, also on other boards', () {
+      for (final (lookalike, expected) in [('N', 'N'), ('x', 'R')]) {
+        final [board, other] = understand([
+          [
+            _scores(first, orElse: {27: 'N'}, looksLike: {27: lookalike}),
+          ],
+          [_scores(second)],
+        ]);
+        expect(_letter('${board[27].piece}'), expected);
+        expect(_letter('${other[20].piece}'), 'N');
+        expect(other[20].certainty, greaterThan(0.9));
+        // What only the other squares say is not sure.
+        if (expected == 'N') expect(board[27].certainty, lessThan(0.5));
+      }
+    });
+
+    test('do not change what is empty', () {
+      final [board] = understand([
+        [_scores(rest)],
+      ]);
+      expect(_read(board), rest);
+    });
+
+    test('are not there without a board', () => expect(understand([]), isEmpty));
   });
 }

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/scanner/eyes.dart';
 import 'package:rooklab/scanner/found_board.dart';
 import 'package:rooklab/scanner/network.dart';
+import 'package:rooklab/scanner/understand.dart';
 
 const _kinds = '.PNBRQKpnbrqk';
 
@@ -23,8 +24,20 @@ BoardScores _scores(
   for (final MapEntry(key: place, value: piece) in orElse.entries) {
     squares[place * 14 + _kinds.indexOf(piece)] = 8;
   }
-  return (squares: squares, board: Float32List.fromList([isBlackBelow ? 5 : -5, 9, 0, 0, 0, 9]));
+  return (
+    squares: squares,
+    board: Float32List.fromList([isBlackBelow ? 5 : -5, 9, 0, 0, 0, 9]),
+    shapes: Float32x4List(64),
+  );
 }
+
+FoundBoard _boardFrom(BoardScores scores) => boardFrom(
+  understand([
+    [scores],
+  ]).single,
+  [scores],
+  _corners,
+);
 
 const _corners = [Offset.zero, Offset(80, 0), Offset(80, 80), Offset(0, 80)];
 
@@ -53,7 +66,7 @@ void main() {
 
   group('What the network says becomes a board', () {
     test('with White at the bottom', () {
-      final board = boardFrom([_scores(start)], _corners);
+      final board = _boardFrom(_scores(start));
       expect(board.board.fen, 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR');
       expect(board.bottom, Side.white);
       expect(board.corners, _corners);
@@ -63,7 +76,7 @@ void main() {
 
     test('with Black at the bottom', () {
       final turned = start.replaceAll(' ', '').split('').reversed.join();
-      final board = boardFrom([_scores(turned, isBlackBelow: true)], _corners);
+      final board = _boardFrom(_scores(turned, isBlackBelow: true));
       expect(board.board.fen, 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR');
       expect(board.bottom, Side.black);
     });
@@ -71,9 +84,7 @@ void main() {
     test('with what is next likely instead of a second king', () {
       const kings = '....k... ........ ........ ...K.... ........ ........ ........ ....K...';
       // The one on d5 could be a queen as well.
-      final board = boardFrom([
-        _scores(kings, orElse: {27: 'Q'}),
-      ], _corners);
+      final board = _boardFrom(_scores(kings, orElse: {27: 'Q'}));
       expect(board.board.fen, '4k3/8/8/3Q4/8/8/8/4K3');
       expect(board.squares[Square.d5].certainty, lessThan(0.95));
       expect(board.squares[Square.e1].certainty, greaterThan(0.99));
@@ -81,17 +92,13 @@ void main() {
 
     test('with a king that looks a bit like a queen, if there is no other', () {
       const queens = '....q... ........ ........ ...q.... ........ ........ ........ ....K...';
-      final board = boardFrom([
-        _scores(queens, orElse: {4: 'k'}),
-      ], _corners);
+      final board = _boardFrom(_scores(queens, orElse: {4: 'k'}));
       expect(board.board.fen, '4k3/8/8/3q4/8/8/8/4K3');
     });
 
     test('without pawns where none can be', () {
       const pawn = 'P...k... ........ ........ ........ ........ ........ ........ ....K...';
-      final board = boardFrom([
-        _scores(pawn, orElse: {0: 'B'}),
-      ], _corners);
+      final board = _boardFrom(_scores(pawn, orElse: {0: 'B'}));
       expect(board.board.fen, 'B3k3/8/8/8/8/8/8/4K3');
     });
   });

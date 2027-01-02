@@ -39,12 +39,24 @@ final class Eyes {
   /// The boards in [picture], from the top to the bottom and from left to right.
   List<FoundBoard> look(Picture picture) {
     final pixels = Pixels(picture);
-    final found = <FoundBoard>[];
-    for (final corners in _findBoards(pixels)) {
-      final board = _readBoard(pixels, corners);
-      if (board != null && !found.any((it) => _isSame(it.corners, board.corners))) found.add(board);
+    final corners = <List<Offset>>[];
+    final looks = <List<BoardScores>>[];
+    for (final about in _findBoards(pixels)) {
+      final seen = _readFrom(pixels, about) ?? _readFrom(pixels, _onItsCorner(about));
+      if (seen == null || corners.any((it) => _isSame(it, seen.corners))) continue;
+      final turned = _upright(pixels, seen.corners, seen.scores);
+      corners.add(turned.corners);
+      looks.add([turned.scores]);
     }
-    return inReadingOrder(found);
+    for (final (index, squares) in understand(looks).indexed) {
+      if (squares.any((it) => it.certainty < _sureEnough)) {
+        looks[index].addAll(_lookAgain(pixels, corners[index]));
+      }
+    }
+    return inReadingOrder([
+      for (final (index, squares) in understand(looks).indexed)
+        boardFrom(squares, looks[index], corners[index]),
+    ]);
   }
 
   /// About where the corners of boards are, with the most certain one first.
@@ -92,30 +104,16 @@ final class Eyes {
   /// Scores that are higher than this are worth a closer look. The last network still says no to some of them.
   static const _leastFound = -1.5;
 
-  FoundBoard? _readBoard(Pixels pixels, List<Offset> about) {
-    final seen = _readFrom(pixels, about) ?? _readFrom(pixels, _onItsCorner(about));
-    if (seen == null) return null;
-    var (:corners, :scores) = seen;
+  /// The same board, if the picture is on its side or upside down.
+  ({List<Offset> corners, BoardScores scores}) _upright(
+    Pixels pixels,
+    List<Offset> corners,
+    BoardScores scores,
+  ) {
     final turns = _highest(scores.board, 1, 5) - 1;
-    if (turns > 0) {
-      // The picture is on its side, or upside down.
-      corners = [for (var i = 0; i < 4; i++) corners[(i + turns) % 4]];
-      scores = _read(pixels.straightened(corners, square: 32));
-    }
-    final looks = [scores];
-    if (understand(looks).any((it) => it.certainty < _sureEnough)) {
-      // What looks different from a slightly different place is not sure, and the mean of several looks is better than
-      // each of them.
-      final view = View(corners);
-      for (final (:size, :x, :y) in _otherPlaces) {
-        final other = [
-          for (final (across, down) in _corners)
-            view.at((across - 4) * size + 4 + x, (down - 4) * size + 4 + y),
-        ];
-        looks.add(_read(pixels.straightened(other, square: 32)));
-      }
-    }
-    return boardFrom(looks, corners);
+    if (turns == 0) return (corners: corners, scores: scores);
+    final upright = [for (var i = 0; i < 4; i++) corners[(i + turns) % 4]];
+    return (corners: upright, scores: _read(pixels.straightened(upright, square: 32)));
   }
 
   /// A board on which every square is as sure as this is looked at only once.
@@ -123,6 +121,20 @@ final class Eyes {
 
   /// From where to look again: how much larger the board is there, and how far it moves, in squares.
   static const _otherPlaces = [(size: 1.02, x: 0.06, y: -0.05), (size: 0.98, x: -0.06, y: 0.05)];
+
+  /// What looks different from a slightly different place is not sure, and the mean of several looks is better than each of
+  /// them.
+  Iterable<BoardScores> _lookAgain(Pixels pixels, List<Offset> corners) sync* {
+    final view = View(corners);
+    for (final (:size, :x, :y) in _otherPlaces) {
+      yield _read(
+        pixels.straightened([
+          for (final (across, down) in _corners)
+            view.at((across - 4) * size + 4 + x, (down - 4) * size + 4 + y),
+        ], square: 32),
+      );
+    }
+  }
 
   /// What is no board gets less than this from the last network. Boards get more than 7.
   static const _leastBoard = 5;
@@ -167,22 +179,20 @@ final class Eyes {
   static const _corners = [(0.0, 0.0), (8.0, 0.0), (8.0, 8.0), (0.0, 8.0)];
 }
 
-/// Makes a board of what the network said about it, after one or more [looks].
-FoundBoard boardFrom(List<BoardScores> looks, List<Offset> corners) {
-  final understood = understand(looks);
+/// Makes a board of what is on its [squares] from the top left of the picture, and of what the network said about the rest.
+FoundBoard boardFrom(List<Understood> squares, List<BoardScores> looks, List<Offset> corners) {
   double sum(double Function(BoardScores) score) => looks.map(score).reduce((a, b) => a + b);
   final bottom = sum((it) => it.board[0]) > 0 ? Side.black : Side.white;
-  final squares = [
+  final found = [
     for (final square in Square.values)
-      // The network counts from the top left of the picture.
       if (bottom == Side.white ? square ^ 56 : square ^ 7 case final place)
         (
-          piece: understood[place].piece,
-          certainty: understood[place].certainty,
+          piece: squares[place].piece,
+          certainty: squares[place].certainty,
           isMarked: sum((it) => it.squares[place * 14 + 13]) > 0,
         ),
   ];
-  return FoundBoard(corners: corners, squares: squares, bottom: bottom, turn: turnFrom(squares));
+  return FoundBoard(corners: corners, squares: found, bottom: bottom, turn: turnFrom(found));
 }
 
 /// Whose turn it is if exactly two squares are marked, and a piece stands on one of them: it has just moved. Null if

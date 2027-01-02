@@ -50,6 +50,8 @@ def is_shape(corners):
     return bool((a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0] >= 0.15 * side * side).all())
 
 
+# How much alike two squares must be to count, and how much the others count at most.
+ALIKE, OTHERS = 12, 0.8
 # How many of each of the six kinds a side usually has at most, and how much less likely each one more is. People do get a
 # second queen or a third knight, so for these it is less than the 5.7 between what the network is sure of and the rest.
 USUAL = np.array([8, 2, 2, 2, 1, 1])
@@ -96,12 +98,44 @@ def chances(scores, doubt=DOUBT, sense=True):
     return chance / chance.sum(1, keepdims=True)
 
 
-def understand(looks, doubt=None, sense=True):
-    """What is on each square, and how sure that is, after one or more looks at the same board. What looks different from
-    a slightly different place is not sure, and neither is what only the rules of chess say."""
+def compared(scores, shapes):
+    """The scores of squares after those that look alike have been compared. All boards of a picture have the same pieces,
+    so what nobody could say of one of them may be clear from the others. [shapes] are what the network has of each square
+    before the squares look at each other."""
+    said = scores[:, :13] - np.logaddexp.reduce(scores[:, :13], 1, keepdims=True)
+    taken = 1 - np.exp(said[:, 0])
+    result, some = said.copy(), np.flatnonzero(taken > 0.01)
+    if len(some) < 2:
+        return result
+    said, taken = said[some], taken[some]
+    away = shapes[some] - taken @ shapes[some] / taken.sum()
+    away /= np.linalg.norm(away, axis=1, keepdims=True) + 1e-6
+    alike = np.exp(ALIKE * (away @ away.T - 1)) * taken
+    np.fill_diagonal(alike, 0)
+    total = alike.sum(1)
+    part = OTHERS * taken * total / (total + 0.5)
+    result[some] += ((alike @ said) / np.maximum(total, 1e-9)[:, None] - said) * part[:, None]
+    return result
+
+
+def mean_of(looks):
+    return np.mean([squares for squares, *_ in looks], 0)
+
+
+def compare_all(boards):
+    """What the looks at each board of a picture say together, after all their squares have been compared."""
+    if not boards:
+        return []
+    return np.split(compared(np.concatenate([mean_of(it) for it in boards]), np.concatenate([it[0][2] for it in boards])), len(boards))
+
+
+def understand(looks, said=None, doubt=None, sense=True):
+    """What is on each square, and how sure that is, after one or more looks at the same board. [said] is from
+    [compare_all]. What looks different from a slightly different place is not sure, and neither is what only the rules of
+    chess or other squares say."""
     doubt = doubt or DOUBT
-    pieces = chances(np.mean([squares for squares, _ in looks], 0), doubt, sense).argmax(1)
-    each = [chances(squares, doubt, by)[np.arange(64), pieces] for squares, _ in looks for by in (sense, False)]
+    pieces = chances(mean_of(looks) if said is None else said, doubt, sense).argmax(1)
+    each = [chances(squares, doubt, by)[np.arange(64), pieces] for squares, *_ in looks for by in (sense, False)]
     return pieces, np.mean(each, 0)
 
 
@@ -151,38 +185,39 @@ class Eyes:
         return corners
 
     def read_board(self, picture, corners, smaller):
-        squares, board = self._see(self.read, [np.asarray(straighten(picture, corners, READ_SQUARE, smaller))])
-        return squares[0].cpu().numpy(), board[0].cpu().numpy()
+        """The scores for its squares and for the whole, and the shapes on its squares."""
+        seen = self._see(self.read.look, [np.asarray(straighten(picture, corners, READ_SQUARE, smaller))])
+        return tuple(it[0].cpu().numpy() for it in seen)
 
     def read_from(self, picture, about, smaller):
         """The corners of the board that is about there, and what the network says. None if there is none."""
         corners = self.correct(picture, about, smaller)
         if corners is None:
             return None
-        squares, board = self.read_board(picture, corners, smaller)
-        return (corners, squares, board) if board[5] > LEAST_BOARD else None
+        seen = self.read_board(picture, corners, smaller)
+        return (corners, seen) if seen[1][5] > LEAST_BOARD else None
 
     def look(self, picture):
-        """Each board as its corners, and the scores for its squares and for the whole from one or more looks."""
+        """Each board as its corners, the scores and shapes from one or more looks, and what these say together."""
         smaller, found = {}, []
         for about in self.find_boards(picture):
             seen = self.read_from(picture, about, smaller) or self.read_from(picture, on_its_corner(about), smaller)
             if seen is None:
                 continue
-            corners, squares, board = seen
-            turns = int(board[1:5].argmax())
-            if turns:
-                corners = np.roll(corners, -turns, 0)
-                squares, board = self.read_board(picture, corners, smaller)
+            corners, look = seen
             if any(is_same(it[0], corners) for it in found):
                 continue
-            looks = [(squares, board)]
-            if understand(looks)[1].min() < SURE_ENOUGH:
+            turns = int(look[1][1:5].argmax())
+            if turns:
+                corners = np.roll(corners, -turns, 0)
+                look = self.read_board(picture, corners, smaller)
+            found.append((corners, [look]))
+        for (corners, looks), said in zip(found, compare_all([looks for _, looks in found])):
+            if understand(looks, said)[1].min() < SURE_ENOUGH:
                 for size, *shift in OTHER_PLACES:
                     other = _map(_solve(corners, NOMINAL), (NOMINAL - 4) * size + 4 + shift)
                     looks.append(self.read_board(picture, other, smaller))
-            found.append((corners, looks))
-        return found
+        return [(*it, said) for it, said in zip(found, compare_all([looks for _, looks in found]))]
 
 
 if __name__ == '__main__':
@@ -194,9 +229,9 @@ if __name__ == '__main__':
         picture = Image.open(path)
         flat = Image.new('RGBA', picture.size, 'white')
         picture = Image.alpha_composite(flat, picture.convert('RGBA')).convert('RGB')
-        for corners, looks in eyes.look(picture):
-            best, sure = understand(looks)
-            squares, board = (np.mean(it, 0) for it in zip(*looks))
+        for corners, looks, said in eyes.look(picture):
+            best, sure = understand(looks, said)
+            squares, board, _ = (np.mean(it, 0) for it in zip(*looks))
             rows = [''.join('.' if it == 0 else KINDS[it - 1][1] if it < 7 else KINDS[it - 1][1].lower()
                             for it in best[row * 8:row * 8 + 8]) for row in range(8)]
             print('  ', '/'.join(rows), 'black below' if board[0] > 0 else 'white below', f'{sure.min():.3f}',

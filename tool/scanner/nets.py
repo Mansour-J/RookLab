@@ -113,10 +113,19 @@ class Read(nn.Module):
         self.board = nn.Linear(width, 6)
 
     def forward(self, x):
-        x = self.body(even(x)).permute(0, 2, 3, 1).flatten(1, 2) + self.place
-        x = self.norm(self.attend(x))
-        inner = x.view(-1, 10, 10, x.shape[-1])[:, 1:9, 1:9].flatten(1, 2)
-        return self.squares(inner), self.board(x.mean(1))
+        return self.look(x)[:2]
+
+    def look(self, x):
+        """Also what it has of each square before the squares look at each other. Pieces that look alike have about the
+        same there."""
+        shapes = self.body(even(x)).permute(0, 2, 3, 1).flatten(1, 2)
+        x = self.norm(self.attend(shapes + self.place))
+        return self.squares(_inner(x)), self.board(x.mean(1)), _inner(shapes)
+
+
+def _inner(x):
+    """Without the squares around the board."""
+    return x.view(-1, 10, 10, x.shape[-1])[:, 1:9, 1:9].flatten(1, 2)
 
 
 def even(x):

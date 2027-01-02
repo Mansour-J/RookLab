@@ -129,14 +129,14 @@ def compare(boards, found, understand):
         for i in left:
             off = np.linalg.norm(found[i][0] - board.corners, axis=1).max() / side
             if off < 0.5:
-                looks = found[i][1]
-                best, sure = understand(looks)
-                squares, whole = (np.mean(it, 0) for it in zip(*looks))
+                looks, said = found[i][1:]
+                best, sure = understand(looks, said)
+                squares, whole, _ = (np.mean(it, 0) for it in zip(*looks))
                 right = best == board.pieces
                 marked = squares[:, 13] > 0
                 row = {'found': True, 'off': off, 'squares': int(right.sum()), 'whole': bool(right.all()),
                        'marks': bool((marked == board.marked).all()), 'sure': sure, 'right': right,
-                       'looks': looks, 'pieces': board.pieces,
+                       'looks': looks, 'said': said, 'pieces': board.pieces,
                        'bottom': None if board.bottom < 0 else bool((whole[0] > 0) == board.bottom),
                        'wrong': [(int(a), int(b)) for a, b in zip(board.pieces[~right], best[~right])]}
                 left.remove(i)
@@ -173,7 +173,7 @@ def main():
             else:
                 seen = pool.imap(draw_and_look, [(it, options.name) for it in jobs])
             for index, (picture, boards, found) in enumerate(seen):
-                new, extra = compare(boards, found, lambda it, sense=kind != 'random' and not options.blunt: understand(it, options.doubt, sense))
+                new, extra = compare(boards, found, lambda looks, said, sense=kind != 'random' and not options.blunt: understand(looks, said, options.doubt, sense))
                 rows += new
                 more += extra
                 if options.failures and (extra or not all(it['whole'] for it in new)):
@@ -184,8 +184,9 @@ def main():
             # So that other ways to make a certainty of the scores can be tried without looking again.
             looks = np.full((len(seen), 1 + len(OTHER_PLACES), 64, 14), np.nan, np.float32)
             for row, it in zip(looks, seen):
-                row[:len(it['looks'])] = [squares for squares, _ in it['looks']]
-            np.savez(Path(options.work) / f'{called}-{options.split}-{kind}.npz', looks=looks, pieces=np.int8([it['pieces'] for it in seen]))
+                row[:len(it['looks'])] = [squares for squares, *_ in it['looks']]
+            np.savez(Path(options.work) / f'{called}-{options.split}-{kind}.npz', looks=looks,
+                     said=np.float32([it['said'] for it in seen]), pieces=np.int8([it['pieces'] for it in seen]))
             results[kind] = report(kind, rows, more, options)
     (Path(options.work) / f'{called}-{options.split}.json').write_text(json.dumps(results, indent=1))
     doubts(options, [it for it in options.kinds.split(',') if it != 'nothing'])
@@ -199,8 +200,8 @@ def doubts(options, kinds):
         wrong, right, boards = [], [], []
         for kind in kinds:
             data = np.load(Path(options.work) / f'{Path(options.name).stem}-{options.split}-{kind}.npz')
-            for looks, pieces in zip(data['looks'], data['pieces']):
-                best, sure = understand([(it, None) for it in looks if not np.isnan(it[0, 0])], doubt, kind != 'random')
+            for looks, said, pieces in zip(data['looks'], data['said'], data['pieces']):
+                best, sure = understand([(it,) for it in looks if not np.isnan(it[0, 0])], said, doubt, kind != 'random')
                 sure, good = sure >= 0.9, best == pieces
                 wrong.append(sure[~good])
                 right.append(sure[good])

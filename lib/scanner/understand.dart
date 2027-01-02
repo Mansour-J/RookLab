@@ -38,21 +38,26 @@ const _noKing = 5.0;
 const _bishopsOnSameColour = 3.0;
 const _pawnAtEdge = 4.6;
 
-/// What is on each square of a board, counted from the top left of the picture, and how sure that is from 0 to 1.
+/// How much alike two squares must be to count, and how much the others count at most.
+const _alike = 12.0;
+const _others = 0.8;
+
+/// What is on a square, and how sure that is from 0 to 1.
+typedef Understood = ({Piece? piece, double certainty});
+
+/// What is on each square of the boards of a picture, counted from the top left of each.
 ///
-/// [looks] is what the network says about the same board after one or more looks from slightly different places. What is
-/// something else from there is not sure, and neither is what only the rules of chess say.
-List<({Piece? piece, double certainty})> understand(List<BoardScores> looks) {
-  final mean = Float32List(looks.first.squares.length);
-  for (final look in looks) {
-    for (var i = 0; i < mean.length; i++) {
-      mean[i] += look.squares[i] / looks.length;
-    }
-  }
-  final chances = _chances(_scores(mean));
+/// For each board, there is what the network says after one or more looks from slightly different places. What is
+/// something else from there is not sure, and neither is what only the rules of chess or other squares say.
+List<List<Understood>> understand(List<List<BoardScores>> boards) => [
+  for (final (index, scores) in _compared(boards).indexed) _understood(boards[index], scores),
+];
+
+List<Understood> _understood(List<BoardScores> looks, Float64List scores) {
+  final chances = _chances(scores);
   final each = [
     for (final look in looks)
-      if (_scores(look.squares) case final scores) ...[_chances(scores), _softened(scores)],
+      if (_scores([look]) case final scores) ...[_chances(scores), _softened(scores)],
   ];
   return [
     for (var place = 0; place < 64; place++)
@@ -66,11 +71,104 @@ List<({Piece? piece, double certainty})> understand(List<BoardScores> looks) {
   ];
 }
 
-/// What the network says about the [_kinds] on each square, without whether that is marked.
-Float64List _scores(Float32List squares) => Float64List.fromList([
+/// What the network says about the [_kinds] on each square, without whether that is marked. It is the mean of all looks.
+Float64List _scores(List<BoardScores> looks) => Float64List.fromList([
   for (var place = 0; place < 64; place++)
-    for (var kind = 0; kind < _kinds.length; kind++) squares[place * 14 + kind] / _doubt,
+    for (var kind = 0; kind < _kinds.length; kind++)
+      looks.map((it) => it.squares[place * 14 + kind]).reduce((a, b) => a + b) /
+          (looks.length * _doubt),
 ]);
+
+/// The scores of each board after all squares that look alike have been compared. All boards of a picture have the same
+/// pieces, so what nobody could say of one of them may be clear from the others.
+List<Float64List> _compared(List<List<BoardScores>> boards) {
+  final result = [for (final looks in boards) _scores(looks)];
+  final squares = [
+    for (final (board, looks) in boards.indexed)
+      for (var place = 0; place < 64; place++)
+        if (_Square(board, place, looks) case final square when square.taken > 0.01) square,
+  ];
+  final taken = squares.fold(0.0, (sum, it) => sum + it.taken);
+  if (squares.isEmpty) return result;
+  final depth = squares.first.shape.length;
+  final mean = Float32x4List(depth);
+  for (final it in squares) {
+    for (var i = 0; i < depth; i++) {
+      mean[i] += it.shape[i].scale(it.taken / taken);
+    }
+  }
+  for (final it in squares) {
+    it.turnFrom(mean);
+  }
+  for (final square in squares) {
+    final said = Float64List(_kinds.length);
+    var total = 0.0;
+    for (final other in squares) {
+      if (identical(other, square)) continue;
+      final weight = other.taken * math.exp(_alike * (square.likeness(other) - 1));
+      total += weight;
+      for (var kind = 0; kind < said.length; kind++) {
+        said[kind] += weight * other.said[kind];
+      }
+    }
+    final part = _others * square.taken * total / (total + 0.5);
+    for (var kind = 0; kind < said.length; kind++) {
+      result[square.board][square.place * _kinds.length + kind] =
+          (square.said[kind] * (1 - part) + said[kind] / math.max(total, 1e-9) * part) / _doubt;
+    }
+  }
+  return result;
+}
+
+/// A square that is compared with others.
+final class _Square {
+  _Square(this.board, this.place, List<BoardScores> looks)
+    : shape = looks.first.shapes.sublist(
+        place * (looks.first.shapes.length ~/ 64),
+        (place + 1) * (looks.first.shapes.length ~/ 64),
+      ) {
+    for (var kind = 0; kind < said.length; kind++) {
+      said[kind] =
+          looks.map((it) => it.squares[place * 14 + kind]).reduce((a, b) => a + b) / looks.length;
+    }
+    final highest = said.reduce(math.max);
+    final sum = said.map((it) => math.exp(it - highest)).reduce((a, b) => a + b);
+    for (var kind = 0; kind < said.length; kind++) {
+      said[kind] -= highest + math.log(sum);
+    }
+  }
+
+  final int board;
+  final int place;
+
+  /// The logarithm of how likely each of the [_kinds] is.
+  final said = Float64List(_kinds.length);
+
+  /// Its length is one after [turnFrom].
+  final Float32x4List shape;
+
+  /// How likely it is that anything is there.
+  late final double taken = 1 - math.exp(said[0]);
+
+  /// Only leaves how the shape differs from the [mean].
+  void turnFrom(Float32x4List mean) {
+    for (var i = 0; i < shape.length; i++) {
+      shape[i] -= mean[i];
+    }
+    final length = math.sqrt(likeness(this)) + 1e-6;
+    for (var i = 0; i < shape.length; i++) {
+      shape[i] = shape[i].scale(1 / length);
+    }
+  }
+
+  double likeness(_Square other) {
+    var sum = Float32x4.zero();
+    for (var i = 0; i < shape.length; i++) {
+      sum += shape[i] * other.shape[i];
+    }
+    return sum.x + sum.y + sum.z + sum.w;
+  }
+}
 
 /// How likely each of the [_kinds] is on each square, with some sense for chess: pawns are never on the first and the
 /// last rank, and a side has one king and no more than eight pawns, two rooks and so on. It begins with what the network
