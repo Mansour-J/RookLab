@@ -15,6 +15,7 @@ import 'package:rooklab/downloads/download_words.dart';
 import 'package:rooklab/downloads/small_file.dart';
 import 'package:rooklab/features/books/add_book.dart';
 import 'package:rooklab/features/books/book_shelf.dart';
+import 'package:rooklab/features/books/diagrams_screen.dart';
 import 'package:rooklab/features/books/document_tile.dart';
 import 'package:rooklab/features/books/free_books.dart';
 import 'package:rooklab/features/books/rename_dialog.dart';
@@ -169,10 +170,22 @@ class _BooksScreenState extends ConsumerState<BooksScreen> {
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
               child: Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: OutlinedButton.icon(
-                  onPressed: _isAdding ? null : _add,
-                  icon: const Icon(Icons.library_add_outlined),
-                  label: Text(l10n.addBook),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: _isAdding ? null : _add,
+                      icon: const Icon(Icons.library_add_outlined),
+                      label: Text(l10n.addBook),
+                    ),
+                    if (ref.watch(documentsProvider).isNotEmpty)
+                      OutlinedButton.icon(
+                        onPressed: () => unawaited(context.push(diagramsLocation())),
+                        icon: const Icon(Icons.image_search),
+                        label: Text(l10n.documentSearchDiagrams),
+                      ),
+                  ],
                 ),
               ),
             ),
