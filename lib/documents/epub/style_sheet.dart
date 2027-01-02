@@ -29,6 +29,7 @@ final class StyleSheet {
   final _rules = <String, String>{};
 
   static final _comment = RegExp(r'/\*.*?\*/', dotAll: true);
+
   /// For some devices only, such as printers.
   static final _condition = RegExp(r'@media[^{}]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}');
   static final _rule = RegExp(r'([^{}]+)\{([^{}]*)\}');

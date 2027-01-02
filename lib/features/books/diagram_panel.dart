@@ -184,7 +184,8 @@ class _DiagramPanelState extends ConsumerState<DiagramPanel> {
       onPrevious: index > 0 ? () => widget.onOpen(all[index - 1]) : null,
       onNext: index >= 0 && index < all.length - 1 ? () => widget.onOpen(all[index + 1]) : null,
       actions: [
-        (Icons.auto_fix_high, l10n.documentCorrect, _isCorrecting ? null : _correct),
+        if (isPictured(widget.document, _diagram))
+          (Icons.auto_fix_high, l10n.documentCorrect, _isCorrecting ? null : _correct),
         if (position != null) ...[
           if (position.turn == Side.white)
             (Icons.swap_horiz, l10n.documentBlackToMove, () => _setTurn(Side.black))

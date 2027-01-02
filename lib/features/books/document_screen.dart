@@ -12,6 +12,7 @@ import 'package:rooklab/documents/diagram.dart';
 import 'package:rooklab/documents/diagrams.dart';
 import 'package:rooklab/documents/document.dart';
 import 'package:rooklab/documents/documents.dart';
+import 'package:rooklab/documents/text_document.dart';
 import 'package:rooklab/features/books/book_settings.dart';
 import 'package:rooklab/features/books/diagram_frame.dart';
 import 'package:rooklab/features/books/diagram_panel.dart';
@@ -21,6 +22,7 @@ import 'package:rooklab/features/books/pages_controller.dart';
 import 'package:rooklab/features/books/printed_page.dart';
 import 'package:rooklab/features/books/printed_pages.dart';
 import 'package:rooklab/features/books/split_view.dart';
+import 'package:rooklab/features/books/text_pages.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/notation/page_shortcuts.dart';
 import 'package:rooklab/storage/document_table.dart';
@@ -210,6 +212,9 @@ class _ReaderState extends ConsumerState<_Reader> {
 
   String get _id => widget.row.id;
 
+  /// Flowing text is as light or dark as the rest of the app.
+  bool get _isPrinted => widget.document is PrintedDocument;
+
   @override
   void initState() {
     super.initState();
@@ -265,6 +270,12 @@ class _ReaderState extends ConsumerState<_Reader> {
   Future<void> _chooseChapter() async {
     final page = await chooseChapter(context, widget.document.chapters, current: _pages.page);
     if (page != null) _pages.goTo(page.toDouble());
+  }
+
+  void _resizeText({required bool isLarger}) {
+    final index = ref.read(bookTextSizeProvider).index + (isLarger ? 1 : -1);
+    final size = BookTextSize.values.elementAtOrNull(math.max(0, index));
+    if (size != null) unawaited(ref.read(bookTextSizeProvider.notifier).select(size));
   }
 
   void _toggleDark() {
@@ -334,11 +345,12 @@ class _ReaderState extends ConsumerState<_Reader> {
       l10n.documentZoomOut,
       () => _pages.zoomBy(1 / _zoomStep),
     ),
-    PageKey(
-      const [SingleActivator(LogicalKeyboardKey.keyD, includeRepeats: false)],
-      l10n.documentDarkPages,
-      _toggleDark,
-    ),
+    if (_isPrinted)
+      PageKey(
+        const [SingleActivator(LogicalKeyboardKey.keyD, includeRepeats: false)],
+        l10n.documentDarkPages,
+        _toggleDark,
+      ),
     if (_open != null)
       PageKey(
         const [SingleActivator(LogicalKeyboardKey.escape, includeRepeats: false)],
@@ -349,21 +361,22 @@ class _ReaderState extends ConsumerState<_Reader> {
   ];
 
   Widget _buildPages(Map<int, List<Diagram>> diagrams, {required bool isDark}) {
-    List<Widget> frames(int page, Size size) => [
+    List<Widget> frames(int page, int picture, Size size) => [
       for (final diagram in diagrams[page] ?? const <Diagram>[])
-        Positioned.fromRect(
-          rect: Rect.fromLTRB(
-            diagram.area.left * size.width,
-            diagram.area.top * size.height,
-            diagram.area.right * size.width,
-            diagram.area.bottom * size.height,
-          ).inflate(3),
-          child: DiagramFrame(
-            diagram,
-            isOpen: diagram.place == _open,
-            onTap: () => _openDiagram(diagram),
+        if (diagram.picture == picture)
+          Positioned.fromRect(
+            rect: Rect.fromLTRB(
+              diagram.area.left * size.width,
+              diagram.area.top * size.height,
+              diagram.area.right * size.width,
+              diagram.area.bottom * size.height,
+            ).inflate(3),
+            child: DiagramFrame(
+              diagram,
+              isOpen: diagram.place == _open,
+              onTap: () => _openDiagram(diagram),
+            ),
           ),
-        ),
     ];
     return switch (widget.document) {
       final PrintedDocument document => PrintedPages(
@@ -379,16 +392,23 @@ class _ReaderState extends ConsumerState<_Reader> {
           isDark: isDark,
           diagrams: [for (final diagram in diagrams[page] ?? const <Diagram>[]) diagram.area],
         ),
+        buildDiagrams: (page, size) => frames(page, 0, size),
+      ),
+      final TextDocument document => TextPages(
+        document: document,
+        controller: _pages,
+        scale: ref.watch(bookTextSizeProvider).scale,
+        onResized: _resizeText,
         buildDiagrams: frames,
       ),
-      _ => const SizedBox(),
+      final document => throw UnsupportedError('Nothing shows a ${document.runtimeType}'),
     };
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final isDark = ref.watch(darkPagesProvider);
+    final isDark = _isPrinted && ref.watch(darkPagesProvider);
     final diagrams = ref.watch(diagramsOnPagesProvider(_id));
     final open = _open == null
         ? null
@@ -492,12 +512,13 @@ class _Bar extends ConsumerWidget {
       if (document.chapters.isNotEmpty) (Icons.toc, l10n.documentContents, onContents, null),
       (Icons.zoom_in, l10n.documentZoomIn, () => pages.zoomBy(_ReaderState._zoomStep), null),
       (Icons.zoom_out, l10n.documentZoomOut, () => pages.zoomBy(1 / _ReaderState._zoomStep), null),
-      (
-        isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
-        l10n.documentDarkPages,
-        onDark,
-        isDark,
-      ),
+      if (document is PrintedDocument)
+        (
+          isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+          l10n.documentDarkPages,
+          onDark,
+          isDark,
+        ),
     ];
     return Column(
       children: [
