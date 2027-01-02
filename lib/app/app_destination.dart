@@ -1,11 +1,14 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/window_size.dart';
+import 'package:rooklab/features/board/board_header.dart';
 import 'package:rooklab/features/board/board_location.dart';
 import 'package:rooklab/features/board/board_menu.dart';
+import 'package:rooklab/features/board/board_panel.dart';
 import 'package:rooklab/features/books/book_reader_screen.dart';
 import 'package:rooklab/features/books/book_screen.dart';
 import 'package:rooklab/features/books/books_screen.dart';
+import 'package:rooklab/features/books/document_screen.dart';
 import 'package:rooklab/features/games/games_screen.dart';
 import 'package:rooklab/features/games/group_location.dart';
 import 'package:rooklab/features/games/own_games_screen.dart';
@@ -102,6 +105,16 @@ enum AppDestination {
     books => const BooksScreen(boardMenu: BoardMenu()),
     settings => _settings(null),
   };
+
+  static Widget _boardBeside({required Widget top, required VoidCallback onClose}) => BoardPanel(
+    header: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        top,
+        BoardHeader(onBack: onClose, isBeside: true),
+      ],
+    ),
+  );
 
   /// What is pointed out on boards. It is below every page that leads there, so that going back leads to
   /// where the user was.
@@ -519,6 +532,19 @@ enum AppDestination {
       ),
     ],
     books => [
+      // Before the books that are PGN files, whose identifiers could be anything.
+      GoRoute(
+        path: 'document/:id',
+        builder: (_, state) {
+          final asked = state.uri.queryParameters;
+          return DocumentScreen(
+            state.pathParameters['id']!,
+            page: int.tryParse(asked['page'] ?? ''),
+            diagram: int.tryParse(asked['diagram'] ?? ''),
+            board: _boardBeside,
+          );
+        },
+      ),
       GoRoute(
         path: ':id',
         builder: (_, state) => BookScreen(state.pathParameters['id']!),

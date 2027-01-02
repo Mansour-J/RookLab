@@ -14,6 +14,10 @@ typedef BookRow = ({
 
   /// The number of the game that was open last. The first is 1. Null if the book was never opened.
   int? place,
+
+  /// When it was opened last, or added if it never was.
+  DateTime usedAt,
+  bool isPinned,
 });
 
 /// What the contents of a book show about a game.
@@ -49,9 +53,9 @@ class BookTable {
   /// The one that was read last comes first.
   List<BookRow> readAll() => [
     for (final row in _database.select(
-      'SELECT id, title, length, place, '
+      'SELECT id, title, length, place, is_pinned, ifnull(opened_at, added_at) AS used_at, '
       '(SELECT count(*) FROM book_games WHERE book_id = id AND read_at IS NOT NULL) AS read '
-      'FROM books ORDER BY ifnull(opened_at, added_at) DESC, books.rowid DESC',
+      'FROM books ORDER BY used_at DESC, books.rowid DESC',
     ))
       (
         id: row['id'] as String,
@@ -59,6 +63,8 @@ class BookTable {
         length: row['length'] as int,
         read: row['read'] as int,
         place: row['place'] as int?,
+        usedAt: DateTime.fromMillisecondsSinceEpoch(row['used_at'] as int),
+        isPinned: row['is_pinned'] == 1,
       ),
   ];
 
@@ -113,6 +119,11 @@ class BookTable {
   void rename(String id, String title, {required DateTime now}) => _database.execute(
     'UPDATE books SET title = ?, changed_at = ? WHERE id = ?',
     [title, now.millisecondsSinceEpoch, id],
+  );
+
+  void setPinned(String id, {required bool isPinned, required DateTime now}) => _database.execute(
+    'UPDATE books SET is_pinned = ?, changed_at = ? WHERE id = ?',
+    [isPinned ? 1 : 0, now.millisecondsSinceEpoch, id],
   );
 
   void delete(String id) => _database.inTransaction(() {
