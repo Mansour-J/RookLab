@@ -190,7 +190,11 @@ final class _Jb2Reader {
       if (answer >= 0) {
         final next = question * 2 + answer;
         question = _next[next];
-        if (question == 0) question = _next[next] = _addQuestion();
+        if (question == 0) {
+          // On its own line, because it can put another list in the place of _next.
+          question = _addQuestion();
+          _next[next] = question;
+        }
       }
       final isSo = low >= limit || (high >= limit && _zp.decode(_states, question) == 1);
       answer = isSo ? 1 : 0;

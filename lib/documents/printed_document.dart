@@ -197,10 +197,13 @@ final class _Worker {
       final (Object? Function() job, SendPort answer) = message as (Object? Function(), SendPort);
       try {
         answer.send([job()]);
-      } on DocumentException catch (error) {
-        answer.send((error.problem,));
       } on Object catch (error, stackTrace) {
-        answer.send(('$error', '$stackTrace'));
+        answer.send(switch (error) {
+          DocumentException(:final problem) => (problem,),
+          // A page that is too large for this device is like one that cannot be read.
+          OutOfMemoryError() => (DocumentProblem.damaged,),
+          _ => ('$error', '$stackTrace'),
+        });
       }
     });
   }
