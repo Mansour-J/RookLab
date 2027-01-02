@@ -99,13 +99,13 @@ class Straighten(nn.Module):
 class Read(nn.Module):
     """Says what is on each square, and what kind of board it is."""
 
-    def __init__(self, width=224):
+    def __init__(self, width=224, half=80):
         super().__init__()
         self.body = nn.Sequential(
-            Step(3, 16, 3, 2), Step(16, 32, 2, 2), mixes(2, 32), Step(32, 80, 2, 2), mixes(3, 80),
-            Step(80, 160, 2, 2), mixes(4, 160), Step(160, width, 2, 2), mixes(1, width))
+            Step(3, 16, 3, 2), Step(16, 32, 2, 2), mixes(2, 32), Step(32, half, 2, 2), mixes(3, half),
+            Step(half, 2 * half, 2, 2), mixes(4, 2 * half), Step(2 * half, width, 2, 2), mixes(1, width))
         self.place = nn.Parameter(torch.randn(100, width) * 0.02)
-        self.attend = nn.Sequential(Attend(width, 7), Attend(width, 7))
+        self.attend = nn.Sequential(Attend(width, width // 32), Attend(width, width // 32))
         self.norm = nn.LayerNorm(width)
         # The thirteen things that can be on a square, and whether it is marked.
         self.squares = nn.Linear(width, 14)
@@ -125,6 +125,8 @@ def even(x):
 
 
 NETS = {'find': Find, 'straighten': Straighten, 'read': Read}
+# How large the last one was in `eyesVersion` 1, to compare that with later ones.
+SMALLER = {'width': 192, 'half': 64}
 
 if __name__ == '__main__':
     shapes = {'find': 384, 'straighten': 160, 'read': 320}

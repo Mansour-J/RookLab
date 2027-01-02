@@ -55,6 +55,35 @@ void main() {
     }
   });
 
+  testWidgets('breaks long words of large text into lines, and cuts nothing off', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Center(
+          child: SizedBox(
+            width: 216,
+            child: MediaQuery(
+              data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+              child: ChoiceBar(
+                choices: const [
+                  (value: 1, label: 'White at the bottom', icon: null),
+                  (value: 2, label: 'Black at the bottom', icon: Icons.dark_mode_outlined),
+                ],
+                selected: 1,
+                onSelected: (_) {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final bar = tester.getRect(find.byType(ChoiceBar<int>));
+    for (final label in ['White at the bottom', 'Black at the bottom']) {
+      final text = tester.getRect(find.text(label));
+      expect(text.left, greaterThanOrEqualTo(bar.left));
+      expect(text.right, lessThanOrEqualTo(bar.right));
+    }
+  });
+
   testWidgets('reports what is chosen', (tester) async {
     final chosen = <int>[];
     final bar = await show(tester, width: 400, onSelected: chosen.add);

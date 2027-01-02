@@ -166,4 +166,15 @@ void main() {
       ]);
     });
   }
+
+  test('a Mac lets the app write the file that the user has chosen', () {
+    // With "read-only" there, macOS does not even show the dialog.
+    for (final build in ['DebugProfile', 'Release']) {
+      expect(
+        File('macos/Runner/$build.entitlements').readAsStringSync(),
+        contains('<key>com.apple.security.files.user-selected.read-write</key>\n\t<true/>'),
+        reason: build,
+      );
+    }
+  });
 }

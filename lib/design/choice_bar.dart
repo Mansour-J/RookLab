@@ -39,7 +39,15 @@ class ChoiceBar<T> extends StatelessWidget {
             ButtonSegment(
               value: value,
               icon: icon != null && hasIcons ? Icon(icon) : null,
-              label: Text(label),
+              label: isRow
+                  ? Text(label)
+                  // Large text can need more than one line.
+                  : ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: constraints.maxWidth - _padding - (icon == null ? 0 : _iconWidth),
+                      ),
+                      child: Text(label, textAlign: TextAlign.center),
+                    ),
             ),
         ],
         selected: {selected},

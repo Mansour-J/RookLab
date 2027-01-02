@@ -13,7 +13,7 @@ import 'dart:math';
 
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart'
-    show Chess, Move, NormalMove, Position, Rank, Role, Setup, Side, Square;
+    show Board, Chess, Move, NormalMove, Position, Rank, Role, Setup, Side, Square;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -23,19 +23,28 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chess/game_text.dart';
+import 'package:rooklab/documents/document_files.dart';
+import 'package:rooklab/documents/documents.dart';
 import 'package:rooklab/exercises/exercise_view.dart';
 import 'package:rooklab/features/books/book_shelf.dart';
 import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/online/players.dart';
+import 'package:rooklab/pictures/picture_sources.dart';
+import 'package:rooklab/scanner/find_boards.dart';
+import 'package:rooklab/scanner/picture.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/files.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/storage/spaced_table.dart';
+import 'package:rooklab/studies/folders.dart';
+import 'package:rooklab/studies/studies.dart';
+import 'package:rooklab/studies/study_cards.dart';
 import 'package:rooklab/training/openings.dart';
 import 'package:rooklab/training/puzzles.dart';
 import 'package:rooklab/training/repertoire.dart';
 import 'package:rooklab/training/saved_repertoires.dart';
 import 'package:rooklab/training/spaced_repetition.dart';
+import 'package:rooklab/training/study_training.dart';
 import 'package:rooklab/training/training.dart';
 import 'package:rooklab/training/traps.dart';
 import 'package:rooklab/training/woodpecker.dart';
@@ -45,8 +54,10 @@ import '../test/flutter_test_config.dart';
 import '../test/support/app.dart';
 import '../test/support/books.dart';
 import '../test/support/engine.dart';
+import '../test/support/fake_book.dart';
 import '../test/support/games.dart';
 import '../test/support/own_puzzles.dart';
+import '../test/support/pictures.dart';
 import '../test/support/spaced.dart';
 import '../test/support/web.dart';
 import '../test/support/woodpecker.dart';
@@ -131,7 +142,60 @@ class _Use {
           (name: 'Some games.pgn', bytes: utf8.encode('$operaGame\n\n$bookPgn')),
       ],
     ),
+    documentFilesProvider.overrideWithValue(_documents),
+    documentOpenerProvider.overrideWithValue((_, _) async => _printedBook..isClosed = false),
+    chooseBooksProvider.overrideWithValue(
+      () async => [if (random.nextBool()) FakeLibrary.fileOf('endings.pdf')],
+    ),
+    // Only what is not one of the books has to be looked for elsewhere.
+    findBoardsProvider.overrideWithValue(
+      (picture) async => switch (picture) {
+        Picture(width: 40, height: 60) => _printedBook.find(picture),
+        _ when random.nextInt(4) == 0 => const [],
+        _ => [
+          for (final (index, board) in _scanned.indexed)
+            foundBoard(board, at: index, unsure: {Square.e4}),
+        ],
+      },
+    ),
+    choosePictureProvider.overrideWithValue(_choosePicture),
+    takePhotoProvider.overrideWithValue(screen.shortestSide < 1000 ? _choosePicture : null),
   ];
+
+  /// A book with diagrams, which the user can choose again and again.
+  final _printedBook = FakeBook(
+    boards: {
+      for (final page in [1, 2, 5])
+        page: [
+          printedBoard(
+            '8/8/4k3/8/4PK2/8/8/8 w - - 0 1',
+            area: const Rect.fromLTWH(0.3, 0.1, 0.4, 0.27),
+          ),
+          printedBoard(
+            '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1',
+            area: const Rect.fromLTWH(0.3, 0.6, 0.4, 0.27),
+          ),
+        ],
+    },
+  );
+
+  /// The folder with the books, which is still there when the app is opened again.
+  final _documents = FakeDocumentFiles();
+
+  /// What the eyes see in every other picture. The second one is not possible in chess.
+  static final _scanned = [
+    Board.standard,
+    Board.parseFen('8/8/8/3K4/4P3/8/8/8'),
+    Board.parseFen('8/5k2/8/3K4/4P3/8/8/8'),
+  ];
+  late final Uint8List _picture;
+
+  Future<Uint8List?> _choosePicture() async => _any([
+    null,
+    Uint8List.fromList([1, 2, 3]),
+    _picture,
+    _picture,
+  ]);
 
   T _any<T>(List<T> values) => values[random.nextInt(values.length)];
 
@@ -173,6 +237,7 @@ class _Use {
     storePreferences({
       PreferenceKey.themeMode.storageKey: _any(['light', 'dark']),
     });
+    _picture = await pictureOf(tester, _scanned);
     await _open();
     if (random.nextInt(5) > 0) await _fill();
     await _goToStart();
@@ -183,6 +248,7 @@ class _Use {
     // The app starts one when it needs it.
     engine = FakeEngine();
     await tester.startApp(screen: screen, onBoard: false, overrides: _overrides);
+    pictures.clipboard = _any([null, _picture]);
     web.pages.addAll({
       for (final name in ['rookie', 'OpenFile'])
         'https://lichess.org/api/games/user/$name': [
@@ -283,6 +349,27 @@ class _Use {
       );
     }
     app.invalidate(spacedProvider);
+    await app.read(documentsProvider.notifier).add(FakeLibrary.fileOf('endings.pdf'));
+    final folder = app.read(foldersProvider.notifier).add('Endings');
+    final studies = app.read(studiesProvider.notifier);
+    for (final (index, cards) in [null, ...CardKind.values].indexed) {
+      studies.add(
+        name: 'Study ${index + 1}',
+        game: readGame(
+          index.isEven
+              ? '[FEN "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1"]\n\n1. Ra8#'
+              : '1. e4 e5 (1... c5 2. Nf3) 2. Nf3 Nc6 3. Bc4 *',
+        ).game,
+        side: Side.white,
+        cards: cards,
+        folder: index > 2 ? folder : null,
+        tags: {'tag $index'},
+      );
+    }
+    final cards = app.read(studyCardsProvider.notifier);
+    for (final card in app.read(studyCardsProvider).all.take(3).toList()) {
+      cards.finish(card, isSolved: random.nextBool());
+    }
     database.execute('UPDATE reviews SET due_at = 1');
     training.refresh();
     await _settle();
@@ -308,6 +395,11 @@ class _Use {
     await tester.pump();
     for (var i = 0; i < 12 && tester.binding.hasScheduledFrame; i++) {
       await tester.pump(const Duration(milliseconds: 100));
+    }
+    // Pictures are read in real time, which stands still otherwise.
+    for (var i = 0; i < 20 && find.text('Looking for boards').evaluate().isNotEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+      await tester.pump(const Duration(milliseconds: 50));
     }
   }
 

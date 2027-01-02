@@ -24,7 +24,7 @@ class FakePictures implements PictureChannel {
   /// What the user has given to other apps, by the name of the file.
   final shared = <String, Uint8List>{};
 
-  /// Whether what is copied or shared cannot be read.
+  /// Whether what is copied or shared cannot be read, and the screens neither.
   bool isBroken = false;
 
   Uint8List? _waiting;
@@ -57,7 +57,10 @@ class FakePictures implements PictureChannel {
   Future<void> share(Uint8List png, {required String name}) async => shared[name] = png;
 
   @override
-  Future<List<Picture>> captureScreens() async => screens;
+  Future<List<Picture>> captureScreens() async {
+    _check();
+    return screens;
+  }
 
   @override
   Future<Uint8List?> take() async {
@@ -128,8 +131,28 @@ Future<Uint8List> pictureOf(WidgetTester tester, List<Board> boards) async {
   }))!;
 }
 
-/// Eyes that see what a test says: these [boards] in every picture, where [pictureOf] has them. They are not certain of
-/// the [unsure] squares.
+/// What the eyes say about a [board] where [pictureOf] has it. They are not certain of the [unsure] squares.
+FoundBoard foundBoard(
+  Board board, {
+  int at = 0,
+  Set<Square> unsure = const {},
+  Side bottom = Side.white,
+  Side? turn,
+}) => FoundBoard(
+  corners: cornersOfBoard(at),
+  squares: [
+    for (final square in Square.values)
+      (
+        piece: board.pieceAt(square),
+        certainty: unsure.contains(square) ? 0.5 : 0.99,
+        isMarked: false,
+      ),
+  ],
+  bottom: bottom,
+  turn: turn,
+);
+
+/// Eyes that see what a test says: these [boards] in every picture.
 Override eyesThatSee(
   List<Board> boards, {
   Set<Square> unsure = const {},
@@ -138,19 +161,7 @@ Override eyesThatSee(
 }) => findBoardsProvider.overrideWithValue(
   (_) async => [
     for (final (index, board) in boards.indexed)
-      FoundBoard(
-        corners: cornersOfBoard(index),
-        squares: [
-          for (final square in Square.values)
-            (
-              piece: board.pieceAt(square),
-              certainty: unsure.contains(square) ? 0.5 : 0.99,
-              isMarked: false,
-            ),
-        ],
-        bottom: bottom,
-        turn: turn,
-      ),
+      foundBoard(board, at: index, unsure: unsure, bottom: bottom, turn: turn),
   ],
 );
 
