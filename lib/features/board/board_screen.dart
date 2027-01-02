@@ -157,10 +157,11 @@ class _BoardScreenState extends ConsumerState<BoardScreen> {
               },
               // The field and the buttons. The two never are together on a phone.
               controlsHeight: context.hasMouse ? 96 : 56,
-              moves: BelowStudyBar(
-                child: MoveList(
+              moves: WithStudyBar(
+                builder: (bar) => MoveList(
                   game: game,
                   onOpen: ref.read(boardControllerProvider.notifier).goTo,
+                  header: bar,
                   placeholder: const NoMoves(),
                 ),
               ),
