@@ -31,6 +31,7 @@ import 'package:rooklab/notation/game_title.dart';
 import 'package:rooklab/notation/load_dialog.dart';
 import 'package:rooklab/notation/page_shortcuts.dart';
 import 'package:rooklab/pictures/scan_page.dart';
+import 'package:rooklab/share/share_position.dart';
 import 'package:rooklab/sheets/open_sheet.dart';
 import 'package:rooklab/studies/keep_studies.dart';
 import 'package:rooklab/studies/open_study.dart';
@@ -73,6 +74,7 @@ enum BoardCommand {
   findGames([]),
   keepStudy([SingleActivator(LogicalKeyboardKey.keyS, control: true, includeRepeats: false)]),
   solution([]),
+  share([]),
   sheet([]),
   makeMainLine([]),
   delete([]),
@@ -138,6 +140,7 @@ enum BoardCommand {
     findGames => Icons.manage_search,
     keepStudy => Icons.bookmark_add_outlined,
     solution => Icons.lightbulb_outline,
+    share => Icons.share_outlined,
     sheet => Icons.print_outlined,
     makeMainLine => Icons.vertical_align_top,
     delete => Icons.delete_outline,
@@ -173,6 +176,7 @@ enum BoardCommand {
     findGames => l10n.findInGames,
     keepStudy => l10n.studyKeep,
     solution => l10n.studySolution,
+    share => l10n.shareTitle,
     sheet => l10n.sheetOfPosition,
     makeMainLine => l10n.makeMainLine,
     delete => l10n.deleteMoves,
@@ -286,6 +290,9 @@ enum BoardCommand {
         final solved = await showSolutionDialog(context, game);
         // The user may have gone on in the meantime, but the dialog was in front of everything.
         if (solved != null) controller.extend(solved);
+      case share:
+        final BoardState(:game, :orientation) = ref.read(boardControllerProvider);
+        await showShareDialog(context, game, orientation);
       case sheet:
         final game = ref.read(boardControllerProvider).game;
         ref.read(openSheetProvider)([

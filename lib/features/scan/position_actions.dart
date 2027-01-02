@@ -8,6 +8,7 @@ import 'package:rooklab/chessboard/play_from.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/find_games.dart';
 import 'package:rooklab/scanner/correct_board.dart';
+import 'package:rooklab/share/share_position.dart';
 import 'package:rooklab/studies/keep_studies.dart';
 
 /// What can be done with a position that comes from a picture.
@@ -60,6 +61,13 @@ class PositionActions extends ConsumerWidget {
                 Icons.manage_search,
                 l10n.findInGames,
                 withBoard((it) => ref.read(findGamesProvider)(it.position)),
+              ),
+              (
+                Icons.share_outlined,
+                l10n.shareTitle,
+                withBoard(
+                  (it) => unawaited(showShareDialog(context, Game(it.position), it.bottom)),
+                ),
               ),
             ])
               OutlinedButton.icon(onPressed: action, icon: Icon(icon), label: Text(label)),

@@ -1,5 +1,29 @@
 {
   "@@locale": "en",
+  "shareTitle": "Share this position",
+  "shareTurn": "Whose turn it is",
+  "sharePicture": "Share the picture",
+  "shareCopyPicture": "Copy the picture",
+  "shareSavePicture": "Save the picture",
+  "sharePictureCopied": "The picture was copied",
+  "sharePictureSaved": "The picture was saved",
+  "sharePictureFailed": "That did not work. Another program may be using the clipboard.",
+  "shareOpenIn": "Open in {site}",
+  "@shareOpenIn": {
+    "placeholders": {
+      "site": {
+        "type": "String"
+      }
+    }
+  },
+  "shareVideos": "Videos about {opening}",
+  "@shareVideos": {
+    "placeholders": {
+      "opening": {
+        "type": "String"
+      }
+    }
+  },
   "scanTitle": "Scan a board",
   "scanIntro": "RookLab finds the boards in a picture, and reads what is on them. The picture stays on this device.",
   "scanTileText": "From any picture",

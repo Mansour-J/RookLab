@@ -48,6 +48,7 @@ class FakePictures implements PictureChannel {
 
   @override
   Future<bool> copy(Uint8List png) async {
+    _check();
     clipboard = png;
     return true;
   }
