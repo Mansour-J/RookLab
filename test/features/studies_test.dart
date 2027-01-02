@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter/gestures.dart' show kDoubleTapTimeout;
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -134,6 +135,17 @@ void main() {
       expect(find.text('Italian'), findsNothing);
       await tester.tapMoves(['g8f6']);
       expect(all(tester), isEmpty);
+    });
+
+    testWidgets('has a hint below the tags that large text does not cut off', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.startApp(screen: Screens.smallPhone);
+      await tester.openAt('/board');
+      await tester.chooseFromMenu('Keep as a study');
+      final hint = tester.renderObject<RenderParagraph>(find.text('With commas between them'));
+      expect(hint.didExceedMaxLines, isFalse);
+      expect(hint.size.height, hint.getMaxIntrinsicHeight(hint.size.width));
     });
 
     testWidgets('can become a study', (tester) async {
