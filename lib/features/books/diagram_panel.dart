@@ -243,7 +243,7 @@ class _Top extends StatelessWidget {
                     children: [
                       Text(
                         l10n.documentDiagramPlace(diagram.place.page, diagram.place.number),
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleSmall,
                       ),

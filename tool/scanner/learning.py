@@ -17,6 +17,7 @@ from samples import FIND, Packs
 
 CELL = 8
 DEVICE = 'cuda' if torch.cuda.is_available() else 'cpu'
+LAYOUT = torch.contiguous_format if DEVICE == 'cuda' else torch.channels_last
 
 
 def fast():
@@ -27,7 +28,8 @@ def fast():
 def to_device(pack):
     data = {name: torch.from_numpy(array).to(DEVICE, non_blocking=True) for name, array in pack.items()}
     for name in ('find', 'straighten', 'read'):
-        data[name] = data[name].permute(0, 3, 1, 2).float()
+        # A processor is more than twice as fast if the colours of a pixel stay beside each other.
+        data[name] = data[name].permute(0, 3, 1, 2).float().contiguous(memory_format=LAYOUT)
     return data
 
 
@@ -179,7 +181,7 @@ def main():
     torch.manual_seed(options.seed)
     torch.backends.cudnn.benchmark = True
 
-    nets = {name: NETS[name]().to(DEVICE) for name in names}
+    nets = {name: NETS[name]().to(DEVICE, memory_format=LAYOUT) for name in names}
     smooth = {name: copy.deepcopy(net).eval() for name, net in nets.items()}
     groups = []
     for net in nets.values():
@@ -188,6 +190,8 @@ def main():
     learner = torch.optim.AdamW(groups, lr=options.rate, betas=(0.9, 0.98), fused=True)
     scaler = torch.amp.GradScaler(DEVICE, enabled=DEVICE == 'cuda')
     file, step, spent, folded = work / f'{options.name}.pt', 0, 0.0, False
+    # What does not learn now stays as it was, so that the file always has all networks there are.
+    others = {}
     if file.exists():
         state = torch.load(file, map_location=DEVICE, weights_only=True)
         for name in names:
@@ -196,14 +200,17 @@ def main():
         learner.load_state_dict(state['learner'])
         scaler.load_state_dict(state['scaler'])
         step, spent = state['step'], state['spent']
+        others = state['smooth']
         print('Going on at step', step, flush=True)
     elif options.start and options.start.endswith('.bin'):
         folded = True
         for name, net in read_back(options.start).items():
+            others[name] = net.state_dict()
             if name in names:
                 nets[name].load_state_dict(net.state_dict())
     elif options.start:
         state = torch.load(work / f'{options.start}.pt', map_location=DEVICE, weights_only=True)
+        others = state['smooth']
         for name in names:
             shapes = {key: it.shape for key, it in nets[name].state_dict().items()}
             if shapes != {key: it.shape for key, it in state['smooth'][name].items()}:
@@ -232,8 +239,9 @@ def main():
 
     def save():
         new = file.with_suffix('.new')
+        now = others | {name: net.state_dict() for name, net in smooth.items()}
         torch.save({'nets': {name: net.state_dict() for name, net in nets.items()},
-                    'smooth': {name: net.state_dict() for name, net in smooth.items()},
+                    'smooth': {name: now[name] for name in NETS if name in now},
                     'learner': learner.state_dict(), 'scaler': scaler.state_dict(), 'step': step,
                     'spent': spent + time.time() - began}, new)
         new.replace(file)

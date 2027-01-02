@@ -99,7 +99,8 @@ def tap_until_back(patterns, seconds=75):
                 return say("RookLab is back")
             time.sleep(0.5)
             continue
-        was_away = True
+        # Between two apps, none is in front for a moment.
+        was_away = was_away or app != ""
         screen = on_screen()
         for pattern in patterns:
             match = next((it for it in screen if re.search(pattern, it[0])), None)
@@ -107,6 +108,7 @@ def tap_until_back(patterns, seconds=75):
                 words, x, y = match
                 say(f"{app}: taps {words!r}")
                 shell(f"input tap {x} {y}")
+                was_away = True
                 break
         else:
             say(f"{app}: nothing to tap among {[it[0] for it in screen]}")

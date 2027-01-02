@@ -843,14 +843,25 @@ one picture after the other, with three small networks:
 1. **Find** sees the whole picture, at most 384 pixels wide and high. For each place of 8 x 8 pixels it says whether the
    middle of a board is there, and about where its corners are. So it finds many boards at once, also turned ones.
 2. **Straighten** sees one of these boards, drawn as if from straight above, and says how far each corner is off. That is
-   done twice, which brings the corners to within a few hundredths of a square.
+   done two to four times, until the corners stay where they are, mostly within a few hundredths of a square. A board that
+   stands on its corner looks to the first network like a smaller one that does not. So if nothing comes of a place, `Eyes`
+   tries it once more, turned by an eighth.
 3. **Read** sees the board as if from straight above, with 32 pixels for each square and a margin for the coordinates. Its
    squares look at each other before it says what is on them: whether a shape is a bishop or a pawn is easier to tell next
    to the other pieces. It also says which squares are marked, who is at the bottom, whether the picture is on its side,
    and whether this is a board at all.
 
-Then comes some sense for chess: a side has one king, and pawns are never on the first and the last rank. `certainty` is
-how likely the piece is after that. Whose turn it is follows from two marked squares, if that fits.
+`lib/scanner/understand.dart` makes pieces of these scores:
+
+- **Squares that look alike decide together.** In one picture, all white knights are mostly the same drawing. So the scores
+  of a square become a mean with those of the squares that look most like it, on all boards of the picture.
+- **Sense for chess.** A side has one king and at most eight pawns, and pawns are never on the first and the last rank. What
+  is rare but legal, such as a second queen or no king, costs so little that it only matters when the network is not sure.
+- `certainty` is how likely the piece is, as the mean of the chance with and without the sense for chess. So a square on
+  which only the rules decide is not sure.
+
+If a square of a board has a certainty under 0.8, `Eyes` looks at the board from two more places, a bit larger and a bit
+smaller, and takes all three together. Whose turn it is follows from two marked squares, if that fits.
 
 `lib/scanner/network.dart` runs the networks, with four numbers at a time. `tool/scanner/eyes.py` does the same as
 `Eyes`, to measure it with thousands of pictures. Both must draw a board from above in exactly the same way, or the
@@ -858,7 +869,8 @@ numbers mean nothing.
 
 The networks learn from pictures that `tool/scanner` draws, and nobody has to collect any: websites, pages of books,
 photos of both, and things that only look like a board. Some sets of pieces, boards, fonts and prints are kept out of
-that, to measure with. `eyesVersion` goes up with each new file, so that the reader looks at its books again.
+that, to measure with. `eyesVersion` goes up with each new file, and with new rules that read the same
+picture differently, so that the reader looks at its books again.
 [The plan of the scanner](docs/scanner-plan.md) has the numbers.
 
 ## The rules of chess
@@ -1314,7 +1326,8 @@ anything, so it hands on what it gets without looking at it, and the app says so
 
 `integration_test/pictures.dart` tries all of this on the real systems. What another program or the user does there comes from
 `tool/android_user.py` on an emulator of Android, from `tool/drop_file.py` on Linux, and from the system itself on Windows and
-macOS. That opens windows and moves the mouse, so it only happens with `--dart-define=ALONE=true`, as in CI.
+macOS. That opens windows and moves the mouse, so it only happens with `--dart-define=ALONE=true`, as in CI. On Windows the
+test also keeps what RookLab and Windows itself take of the screen in `build/screens`, and CI offers both when it fails.
 
 ### The runners remember the window
 

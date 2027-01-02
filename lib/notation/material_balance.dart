@@ -33,13 +33,20 @@ extension MaterialOf on Board {
 ///
 /// Empty while it has nothing more.
 class MaterialBalance extends StatelessWidget {
-  const MaterialBalance({super.key, required this.board, required this.side, this.name});
+  const MaterialBalance({
+    super.key,
+    required this.board,
+    required this.side,
+    this.name,
+    this.maxLines = 1,
+  });
 
   final Board board;
   final Side side;
 
   /// Shown in front, where it is not clear which side this is about.
   final String? name;
+  final int maxLines;
 
   static const _figurines = {
     Role.queen: '♛',
@@ -75,14 +82,15 @@ class MaterialBalance extends StatelessWidget {
           ),
           if (lead > 0)
             TextSpan(
-              text: '  +$lead',
+              // Beside the pieces, also if the name is on a line of its own.
+              text: '\u00A0\u00A0+$lead',
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
         ],
       ),
       semanticsLabel: [?name, words].join(' '),
       style: faint,
-      maxLines: 1,
+      maxLines: maxLines,
       overflow: TextOverflow.ellipsis,
     );
   }

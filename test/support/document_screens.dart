@@ -91,12 +91,15 @@ Future<void> onDocuments(
   await tester.tapAndSettle(find.text('Cancel'));
   await tester.tapAndSettle(find.byTooltip('More'));
   await check('document, menu');
+  // With large text, these menus cover what comes next.
+  await tester.tapAndSettle(find.byTooltip('More'));
 
   final id = FakeLibrary.idOf(printed);
   await tester.openAt(documentLocation(id, page: 1, diagram: 2));
   await check('document, diagram');
   await tester.tapAndSettle(find.byTooltip(RegExp('^More: Page')));
   await check('document, menu of a diagram');
+  await tester.tapAndSettle(find.byTooltip(RegExp('^More: Page')));
   await tester.openAt(documentLocation(id, page: 1, diagram: 1));
   await tester.tapAndSettle(find.text('Add a note'));
   await tester.enterText(find.byType(EditableText).last, 'The rook builds a bridge. ' * 4);
