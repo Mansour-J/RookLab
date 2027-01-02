@@ -1,10 +1,12 @@
 """Makes the pictures of the website from pictures of the app. tool/film/README.md says how to take those.
 
     python tool/site_images.py
+    python tool/site_images.py scan studies    # only those with one of these in their names
 
 Needs Pillow. Commit the result.
 """
 
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -44,6 +46,8 @@ SQUARES = {
     "play": ("phone-bots", 0, 168, 412),
     "engine": ("desktop-engine", 904, 328, 408),
     "books": ("tablet-book", 822, 114, 328),
+    "scan": ("phone-scan", 0, 56, 412),
+    "studies": ("phone-studies", 0, 380, 412),
 }
 
 BOARDS = 9
@@ -136,16 +140,23 @@ def main() -> None:
     IMAGES.mkdir(parents=True, exist_ok=True)
     names = [file.stem for file in PICTURES.glob("*.png") if file.stem.split("-")[0] in WIDTHS]
     names += SHOTS
+    wanted = sys.argv[1:]
+
+    def is_wanted(name: str) -> bool:
+        return not wanted or any(it in name for it in wanted)
+
     with ThreadPoolExecutor() as pool:
         tasks = [
-            *(pool.submit(save_picture, name) for name in names),
-            *(pool.submit(save_square, name) for name in SQUARES),
-            *(pool.submit(save_board, number) for number in range(6)),
+            *(pool.submit(save_picture, name) for name in names if is_wanted(name)),
+            *(pool.submit(save_square, name) for name in SQUARES if is_wanted(name)),
+            *(pool.submit(save_board, number) for number in range(6) if is_wanted("boards")),
         ]
     for task in tasks:
         task.result()
-    save("square-style", wall(), 720)
-    social().save(IMAGES / "social.png", optimize=True)
+    if is_wanted("boards"):
+        save("square-style", wall(), 720)
+    if is_wanted("desktop-engine"):
+        social().save(IMAGES / "social.png", optimize=True)
     for file in sorted(IMAGES.iterdir()):
         print(f"{file.stat().st_size / 1024:6.0f} KB  {file.name}")
 

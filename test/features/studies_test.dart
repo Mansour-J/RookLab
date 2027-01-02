@@ -155,6 +155,9 @@ void main() {
       ]) {
         await tester.show(readGame(text).game);
         await tester.chooseFromMenu('Keep as a study');
+        // The names of the openings were read in real time, so waiting for them takes some too.
+        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+        await tester.pumpAndSettle();
         expect(find.widgetWithText(TextField, name), findsOneWidget);
         await tester.tapAndSettle(find.text('Cancel'));
       }
@@ -179,6 +182,20 @@ void main() {
       await tester.openBoard();
       await tester.pressKey(LogicalKeyboardKey.keyS, [LogicalKeyboardKey.control]);
       expect(location(tester), '/training/studies/study/${study.id}');
+    });
+
+    testWidgets('can become a study with the Enter key, and gets a name if it has none', (
+      tester,
+    ) async {
+      await tester.startApp();
+      await tester.show(readGame('4k3/8/4K3/4P3/8/8/8/8 b - - 0 1').game);
+      await tester.chooseFromMenu('Keep as a study');
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextField, 'Name'));
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(all(tester).single.name, 'Black to move');
     });
 
     testWidgets('helps to build up an opening', (tester) async {
@@ -415,12 +432,19 @@ void main() {
       );
       expect(find.text('2 studies added'), findsOneWidget);
 
+      // A file can have as many games as it likes, but nobody can look after all of them.
+      files = [(name: 'all.pgn', bytes: utf8.encode('[White "Lucena"]\n\n1. e4 *\n\n' * 1001))];
+      await choose();
+      await tester.tapAndSettle(find.text('Save'));
+      expect(all(tester), hasLength(1002));
+      expect(find.textContaining('The first 1000 games were added'), findsOneWidget);
+
       files = [(name: 'empty.pgn', bytes: Uint8List(0))];
       await choose();
       expect(find.text('There is no game in the file.'), findsOneWidget);
       files = [];
       await choose();
-      expect(all(tester), hasLength(2));
+      expect(all(tester), hasLength(1002));
     });
 
     testWidgets('takes over a position as text, and makes folders', (tester) async {
@@ -548,6 +572,48 @@ void main() {
     expect(sheet.entries.map((it) => it.title), ['One', 'Two']);
   });
 
+  testWidgets('one study can be trained, printed and put on the board', (tester) async {
+    await tester.startApp(onBoard: false);
+    final id = add(tester, 'Back rank', '[FEN "$_mateInOne"]\n\n1. Ra8#', cards: CardKind.lines);
+    Future<void> expectTraining() async {
+      expect(find.text('Play the line. What is your first move?'), findsOneWidget);
+      await tester.tapAndSettle(find.byTooltip('Stop training'));
+      expect(location(tester), '/training/studies/study/$id');
+    }
+
+    Future<void> expectSheet() async {
+      final sheet = tester.widget<SheetScreen>(find.byType(SheetScreen));
+      expect(sheet.entries.map((it) => it.title), ['Back rank']);
+      await tester.tapAndSettle(find.byTooltip('Close'));
+    }
+
+    await tester.openAt('/training/studies');
+    await tester.tapAndSettle(find.byTooltip('More: Back rank'));
+    await tester.tapAndSettle(find.widgetWithText(MenuItemButton, 'Train'));
+    await expectTraining();
+    await tester.openAt('/training/studies');
+    await tester.tapAndSettle(find.byTooltip('More: Back rank'));
+    await tester.tapAndSettle(find.text('Make a sheet with exercises'));
+    await expectSheet();
+    await tester.tapAndSettle(find.text('Choose studies'));
+    await tester.tapAndSettle(find.text('Back rank'));
+    await tester.tapAndSettle(find.text('Print'));
+    await expectSheet();
+
+    await tester.openAt('/training/studies/study/$id');
+    await tester.tapAndSettle(find.text('Train'));
+    await expectTraining();
+    await tester.scrollUntilVisible(find.text('Print'), 200, scrollable: page);
+    await tester.tapAndSettle(find.text('Print'));
+    await expectSheet();
+    await tester.scrollUntilVisible(find.text('Open on the board'), -200, scrollable: page);
+    await tester.ensureVisible(find.text('Open on the board'));
+    await tester.pumpAndSettle();
+    await tester.tapAndSettle(find.text('Open on the board'));
+    expect(location(tester), '/board');
+    expect(tester.container().read(boardControllerProvider).study, id);
+  });
+
   group('the page of a study', () {
     testWidgets('changes everything about it', (tester) async {
       await tester.startApp(screen: Screens.desktop, onBoard: false);
@@ -656,6 +722,38 @@ void main() {
       await tester.tapAndSettle(find.text('Train'));
       expect(find.text('What do you play here?'), findsOneWidget);
       await tester.tapAndSettle(find.byTooltip('Stop training'));
+      expect(location(tester), '/training/studies');
+    });
+
+    testWidgets('asks for twenty at once, and goes on if the user wants to', (tester) async {
+      await tester.startApp(onBoard: false);
+      for (var number = 1; number <= 22; number++) {
+        add(tester, 'Mate $number', '[FEN "$_mateInOne"]\n\n1. Ra8#', cards: CardKind.lines);
+      }
+      Future<void> solve(int count) async {
+        for (var number = 1; number <= count; number++) {
+          await tester.solve();
+          await tester.pressButton(number == count ? 'Finish' : 'Next');
+        }
+      }
+
+      await tester.openAt('/training/studies');
+      await tester.tapAndSettle(find.text('Train'));
+      await solve(20);
+      expect(find.text('You knew 20 of 20 at once.'), findsOneWidget);
+      await tester.pressButton('2 more');
+      await tester.solve();
+      await tester.tapAndSettle(find.byTooltip('Stop training'));
+      expect(location(tester), '/training/studies');
+      expect(find.textContaining('1 new'), findsWidgets);
+
+      for (var number = 1; number <= 20; number++) {
+        add(tester, 'Another $number', '[FEN "$_mateInOne"]\n\n1. Ra8#', cards: CardKind.lines);
+      }
+      await tester.pumpAndSettle();
+      await tester.tapAndSettle(find.text('Train'));
+      await solve(20);
+      await tester.pressButton('Enough for today');
       expect(location(tester), '/training/studies');
     });
 

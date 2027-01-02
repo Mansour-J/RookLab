@@ -140,6 +140,9 @@ final class Matrix {
     return Float32x4List.sublistView(result);
   }
 
+  /// To look at each number whether it is in its list takes a third of the time. It always is: both lists have the size
+  /// that the constructor gave them, and [places] says how often the input has what one place needs.
+  @pragma('vm:unsafe:no-bounds-checks')
   Float32x4List call(Float32x4List input) {
     final weights = _weights, bias = _bias;
     final depth = inputs ~/ 4, width = outputs ~/ 4;
@@ -157,26 +160,17 @@ final class Matrix {
           final four = input[i];
           final a = four.shuffle(Float32x4.xxxx), b = four.shuffle(Float32x4.yyyy);
           final c = four.shuffle(Float32x4.zzzz), d = four.shuffle(Float32x4.wwww);
-          sum0 =
-              sum0 + weights[w] * a + weights[w + 4] * b + weights[w + 8] * c + weights[w + 12] * d;
-          sum1 =
-              sum1 +
-              weights[w + 1] * a +
-              weights[w + 5] * b +
-              weights[w + 9] * c +
-              weights[w + 13] * d;
-          sum2 =
-              sum2 +
-              weights[w + 2] * a +
-              weights[w + 6] * b +
-              weights[w + 10] * c +
-              weights[w + 14] * d;
-          sum3 =
-              sum3 +
-              weights[w + 3] * a +
-              weights[w + 7] * b +
-              weights[w + 11] * c +
-              weights[w + 15] * d;
+          sum0 +=
+              (weights[w] * a + weights[w + 4] * b) + (weights[w + 8] * c + weights[w + 12] * d);
+          sum1 +=
+              (weights[w + 1] * a + weights[w + 5] * b) +
+              (weights[w + 9] * c + weights[w + 13] * d);
+          sum2 +=
+              (weights[w + 2] * a + weights[w + 6] * b) +
+              (weights[w + 10] * c + weights[w + 14] * d);
+          sum3 +=
+              (weights[w + 3] * a + weights[w + 7] * b) +
+              (weights[w + 11] * c + weights[w + 15] * d);
         }
         result[target + output] = sum0.max(lowest);
         result[target + output + 1] = sum1.max(lowest);
@@ -187,12 +181,9 @@ final class Matrix {
         var sum = bias[output];
         for (var i = start; i < end; i++, w += 4) {
           final four = input[i];
-          sum =
-              sum +
-              weights[w] * four.shuffle(Float32x4.xxxx) +
-              weights[w + 1] * four.shuffle(Float32x4.yyyy) +
-              weights[w + 2] * four.shuffle(Float32x4.zzzz) +
-              weights[w + 3] * four.shuffle(Float32x4.wwww);
+          final a = four.shuffle(Float32x4.xxxx), b = four.shuffle(Float32x4.yyyy);
+          final c = four.shuffle(Float32x4.zzzz), d = four.shuffle(Float32x4.wwww);
+          sum += (weights[w] * a + weights[w + 1] * b) + (weights[w + 2] * c + weights[w + 3] * d);
         }
         result[target + output] = sum.max(lowest);
       }
@@ -380,20 +371,20 @@ final class ReadNetwork {
         _Step(from, 4, 16, 3, 2).call,
         _Step(from, 16, 32, 2, 2).call,
         for (var i = 0; i < 2; i++) _Mix(from, 32, 3).call,
-        _Step(from, 32, 64, 2, 2).call,
-        for (var i = 0; i < 3; i++) _Mix(from, 64, 3).call,
-        _Step(from, 64, 128, 2, 2).call,
-        for (var i = 0; i < 4; i++) _Mix(from, 128, 3).call,
-        _Step(from, 128, _width, 2, 2).call,
+        _Step(from, 32, 80, 2, 2).call,
+        for (var i = 0; i < 3; i++) _Mix(from, 80, 3).call,
+        _Step(from, 80, 160, 2, 2).call,
+        for (var i = 0; i < 4; i++) _Mix(from, 160, 3).call,
+        _Step(from, 160, _width, 2, 2).call,
         _Mix(from, _width, 3).call,
       ]),
       _places = Float32x4List.sublistView(from.numbers(_side * _side * _width)),
-      _attend = [_Attend(from, _width, 6), _Attend(from, _width, 6)],
+      _attend = [_Attend(from, _width, 7), _Attend(from, _width, 7)],
       _norm = _Norm(from, _width),
       _squares = Matrix(from, _width, _squareScores),
       _board = Matrix(from, _width, 8);
 
-  static const _width = 192;
+  static const _width = 224;
   static const _squareScores = 16;
 
   /// The squares of the board, and one more on each side.
