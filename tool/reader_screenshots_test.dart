@@ -14,7 +14,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chessboard/mini_board.dart';
+import 'package:rooklab/documents/document.dart';
 import 'package:rooklab/documents/documents.dart';
+import 'package:rooklab/documents/printed_document.dart';
 import 'package:rooklab/features/books/diagram_frame.dart';
 import 'package:rooklab/features/books/printed_pages.dart';
 import 'package:rooklab/scanner/find_boards.dart';
@@ -24,6 +26,7 @@ import 'package:rooklab/storage/preferences.dart';
 
 import '../test/flutter_test_config.dart';
 import '../test/support/app.dart';
+import '../test/support/djvu_books.dart';
 import '../test/support/documents.dart';
 import '../test/support/epub_books.dart';
 import '../test/support/fake_book.dart';
@@ -92,6 +95,29 @@ Future<Uint8List> _makeBook() async {
       for (var page = 2; page < 24; page += 3) ('Chapter ${page ~/ 3 + 1}: The opposition', page),
     ],
   );
+}
+
+/// The page with the diagrams once more, as a program makes it that scans books: only its ink, in one file of DjVu.
+Future<Uint8List> _makeScannedBook() async {
+  const width = 1440, height = 2160;
+  final file = File('${Directory.systemTemp.path}/scanned.pdf')
+    ..writeAsBytesSync(await _makeBook());
+  final book = await openPrinted(file.path, DocumentFormat.pdf);
+  final pixels = (await book.draw(2, width: width, height: height))!;
+  await book.close();
+  final writer = Jb2Writer(width, height)
+    ..print(
+      // What is grey becomes dots, as in print.
+      inkWhere(
+        width,
+        height,
+        (x, y) => pixels[(y * width + x) * 4] < (x % 3 == 0 && y % 3 == 0 ? 220 : 128),
+      ),
+      left: 0,
+      top: 0,
+      isKept: false,
+    );
+  return makeDjvu([djvuInfo(width, height), djvuChunk('Sjbz', writer.finish())]);
 }
 
 /// A book whose text flows, with everything that can be in one.
@@ -174,6 +200,7 @@ void main() {
     (Screens.smallPhone, 'light', false),
     (Screens.phoneSideways, 'light', false),
     (Screens.tablet, 'light', false),
+    (Screens.tablet, 'dark', true),
     (Screens.desktop, 'light', false),
     (Screens.desktop, 'dark', true),
   ]) {
@@ -225,6 +252,10 @@ void main() {
       await tester.tap(find.byType(DiagramFrame).first);
       await settle();
       await _save(tester, '$prefix-board');
+      if (screen == Screens.tablet) {
+        await open('/books/document/${await add(_makeScannedBook)}');
+        await _save(tester, '$prefix-djvu');
+      }
       await open('/books/document/$text?page=2');
       await _save(tester, '$prefix-text');
       if (screen.width > 1000) {

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show FileSystemException;
 import 'dart:typed_data';
 import 'dart:ui' show Offset, Rect, Size;
 
@@ -222,10 +223,21 @@ class FakeLibrary {
   /// Instead of a book, for a file with this name.
   final problems = <String, DocumentProblem>{};
 
-  static Uint8List _contentOf(String name) =>
-      utf8.encode(name.endsWith('.epub') ? 'PK\x03\x04$name' : '%PDF-$name');
+  static Uint8List _contentOf(String name) => utf8.encode(switch (name.split('.').last) {
+    'epub' => 'PK\x03\x04$name',
+    'txt' => 'Dear $name',
+    _ => '%PDF-$name',
+  });
 
-  static ChosenBook fileOf(String name) => (name: name, open: () => Stream.value(_contentOf(name)));
+  /// A file that cannot be read any more, because the card with it was taken out.
+  static const lost = 'lost.pdf';
+
+  static ChosenBook fileOf(String name) => (
+    name: name,
+    open: () => name == lost
+        ? Stream.error(const FileSystemException('There is no such file'))
+        : Stream.value(_contentOf(name)),
+  );
 
   static String idOf(String name) => '${sha256.convert(_contentOf(name))}';
 

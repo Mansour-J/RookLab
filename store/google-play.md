@@ -79,7 +79,7 @@ SCAN A BOARD
 • It happens on your device, as often as you like
 
 READ CHESS BOOKS
-• Open a PDF or an ePub: RookLab finds the diagrams, and a tap puts one on a board beside the page
+• Open a PDF, an ePub or a DjVu: RookLab finds the diagrams, and a tap puts one on a board beside the page
 • Write a note on any diagram
 • Open PGN files with any number of games, and read them with a board that follows the text
 • Let the book turn its own pages, or guess the moves

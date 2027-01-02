@@ -216,7 +216,10 @@ class _PrintedPagesState extends State<PrintedPages> implements MovingPages {
     if (distanceBefore > 0) _zoomTo(_zoom * distance / distanceBefore, after);
   }
 
-  void _onDoubleTap(Offset position) => _zoomTo(_zoom > 1.1 ? 1 : _closer, position);
+  void _onDoubleTap(Offset position) {
+    final pages = context.findRenderObject()! as RenderBox;
+    _zoomTo(_zoom > 1.1 ? 1 : _closer, pages.globalToLocal(position));
+  }
 
   Rect? _partInSight(int page) {
     final down = _down!;

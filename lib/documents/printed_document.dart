@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' show Size;
 
+import 'package:rooklab/documents/djvu/djvu_pages.dart';
 import 'package:rooklab/documents/document.dart';
 import 'package:rooklab/documents/pdf_pages.dart';
 import 'package:rooklab/scanner/picture.dart';
@@ -108,7 +109,7 @@ int _lastId = 0;
 _Facts Function() _opening(String path, DocumentFormat format) => () {
   final source = switch (format) {
     DocumentFormat.pdf => PdfPages.open(path),
-    DocumentFormat.djvu => throw const DocumentException(DocumentProblem.damaged),
+    DocumentFormat.djvu => DjvuPages.open(path),
     DocumentFormat.epub => throw ArgumentError.value(format, 'format', 'Has no printed pages'),
   };
   final id = ++_lastId;
@@ -196,10 +197,13 @@ final class _Worker {
       final (Object? Function() job, SendPort answer) = message as (Object? Function(), SendPort);
       try {
         answer.send([job()]);
-      } on DocumentException catch (error) {
-        answer.send((error.problem,));
       } on Object catch (error, stackTrace) {
-        answer.send(('$error', '$stackTrace'));
+        answer.send(switch (error) {
+          DocumentException(:final problem) => (problem,),
+          // A page that is too large for this device is like one that cannot be read.
+          OutOfMemoryError() => (DocumentProblem.damaged,),
+          _ => ('$error', '$stackTrace'),
+        });
       }
     });
   }
