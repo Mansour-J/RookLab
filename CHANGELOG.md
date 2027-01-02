@@ -12,9 +12,13 @@ What has changed in each release, for the people who use RookLab. The format fol
   code, so that it can be repaired sooner. Never the text of the error, your name or your games. "Count what I use" in
   the settings switches that off too, and the [privacy policy](https://rooklab.mansour.co.nz/privacy.html#statistics) says
   exactly what is sent
+- A log goes along with that, and only then: what RookLab did last, such as how far a download got or whether Lichess
+  answered. As long as nothing goes wrong, it stays on your device
 
 ### Changed
 
+- A new version of RookLab has to be installed before you can go on. On Windows and Linux one press is enough, and
+  Android asks you to confirm. Your games and settings stay as they are. Without the internet, the app works as before
 - On Android, RookLab says why a new version could not be installed: the device does not allow it, the app comes from
   another source, or the version is not for this device
 

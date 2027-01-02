@@ -3,8 +3,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart'
-    show AppLifecycleListener, AppLifecycleState, WidgetsBinding, visibleForTesting;
+    show AppLifecycleListener, AppLifecycleState, ValueNotifier, WidgetsBinding, visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/online/online_game.dart';
 
@@ -28,9 +29,15 @@ typedef SendJson = Future<WebAnswer> Function(
   Map<String, String> headers,
 });
 
+/// Hears what a site says to each attempt to get something from it or to send it a form: its [status], or null if it
+/// has not answered, and how much [time] that took. The app overrides it.
+typedef OnAnswer = void Function(Uri address, int? status, Duration time);
+
+final onAnswerProvider = Provider<OnAnswer>((ref) => (_, _, _) {});
+
 /// The only thing in the app that uses the internet.
 final _webProvider = Provider<Web>((ref) {
-  final web = Web();
+  final web = Web(onAnswer: ref.watch(onAnswerProvider));
   ref.onDispose(web.close);
   return web;
 });
@@ -59,6 +66,9 @@ bool _beginsAt(int start, HttpClientResponse response) => start == 0
           (response.headers.value(HttpHeaders.contentRangeHeader) ?? '').startsWith(
             'bytes $start-',
           );
+
+/// How often a large file had to go on after the connection was lost, since the app was started.
+final interruptions = ValueNotifier(0);
 
 /// How long a download may stand still.
 const _patience = Duration(seconds: 30);
@@ -102,6 +112,7 @@ Stream<List<int>> fetchFile(
         rethrow;
       }
     }
+    interruptions.value++;
     await Future<void>.delayed(pauses[attempts++]);
   }
 }
@@ -144,7 +155,7 @@ Stream<List<int>> _fetchFrom(Uri address, int start) async* {
 
 /// Both sites ask for one request at a time, and for a pause when they say so.
 class Web {
-  Web({HttpClient? client, Future<void> Function(Duration)? wait})
+  Web({HttpClient? client, Future<void> Function(Duration)? wait, this._onAnswer})
     : _client = client ?? HttpClient(),
       _wait = wait ?? Future<void>.delayed {
     _client
@@ -155,6 +166,7 @@ class Web {
 
   final HttpClient _client;
   final Future<void> Function(Duration) _wait;
+  final OnAnswer? _onAnswer;
   Future<void> _last = Future.value();
 
   static const _attempts = 3;
@@ -177,14 +189,18 @@ class Web {
       for (final MapEntry(:key, :value) in fields.entries)
         '${Uri.encodeQueryComponent(key)}=${Uri.encodeQueryComponent(value)}',
     ].join('&');
-    final status = await _post(
+    final status = await _noting(
       address,
-      utf8.encode(body),
-      ContentType('application', 'x-www-form-urlencoded'),
-      read: (response) {
-        unawaited(response.listen(null).cancel());
-        return response.statusCode;
-      },
+      _post(
+        address,
+        utf8.encode(body),
+        ContentType('application', 'x-www-form-urlencoded'),
+        read: (response) {
+          unawaited(response.listen(null).cancel());
+          return response.statusCode;
+        },
+      ),
+      statusOf: (status) => status,
     );
     switch (status) {
       case >= 200 && < 300 || HttpStatus.found || HttpStatus.seeOther:
@@ -241,7 +257,11 @@ class Web {
       final Duration pause;
       final OnlineProblem problem;
       try {
-        final (:status, :bytes, :retryAfter) = await _ask(address, accept).timeout(_patience);
+        final (:status, :bytes, :retryAfter) = await _noting(
+          address,
+          _ask(address, accept).timeout(_patience),
+          statusOf: (answer) => answer.status,
+        );
         switch (status) {
           case HttpStatus.ok:
             return bytes;
@@ -265,6 +285,24 @@ class Web {
       if (attempt == _attempts || pause > _patience) throw OnlineException(problem);
       await _wait(pause);
     }
+  }
+
+  /// Tells what has become of this [attempt].
+  Future<T> _noting<T>(
+    Uri address,
+    Future<T> attempt, {
+    required int Function(T answer) statusOf,
+  }) async {
+    final time = clock.stopwatch()..start();
+    final T answer;
+    try {
+      answer = await attempt;
+    } on Exception {
+      _onAnswer?.call(address, null, time.elapsed);
+      rethrow;
+    }
+    _onAnswer?.call(address, statusOf(answer), time.elapsed);
+    return answer;
   }
 
   Future<({int status, Uint8List bytes, Duration? retryAfter})> _ask(

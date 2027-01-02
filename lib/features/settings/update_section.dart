@@ -3,18 +3,28 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:rooklab/design/blinking.dart';
 import 'package:rooklab/downloads/download_words.dart' show megabytes;
 import 'package:rooklab/features/settings/app_version.dart';
+import 'package:rooklab/features/settings/backup_section.dart';
 import 'package:rooklab/features/settings/open_or_copy.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/updates/app_release.dart';
 import 'package:rooklab/updates/update_installer.dart';
 import 'package:rooklab/updates/updates.dart';
 
-/// Says whether there is a new version, and installs it where the system allows that.
+/// Says whether there is a new version. One that the user has to install is in front of the whole app, so it is not
+/// here as well.
 class UpdateSection extends ConsumerWidget {
   const UpdateSection({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) =>
+      ref.watch(updatesProvider).isRequired ? const SizedBox.shrink() : const UpdateSteps();
+}
+
+/// What is known of a new version, and the button for the next step to it.
+class UpdateSteps extends ConsumerWidget {
+  const UpdateSteps({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -24,7 +34,7 @@ class UpdateSection extends ConsumerWidget {
     final restarts = ref.watch(updateInstallerProvider).restarts;
 
     void check() => unawaited(updates.check(appVersion));
-    void install() => unawaited(_install(context, updates, restarts: restarts));
+    void install() => unawaited(updates.install());
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -46,43 +56,28 @@ class UpdateSection extends ConsumerWidget {
         UpdateByHand(:final release, :final reason) => [
           _Status(l10n.updateAvailable('${release.version}'), details: reason.inWords(l10n)),
           _Notes(release.notes),
-          _Actions([_NextStep(child: _PageButton(release))]),
+          _Actions([_PageButton(release, isNextStep: status.isRequired)]),
         ],
         UpdateAvailable(:final release, :final package) => [
           _Status(
             l10n.updateAvailable('${release.version}'),
-            details: l10n.sizeInMegabytes(megabytes(package.bytes)),
+            details:
+                '${l10n.aboutNewVersion(appVersion, megabytes(package.bytes))} '
+                '${restarts ? l10n.aboutRestart : l10n.aboutSystemInstaller}',
           ),
           _Notes(release.notes),
           _Actions([
-            _NextStep(
-              child: FilledButton.icon(
-                onPressed: () {
-                  ref.read(updateHintProvider.notifier).hide();
-                  updates.download();
-                },
-                icon: const Icon(Icons.download),
-                label: Text(l10n.update),
-              ),
+            FilledButton.icon(
+              onPressed: updates.update,
+              icon: const Icon(Icons.download),
+              label: Text(l10n.updateForFree),
             ),
           ]),
         ],
         UpdateArriving(:final release, :final package, :final received) => [
-          Row(
-            children: [
-              Expanded(
-                child: _Status(
-                  l10n.updateArriving('${release.version}'),
-                  details: l10n.downloadProgress(megabytes(received), megabytes(package.bytes)),
-                ),
-              ),
-              const SizedBox(width: 16),
-              IconButton(
-                onPressed: updates.cancel,
-                tooltip: l10n.cancelUpdate,
-                icon: const Icon(Icons.close),
-              ),
-            ],
+          _Status(
+            l10n.updateArriving('${release.version}'),
+            details: l10n.downloadProgress(megabytes(received), megabytes(package.bytes)),
           ),
           const SizedBox(height: 8),
           // The text says it too.
@@ -93,15 +88,20 @@ class UpdateSection extends ConsumerWidget {
           const SizedBox(height: 8),
           const ExcludeSemantics(child: LinearProgressIndicator()),
         ],
-        UpdateReady(:final release, :final isInstalling) => [
+        UpdateReady(isInstalling: true) when restarts => [
+          _Status(l10n.installingUpdate),
+          const SizedBox(height: 8),
+          const ExcludeSemantics(child: LinearProgressIndicator()),
+        ],
+        // Also while Android asks. It does not always say that the user has turned away from its question.
+        UpdateReady(:final release) => [
           _Status(
             l10n.updateReady('${release.version}'),
             details: restarts ? l10n.aboutRestart : l10n.aboutSystemInstaller,
           ),
           _Actions([
             FilledButton.icon(
-              // Android does not always say that the user has turned away from its question.
-              onPressed: isInstalling && restarts ? null : install,
+              onPressed: install,
               icon: Icon(restarts ? Icons.restart_alt : Icons.install_mobile),
               label: Text(restarts ? l10n.restartToUpdate : l10n.install),
             ),
@@ -115,39 +115,19 @@ class UpdateSection extends ConsumerWidget {
                 onPressed: switch (before) {
                   UpdateReady() => install,
                   null => check,
-                  _ => updates.download,
+                  _ => updates.update,
                 },
                 icon: const Icon(Icons.refresh),
                 label: Text(l10n.tryAgain),
               ),
             if (before != null) _PageButton(before.release),
+            // Android only takes the other one when this one is gone, and the games with it.
+            if (problem == UpdateProblem.conflict || problem == UpdateProblem.refused)
+              const SaveBackupButton(),
           ]),
         ],
       },
     );
-  }
-
-  /// Nothing else can be done while the app is being replaced: it would not be saved any more.
-  Future<void> _install(BuildContext context, Updates updates, {required bool restarts}) async {
-    if (!restarts) return updates.install();
-    final navigator = Navigator.of(context, rootNavigator: true);
-    final dialog = DialogRoute<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => PopScope(
-        canPop: false,
-        child: AlertDialog(
-          title: Text(AppLocalizations.of(context).installingUpdate),
-          content: const ExcludeSemantics(child: LinearProgressIndicator()),
-        ),
-      ),
-    );
-    unawaited(navigator.push(dialog));
-    try {
-      await updates.install();
-    } finally {
-      if (dialog.isActive) navigator.removeRoute(dialog);
-    }
   }
 }
 
@@ -196,18 +176,6 @@ class _Actions extends StatelessWidget {
     padding: const EdgeInsets.only(top: 12),
     child: Wrap(spacing: 8, runSpacing: 8, children: children),
   );
-}
-
-/// The button that gets the new version. It blinks for those who have come here to press it.
-class _NextStep extends ConsumerWidget {
-  const _NextStep({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => ref.watch(updateHintProvider)
-      ? Blinking(color: Theme.of(context).colorScheme.primary, child: child)
-      : child;
 }
 
 /// What is new. Only the beginning, if it is long.
@@ -260,22 +228,21 @@ class _NotesState extends State<_Notes> {
   }
 }
 
+/// Leads to the page of a [release]. [isNextStep] if the user has to get it there.
 class _PageButton extends ConsumerWidget {
-  const _PageButton(this.release);
+  const _PageButton(this.release, {this.isNextStep = false});
 
   final AppRelease release;
+  final bool isNextStep;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    return OutlinedButton.icon(
-      onPressed: () {
-        ref.read(updateHintProvider.notifier).hide();
-        unawaited(openOrCopy(context, ref, release.page));
-      },
-      icon: const Icon(Icons.open_in_new),
-      label: Text(l10n.openReleasePage),
-    );
+    void open() => unawaited(openOrCopy(context, ref, release.page));
+    const icon = Icon(Icons.open_in_new);
+    return isNextStep
+        ? FilledButton.icon(onPressed: open, icon: icon, label: Text(l10n.updateForFree))
+        : OutlinedButton.icon(onPressed: open, icon: icon, label: Text(l10n.openReleasePage));
   }
 }
 

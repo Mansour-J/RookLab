@@ -119,6 +119,12 @@ class FakeSoundPlayer implements SoundPlayer {
 }
 
 extension AppTester on WidgetTester {
+  /// What the system says when the user turns to something else, or comes back.
+  Future<void> changeLifecycle(List<AppLifecycleState> states) async {
+    states.forEach(binding.handleAppLifecycleStateChanged);
+    await pump();
+  }
+
   /// Starts the app like `main`. Starting it a second time is like closing and opening it.
   ///
   /// With [downloads], the engine and Maia are no part of the app. Most tests are about the board, so

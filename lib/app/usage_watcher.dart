@@ -1,16 +1,22 @@
 import 'dart:async';
 
 import 'package:clock/clock.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/app/error_log.dart';
 import 'package:rooklab/app/past_run.dart';
+import 'package:rooklab/online/web.dart';
 import 'package:rooklab/statistics/event.dart';
+import 'package:rooklab/statistics/log_line.dart';
 import 'package:rooklab/statistics/post_hog.dart';
 import 'package:rooklab/statistics/statistics.dart';
 import 'package:rooklab/storage/report_storage_error.dart';
 
-/// Counts when the app is in use, for how long, and which of its parts.
+/// When the app was started. Overridden in `loadApp`.
+final startedAtProvider = Provider<DateTime>((ref) => clock.now());
+
+/// Counts when the app is in use, for how long, and which of its parts. It also writes into the log how the app is.
 ///
 /// On a computer, its window can stay open for days while the user does something else. So what counts is
 /// whether they are in it, and not whether they could see it.
@@ -56,7 +62,7 @@ class UsageWatcher extends ConsumerStatefulWidget {
   ConsumerState<UsageWatcher> createState() => _UsageWatcherState();
 }
 
-class _UsageWatcherState extends ConsumerState<UsageWatcher> {
+class _UsageWatcherState extends ConsumerState<UsageWatcher> with WidgetsBindingObserver {
   /// Whoever comes back after more than this begins another visit.
   static const _longPause = Duration(minutes: 30);
 
@@ -73,6 +79,9 @@ class _UsageWatcherState extends ConsumerState<UsageWatcher> {
   /// Runs until the next one.
   Timer? _nextMark;
 
+  /// The first page takes longer than others, and the log has that already.
+  bool _hasSeenFirstFrame = false;
+
   /// When the user turned to something else. Not a stopwatch, because that stands still while a phone sleeps.
   DateTime? _leftAt;
 
@@ -85,9 +94,17 @@ class _UsageWatcherState extends ConsumerState<UsageWatcher> {
     _listener = AppLifecycleListener(
       onInactive: _onLeave,
       onResume: _onReturn,
-      onHide: () => _statistics.addStep('the app is out of sight'),
-      onShow: () => _statistics.addStep('the app is in sight again'),
+      onHide: () => _statistics.note(LogLine.hide()),
+      onShow: () => _statistics.note(LogLine.show()),
     );
+    WidgetsBinding.instance
+      ..addObserver(this)
+      ..addTimingsCallback(_onFrames)
+      ..addPostFrameCallback((_) {
+        if (!mounted) return;
+        _statistics.note(LogLine.start(clock.now().difference(ref.read(startedAtProvider))));
+      });
+    interruptions.addListener(_onInterruption);
     // Whoever switches the statistics on begins a visit then.
     ref.listenManual(statisticsProvider, (_, id) {
       if (id != null) _beginVisit();
@@ -122,6 +139,10 @@ class _UsageWatcherState extends ConsumerState<UsageWatcher> {
     if (_listener case final listener?) {
       listener.dispose();
       _errors.stopTelling();
+      WidgetsBinding.instance
+        ..removeObserver(this)
+        ..removeTimingsCallback(_onFrames);
+      interruptions.removeListener(_onInterruption);
       storageErrors.removeListener(_onStorageError);
       _nextMark?.cancel();
       _statistics.stop();
@@ -178,6 +199,21 @@ class _UsageWatcherState extends ConsumerState<UsageWatcher> {
   }
 
   void _onStorageError() => _statistics.count(Event.fail(Part.storage));
+
+  void _onInterruption() => _statistics.note(LogLine.interruption());
+
+  @override
+  void didHaveMemoryPressure() => _statistics.note(LogLine.lowMemory());
+
+  void _onFrames(List<FrameTiming> timings) {
+    for (final FrameTiming(:buildDuration, :rasterDuration) in timings) {
+      if (!_hasSeenFirstFrame) {
+        _hasSeenFirstFrame = true;
+      } else if (buildDuration >= LogLine.longFreeze || rasterDuration >= LogLine.longFreeze) {
+        _statistics.note(LogLine.freeze(build: buildDuration, draw: rasterDuration));
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) => widget.child;

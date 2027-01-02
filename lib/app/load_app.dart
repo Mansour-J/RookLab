@@ -1,3 +1,4 @@
+import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -6,6 +7,7 @@ import 'package:rooklab/app/connections.dart';
 import 'package:rooklab/app/error_log.dart';
 import 'package:rooklab/app/save_on_exit.dart';
 import 'package:rooklab/app/usage_observer.dart';
+import 'package:rooklab/app/usage_watcher.dart';
 import 'package:rooklab/chessboard/board_appearance.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/download_store.dart';
@@ -55,6 +57,7 @@ Future<Widget> loadApp({
   UpdateInstaller? updateInstaller,
   List<Override> overrides = const [],
 }) async {
+  final startedAt = clock.now();
   storageErrors.value = 0;
   final installer = updateInstaller ?? await _openInstaller();
   await _tryUpdateStep(installer.start);
@@ -71,6 +74,7 @@ Future<Widget> loadApp({
   final container = ProviderContainer(
     observers: [UsageObserver(log)],
     overrides: [
+      startedAtProvider.overrideWithValue(startedAt),
       errorLogProvider.overrideWithValue(log),
       preferencesProvider.overrideWithValue(preferences),
       savedBoardProvider.overrideWithValue(board),

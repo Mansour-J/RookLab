@@ -10,6 +10,7 @@ void main() {
   late HttpServer server;
   late Web web;
   late List<Duration> waits;
+  late List<String> told;
   late FutureOr<void> Function(HttpRequest request, int number) answer;
   var requests = 0;
 
@@ -24,7 +25,12 @@ void main() {
       await answer(request, ++requests);
       await request.response.close();
     });
-    web = Web(client: HttpClient(), wait: (time) async => waits.add(time));
+    told = [];
+    web = Web(
+      client: HttpClient(),
+      wait: (time) async => waits.add(time),
+      onAnswer: (address, status, _) => told.add('${address.path} $status'),
+    );
   });
   tearDown(() async {
     web.close();
@@ -55,6 +61,7 @@ void main() {
     };
     expect(await get(), 'ok');
     expect(waits, [const Duration(seconds: 7)]);
+    expect(told, ['/games 429', '/games 200']);
   });
 
   test('gives up when it would take too long, or after three attempts', () async {
@@ -75,6 +82,7 @@ void main() {
     final address = Uri.parse('http://127.0.0.1:${server.port}');
     await server.close(force: true);
     await expectLater(web.getText(address), fails(OnlineProblem.notConnected));
+    expect(told, ['/games 404', ' null']);
   });
 
   test('asks one thing at a time, also after a failure', () async {

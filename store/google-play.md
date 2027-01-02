@@ -13,7 +13,7 @@ Play forbids them. Upload `RookLab-google-play.aab` from the run of CI for the r
   switched off: everybody can do that with the statistics in the settings, and nobody has to send feedback. It is
   encrypted on its way, and deleted when somebody asks. It is not shared: PostHog and Netlify only keep it for us
   - Statistics, for "Analytics": "Device or other IDs" for the random number, "App interactions" for what is used, "Other
-    actions" for games and exercises, and "Diagnostics" for what does not work, the version and the system.
+    actions" for games and exercises, and "Diagnostics" for what does not work, the log, the version and the system.
     After version 1.15.1 also "Crash logs", for the errors and crashes in STATISTICS.md. Add it before that version goes
     to Google Play
   - Feedback, for "App functionality": "Other user-generated content" for the message, "Email address" if there is one,

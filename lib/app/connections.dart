@@ -22,7 +22,9 @@ import 'package:rooklab/library/find_games.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/library/open_report.dart';
+import 'package:rooklab/online/web.dart';
 import 'package:rooklab/statistics/event.dart';
+import 'package:rooklab/statistics/log_line.dart';
 import 'package:rooklab/statistics/statistics.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/storage/setting.dart';
@@ -84,6 +86,11 @@ final connections = <Override>[
   onEngineFailureProvider.overrideWith(
     (ref) =>
         (reason) => ref.read(errorLogProvider).add(reason, null, during: 'the engine'),
+  ),
+  onAnswerProvider.overrideWith(
+    (ref) =>
+        (address, status, time) =>
+            ref.read(noteProvider)(LogLine.site(address, status: status, time: time)),
   ),
   onSettingChosenProvider.overrideWith(
     (ref) => (key) {

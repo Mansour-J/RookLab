@@ -12,8 +12,8 @@ import 'package:rooklab/statistics/event.dart';
 import 'package:rooklab/statistics/trail.dart';
 import 'package:rooklab/storage/new_id.dart';
 
-/// Where the statistics go. The [key] only allows to send events, so it need not be a secret.
-typedef StatisticsTarget = ({String key, Uri address, bool isTest});
+/// Where the events go, and the [logs]. The [key] only allows to send them, so it need not be a secret.
+typedef StatisticsTarget = ({String key, Uri address, Uri logs, bool isTest});
 
 /// Null without a [key].
 StatisticsTarget? statisticsTarget({
@@ -22,7 +22,12 @@ StatisticsTarget? statisticsTarget({
   required bool isTest,
 }) => key.isEmpty
     ? null
-    : (key: key, address: Uri.parse(host).resolve('/i/v1/analytics/events'), isTest: isTest);
+    : (
+        key: key,
+        address: Uri.parse(host).resolve('/i/v1/analytics/events'),
+        logs: Uri.parse(host).resolve('/i/v1/logs'),
+        isTest: isTest,
+      );
 
 /// Null in every build but those that we release, which get the key from `.github/workflows/ci.yml`. Such a
 /// build counts nothing. So neither tests nor the copies of others can disturb our numbers.
@@ -38,11 +43,15 @@ final statisticsTargetProvider = Provider<StatisticsTarget?>(
 /// system, such as `14`. Many devices have the same.
 typedef DeviceFacts = ({String? processor, String? systemVersion});
 
-/// An event as PostHog takes it.
+/// An event as PostHog takes it, or a part of the log.
 typedef Message = Map<String, Object?>;
 
-/// Sends events to PostHog in the way that https://posthog.com/docs/api/capture-v1 describes. ARCHITECTURE.md
-/// says why this is not left to the packages that PostHog has for it.
+/// What PostHog does not have yet, and how long it wants to be left alone until that is sent again.
+typedef Delivery = ({List<Message> again, Duration? pause});
+
+/// Sends events to PostHog in the way that https://posthog.com/docs/api/capture-v1 describes, and the log as in
+/// https://posthog.com/docs/logs/installation/other. ARCHITECTURE.md says why this is not left to the packages that
+/// PostHog has for it.
 class PostHog {
   PostHog(this._target, {required this._version, required this._send});
 
@@ -55,6 +64,65 @@ class PostHog {
   /// What is said about [event], which has just happened. The [id] is all that there is about the user.
   Message write(Event event, {required String id}) =>
       _write(event.kind.key, event.toJson(), id: id, time: clock.now(), version: _version);
+
+  /// What is said about these [steps] of the [trail].
+  Message writeLog(
+    List<Step> steps, {
+    required String id,
+    required Trail trail,
+    DeviceFacts device = (processor: null, systemVersion: null),
+  }) => {
+    'uuid': newUuid(clock.now()),
+    'timestamp': _inWords(clock.now()),
+    _logKey: {
+      'resource': {
+        'attributes': _attributes({
+          'service.name': 'rooklab',
+          'service.version': trail.version,
+          'deployment.environment': _target.isTest ? 'test' : 'production',
+          'system': defaultTargetPlatform.name.toLowerCase(),
+          'system_version': ?device.systemVersion,
+          'processor': ?device.processor,
+          'layout': WindowSize.current.name,
+        }),
+      },
+      'scopeLogs': [
+        {
+          'scope': {'name': 'rooklab', 'version': trail.version},
+          'logRecords': [
+            for (final (:time, :level, :words, :facts) in steps)
+              {
+                'timeUnixNano': '${time.microsecondsSinceEpoch}000',
+                'observedTimeUnixNano': '${time.microsecondsSinceEpoch}000',
+                'severityNumber': level.number,
+                'severityText': level.name.toUpperCase(),
+                'body': {'stringValue': words},
+                // These two names are those that PostHog looks for.
+                'attributes': _attributes({
+                  'posthogDistinctId': id,
+                  'sessionId': trail.session,
+                  ...facts,
+                }),
+              },
+          ],
+        },
+      ],
+    },
+  };
+
+  static const _logKey = 'resourceLogs';
+
+  static List<Object> _attributes(Map<String, Object> facts) => [
+    for (final MapEntry(:key, :value) in facts.entries)
+      {
+        'key': key,
+        'value': switch (value) {
+          final bool value => {'boolValue': value},
+          final int value => {'intValue': value},
+          _ => {'stringValue': '$value'},
+        },
+      },
+  ];
 
   /// What is said about an error. The [trail] says what came before it, and [device] what the app runs on.
   Message writeReport(
@@ -74,6 +142,7 @@ class PostHog {
     id: id,
     time: report.time,
     version: trail.version,
+    session: trail.session,
   );
 
   Message _write(
@@ -82,10 +151,12 @@ class PostHog {
     required String id,
     required DateTime time,
     required String version,
+    String? session,
   }) => {
     'event': name,
     'uuid': newUuid(clock.now()),
     'distinct_id': id,
+    'session_id': ?session,
     'timestamp': _inWords(time),
     'options': {'process_person_profile': false},
     'properties': {
@@ -103,27 +174,55 @@ class PostHog {
   /// Sends [messages]. Returns those that PostHog does not have yet, because there is no connection or it could
   /// not take them now, and how long it wants to be left alone until they are sent again, if it says so. It
   /// wants the same [request] for them, and the number of the [attempt].
-  Future<({List<Message> again, Duration? pause})> send(
+  Future<Delivery> sendEvents(
     List<Message> messages, {
     required String request,
     required int attempt,
-  }) async {
+  }) {
     final now = _inWords(clock.now());
+    return _deliver(
+      messages,
+      to: _target.address,
+      json: {'created_at': now, 'batch': messages},
+      headers: {
+        'PostHog-Sdk-Info': 'rooklab/$_version',
+        'PostHog-Request-Id': request,
+        'PostHog-Attempt': '$attempt',
+        'PostHog-Request-Timestamp': now,
+      },
+      notTaken: (answer) => _notTaken(messages, answer),
+    );
+  }
+
+  /// The same for parts of the log. If only the answer is lost, PostHog has their lines twice.
+  Future<Delivery> sendLogs(
+    List<Message> messages, {
+    required String request,
+    required int attempt,
+  }) => _deliver(
+    messages,
+    to: _target.logs,
+    json: {
+      _logKey: [for (final message in messages) message[_logKey]],
+    },
+  );
+
+  Future<Delivery> _deliver(
+    List<Message> messages, {
+    required Uri to,
+    required Message json,
+    Map<String, String> headers = const {},
+    List<Message> Function(String answer)? notTaken,
+  }) async {
     try {
       final (:status, :text, :retryAfter) = await _send(
-        _target.address,
-        {'created_at': now, 'batch': messages},
-        headers: {
-          'Authorization': 'Bearer ${_target.key}',
-          'PostHog-Sdk-Info': 'rooklab/$_version',
-          'PostHog-Request-Id': request,
-          'PostHog-Attempt': '$attempt',
-          'PostHog-Request-Timestamp': now,
-        },
+        to,
+        json,
+        headers: {'Authorization': 'Bearer ${_target.key}', ...headers},
       );
       return (
         again: switch (status) {
-          HttpStatus.ok => _notTaken(messages, text),
+          HttpStatus.ok => notTaken?.call(text) ?? const <Message>[],
           HttpStatus.notFound ||
           HttpStatus.requestTimeout ||
           HttpStatus.tooManyRequests ||

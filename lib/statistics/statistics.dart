@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/online/web.dart';
 import 'package:rooklab/statistics/error_report.dart';
 import 'package:rooklab/statistics/event.dart';
+import 'package:rooklab/statistics/log_line.dart';
 import 'package:rooklab/statistics/outbox.dart';
 import 'package:rooklab/statistics/post_hog.dart';
 import 'package:rooklab/statistics/trail.dart';
@@ -43,12 +44,23 @@ final countProvider = Provider<void Function(Event event)>(
   (ref) => ref.watch(statisticsProvider.notifier).count,
 );
 
+/// Writes a [LogLine], unless the user has switched the statistics off. It cannot fail either.
+final noteProvider = Provider<void Function(LogLine line)>(
+  (ref) => ref.watch(statisticsProvider.notifier).note,
+);
+
 class Statistics extends Notifier<String?> {
   /// More than this in a visit says little that is new, and there may be one in every frame.
   static const maxReports = 20;
 
+  /// How often the log is sent in a visit because of a [LogLine], for the same reason. With an error it always is.
+  static const maxLogs = 20;
+
   /// Only there if something is counted.
   Outbox? _outbox;
+
+  /// Apart from the events, so that neither has to wait for the other.
+  Outbox? _logs;
 
   /// Since when the user has had the app.
   DateTime? _since;
@@ -67,6 +79,8 @@ class Statistics extends Notifier<String?> {
   final _told = <String>{};
   final _reported = <String>{};
 
+  int _logsInVisit = 0;
+
   @override
   String? build() {
     if (ref.watch(statisticsTargetProvider) == null) return null;
@@ -81,6 +95,10 @@ class Statistics extends Notifier<String?> {
           id,
           DateTime.fromMillisecondsSinceEpoch(since),
           messages: waiting.whereType(),
+          logs: switch (saved) {
+            {'waitingLogs': final List<Object?> logs} => logs.whereType(),
+            _ => const [],
+          },
           lastTrail: Trail.read(saved['trail']),
           crashesUntil: switch (saved) {
             {'crashesUntil': final int time} => DateTime.fromMillisecondsSinceEpoch(time),
@@ -106,6 +124,7 @@ class Statistics extends Notifier<String?> {
     String id,
     DateTime since, {
     Iterable<Message> messages = const [],
+    Iterable<Message> logs = const [],
     Trail? lastTrail,
     DateTime? crashesUntil,
   }) {
@@ -114,7 +133,13 @@ class Statistics extends Notifier<String?> {
     _lastTrail = lastTrail;
     // What was before that is over: nobody knows in which version it was, or the user did not want it to be told.
     _crashesUntil = crashesUntil ?? clock.now();
-    _outbox = Outbox(_postHog, messages: messages, onChanged: () => _keep(id));
+    _outbox = Outbox(_postHog.sendEvents, messages: messages, onChanged: () => _keep(id));
+    _logs = Outbox(
+      _postHog.sendLogs,
+      messages: logs,
+      most: Outbox.maxLogs,
+      onChanged: () => _keep(id),
+    );
     return id;
   }
 
@@ -125,6 +150,7 @@ class Statistics extends Notifier<String?> {
       'id': id,
       'since': _since?.millisecondsSinceEpoch,
       'waiting': _outbox?.messages,
+      'waitingLogs': _logs?.messages,
       'trail': _trail,
       'crashesUntil': _crashesUntil?.millisecondsSinceEpoch,
     }),
@@ -133,7 +159,7 @@ class Statistics extends Notifier<String?> {
   /// Leaves neither the number nor what still waits to be sent.
   String? _forget() {
     stop();
-    _outbox = _since = _trail = _lastTrail = _crashesUntil = null;
+    _outbox = _logs = _since = _trail = _lastTrail = _crashesUntil = null;
     _save(() => '');
     return null;
   }
@@ -148,7 +174,7 @@ class Statistics extends Notifier<String?> {
 
   void count(Event event) {
     if ((state, _outbox) case (final id?, final outbox?)) {
-      _trail?.add('$event');
+      _trail?.addEvent(event);
       if (event.kind.isOncePerVisit && !_told.add('$event')) return;
       outbox.add(_postHog.write(event, id: id));
     }
@@ -162,8 +188,18 @@ class Statistics extends Notifier<String?> {
     }
   }
 
-  /// Something else that helps to understand an error, in [words] from the code.
-  void addStep(String words) => _trail?.add(words);
+  /// Something else that helps to understand what goes wrong. It waits in the log until something does. If this [line]
+  /// says so itself, all of them are sent.
+  void note(LogLine line) {
+    if ((state, _trail) case (final id?, final trail?)) {
+      trail.addLine(line);
+      if (line.kind.level.isTrouble && _logsInVisit < maxLogs) {
+        _logsInVisit++;
+        _sendLog(trail);
+      }
+      _keep(id);
+    }
+  }
 
   /// Something went wrong in the app. Like an event, it can be told at any time, and counts once in a visit.
   void report(ErrorReport report) => _report(report, _trail);
@@ -186,6 +222,14 @@ class Statistics extends Notifier<String?> {
     if ((state, _outbox, trail) case (final id?, final outbox?, final trail?)) {
       if (_reported.length >= maxReports || !_reported.add(report.key)) return;
       outbox.add(_postHog.writeReport(report, id: id, trail: trail, device: device));
+      trail.addError(report);
+      _sendLog(trail);
+    }
+  }
+
+  void _sendLog(Trail trail) {
+    if ((state, _logs) case (final id?, final logs?)) {
+      logs.add(_postHog.writeLog(trail.takeUnsent(), id: id, trail: trail, device: device));
     }
   }
 
@@ -193,14 +237,22 @@ class Statistics extends Notifier<String?> {
   void startVisit() {
     _told.clear();
     _reported.clear();
+    _logsInVisit = 0;
+    _trail?.startVisit();
     if (_since case final since?) {
       count(Event.visitStart(days: clock.now().difference(since).inDays));
     }
   }
 
   /// The user turns to something else.
-  void hurry() => _outbox?.hurry();
+  void hurry() {
+    _outbox?.hurry();
+    _logs?.hurry();
+  }
 
   /// Nothing more is sent until the app is started again.
-  void stop() => _outbox?.close();
+  void stop() {
+    _outbox?.close();
+    _logs?.close();
+  }
 }

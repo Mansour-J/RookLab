@@ -1,8 +1,10 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:rooklab/design/blinking.dart';
+import 'package:rooklab/app/router.dart';
 import 'package:rooklab/features/settings/app_version.dart';
 import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/updates/app_release.dart';
@@ -24,110 +26,122 @@ class _SlowWeb extends FakeWeb {
 }
 
 void main() {
-  const title = 'There is a new version, for free';
+  const title = 'Update to the Latest Version to Continue';
+  const button = 'Update for Free';
   late FakeSite site;
+  late FakeInstaller installer;
 
   Future<void> start(
     WidgetTester tester, {
     String version = '10.0.0',
+    List<String> packages = packageNames,
     FakeWeb? internet,
     ByHand? byHand,
     Size screen = Screens.phone,
     bool isForPlay = false,
   }) {
     site = FakeSite();
+    installer = FakeInstaller(byHand: byHand);
     return tester.startApp(
       screen: screen,
       onBoard: false,
-      internet: (internet ?? FakeWeb())..pages.addAll(releasePages(version)),
-      updateInstaller: FakeInstaller(byHand: byHand),
+      internet: (internet ?? FakeWeb())..pages.addAll(releasePages(version, packages: packages)),
+      updateInstaller: installer,
       overrides: [...site.overrides, if (isForPlay) offersUpdatesProvider.overrideWithValue(false)],
     );
   }
 
-  Finder blinking(String button) =>
-      find.descendant(of: find.byType(Blinking), matching: find.text(button)).hitTestable();
+  /// Tries whatever closes other dialogs, or leads somewhere else.
+  Future<void> tryToGetPast(WidgetTester tester) async {
+    Future<void> letPass() async {
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text(title).hitTestable(), findsOneWidget);
+    }
+
+    await tester.tapAt(const Offset(5, 5));
+    await letPass();
+    await tester.binding.handlePopRoute();
+    await letPass();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await letPass();
+    // As a link does, or something in the app.
+    final router = tester.container().read(routerProvider);
+    for (final location in ['/settings/sounds', '/board', '/']) {
+      router.go(location);
+      await letPass();
+    }
+  }
 
   for (final MapEntry(key: name, value: screen) in Screens.all.entries) {
-    testWidgets('leads to the button for the update on a $name', (tester) async {
+    testWidgets('there is no way past a new version on a $name', (tester) async {
       await start(tester, screen: screen);
       expect(find.text(title), findsOneWidget);
-      expect(find.textContaining('RookLab 10.0.0 is available'), findsOneWidget);
+      expect(find.text('Version 10.0.0 is available'), findsOneWidget);
       expect(find.textContaining('You have $appVersion'), findsOneWidget);
+      expect(find.byType(CloseButton), findsNothing);
+      await tryToGetPast(tester);
 
-      await tester.tap(find.text('Update for free'));
-      // Not until it has settled: by then it no longer blinks.
-      for (var i = 0; i < 40; i++) {
-        await tester.pump(const Duration(milliseconds: 20));
-      }
-      expect(find.text(title), findsNothing);
-      expect(blinking('Update'), findsOneWidget);
-      final opacity = find.descendant(
-        of: find.byType(Blinking),
-        matching: find.byType(FadeTransition),
-      );
-      final seen = <double>[];
-      for (var i = 0; i < 20; i++) {
-        await tester.pump(const Duration(milliseconds: 50));
-        seen.add(tester.widget<FadeTransition>(opacity.first).opacity.value);
-      }
-      expect(seen.reduce((a, b) => a < b ? a : b), lessThan(0.4));
-      expect(seen.reduce((a, b) => a > b ? a : b), greaterThan(0.9));
-
-      // It ends by itself, and can still be seen.
-      await tester.pumpAndSettle();
-      expect(tester.widget<FadeTransition>(opacity.first).opacity.value, 1);
-      expect(blinking('Update'), findsOneWidget);
-
-      await tester.tap(find.text('Update'));
+      await tester.ensureVisible(find.text(button));
+      await tester.tap(find.text(button));
       await tester.pump();
       await tester.pump();
       expect(find.text('Downloading version 10.0.0'), findsOneWidget);
-      expect(find.byType(Blinking), findsNothing);
+      expect(find.byType(ButtonStyleButton).hitTestable(), findsNothing);
+      await tryToGetPast(tester);
+
+      site.arriving.add([1, 2, 3]);
+      unawaited(site.arriving.close());
+      await tester.pump();
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      await tester.pump();
+      expect(installer.asked.last, 'install');
+      expect(find.text('Installing the new version'), findsOneWidget);
+      await tryToGetPast(tester);
+
+      installer.installing.completeError(const UpdateException(UpdateProblem.notReplaced));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('could not be replaced'), findsOneWidget);
+      await tryToGetPast(tester);
+      expect(find.text('Try again').hitTestable(), findsOneWidget);
     });
   }
 
-  testWidgets('finds the button when the settings are open already', (tester) async {
-    final internet = _SlowWeb();
-    await start(tester, internet: internet);
-    expect(find.text(title), findsNothing);
-    await tester.openAt('/settings/sounds');
-    internet.answer.complete();
-    await tester.pumpAndSettle();
-    await tester.tapAndSettle(find.text('Update for free'));
-    expect(blinking('Update'), findsOneWidget);
-  });
-
-  testWidgets('does not blink if the user wants less motion', (tester) async {
-    tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
-      disableAnimations: true,
-    );
-    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+  testWidgets('asks again at the next start', (tester) async {
     await start(tester);
-    await tester.tapAndSettle(find.text('Update for free'));
-    expect(blinking('Update'), findsOneWidget);
-    expect(tester.hasRunningAnimations, isFalse);
-  });
-
-  testWidgets('stays on the old version, and asks again at the next start', (tester) async {
-    await start(tester);
-    await tester.tapAndSettle(find.text('Stay on the old version'));
-    expect(find.text(title), findsNothing);
-    await tester.openScreen('Settings');
-    await tester.openScreen('Today');
-    expect(find.text(title), findsNothing);
-    expect(find.byType(Blinking), findsNothing);
+    expect(find.text(title), findsOneWidget);
     await start(tester);
     expect(find.text(title), findsOneWidget);
   });
 
-  testWidgets('leads to the page where the app cannot replace itself', (tester) async {
-    await start(tester, byHand: ByHand.system);
-    await tester.tapAndSettle(find.text('Update for free'));
-    await tester.tapAndSettle(blinking('Open its page'));
-    expect(site.opened, hasLength(1));
-    expect(find.byType(Blinking), findsNothing);
+  testWidgets('comes back if a page below closes it', (tester) async {
+    await start(tester);
+    Navigator.of(tester.element(find.text(title))).pop();
+    await tester.pumpAndSettle();
+    expect(find.text(title), findsOneWidget);
+    await tryToGetPast(tester);
   });
+
+  testWidgets('a version that the user has looked for has to be installed too', (tester) async {
+    final internet = FakeWeb()..problem = OnlineProblem.notConnected;
+    await start(tester, internet: internet);
+    expect(find.text(title), findsNothing);
+    await tester.openAt('/settings/updates');
+    internet.problem = null;
+    await tester.tapAndSettle(find.text('Check for updates'));
+    expect(find.text(button), findsOneWidget);
+    await tryToGetPast(tester);
+  });
+
+  for (final byHand in [ByHand.system, ByHand.folder]) {
+    testWidgets('leads to the page because of: ${byHand.name}', (tester) async {
+      await start(tester, byHand: byHand);
+      expect(find.text(title), findsOneWidget);
+      await tester.tapAndSettle(find.text(button));
+      expect('${site.opened.single}', endsWith('/tag/v10.0.0'));
+      await tryToGetPast(tester);
+    });
+  }
 
   for (final problem in OnlineProblem.values) {
     testWidgets('says nothing if the answer is ${problem.name}', (tester) async {
@@ -150,17 +164,26 @@ void main() {
     expect(find.byType(AlertDialog), findsNothing);
   });
 
-  testWidgets('says nothing if this is the newest version', (tester) async {
-    await start(tester, version: appVersion);
-    expect(find.byType(AlertDialog), findsNothing);
-  });
-
-  for (final byHand in [ByHand.store, ByHand.development]) {
-    testWidgets('says nothing if it is by hand because of: ${byHand.name}', (tester) async {
-      await start(tester, byHand: byHand);
+  for (final version in [appVersion, '0.9.9']) {
+    testWidgets('says nothing about version $version', (tester) async {
+      await start(tester, version: version);
       expect(find.byType(AlertDialog), findsNothing);
     });
   }
+
+  for (final byHand in [ByHand.store, ByHand.development]) {
+    testWidgets('locks nobody out who cannot get it because of: ${byHand.name}', (tester) async {
+      await start(tester, byHand: byHand);
+      expect(find.byType(AlertDialog), findsNothing);
+      await tester.openAt('/settings/updates');
+      expect(find.text('Version 10.0.0 is available'), findsOneWidget);
+    });
+  }
+
+  testWidgets('locks nobody out if there is no package for the device', (tester) async {
+    await start(tester, packages: packageNames.sublist(0, 2));
+    expect(find.byType(AlertDialog), findsNothing);
+  });
 
   testWidgets('does not even ask in the package for Google Play', (tester) async {
     await start(tester, isForPlay: true);

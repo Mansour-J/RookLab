@@ -5,19 +5,26 @@ import 'package:clock/clock.dart';
 import 'package:rooklab/statistics/post_hog.dart';
 import 'package:rooklab/storage/new_id.dart';
 
-/// Events that PostHog does not have yet.
+/// Events that PostHog does not have yet, or parts of the log.
 ///
 /// They are sent in the background, and nobody hears of it. If there is no connection, or PostHog cannot take
 /// them, it is tried again later. An outbox belongs to one identifier. After [close], whatever is still going
 /// on has no effect.
 class Outbox {
-  Outbox(this._postHog, {Iterable<Message> messages = const [], required this._onChanged})
-    : _messages = [...messages] {
+  Outbox(
+    this._deliver, {
+    Iterable<Message> messages = const [],
+    this._most = maxMessages,
+    required this._onChanged,
+  }) : _messages = [...messages] {
     if (_messages.isNotEmpty) _sendIn(_shortPause);
   }
 
   /// There may be no connection for long. More than this says little that is new.
   static const maxMessages = 200;
+
+  /// The same for parts of the log, which are longer.
+  static const maxLogs = 20;
   static const maxAge = Duration(days: 14);
 
   /// Long enough for several events to go together.
@@ -28,7 +35,13 @@ class Outbox {
   static const _firstPause = Duration(minutes: 1);
   static const _longestPause = Duration(hours: 1);
 
-  final PostHog _postHog;
+  final Future<Delivery> Function(
+    List<Message> messages, {
+    required String request,
+    required int attempt,
+  })
+  _deliver;
+  final int _most;
 
   /// Called when there is something else to keep.
   final void Function() _onChanged;
@@ -49,7 +62,7 @@ class Outbox {
 
   void add(Message message) {
     _messages.add(message);
-    if (_messages.length > maxMessages) _messages.removeAt(0);
+    if (_messages.length > _most) _messages.removeAt(0);
     _onChanged();
     _sendIn(_shortPause);
   }
@@ -78,7 +91,7 @@ class Outbox {
     while (true) {
       final request = _nextRequest();
       if (request == null) break;
-      final (:again, :pause) = await _postHog.send(
+      final (:again, :pause) = await _deliver(
         request.messages,
         request: request.id,
         attempt: ++request.attempts,

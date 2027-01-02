@@ -17,6 +17,18 @@ final fetchPackageProvider = Provider<FetchFile>((ref) => fetchFile);
 
 sealed class UpdateStatus {
   const UpdateStatus();
+
+  /// Whether the app can only be used with the new version. That needs a way to get it: a store may not have it yet,
+  /// and whoever builds the app knows where it is.
+  bool get isRequired => switch (this) {
+    UpdateByHand(:final reason) => switch (reason) {
+      ByHand.system || ByHand.folder => true,
+      ByHand.store || ByHand.development || ByHand.noPackage => false,
+    },
+    UpdateHere() => true,
+    UpdateFailed(:final before) => before != null,
+    NotChecked() || CheckingForUpdate() || UpToDate() => false,
+  };
 }
 
 /// Nobody has asked yet, or the question at the start of the app was not answered.
@@ -86,25 +98,10 @@ final class UpdateFailed extends UpdateStatus {
 
 final updatesProvider = NotifierProvider<Updates, UpdateStatus>(Updates.new);
 
-/// Whether the settings point at the button for the update, because the user has just asked for it.
-final updateHintProvider = NotifierProvider<UpdateHint, bool>(UpdateHint.new);
-
-class UpdateHint extends Notifier<bool> {
-  @override
-  bool build() => false;
-
-  void show() => state = true;
-
-  void hide() => state = false;
-}
-
 /// Looks for a newer version, and puts it in the place of this one. Only the look at the start of the app
-/// happens by itself. Every other step needs the user.
+/// happens by itself. The rest begins when the user presses the button.
 class Updates extends Notifier<UpdateStatus> {
   StreamSubscription<int>? _arriving;
-
-  /// What was cancelled may still have to let go of its file.
-  Future<void>? _ending;
 
   UpdateInstaller get _installer => ref.read(updateInstallerProvider);
 
@@ -130,17 +127,14 @@ class Updates extends Notifier<UpdateStatus> {
   }
 
   /// Like [check], but nobody has asked for it. So nobody hears of it if it does not work, for example
-  /// without the internet. Returns what it found, or null if there is nothing to tell.
-  Future<UpdateFound?> lookQuietly(String installed) async {
-    if (state is! NotChecked) return null;
+  /// without the internet.
+  Future<void> lookQuietly(String installed) async {
     try {
       final found = await _look(installed);
       // The user may have asked meanwhile, and gets the answer to that.
-      if (!ref.mounted || state is! NotChecked) return null;
-      state = found;
-      return found is UpdateFound ? found : null;
+      if (ref.mounted && state is NotChecked) state = found;
     } on Object {
-      return null;
+      // The next start is another chance.
     }
   }
 
@@ -160,8 +154,8 @@ class Updates extends Notifier<UpdateStatus> {
         : UpdateByHand(release, plan.byHand ?? ByHand.noPackage);
   }
 
-  /// The first time, or again after it has failed.
-  void download() {
+  /// Gets the new version and installs it. The first time, or again after it has failed.
+  void update() {
     final now = switch (state) {
       UpdateFailed(:final before) => before,
       final now => now,
@@ -184,22 +178,14 @@ class Updates extends Notifier<UpdateStatus> {
         if (_arriving == null) return;
         _arriving = null;
         _set(UpdateReady(release, package));
+        unawaited(install());
       },
       cancelOnError: true,
     );
   }
 
-  void cancel() {
-    if (state case UpdateArriving(:final release, :final package)) {
-      // If it fails, there is nothing more to wait for either.
-      _ending = _arriving?.cancel().catchError((_) {});
-      _arriving = null;
-      state = UpdateAvailable(release, package);
-    }
-  }
-
-  /// Ends this version of the app and starts the new one, or lets the system take over. The first time, or
-  /// again after it has failed.
+  /// Ends this version of the app and starts the new one, or lets the system take over. Called when everything has
+  /// arrived, or again after it has failed or the user has said no to the system.
   Future<void> install() async {
     final now = switch (state) {
       UpdateFailed(:final before) => before,
@@ -227,7 +213,6 @@ class Updates extends Notifier<UpdateStatus> {
 
   /// Says how many bytes have arrived. Everything is ready when the stream ends.
   Stream<int> _fetch(AppRelease release, ReleasePackage package) async* {
-    await _ending;
     final expected = await _checksumOf(release, package);
     final file = await _installer.placeFor(package.name);
     if (!await _isRight(file, package.bytes, expected)) {

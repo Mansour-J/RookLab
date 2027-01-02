@@ -14,7 +14,8 @@ not work. This page lists everything that can be sent, and the question that it 
 - **Never any content:** no names, accounts, games, positions, moves, notes, searches, names of files, links,
   addresses, messages, names of devices, or identifiers for advertising. `Event` has a constructor for everything that
   can be counted, and none of them takes a text. Amounts are ranges, so that they fit many people. An
-  [error](#errors-and-crashes) is sent without its text, for the same reason.
+  [error](#errors-and-crashes) is sent without its text, and the [log](#the-log) has only words from the code, for the
+  same reason.
 - **Nobody is known.** The identifier is a random number that is made at the first start. It belongs to one device, and
   is in no backup of RookLab or Android. PostHog is told to make no profile of a person and not to look up the place.
   *Discard client IP data* in the settings of the project has to stay on, so that it does not keep the address either.
@@ -24,7 +25,8 @@ not work. This page lists everything that can be sent, and the question that it 
 - **Only our releases do it.** All other builds have no key, so they count nothing: see [below](#a-build-that-sends).
 - **Not for ever.** In the free plan of PostHog, events expire after one year. It deletes them
   [some time after that](https://posthog.com/docs/data/events-retention#how-retention-works), and the privacy policy
-  says so. In a paid plan they expire after two years, so then the policy has to change first.
+  says so. In a paid plan they expire after two years, so then the policy has to change first. The log expires after 14
+  days.
 
 ## What every event has
 
@@ -163,7 +165,8 @@ RookLab also sends a report with the name that PostHog has for it: `$exception`.
 | --- | --- | --- |
 | `$exception_list` | The name of its class, such as `StateError`; when it happened, in words from the code, such as `while reading the settings`; a number or a name from the code if it has one, such as `SQLite 11`; and up to 50 places in the code: function, file and line | what to repair, and where |
 | `$exception_level` | `error`, or `fatal` after a crash | what comes first |
-| `$exception_steps` | The last 20 things before it: the pages, the events above, and whether the app was in sight | how to make it happen again |
+| `$exception_steps` | The last 20 lines of the [log](#the-log) before it | how to make it happen again |
+| `session_id` | A random number for this visit | finds the [log](#the-log) of it |
 | `page` | The page that was open, as its address is in the code: `/games/players/:site/:name` | which page has a problem |
 | `processor` | Such as `arm64` or `x64` | a library can have a problem on only one kind |
 | `system_version` | Such as `14`, or `10.0.26300` | a version of a system can have a problem |
@@ -179,7 +182,81 @@ RookLab also sends a report with the name that PostHog has for it: `$exception`.
   iOS nobody knows of such crashes, only of the errors in Dart, which are most of them.
 - **If it does not even start,** it is told as well.
 - **The troubles of another engine** that the user has chosen are not ours, and are not told.
-- The last steps are kept on the device, in `statistics.json`. They are sent only with an error.
+
+## The log
+
+An error says where it was, and the log what led to it: whether the engine had just started, how far a download had got,
+or what Lichess had answered. RookLab writes down such things as they happen, and keeps the last 100 lines on the device,
+in `statistics.json`.
+
+**The log is sent only when something goes wrong:** with an error or a crash, and with a line of the level `warn`. Then
+all the lines go along that were not sent yet. As long as all is well, nobody ever gets any of it. PostHog shows it under
+*Logs*, and has the errors of the same visit next to each line.
+
+| Line | Level | What it says | What it is for |
+| --- | --- | --- | --- |
+| `the app has started` | `info` | `milliseconds` | how long it took until the first page was there |
+| `the app took long to start` | `warn` | `milliseconds` | the same, if it was 10 seconds or more |
+| `the app is out of sight` | `info` | | phones take the connection and the processor away from it then |
+| `the app is in sight again` | `info` | | |
+| `the app stood still` | `warn` | `build_milliseconds`, `draw_milliseconds` | nothing moved for a second or more. Android tells of that only if the app ends because of it, and no other system does |
+| `the system is short of memory` | `info` | | why the system may end the app |
+| `the engine is asked for` | `info` | | with the next one: how long it takes to start |
+| `the engine has started` | `info` | `threads`, `megabytes` | what it got of the device |
+| `Maia is asked for` | `info` | | |
+| `Maia has started` | `info` | | |
+| `the analysis of games begins` | `info` | `games` | the engine is busy for long |
+| `the analysis of games has ended` | `info` | | |
+| `a download begins` | `info` | `download` | |
+| `a download is there` | `info` | `download` | |
+| `a download was stopped` | `info` | `download` | the user did not want to wait |
+| `a download has failed` | `warn` | `download`, `problem`, `megabytes` | how far it got, and why not further |
+| `the connection was lost in a file, which goes on` | `info` | | whether the connection is to blame |
+| `a new version of the app` | `info` | `step` | where an update gets stuck |
+| `a new version could not be had` | `warn` | `problem` | |
+| `a site has answered` | `info` | `site`, `status`, `milliseconds` | whether a site is slow |
+| `a site did not want to answer` | `warn` | `site`, `status`, `milliseconds` | why: `429` is too many requests, `403` is that it does not want us |
+| `a site has not answered` | `info` | `site`, `milliseconds` | there is no connection, or the site is down |
+
+The pages, the events and the errors are in it too, in the order in which they happened: a page as its address in the
+code, an event as above, and an error with its class and the words from the code.
+
+| Fact | Values |
+| --- | --- |
+| `build_milliseconds` | a number |
+| `download` | `stockfish`, `maia`, `puzzles100k`, `puzzles1m`, `puzzles_all` |
+| `draw_milliseconds` | a number |
+| `games` | a number |
+| `megabytes` | a number |
+| `milliseconds` | a number |
+| `problem` | `not_connected`, `site_failed`, `wrong_file`, `no_room`, `not_saved`, `app_closed`, `odd_answer`, `other_window`, `not_replaced`, `not_started`, `broken`, `refused`, `blocked`, `conflict`, `incompatible` |
+| `site` | `lichess`, `chess_com`, `github`, `rooklab`, `other` |
+| `status` | a number, as HTTP has them |
+| `step` | `asked`, `none`, `found`, `by_hand`, `arriving`, `preparing`, `ready`, `installing` |
+| `threads` | a number |
+
+These numbers are exact and not ranges, because they are about the app and not about the user.
+
+Each line has its time, and these:
+
+| Name | Value |
+| --- | --- |
+| `posthogDistinctId` | the random number of the device, as in `distinct_id` |
+| `sessionId` | the random number of the visit, as in `session_id` |
+| `service.name` | `rooklab` |
+| `service.version` | the version of the app |
+| `deployment.environment` | `production`, or `test` if it does not come from a release |
+| `system`, `system_version`, `processor`, `layout` | as above |
+
+- **There is no way to write something else.** Like `Event`, a `LogLine` has a constructor for each line, and none of them
+  takes a text. A site is named, and its address, in which there can be a player, is not.
+- **Not too much:** no more than 20 times in a visit because of a `warn`, and no more than 20 parts wait for a
+  connection, for 14 days at most.
+- **PostHog keeps it for 14 days,** and 10 GB in a month are free. If that is not enough, it takes no more of it, and the
+  events go on.
+- **A line that arrives more than a day late** gets the time at which it arrives. PostHog has the right one as
+  `posthog.original_timestamp`.
+- **If the answer of PostHog is lost,** it has some lines twice. It does not notice that, as it does with events.
 
 ## What the numbers cannot tell
 
@@ -187,7 +264,7 @@ RookLab also sends a report with the name that PostHog has for it: `$exception`.
   device has no connection for more than 14 days, if more than 200 events wait, or if nobody opens the app again.
 - Versions 1.9.0 to 1.11.0 dropped what they could not send for lack of a connection. If that was the first
   `app:visit_start` of somebody, the charts on new and returning people leave them out.
-- Up to version 1.15.1, there are no errors and crashes. That there are none does not mean that there were none.
+- Up to version 1.15.1, there are no errors and crashes, and no log. That there are none does not mean that there were none.
 - Up to version 1.15.0, a download also failed with `not_connected` if somebody on a phone turned to another app for
   more than a few seconds. Since then, it goes on when they are back.
 - Whoever switches the statistics off is missing from then on, and nobody knows how many do.

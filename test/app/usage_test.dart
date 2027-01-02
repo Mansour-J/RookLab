@@ -156,11 +156,6 @@ extension on WidgetTester {
       await letOtherSideMove();
     }
   }
-
-  Future<void> changeLifecycle(List<AppLifecycleState> states) async {
-    states.forEach(binding.handleAppLifecycleStateChanged);
-    await pump();
-  }
 }
 
 void main() {

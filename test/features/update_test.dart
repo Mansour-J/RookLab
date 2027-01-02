@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/features/settings/app_version.dart';
 import 'package:rooklab/online/online_game.dart';
+import 'package:rooklab/storage/files.dart';
 import 'package:rooklab/updates/android_installer.dart';
 import 'package:rooklab/updates/app_release.dart';
 import 'package:rooklab/updates/update_installer.dart';
@@ -15,10 +17,15 @@ void main() {
   late FakeInstaller installer;
   late FakeSite site;
 
-  Future<void> open(WidgetTester tester, {bool restarts = true, ByHand? byHand}) async {
+  Future<void> open(
+    WidgetTester tester, {
+    bool restarts = true,
+    ByHand? byHand,
+    List<Override> overrides = const [],
+  }) async {
     installer = FakeInstaller(restarts: restarts, byHand: byHand);
     site = FakeSite();
-    await tester.startApp(updateInstaller: installer, overrides: site.overrides);
+    await tester.startApp(updateInstaller: installer, overrides: [...site.overrides, ...overrides]);
     await tester.openAt('/settings/updates');
   }
 
@@ -75,7 +82,7 @@ void main() {
     await tap(tester, 'Check for updates');
     expect(find.text('Version 10.0.0 is available'), findsOneWidget);
     expect(find.textContaining('Updates in the app itself'), findsOneWidget);
-    await tap(tester, 'Update');
+    await tap(tester, 'Update for Free');
     site.arriving.add(List.filled(100, 7));
     await tester.pump();
     await tester.pump();
@@ -83,36 +90,12 @@ void main() {
     final bar = tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator));
     expect(bar.value, closeTo(1 / 3, 0.01));
     expect(installer.asked, isNot(contains('prepare 10.0.0')));
+    // One press is enough.
     await receive(tester, List.filled(200, 7));
-    expect(find.text('Version 10.0.0 is ready'), findsOneWidget);
-    expect(installer.asked.last, 'prepare 10.0.0');
-
-    // What is on the board is saved before the app ends.
-    savedTexts.clear();
-    await tap(tester, 'Restart to update');
-    expect(installer.asked.last, 'install');
-    expect(find.text('Installing the new version'), findsOneWidget);
-    // There is no way to do something else meanwhile.
-    await tester.binding.handlePopRoute();
-    await tester.pump();
+    expect(installer.asked.skip(2), ['prepare 10.0.0', 'install']);
     expect(find.text('Installing the new version'), findsOneWidget);
     installer.installing.complete(true);
     await tester.pumpAndSettle();
-  });
-
-  testWidgets('goes back when the download is cancelled', (tester) async {
-    await open(tester);
-    web.pages.addAll(releasePages('10.0.0'));
-    await tap(tester, 'Check for updates');
-    await tap(tester, 'Update');
-    await tester.tap(find.byTooltip('Cancel the update'));
-    await tester.pump();
-    expect(find.text('Version 10.0.0 is available'), findsOneWidget);
-    // It ends when the next bytes arrive, and can be started again.
-    await receive(tester, [1]);
-    await tap(tester, 'Update');
-    await receive(tester, [1, 2, 3]);
-    expect(find.text('Version 10.0.0 is ready'), findsOneWidget);
   });
 
   for (final (name, bytes) in [
@@ -124,13 +107,13 @@ void main() {
       await open(tester);
       web.pages.addAll(releasePages('10.0.0'));
       await tap(tester, 'Check for updates');
-      await tap(tester, 'Update');
+      await tap(tester, 'Update for Free');
       await receive(tester, bytes);
       expect(find.textContaining('not the right file'), findsOneWidget);
       expect(installer.asked, isNot(contains('prepare 10.0.0')));
       await tap(tester, 'Try again');
       await receive(tester, [1, 2, 3]);
-      expect(find.text('Version 10.0.0 is ready'), findsOneWidget);
+      expect(installer.asked.last, 'install');
     });
   }
 
@@ -139,7 +122,7 @@ void main() {
     web.pages.addAll(releasePages('10.0.0'));
     web.pages[addressOf('10.0.0', checksumsName)] = '${'0' * 64}  ${packageNames.last}';
     await tap(tester, 'Check for updates');
-    await tap(tester, 'Update');
+    await tap(tester, 'Update for Free');
     await tester.pumpAndSettle();
     expect(find.textContaining('not the right file'), findsOneWidget);
   });
@@ -169,7 +152,7 @@ void main() {
     web.pages.addAll(releasePages('10.0.0', packages: packageNames.sublist(0, 2)));
     await tap(tester, 'Check for updates');
     expect(find.textContaining('no package for this kind of device'), findsOneWidget);
-    expect(find.text('Update'), findsNothing);
+    expect(find.text('Update for Free'), findsNothing);
     await tap(tester, 'Open its page');
     expect('${site.opened.single}', endsWith('/Mansour-J/RookLab/releases/tag/v10.0.0'));
   });
@@ -190,13 +173,12 @@ void main() {
     await open(tester);
     web.pages.addAll(releasePages('10.0.0'));
     await tap(tester, 'Check for updates');
-    await tap(tester, 'Update');
+    await tap(tester, 'Update for Free');
     await receive(tester, [1, 2, 3]);
-    await tap(tester, 'Restart to update');
     installer.installing.completeError(const UpdateException(UpdateProblem.notStarted));
     await tester.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsNothing);
     expect(find.textContaining('the old one is back'), findsOneWidget);
+    expect(find.text('Save a backup'), findsNothing);
     installer.installing = Completer();
     await tap(tester, 'Try again');
     expect(installer.asked.where((it) => it == 'install'), hasLength(2));
@@ -208,22 +190,49 @@ void main() {
     await open(tester, restarts: false);
     web.pages.addAll(releasePages('10.0.0'));
     await tap(tester, 'Check for updates');
-    await tap(tester, 'Update');
+    await tap(tester, 'Update for Free');
     await receive(tester, [1, 2, 3]);
     expect(find.textContaining('Android asks you to confirm'), findsOneWidget);
+    // Android does not always say that the user has said no.
     await tap(tester, 'Install');
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(installer.asked.where((it) => it == 'install'), hasLength(2));
     installer.installing.complete(false);
     await tester.pumpAndSettle();
     expect(find.text('Version 10.0.0 is ready'), findsOneWidget);
   });
+
+  for (final problem in [UpdateProblem.conflict, UpdateProblem.refused]) {
+    testWidgets('lets the user save a backup first after: ${problem.name}', (tester) async {
+      final saved = <String>[];
+      await open(
+        tester,
+        restarts: false,
+        overrides: [
+          saveFileProvider.overrideWithValue((name, _) async {
+            saved.add(name);
+            return true;
+          }),
+        ],
+      );
+      web.pages.addAll(releasePages('10.0.0'));
+      await tap(tester, 'Check for updates');
+      await tap(tester, 'Update for Free');
+      await receive(tester, [1, 2, 3]);
+      installer.installing.completeError(UpdateException(problem));
+      await tester.pumpAndSettle();
+      await tap(tester, 'Save a backup');
+      expect(saved.single, endsWith('.rooklab'));
+      // In front of the dialog, and not behind it.
+      expect(find.text('Backup saved').hitTestable(), findsOneWidget);
+    });
+  }
 
   testWidgets('tells a screen reader what changes, but not every megabyte', (tester) async {
     final semantics = tester.ensureSemantics();
     await open(tester);
     web.pages.addAll(releasePages('10.0.0', bytes: 30 << 20));
     await tap(tester, 'Check for updates');
-    await tap(tester, 'Update');
+    await tap(tester, 'Update for Free');
     expect(
       tester.getSemantics(find.text('Downloading version 10.0.0')),
       matchesSemantics(label: 'Downloading version 10.0.0', isLiveRegion: true),
@@ -232,8 +241,6 @@ void main() {
       tester.getSemantics(find.text('0 of 30 MB')).getSemanticsData().flagsCollection.isLiveRegion,
       isFalse,
     );
-    await tester.tap(find.byTooltip('Cancel the update'));
-    await tester.pump();
     semantics.dispose();
   });
 
