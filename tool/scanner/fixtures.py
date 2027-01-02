@@ -29,7 +29,7 @@ def main(work):
     own.mkdir(exist_ok=True)
     art.words = WORDS * 20
     # As if they came from the file, where sizes are texts.
-    art._lines = json.loads(json.dumps(_write_lines(art.words, own, own)))
+    art._lines = json.loads(json.dumps(_write_lines(art.words, [own], own)))
     art.letters = np.load(own / 'letters.npy')
     art.fonts = list(art._lines)
     FOLDER.mkdir(parents=True, exist_ok=True)
