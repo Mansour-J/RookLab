@@ -137,6 +137,7 @@ def main():
     options.add_argument('--split', default='test', help='tune for choosing between networks, test only for what is told')
     options.add_argument('--fonts', default='C:/Windows/Fonts')
     options.add_argument('--doubt', type=float, default=1.0)
+    options.add_argument('--again', action='store_true', help='read twice what is not sure')
     options.add_argument('--blunt', action='store_true', help='without the sense for chess')
     options.add_argument('--workers', type=int, default=6)
     options.add_argument('--failures', help='a folder for the pictures in which something was wrong')
@@ -150,7 +151,7 @@ def main():
             rows, more = [], 0
             for index, (picture, boards) in enumerate(pool.imap(draw, jobs)):
                 picture = Image.fromarray(picture)
-                found = eyes.look(picture)
+                found = eyes.look(picture, options.again)
                 new, extra = compare(boards, found, lambda it, sense=kind != 'random' and not options.blunt: chances(it, options.doubt, sense))
                 rows += new
                 more += extra
@@ -164,6 +165,25 @@ def main():
                      scores=np.float32([it['scores'] for it in seen]), pieces=np.int8([it['pieces'] for it in seen]))
             results[kind] = report(kind, rows, more, options)
     (Path(options.work) / f'{options.name}-{options.split}.json').write_text(json.dumps(results, indent=1))
+    doubts(options, [it for it in options.kinds.split(',') if it != 'nothing'])
+
+
+def doubts(options, kinds):
+    """What the certainty is worth, for some numbers by which the scores can be divided."""
+    from eyes import chances
+    print('\nDoubt: of the wrong squares, of the right ones, and of the boards with something wrong: how many seem sure')
+    for doubt in (1, 1.25, 1.5, 1.75, 2, 2.5):
+        wrong, right, boards = [], [], []
+        for kind in kinds:
+            data = np.load(Path(options.work) / f'{options.name}-{options.split}-{kind}.npz')
+            for scores, pieces in zip(data['scores'], data['pieces']):
+                chance = chances(scores, doubt, kind != 'random')
+                sure, good = chance.max(1) >= 0.9, chance.argmax(1) == pieces
+                wrong.append(sure[~good])
+                right.append(sure[good])
+                if not good.all():
+                    boards.append(bool(sure.all()))
+        print(f'  {doubt}: {np.concatenate(wrong).mean():.4f} {np.concatenate(right).mean():.4f} {np.mean(boards):.4f}')
 
 
 def report(kind, rows, more, options):

@@ -75,7 +75,9 @@ def find_loss(out, data):
     board = nearest[batch, row, column]
     target = (boards[batch, board] - centres[row, column][:, None]) / 64
     found = offsets.permute(0, 2, 3, 1)[batch, row, column].view(-1, 4, 2)
-    error = (found - target).abs().sum((1, 2)) * 64 / size[batch, board]
+    # With which corner it begins does not matter, because the last network says how the board is turned. If it had to be
+    # the one at the top left, the network would not know what to say about a board that stands on its corner.
+    error = torch.stack([(found - target.roll(i, 1)).abs().sum((1, 2)) for i in range(4)]).amin(0) * 64 / size[batch, board]
     corners = (error * best[batch, row, column]).sum() / best[batch, row, column].sum().clamp(min=1)
     return (missed + wrong) / count + corners * 2, {'heat': (missed + wrong) / count, 'corners': corners / 8}
 

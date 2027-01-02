@@ -620,7 +620,7 @@ def choose_scene(rng, art, longest=None, kind=None, clean=False):
     if how < 0.25:
         scene = photograph(rng, art, scene, longest)
     elif how < 0.4:
-        scene = turn(rng, art, scene, rng.gauss(0, 2.5) if rng.random() < 0.7 else rng.uniform(-45, 45))
+        scene = turn(rng, art, scene, rng.gauss(0, 2.5) if rng.random() < 0.5 else rng.uniform(-45, 45))
     scene = spoil(rng, scene)
     if rng.random() < 0.05:
         scene = quarter_turns(scene, rng.randint(1, 3))
