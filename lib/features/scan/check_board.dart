@@ -169,7 +169,10 @@ class _CheckBoardState extends State<CheckBoard> {
                           child: _Beside(picture: picture, hint: hint),
                         ),
                       Expanded(
-                        child: scroll([if (isWide) hint, ...tools, actions, ...widget.others]),
+                        child: scroll([
+                          if (isWide) ...[hint, ...tools, actions] else ...[actions, ...tools],
+                          ...widget.others,
+                        ]),
                       ),
                     ],
                   ),

@@ -115,6 +115,8 @@ void main() {
         'playWithoutHelp': 'play.withoutHelp',
         'puzzleCollection': 'training.puzzleCollection',
         'findsPuzzles': 'training.findsPuzzles',
+        'sheetPaper': 'sheets.paper',
+        'sheetOptions': 'sheets.options',
         'bookTextSize': 'books.textSize',
         'bookPace': 'books.pace',
         'bookPlaysVariations': 'books.playsVariations',

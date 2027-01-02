@@ -245,12 +245,8 @@ enum BoardCommand {
       case newGame:
         controller.newGame();
       case load || paste:
-        // A picture needs no dialog. If there is a text as well, as from Excel, that says more.
-        if (this == paste &&
-            !await Clipboard.hasStrings() &&
-            await ref.read(openPastedPictureProvider)()) {
-          return;
-        }
+        // A picture needs no dialog.
+        if (this == paste && await ref.read(openPastedPictureProvider)()) return;
         if (!context.mounted) return;
         final game = await showLoadDialog(
           context,

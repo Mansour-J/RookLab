@@ -21,6 +21,8 @@ import 'package:rooklab/features/board/board_location.dart';
 import 'package:rooklab/features/books/book_shelf.dart';
 import 'package:rooklab/insights/insights_provider.dart';
 import 'package:rooklab/notation/move_list.dart';
+import 'package:rooklab/pictures/picture_channel.dart';
+import 'package:rooklab/pictures/picture_sources.dart';
 import 'package:rooklab/signals/sound_player.dart';
 import 'package:rooklab/statistics/error_report.dart';
 import 'package:rooklab/statistics/post_hog.dart';
@@ -36,6 +38,7 @@ import 'package:sqlite3/sqlite3.dart';
 
 import 'downloads.dart';
 import 'engine.dart';
+import 'pictures.dart';
 import 'post_hog.dart';
 import 'web.dart';
 
@@ -97,6 +100,9 @@ late FakeWeb web;
 /// The loudspeaker of the app. A new one for each test.
 late FakeSoundPlayer sounds;
 
+/// The clipboard for pictures, the screens, and the other apps that share pictures. A new one for each test.
+late FakePictures pictures;
+
 class FakeSoundPlayer implements SoundPlayer {
   /// What was played since the last time that somebody asked, such as `sfx/move`.
   List<String> takePlayed() {
@@ -144,6 +150,7 @@ extension AppTester on WidgetTester {
     FakePostHog? postHog,
     ErrorLog? errors,
     List<ErrorReport> crashes = const [],
+    FakePictures? withPictures,
   }) async {
     if (SharedPreferencesAsyncPlatform.instance == null) storePreferences({});
     addTearDown(() => SharedPreferencesAsyncPlatform.instance = null);
@@ -152,6 +159,7 @@ extension AppTester on WidgetTester {
     classics = FakeClassics();
     web = internet ?? FakeWeb();
     sounds = FakeSoundPlayer();
+    pictures = withPictures ?? FakePictures();
     _makeDatabase();
     // An app that is still open is closed first.
     final open = find.byType(RookLabApp).evaluate().isEmpty ? null : container();
@@ -192,6 +200,8 @@ extension AppTester on WidgetTester {
           engineDeviceProvider.overrideWithValue(device ?? testDevice),
           if (postHog != null) statisticsTargetProvider.overrideWithValue(FakePostHog.target),
           classicsProvider.overrideWithValue(classics.choose),
+          pictureChannelProvider.overrideWithValue(pictures),
+          lostPhotoProvider.overrideWithValue(() async => null),
           puzzleReaderProvider.overrideWithValue((query) async => choosePuzzles(query)),
           puzzleCounterProvider.overrideWithValue((query) async => countPuzzles(query)),
           splitBookProvider.overrideWithValue((bytes) async => splitBook(bytes)),
@@ -311,6 +321,8 @@ class FakeClipboard {
         case 'Clipboard.getData':
           timesRead++;
           return text == null ? null : {'text': text};
+        case 'Clipboard.hasStrings':
+          return {'value': text != null};
         case 'Clipboard.setData':
           text = (call.arguments as Map)['text'] as String;
       }
