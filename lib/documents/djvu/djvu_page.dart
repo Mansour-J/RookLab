@@ -60,12 +60,12 @@ final class DjvuPage {
     DjvuPalette? palette,
   }) : _background = background == null ? null : _Layer(background, info),
        _foreground = foreground == null ? null : _Layer(foreground, info),
-       _mask = mask?.flatten(),
-       _inks = mask != null && palette != null ? _Inks(mask, palette) : null {
-    if (_mask case final mask? when mask.width != info.width || mask.height != info.height) {
-      throw _damaged;
-    }
-  }
+       _mask = mask == null ? null : _flatten(mask, info),
+       _inks = mask != null && palette != null ? _Inks(mask, palette) : null;
+
+  /// The ink says itself how large it is. Nothing is reserved for it before that is known to be right.
+  static Shape _flatten(Jb2Image mask, DjvuInfo info) =>
+      mask.width == info.width && mask.height == info.height ? mask.flatten() : throw _damaged;
 
   final DjvuInfo info;
   final _Layer? _background;

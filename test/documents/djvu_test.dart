@@ -243,7 +243,7 @@ void main() {
     }
   });
 
-  test('draws page after page, each with many letters of its own', () {
+  test('draws page after page, each with very many letters', () {
     final random = math.Random(4);
     List<Shape> letters() => [
       for (var i = 0; i < 40; i++)
@@ -258,7 +258,7 @@ void main() {
       parts.add((id: 'shapes$page', chunks: [djvuChunk('Djbz', shared.finish())]));
       final writer = Jb2Writer(300, 400, shared: own);
       final sheet = List.generate(400, (_) => List.filled(300, '.'));
-      for (var i = 0; i < 150; i++) {
+      for (var i = 0; i < 1000; i++) {
         final number = random.nextInt(own.length);
         final (left, top) = (random.nextInt(270), random.nextInt(370));
         writer.printAgain(number, left: left, top: top, isNewLine: random.nextInt(5) == 0);
@@ -586,6 +586,12 @@ void main() {
       for (final (width, height) in [(262142, 262142), (17000, 17000), (0, 262142), (262142, 0)]) {
         final ink = (Jb2Writer(5, 5)..comment('x')).finishInShape(width, height);
         await ends([djvuInfo(5, 5), djvuChunk('Sjbz', ink)]);
+      }
+    });
+
+    test('has ink for a page that is larger than any', () async {
+      for (final (width, height) in [(262142, 262142), (262142, 5), (5, 262142)]) {
+        await ends([djvuInfo(5, 5), _inkChunk(Jb2Writer(width, height))]);
       }
     });
 
