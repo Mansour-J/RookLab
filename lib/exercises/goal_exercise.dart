@@ -80,9 +80,10 @@ class _GoalExerciseState extends ConsumerState<GoalExercise> {
   bool _isFinished = false;
 
   /// From which chances on the goal is reached, and below which it is out of reach. In between, there is still something
-  /// to play for. A win begins at about two and a half pawns, and somebody who is a pawn behind can still hold.
+  /// to play for. A win begins at about two and a half pawns, and is gone when nobody is better. Somebody who is a pawn
+  /// behind can still hold.
   static ({double reached, double lost}) _limitsOf(GoalAim aim) => switch (aim) {
-    GoalAim.mate || GoalAim.win => (reached: 0.7, lost: 0.5),
+    GoalAim.mate || GoalAim.win => (reached: 0.7, lost: 0.51),
     GoalAim.hold => (reached: 0.38, lost: 0.2),
   };
 

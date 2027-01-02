@@ -5040,5 +5040,224 @@
         "type": "int"
       }
     }
-  }
+  },
+  "studiesIntro": "Keep positions and lines, and learn them",
+  "studiesEmpty": "Here you keep what you want to learn: a position, an opening, an ending, or a game. Begin with something new, or keep what is on the board.",
+  "studyInbox": "Not in a folder",
+  "studyNew": "New",
+  "studyFromStart": "From the starting position",
+  "studyFromText": "From a position or a game",
+  "studyFromFile": "From files with many games",
+  "studyNewFolder": "New folder",
+  "studyRenameFolder": "Rename",
+  "studyFolderName": "Name of the folder",
+  "studyFolder": "Folder",
+  "studyNoFolder": "No folder",
+  "studyName": "Name",
+  "studyTags": "Tags",
+  "studyTagsHelp": "With commas between them",
+  "studySearch": "Search by name or tag",
+  "studyNothingFound": "Nothing found.",
+  "studySort": "Order",
+  "studySortOpened": "Opened last",
+  "studySortNewest": "Newest first",
+  "studySortName": "By name",
+  "studyOpen": "Open",
+  "studyOptions": "Name, folder and cards",
+  "studyMove": "Move",
+  "studyMoveTo": "Move to",
+  "studyDelete": "Delete",
+  "studiesDeleted": "{count, plural, one{1 study is deleted} other{{count} studies are deleted}}",
+  "@studiesDeleted": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyFolderDeleted": "The folder is deleted, with all that was in it",
+  "studyTrain": "Train",
+  "studyNewCards": "{count} new",
+  "@studyNewCards": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyKnows": "All learned for now",
+  "studyKeep": "Keep as a study",
+  "studyKeepMany": "Keep {count} studies",
+  "@studyKeepMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyKept": "{count, plural, one{Kept in Studies} other{{count} studies kept}}",
+  "@studyKept": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyShow": "Show",
+  "studyCardsTitle": "What do you want to learn?",
+  "studyCardsNone": "Nothing, only keep it",
+  "studyCardsOpening": "Your move in each position",
+  "studyCardsOpeningHelp": "For openings. Each position comes back on its own.",
+  "studyCardsLines": "Every line to its end",
+  "studyCardsLinesHelp": "For combinations. Each line comes back on its own.",
+  "studyCardsOneLine": "One line, chosen by chance",
+  "studyCardsOneLineHelp": "The same, but with only one line each time.",
+  "studyCardsGoal": "To reach a goal against the computer",
+  "studyCardsGoalHelp": "For endings, and for positions that you should win.",
+  "studyAimMate": "Checkmate",
+  "studyAimWin": "Be winning",
+  "studyAimHold": "Hold",
+  "studyGoalMoves": "{count, plural, =1{1 move} other{{count} moves}}",
+  "@studyGoalMoves": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studySide": "Your side",
+  "studyProgress": "How well you know it",
+  "studyRestart": "Learn it anew",
+  "studyRestarted": "Everything is new again",
+  "studyNoCards": "There is nothing to ask yet. Add moves for your side on the board.",
+  "studySelect": "Select",
+  "studySelected": "{count} selected",
+  "@studySelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyGone": "This study is not there any more.",
+  "studyBack": "Back to Studies",
+  "studyBackToFolder": "Back to {name}",
+  "@studyBackToFolder": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "studyImported": "{count, plural, one{1 study added} other{{count} studies added}}",
+  "@studyImported": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyImportedFirst": "The first {count} games were added. There are more in the file.",
+  "@studyImportedFirst": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyNotRead": "There is no game in the file.",
+  "studyMoves": "{count, plural, =0{No moves yet} one{1 move} other{{count} moves}}",
+  "@studyMoves": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyTrainingDone": "Done for now",
+  "studyIn": "{count, plural, =0{Empty} one{1 study} other{{count} studies}}",
+  "@studyIn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyOnBoard": "Your changes are kept in this study",
+  "studySolution": "Work out the solution",
+  "studySolutionHelp": "The engine plays the best moves for the side to move, and adds them here.",
+  "studySolutionDepth": "How exact",
+  "studySolutionQuick": "Quick",
+  "studySolutionNormal": "Normal",
+  "studySolutionExact": "Exact",
+  "studySolutionStart": "Begin",
+  "studySolutionWorking": "{count, plural, =0{Looking at the first position…} =1{1 position looked at} other{{count} positions looked at}}",
+  "@studySolutionWorking": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studySolutionStop": "Stop, and keep what is there",
+  "studySolutionNothing": "There is nothing to work out here.",
+  "studyAddReplies": "{count, plural, =1{Add the answer that people play} other{Add {count} answers that people play}}",
+  "@studyAddReplies": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyNextGap": "Next without your answer: {moves}",
+  "@studyNextGap": {
+    "placeholders": {
+      "moves": {
+        "type": "String"
+      }
+    }
+  },
+  "studyNoGaps": "You have an answer to everything that is played often",
+  "studySolutionAnswers": "Answers that are followed",
+  "studySolutionLength": "Moves",
+  "studyAddTags": "Add tags",
+  "studyGames": "In your games",
+  "studyGamesNone": "None of your games has left it.",
+  "studyGamesOwn": "You played {move} instead of {expected}",
+  "@studyGamesOwn": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      },
+      "expected": {
+        "type": "String"
+      }
+    }
+  },
+  "studyGamesOther": "{move} was played, and you have no answer",
+  "@studyGamesOther": {
+    "placeholders": {
+      "move": {
+        "type": "String"
+      }
+    }
+  },
+  "studyGamesAfter": "After {moves}",
+  "@studyGamesAfter": {
+    "placeholders": {
+      "moves": {
+        "type": "String"
+      }
+    }
+  },
+  "studyGamesCount": "{count, plural, =1{1 game} other{{count} games}}",
+  "@studyGamesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "studyOpenIt": "Open the study",
+  "studyPrint": "Print"
 }

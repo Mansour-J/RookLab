@@ -144,6 +144,21 @@ class Studies extends Notifier<List<Study>> {
     return study.id;
   }
 
+  /// Keeps several [studies] with the same [folder], [tags] and [cards].
+  List<String> addAll(
+    Iterable<({String name, Game game, Side side})> studies, {
+    String? folder,
+    Set<String> tags = const {},
+    CardKind? cards,
+  }) => ref
+      .read(databaseProvider)
+      .inTransaction(
+        () => [
+          for (final (:name, :game, :side) in studies)
+            add(name: name, game: game, side: side, folder: folder, tags: tags, cards: cards),
+        ],
+      );
+
   /// Keeps what [change] makes of the study. Returns how to take that back.
   void Function() change(String id, Study Function(Study study) change) {
     final study = find(id);

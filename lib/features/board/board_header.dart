@@ -237,6 +237,7 @@ class _Menu extends ConsumerWidget {
         BoardCommand.marks,
         BoardCommand.findGames,
       ],
+      [if (ref.watch(boardStudyProvider) == null) BoardCommand.keepStudy, BoardCommand.solution],
       [BoardCommand.copyGame, BoardCommand.copyPosition, BoardCommand.sheet],
       [BoardCommand.annotate, if (hasActions) BoardCommand.draw],
       [BoardCommand.makeMainLine, BoardCommand.delete],

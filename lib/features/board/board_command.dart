@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/annotations.dart';
 import 'package:rooklab/chess/chess960.dart';
 import 'package:rooklab/chess/game.dart';
+import 'package:rooklab/chess/game_status.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/design/hold_button.dart';
 import 'package:rooklab/design/page_keys.dart';
@@ -17,6 +18,7 @@ import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/board_location.dart';
 import 'package:rooklab/features/board/board_threat.dart';
 import 'package:rooklab/features/board/note_dialog.dart';
+import 'package:rooklab/features/board/solution_dialog.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/analyse_game.dart';
 import 'package:rooklab/library/choose_games.dart';
@@ -24,9 +26,12 @@ import 'package:rooklab/library/find_games.dart';
 import 'package:rooklab/marks/mark.dart';
 import 'package:rooklab/marks/mark_settings.dart';
 import 'package:rooklab/notation/copy_text.dart';
+import 'package:rooklab/notation/game_title.dart';
 import 'package:rooklab/notation/load_dialog.dart';
 import 'package:rooklab/notation/page_shortcuts.dart';
 import 'package:rooklab/sheets/open_sheet.dart';
+import 'package:rooklab/studies/keep_studies.dart';
+import 'package:rooklab/studies/open_study.dart';
 
 /// Everything that can be done on the Board screen, besides moving pieces. The buttons, the menu and
 /// the keyboard all go through here.
@@ -64,6 +69,8 @@ enum BoardCommand {
   annotate([SingleActivator(LogicalKeyboardKey.keyM, control: true, includeRepeats: false)]),
   draw([SingleActivator(LogicalKeyboardKey.keyD, control: true, includeRepeats: false)]),
   findGames([]),
+  keepStudy([SingleActivator(LogicalKeyboardKey.keyS, control: true, includeRepeats: false)]),
+  solution([]),
   sheet([]),
   makeMainLine([]),
   delete([]),
@@ -127,6 +134,8 @@ enum BoardCommand {
     annotate => Icons.edit_note,
     draw => Icons.draw_outlined,
     findGames => Icons.manage_search,
+    keepStudy => Icons.bookmark_add_outlined,
+    solution => Icons.lightbulb_outline,
     sheet => Icons.print_outlined,
     makeMainLine => Icons.vertical_align_top,
     delete => Icons.delete_outline,
@@ -160,6 +169,8 @@ enum BoardCommand {
     annotate => l10n.annotate,
     draw => l10n.drawOnBoard,
     findGames => l10n.findInGames,
+    keepStudy => l10n.studyKeep,
+    solution => l10n.studySolution,
     sheet => l10n.sheetOfPosition,
     makeMainLine => l10n.makeMainLine,
     delete => l10n.deleteMoves,
@@ -183,6 +194,7 @@ enum BoardCommand {
     newGame => !state.isNewGame,
     makeMainLine => !state.game.isMainLine,
     analyse => state.game.start.children.isNotEmpty,
+    solution => state.game.status is GameOngoing,
     _ => true,
   };
 
@@ -252,6 +264,22 @@ enum BoardCommand {
         controller.take(isDrawing ? null : CommentShapeColor.green);
       case findGames:
         ref.read(findGamesProvider)(ref.read(boardControllerProvider).game.position);
+      case keepStudy:
+        // A study keeps everything by itself.
+        if (ref.read(boardStudyProvider) case final study?) {
+          ref.read(openStudyPageProvider)(study.id);
+          return;
+        }
+        final BoardState(:game, :orientation) = ref.read(boardControllerProvider);
+        final ids = await ref.read(askToKeepProvider)([
+          (name: game.tags.players ?? '', game: game.toStart(), side: orientation),
+        ]);
+        if (ids.isNotEmpty) controller.keepIn(ids.single);
+      case solution:
+        final game = ref.read(boardControllerProvider).game;
+        final solved = await showSolutionDialog(context, game);
+        // The user may have gone on in the meantime, but the dialog was in front of everything.
+        if (solved != null) controller.extend(solved);
       case sheet:
         final game = ref.read(boardControllerProvider).game;
         ref.read(openSheetProvider)([
