@@ -2,6 +2,7 @@ import 'dart:io' show FileSystemException;
 
 import 'package:dartchess/dartchess.dart' show Position, Side;
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,8 +12,11 @@ import 'package:rooklab/documents/diagrams.dart';
 import 'package:rooklab/documents/document.dart';
 import 'package:rooklab/documents/text_document.dart';
 import 'package:rooklab/features/board/board_controller.dart';
+import 'package:rooklab/features/board/board_header.dart';
 import 'package:rooklab/features/books/book_settings.dart';
 import 'package:rooklab/features/books/diagram_frame.dart';
+import 'package:rooklab/features/books/diagram_panel.dart';
+import 'package:rooklab/features/books/document_tile.dart';
 import 'package:rooklab/features/books/printed_page.dart';
 import 'package:rooklab/features/books/printed_pages.dart';
 import 'package:rooklab/features/books/text_pages.dart';
@@ -644,6 +648,50 @@ void main() {
       await tester.tapAndSettle(find.byTooltip(RegExp('^More: Page')));
       await tester.tapAndSettle(find.text('Show it in the book'));
       expect(find.byType(PrintedPages).hitTestable(), findsOneWidget);
+    });
+
+    _test('no words above a board beside a page are shortened', (tester) async {
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final books = {
+        for (final (index, fen) in [
+          _opposition,
+          // White has more of everything.
+          'rn2k3/8/8/8/8/8/PP6/RNBQK2R w - - 0 1',
+        ].indexed)
+          'book$index.pdf': FakeBook(
+            title: 'Book $index',
+            boards: {
+              1: [printedBoard(fen, area: const Rect.fromLTWH(0.3, 0.1, 0.4, 0.27))],
+            },
+          ),
+      };
+      for (final screen in [Screens.tablet, Screens.phoneSideways, Screens.smallPhone]) {
+        for (final textSize in [1.0, 1.3, 2.0]) {
+          tester.platformDispatcher.textScaleFactorTestValue = textSize;
+          for (final MapEntry(key: name, value: book) in books.entries) {
+            await _start(tester, {name: book}, screen: screen);
+            await tester.tapAndSettle(find.text('Add a book'));
+            final id = FakeLibrary.idOf(name);
+            await tester.openAt(documentLocation(id, page: 1, diagram: 1));
+            final header = find.byType(BoardHeader);
+            expect(header, findsOneWidget, reason: '$name, $screen, $textSize');
+            final lines = tester.renderObjectList<RenderParagraph>(
+              find.descendant(of: find.byType(DiagramPanel), matching: find.byType(RichText)),
+            );
+            expect(
+              [
+                for (final line in lines)
+                  if (line.didExceedMaxLines) line.text.toPlainText(),
+              ],
+              isEmpty,
+              reason: '$name, $screen, $textSize',
+            );
+            if (screen == Screens.tablet && textSize == 1) {
+              expect(tester.getSize(find.text('White to move')).height, lessThan(30));
+            }
+          }
+        }
+      }
     });
 
     _test('the board gets another size with the handle', (tester) async {
