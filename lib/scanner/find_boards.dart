@@ -12,7 +12,7 @@ import 'package:rooklab/scanner/picture.dart';
 typedef FindBoards = Future<List<FoundBoard>> Function(Picture picture);
 
 /// Goes up by one whenever the eyes have learnt something, so that what older ones saw can be looked at again.
-const eyesVersion = 1;
+const eyesVersion = 2;
 
 /// The eyes open with the first picture, and then stay open. They look at one picture after the other.
 final findBoardsProvider = Provider<FindBoards>((ref) {
