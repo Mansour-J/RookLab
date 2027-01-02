@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/chess960.dart';
 import 'package:rooklab/chess/game.dart';
-import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/chessboard/play_from.dart';
 import 'package:rooklab/design/notice.dart';
 import 'package:rooklab/design/page_frame.dart';
@@ -14,7 +13,7 @@ import 'package:rooklab/design/selection_feedback.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/board_location.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
-import 'package:rooklab/notation/game_text_words.dart';
+import 'package:rooklab/setup/check_draft.dart';
 import 'package:rooklab/setup/position_draft.dart';
 import 'package:rooklab/setup/setup_board.dart';
 import 'package:rooklab/setup/setup_options.dart';
@@ -48,14 +47,7 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    Position? position;
-    String? problem;
-    try {
-      position = _draft.finish();
-    } on GameTextException catch (exception) {
-      problem = exception.explain(l10n);
-    }
-
+    final (:position, :problem) = _draft.check(l10n);
     final board = SetupBoard(
       draft: _draft,
       orientation: _orientation,
@@ -68,10 +60,10 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
       problem: problem,
       onTool: _choose,
       onChange: _change,
-      onOpen: position == null ? null : () => _open(position!),
+      onOpen: position == null ? null : () => _open(position),
       onPlay: position == null || !position.hasSomeLegalMoves
           ? null
-          : () => ref.read(playFromProvider)(position!, position.turn),
+          : () => ref.read(playFromProvider)(position, position.turn),
     );
 
     return PageFrame(

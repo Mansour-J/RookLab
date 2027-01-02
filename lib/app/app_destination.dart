@@ -26,6 +26,7 @@ import 'package:rooklab/features/openings/repertoires_screen.dart';
 import 'package:rooklab/features/openings/train_repertoire_screen.dart';
 import 'package:rooklab/features/play/play_options.dart';
 import 'package:rooklab/features/play/play_screen.dart';
+import 'package:rooklab/features/scan/scan_screen.dart';
 import 'package:rooklab/features/settings/board_gallery.dart';
 import 'package:rooklab/features/settings/engine_options.dart';
 import 'package:rooklab/features/settings/marks_introduction.dart';
@@ -326,6 +327,7 @@ enum AppDestination {
       _report(),
     ],
     training => [
+      GoRoute(path: 'scan', builder: (_, _) => const ScanScreen()),
       GoRoute(path: 'puzzles', builder: (_, _) => const PuzzleScreen()),
       GoRoute(path: 'streak', builder: (_, _) => const StreakScreen()),
       GoRoute(path: 'storm', builder: (_, _) => const StormScreen()),

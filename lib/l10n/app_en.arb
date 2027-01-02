@@ -1,5 +1,70 @@
 {
   "@@locale": "en",
+  "scanTitle": "Scan a board",
+  "scanIntro": "RookLab finds the boards in a picture, and reads what is on them. The picture stays on this device.",
+  "scanTileText": "From a photo or a screenshot",
+  "scanTakePhoto": "Take a photo",
+  "scanTakePhotoText": "Of a book, a newspaper or a screen",
+  "scanChoosePicture": "Choose a picture",
+  "scanChoosePictureText": "From your photos and screenshots",
+  "scanChooseFileText": "PNG, JPEG, WebP, GIF or BMP",
+  "scanPaste": "Paste a picture",
+  "scanPasteText": "Such as a screenshot",
+  "scanScreen": "Scan the screen",
+  "scanScreenText": "A website, a video or another program behind this window",
+  "scanDropHint": "You can also drop a picture on this window.",
+  "scanScreenshotHint": "To scan what is on the screen, take a screenshot and paste it here.",
+  "scanShareHint": "In other apps, you can also share a picture or a screenshot with RookLab.",
+  "scanLooking": "Looking for boards",
+  "scanNothingToPaste": "There is no picture on the clipboard.",
+  "scanNotAPicture": "This is not a picture that RookLab can read.",
+  "scanNoCamera": "RookLab cannot open the camera.",
+  "scanScreenFailed": "The screen could not be read. Take a screenshot and paste it here.",
+  "scanChoose": "Choose a board",
+  "scanBoardOf": "Board {number} of {total}",
+  "@scanBoardOf": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "scanNothingFound": "No board was found. Draw a box around one, or set the position up yourself.",
+  "scanBoxHint": "Draw a box around the board. If it is at an angle, pull the corners of the box to those of the board.",
+  "scanBox": "Mark the board",
+  "scanScreenNumber": "Screen {number}",
+  "@scanScreenNumber": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "scanReadBox": "Read this board",
+  "scanNothingInBox": "Nothing could be read there. Choose a piece below, and tap the squares where it is.",
+  "scanByHand": "Set it up yourself",
+  "scanAnotherPart": "Mark another board",
+  "scanCheck": "Check the position",
+  "scanCompare": "Compare it with the picture. To correct it, drag a piece, or choose one below and tap a square.",
+  "scanUnsure": "{count, plural, =1{This square is} other{These squares are}} not certain: {squares}. Compare {count, plural, =1{it} other{them}} with the picture.",
+  "@scanUnsure": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "squares": {
+        "type": "String"
+      }
+    }
+  },
+  "scanWhiteAtBottom": "White at the bottom",
+  "scanBlackAtBottom": "Black at the bottom",
+  "scanWholePicture": "Show the whole picture",
+  "scanUse": "Use this position",
+  "scanStudyName": "Scanned position",
   "sheetSolutions": "Solutions",
   "sheetTitle": "Sheet with exercises",
   "sheetMake": "Make a sheet with exercises",
