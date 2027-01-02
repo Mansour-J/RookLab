@@ -1381,32 +1381,27 @@ Future<void> onEveryUpdate(
   await show('available');
   await tester.tapAndSettle(find.text('Show everything'));
   await show('available, with everything that is new');
-  updates.download();
+  updates.update();
   await tester.pump();
   site.arriving.add(List.filled(10 << 20, 0));
   await show('arriving');
-  updates.cancel();
   unawaited(site.arriving.close());
-  await letStreamsEnd();
+  await show('only a part has arrived');
 
   web.pages
     ..clear()
     ..addAll(releasePages('10.20.30'));
   installer.preparing = Completer();
   await updates.check('1.0.0');
-  updates.download();
+  updates.update();
   await tester.pump();
   site.arriving.add([1, 2, 3]);
   unawaited(site.arriving.close());
   await show('preparing');
   installer.preparing.complete();
-  await show('ready');
-  final button = find.text(installer.restarts ? 'Restart to update' : 'Install');
-  await tester.tap(button);
-  await show('restarting');
-  installer.installing.completeError(const UpdateException(UpdateProblem.broken));
-  await tester.pumpAndSettle();
-  await show('broken');
+  await show('installing');
+  installer.installing.complete(false);
+  await show('ready, but not wanted');
   for (final problem in UpdateProblem.values) {
     installer.installing = Completer();
     unawaited(updates.install());
@@ -1428,10 +1423,8 @@ Future<void> onUpdatePrompt(
     updateInstaller: FakeInstaller(),
     internet: FakeWeb()..pages.addAll(releasePages('10.20.30', notes: releaseNotes * 5)),
   );
-  expect(find.text('Stay on the old version'), findsOneWidget);
+  expect(find.text('Update to the Latest Version to Continue'), findsOneWidget);
   await check('there is a new version');
-  await tester.tapAndSettle(find.text('Update for free'));
-  await check('update, pointed at');
 }
 
 /// Starts the app when it can count what is used, and visits the settings for that.

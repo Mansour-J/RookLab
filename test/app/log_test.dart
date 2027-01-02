@@ -174,15 +174,13 @@ void main() {
     final updates = tester.container().read(updatesProvider.notifier);
     web.pages.addAll(releasePages('99.0.0'));
     await updates.check('1.0.0');
-    updates.download();
+    updates.update();
     await tester.pumpAndSettle();
     site.arriving.add([1]);
     await tester.pumpAndSettle();
+    installer.installing.complete(true);
     site.arriving.add([2, 3]);
     await site.arriving.close();
-    await tester.pumpAndSettle();
-    installer.installing.complete(true);
-    await updates.install();
     await tester.pumpAndSettle();
     expect((await readLog(tester)).where((line) => line.contains('a new version')), [
       'info a new version of the app {step: asked}',

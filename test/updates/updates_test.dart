@@ -73,22 +73,23 @@ void main() {
     return reached.future.whenComplete(listening.close);
   }
 
-  Future<void> download() async {
+  Future<void> update() async {
     await updates().check('1.0.0');
-    updates().download();
+    updates().update();
   }
 
   test('a package that has arrived before is not downloaded again', () async {
     installer.place.writeAsBytesSync([1, 2, 3]);
-    await download();
+    await update();
     await reach<UpdateReady>();
+    await pumpEventQueue();
     expect(fetched, isEmpty);
-    expect(installer.asked, ['prepare 10.0.0']);
+    expect(installer.asked, ['prepare 10.0.0', 'install']);
   });
 
   test('another file in its place is replaced, even if it is as large', () async {
     installer.place.writeAsBytesSync([1, 2, 4]);
-    await download();
+    await update();
     await reach<UpdateReady>();
     expect(fetched, hasLength(1));
     expect(installer.place.readAsBytesSync(), [1, 2, 3]);
@@ -100,26 +101,26 @@ void main() {
   ]) {
     test('says so if $name, and can try again', () async {
       installer.placeProblem = exception;
-      await download();
+      await update();
       expect((await reach<UpdateFailed>()).problem, problem);
       installer
         ..placeProblem = null
         ..packageProblem = exception;
-      updates().download();
+      updates().update();
       await reach<UpdateArriving>();
       expect((await reach<UpdateFailed>()).problem, problem);
       installer.packageProblem = null;
-      updates().download();
+      updates().update();
       await reach<UpdateReady>();
     });
   }
 
   test('nothing is installed if the app has a reason to stay open', () async {
-    await download();
-    await reach<UpdateReady>();
     final observer = _StaysOpen();
     WidgetsBinding.instance.addObserver(observer);
-    await updates().install();
+    await update();
+    await reach<UpdateReady>();
+    await pumpEventQueue();
     WidgetsBinding.instance.removeObserver(observer);
     expect(installer.asked, isNot(contains('install')));
     expect((container.read(updatesProvider) as UpdateReady).isInstalling, isFalse);

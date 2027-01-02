@@ -245,20 +245,27 @@ they were printed. The files are in a release of their own, which must stay, and
 ## Updates
 
 ```
-UpdatePrompt       looks when the app starts, and tells the user         app
-UpdateSection      what the user sees                                    features/settings
+UpdatePrompt       looks when the app starts, and locks it               app
+UpdateSteps        what the user sees                                    features/settings
 Updates            what is known, and the next step                      updates
 AppRelease         what GitHub says, and what of it is believed          updates
 UpdateInstaller    one for each kind of system                           updates
 ```
 
-When the app starts, `UpdatePrompt` asks GitHub whether there is a new version, in the background. If there is
-one, a dialog says so. Whoever wants it is led to the button in the settings, which blinks. Whoever does not is
-asked again at the next start. If there is no answer, for example without the internet, nobody hears of it.
-There is no dialog if a store has installed the app, or in a build of one's own. The package for Google Play
-does not ask at all.
+**A new version is not a choice.** When the app starts, `UpdatePrompt` asks GitHub whether there is one, in the
+background. If there is, a dialog is in front of everything until it is installed, and nothing closes it. One
+press on its button gets the new version and installs it. Nothing is downloaded before that.
 
-**Nothing else happens unless the user presses a button**: not the download, and not the installation.
+Some are let in without it, because they could never get past the dialog:
+
+- without the internet, or if GitHub does not answer, nobody knows of a new version
+- if a store has installed the app, it may not have the new version yet
+- if the release has no package for the device, and in a build of one's own
+
+The package for Google Play does not ask at all, because Google Play does not allow an app to replace itself.
+
+So a release that does not start locks everybody out until there is a better one. Without the internet, the app
+still opens.
 
 What is downloaded comes over HTTPS from the releases of this repository. If the answer names a file anywhere
 else, the whole answer is refused. The size and the SHA-256 have to be those in `SHA256SUMS`, and those that

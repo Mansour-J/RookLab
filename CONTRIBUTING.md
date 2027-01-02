@@ -98,7 +98,9 @@ again, as [tool/film/README.md](tool/film/README.md) explains. It also says how 
 3. Describe the changes in [CHANGELOG.md](CHANGELOG.md).
 4. See that the website still tells the truth.
 5. Commit, push, and wait until CI is green.
-6. Tag the commit and push the tag: `git tag -a v0.1.0 -m "RookLab 0.1.0" && git push origin v0.1.0`.
+6. Start the packages of that commit, which CI keeps for a week. Everybody has to install the new version, so one
+   that does not start locks them all out.
+7. Tag the commit and push the tag: `git tag -a v0.1.0 -m "RookLab 0.1.0" && git push origin v0.1.0`.
    CI builds everything again and publishes it with the text from the changelog.
 
 CI signs the Android app with the key in the secrets of the repository, `ROOKLAB_KEYSTORE_BASE64` and

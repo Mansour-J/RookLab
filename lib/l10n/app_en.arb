@@ -2870,21 +2870,20 @@
   "skipWasNotUsed": "Not used",
   "updates": "Updates",
   "checkForUpdates": "Check for updates",
-  "aboutUpdates": "The app asks GitHub for a new version when it starts, and when you press the button. It installs nothing by itself.",
-  "newVersionTitle": "There is a new version, for free",
-  "newVersionText": "RookLab {version} is available. You have {installed}. Your games and settings stay as they are.",
-  "@newVersionText": {
+  "aboutUpdates": "The app asks GitHub for a new version when it starts, and when you press the button. A new version has to be installed before you can go on.",
+  "updateRequired": "Update to the Latest Version to Continue",
+  "updateForFree": "Update for Free",
+  "aboutNewVersion": "You have {installed}. The new version is a download of {size} MB.",
+  "@aboutNewVersion": {
     "placeholders": {
-      "version": {
+      "installed": {
         "type": "String"
       },
-      "installed": {
+      "size": {
         "type": "String"
       }
     }
   },
-  "updateForFree": "Update for free",
-  "stayOnOldVersion": "Stay on the old version",
   "installedVersion": "RookLab {version} is installed",
   "@installedVersion": {
     "placeholders": {
@@ -2912,7 +2911,6 @@
   },
   "whatIsNew": "What is new",
   "showEverything": "Show everything",
-  "update": "Update",
   "updateArriving": "Downloading version {version}",
   "@updateArriving": {
     "placeholders": {
@@ -2921,7 +2919,6 @@
       }
     }
   },
-  "cancelUpdate": "Cancel the update",
   "updatePreparing": "Checking the new version",
   "updateReady": "Version {version} is ready",
   "@updateReady": {

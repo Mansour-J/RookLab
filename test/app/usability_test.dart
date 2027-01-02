@@ -14,7 +14,6 @@ final _known = RegExp(
     // Going back, closing, searching, and what else there is.
     'Back( to .*)?', 'Close',
     'Cancel', 'Search.*', 'Clear.*', 'More(: .*)?', 'Stop (drawing|practising|training|thinking)',
-    'Cancel the update',
     'Undo', 'Redo',
     // The arrows, for moves, mistakes, games and pages.
     '(Previous|Next) .*', 'To the (start|end)',
