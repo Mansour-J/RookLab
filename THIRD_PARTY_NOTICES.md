@@ -56,7 +56,8 @@ Apache-2.0 licence. The app contains it as a library that was built by
 [pdfium-binaries](https://github.com/bblanchon/pdfium-binaries) (Android, Linux, Windows) or
 [pdfium-xcframework](https://github.com/espresso3389/pdfium-xcframework) (iOS, macOS). In it are parts of Abseil, AGG,
 dragonbox, fast_float, FreeType, HarfBuzz, Highway, ICU, libjpeg-turbo, libpng, Little CMS, LLVM, OpenJPEG, simdutf and
-zlib, which are all under licences that go with the GPL. Their texts are in the folder `licenses` of each
+zlib, and for Android also of Catapult, cpu_features and libunwind, which are all under licences that go with the GPL.
+Their texts are in `tool/pdfium/LICENSE.txt` and in the app, as the one for Android has them in its
 [release](https://github.com/bblanchon/pdfium-binaries/releases/tag/chromium%2F8125).
 
 ## Maia

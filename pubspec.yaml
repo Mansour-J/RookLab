@@ -77,6 +77,7 @@ flutter:
     - assets/maia/LICENSE.txt
     - tool/stockfish/LICENSE.txt
     - tool/classics_reference/LICENSE.txt
+    - tool/pdfium/LICENSE.txt
   fonts:
     - family: AtkinsonHyperlegibleNext
       fonts:

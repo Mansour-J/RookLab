@@ -1,4 +1,5 @@
 // Guards the promise that RookLab credits everything it ships, and says what of it is not free.
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -138,6 +139,25 @@ void main() {
     final credits = File('third_party/chessground/NOTICES').readAsStringSync();
     for (final licence in Directory('tool/licences').listSync().whereType<File>()) {
       expect(credits, contains(licence.readAsStringSync().trimRight()), reason: licence.path);
+    }
+  });
+
+  test('the licences of PDFium and of what is in it are in the app', () async {
+    // A new version of the package can bring another PDFium: then put the texts of its release in this file.
+    expect(
+      File('pubspec.lock').readAsStringSync(),
+      matches(r'  pdfium_dart:\n(    .*\n)*    version: "0\.4\.3"\n'),
+    );
+    expect(notices, contains('/releases/tag/chromium%2F8125)'));
+    final texts = File('tool/pdfium/LICENSE.txt').readAsStringSync().split('\n${'-' * 80}\n');
+    final names = {
+      for (final text in texts) text.split('\n').first.replaceFirst(', in PDFium', ''),
+    };
+    expect(names, containsAll(['PDFium', 'pdfium-binaries', 'FreeType', 'ICU', 'Abseil', 'zlib']));
+    final packed = await rootBundle.load('NOTICES.Z');
+    final inApp = utf8.decode(gzip.decode(Uint8List.sublistView(packed)));
+    for (final text in texts) {
+      expect(inApp, contains(text.trimRight()), reason: text.split('\n').first);
     }
   });
 
