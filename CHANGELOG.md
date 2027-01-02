@@ -27,7 +27,6 @@ What has changed in each release, for the people who use RookLab. The format fol
   one tap. It also says where your own games have left it
 - **Sheets with exercises**: studies, puzzles, games and PGN files become a PDF to print, with one to twelve diagrams on a
   page, lines to write on, and the solutions at the end
-
 - When something goes wrong in RookLab, or it crashes, it tells its maker what kind of error that was and where in the
   code, so that it can be repaired sooner. Never the text of the error, your name or your games. "Count what I use" in
   the settings switches that off too, and the [privacy policy](https://rooklab.mansour.co.nz/privacy.html#statistics) says
