@@ -155,6 +155,9 @@ void main() {
       ]) {
         await tester.show(readGame(text).game);
         await tester.chooseFromMenu('Keep as a study');
+        // The names of the openings were read in real time, so waiting for them takes some too.
+        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+        await tester.pumpAndSettle();
         expect(find.widgetWithText(TextField, name), findsOneWidget);
         await tester.tapAndSettle(find.text('Cancel'));
       }
