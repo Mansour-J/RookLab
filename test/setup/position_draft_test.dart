@@ -1,9 +1,9 @@
 import 'package:dartchess/dartchess.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rooklab/chess/game_text.dart';
-import 'package:rooklab/features/board/position_draft.dart';
+import 'package:rooklab/setup/position_draft.dart';
 
-import '../../support/chess.dart';
+import '../support/chess.dart';
 
 void main() {
   test('stays the same when nothing is changed', () {

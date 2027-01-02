@@ -4,7 +4,7 @@ import 'package:rooklab/design/pointer.dart';
 
 /// Something that can be done on a page with the keyboard.
 final class PageKey {
-  const PageKey(this.keys, this.label, this.onPressed);
+  const PageKey(this.keys, this.label, this.onPressed, {this.worksWhileTyping = false});
 
   /// The first is the one to tell people about.
   final List<SingleActivator> keys;
@@ -14,6 +14,9 @@ final class PageKey {
 
   /// Null if there is nothing to do at the moment.
   final VoidCallback? onPressed;
+
+  /// Whether it means nothing in a field for text, so that it does the same there.
+  final bool worksWhileTyping;
 
   /// Does what the first of the [keys] for [event] does. Returns whether there is one.
   static bool press(List<PageKey> keys, KeyEvent event) {
@@ -71,10 +74,14 @@ class _PageKeysState extends State<PageKeys> {
       widget.onShowKeys();
       return KeyEventResult.handled;
     }
-    if (PageKeys.isTyping) return KeyEventResult.ignored;
-    // Enter presses the button that the user went to with Tab.
-    final isForButton = event.logicalKey == LogicalKeyboardKey.enter && !_focus.hasPrimaryFocus;
-    return !isForButton && PageKey.press(widget.keys, event)
+    final keys = PageKeys.isTyping
+        ? widget.keys.where((key) => key.worksWhileTyping).toList()
+        : widget.keys;
+    // These press the button that the user went to with Tab.
+    final isForButton =
+        {LogicalKeyboardKey.enter, LogicalKeyboardKey.space}.contains(event.logicalKey) &&
+        !_focus.hasPrimaryFocus;
+    return !isForButton && PageKey.press(keys, event)
         ? KeyEventResult.handled
         : KeyEventResult.ignored;
   }

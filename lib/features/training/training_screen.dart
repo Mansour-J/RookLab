@@ -10,8 +10,10 @@ import 'package:rooklab/features/training/own_games_words.dart';
 import 'package:rooklab/features/training/set_words.dart';
 import 'package:rooklab/features/training/today_card.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/pictures/scan_page.dart';
 import 'package:rooklab/storage/run_table.dart';
 import 'package:rooklab/storage/training_table.dart';
+import 'package:rooklab/studies/studies.dart';
 import 'package:rooklab/training/due.dart';
 import 'package:rooklab/training/runs.dart';
 import 'package:rooklab/training/saved_repertoires.dart';
@@ -130,6 +132,7 @@ class _Entries extends ConsumerWidget {
     final due = ref.watch(dueProvider);
     final runs = ref.watch(runsProvider);
     final mistakes = due.whereType<DueMistake>().length;
+    final studies = ref.watch(studiesProvider.select((all) => all.length));
     final traps = state.reviews(TrainingKind.trap).where((it) => it.level > 0).length;
 
     /// What waits is more important than what there is to say otherwise.
@@ -217,6 +220,23 @@ class _Entries extends ConsumerWidget {
         l10n.trapsTitle,
         dueOr(due.whereType<DueTrap>().length, () => l10n.trapsKnown(traps, Trap.values.length)),
         '/training/traps',
+      ),
+      entry(
+        Icons.collections_bookmark_outlined,
+        Accent.green,
+        l10n.studies,
+        dueOr(
+          due.whereType<DueStudy>().length,
+          () => studies > 0 ? l10n.studyIn(studies) : l10n.studiesIntro,
+        ),
+        '/training/studies',
+      ),
+      entry(
+        Icons.document_scanner_outlined,
+        Accent.blue,
+        l10n.scanTitle,
+        l10n.scanTileText,
+        scanLocation,
       ),
       entry(
         Icons.show_chart,

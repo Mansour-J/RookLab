@@ -251,9 +251,9 @@ void main() {
       await tester.tapAndSettle(find.byTooltip('More'));
       final items = find.byType(MenuItemButton);
       expect(tester.widgetList<MenuItemButton>(items).every((it) => it.enabled), isTrue);
-      expect(items, findsNWidgets(11));
+      expect(items, findsNWidgets(14));
       // One between each two groups, and none for the one that is empty.
-      expect(find.byType(Divider), findsNWidgets(3));
+      expect(find.byType(Divider), findsNWidgets(4));
       const later = ['New game', 'Analyse this game', 'Delete from this move on'];
       for (final label in later) {
         expect(find.widgetWithText(MenuItemButton, label), findsNothing);
@@ -266,7 +266,7 @@ void main() {
         expect(find.widgetWithText(MenuItemButton, label), findsOneWidget);
       }
       expect(find.text('Make this the main line'), findsNothing);
-      expect(items, findsNWidgets(14));
+      expect(items, findsNWidgets(17));
     });
   });
 

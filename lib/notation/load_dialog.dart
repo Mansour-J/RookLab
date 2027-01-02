@@ -14,7 +14,8 @@ import 'package:rooklab/notation/game_title.dart';
 ///
 /// If [paste] is true, this starts with what is on the clipboard. The [title], the [explanation] and the
 /// [action] say what the game is for. If it is of no use for that, [problemIn] says why. [chooseFiles] lets the user
-/// choose files and returns what is in them.
+/// choose files and returns what is in them. With [pictures], a picture can take the place of a text, and then this
+/// returns null too.
 Future<Game?> showLoadDialog(
   BuildContext context, {
   bool paste = false,
@@ -23,6 +24,7 @@ Future<Game?> showLoadDialog(
   String? action,
   String? Function(Game game)? problemIn,
   Future<List<String>> Function()? chooseFiles,
+  PictureWays? pictures,
 }) => showDialog<Game>(
   context: context,
   builder: (context) => _LoadDialog(
@@ -32,8 +34,12 @@ Future<Game?> showLoadDialog(
     action: action,
     problemIn: problemIn,
     chooseFiles: chooseFiles,
+    pictures: pictures,
   ),
 );
+
+/// Leads to the page for pictures, or opens the one on the clipboard and returns whether there is one.
+typedef PictureWays = ({VoidCallback scan, Future<bool> Function() paste});
 
 class _LoadDialog extends StatefulWidget {
   const _LoadDialog({
@@ -43,6 +49,7 @@ class _LoadDialog extends StatefulWidget {
     required this.action,
     required this.problemIn,
     required this.chooseFiles,
+    required this.pictures,
   });
 
   final bool paste;
@@ -51,6 +58,7 @@ class _LoadDialog extends StatefulWidget {
   final String? action;
   final String? Function(Game game)? problemIn;
   final Future<List<String>> Function()? chooseFiles;
+  final PictureWays? pictures;
 
   @override
   State<_LoadDialog> createState() => _LoadDialogState();
@@ -86,6 +94,11 @@ class _LoadDialogState extends State<_LoadDialog> {
     }
     if (!mounted) return;
     if (text == null || text.trim().isEmpty) {
+      if (await widget.pictures?.paste() ?? false) {
+        if (mounted) Navigator.pop(context);
+        return;
+      }
+      if (!mounted) return;
       _show(problem: AppLocalizations.of(context).nothingToPaste);
     } else {
       _text.text = text;
@@ -183,6 +196,15 @@ class _LoadDialogState extends State<_LoadDialog> {
                       onPressed: _chooseFiles,
                       icon: const Icon(Icons.file_open_outlined),
                       label: Text(l10n.chooseFiles),
+                    ),
+                  if (widget.pictures case (:final scan, paste: _))
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(context);
+                        scan();
+                      },
+                      icon: const Icon(Icons.document_scanner_outlined),
+                      label: Text(l10n.scanTitle),
                     ),
                 ],
               ),

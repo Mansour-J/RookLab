@@ -7,6 +7,7 @@ import 'package:rooklab/storage/backup.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/new_id.dart';
 import 'package:rooklab/storage/study_table.dart';
+import 'package:rooklab/studies/study_cards.dart';
 
 /// A position or a game that the user keeps, with everything they have added to it.
 final class Study {
@@ -18,6 +19,8 @@ final class Study {
     required this.addedAt,
     this.folder,
     this.tags = const {},
+    this.cards,
+    this.goal = const StudyGoal(GoalAim.win),
     this.openedAt,
   }) : _pgn = null;
 
@@ -27,6 +30,8 @@ final class Study {
       name = row.name,
       side = Side.values.byName(row.side),
       tags = Set.unmodifiable(row.tags.split('\n').where((tag) => tag.isNotEmpty)),
+      cards = CardKind.values.asNameMap()[row.cards],
+      goal = StudyGoal.parse(row.goal),
       addedAt = row.addedAt,
       openedAt = row.openedAt,
       _game = null,
@@ -41,6 +46,12 @@ final class Study {
   /// The side that the user studies. It is at the bottom of the board.
   final Side side;
   final Set<String> tags;
+
+  /// What is asked when it is trained. Null if it is not trained.
+  final CardKind? cards;
+
+  /// Only used for cards of the kind [CardKind.goal].
+  final StudyGoal goal;
   final DateTime addedAt;
   final DateTime? openedAt;
 
@@ -58,6 +69,8 @@ final class Study {
     Side? side,
     Game? game,
     Set<String>? tags,
+    CardKind? Function()? cards,
+    StudyGoal? goal,
     DateTime? openedAt,
   }) => Study(
     id: id,
@@ -66,6 +79,8 @@ final class Study {
     side: side ?? this.side,
     game: game ?? this.game,
     tags: tags ?? this.tags,
+    cards: cards == null ? this.cards : cards(),
+    goal: goal ?? this.goal,
     addedAt: addedAt,
     openedAt: openedAt ?? this.openedAt,
   );
@@ -77,8 +92,8 @@ final class Study {
     side: side.name,
     pgn: pgn,
     tags: tags.join('\n'),
-    cards: null,
-    goal: null,
+    cards: cards?.name,
+    goal: goal.write(),
     addedAt: addedAt,
     openedAt: openedAt,
   );
@@ -113,6 +128,7 @@ class Studies extends Notifier<List<Study>> {
     required Side side,
     String? folder,
     Set<String> tags = const {},
+    CardKind? cards,
   }) {
     final study = Study(
       id: newId(),
@@ -121,15 +137,34 @@ class Studies extends Notifier<List<Study>> {
       side: side,
       folder: folder,
       tags: tags,
+      cards: cards,
       addedAt: clock.now(),
     );
     _save(study);
     return study.id;
   }
 
-  /// Keeps what [change] makes of the study.
-  void change(String id, Study Function(Study study) change) {
-    if (find(id) case final study?) _save(change(study));
+  /// Keeps several [studies] with the same [folder], [tags] and [cards].
+  List<String> addAll(
+    Iterable<({String name, Game game, Side side})> studies, {
+    String? folder,
+    Set<String> tags = const {},
+    CardKind? cards,
+  }) => ref
+      .read(databaseProvider)
+      .inTransaction(
+        () => [
+          for (final (:name, :game, :side) in studies)
+            add(name: name, game: game, side: side, folder: folder, tags: tags, cards: cards),
+        ],
+      );
+
+  /// Keeps what [change] makes of the study. Returns how to take that back.
+  void Function() change(String id, Study Function(Study study) change) {
+    final study = find(id);
+    if (study == null) return () {};
+    _save(change(study));
+    return () => _save(study);
   }
 
   /// Returns how to bring it back.

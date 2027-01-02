@@ -1,11 +1,14 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/design/window_size.dart';
+import 'package:rooklab/features/board/board_header.dart';
 import 'package:rooklab/features/board/board_location.dart';
 import 'package:rooklab/features/board/board_menu.dart';
+import 'package:rooklab/features/board/board_panel.dart';
 import 'package:rooklab/features/books/book_reader_screen.dart';
 import 'package:rooklab/features/books/book_screen.dart';
 import 'package:rooklab/features/books/books_screen.dart';
+import 'package:rooklab/features/books/document_screen.dart';
 import 'package:rooklab/features/games/games_screen.dart';
 import 'package:rooklab/features/games/group_location.dart';
 import 'package:rooklab/features/games/own_games_screen.dart';
@@ -23,12 +26,16 @@ import 'package:rooklab/features/openings/repertoires_screen.dart';
 import 'package:rooklab/features/openings/train_repertoire_screen.dart';
 import 'package:rooklab/features/play/play_options.dart';
 import 'package:rooklab/features/play/play_screen.dart';
+import 'package:rooklab/features/scan/scan_screen.dart';
 import 'package:rooklab/features/settings/board_gallery.dart';
 import 'package:rooklab/features/settings/engine_options.dart';
 import 'package:rooklab/features/settings/marks_introduction.dart';
 import 'package:rooklab/features/settings/marks_screen.dart';
 import 'package:rooklab/features/settings/settings_part.dart';
 import 'package:rooklab/features/settings/settings_screen.dart';
+import 'package:rooklab/features/studies/studies_screen.dart';
+import 'package:rooklab/features/studies/study_screen.dart';
+import 'package:rooklab/features/studies/train_studies_screen.dart';
 import 'package:rooklab/features/training/mistakes_card.dart';
 import 'package:rooklab/features/training/new_set_screen.dart';
 import 'package:rooklab/features/training/own_games_progress.dart';
@@ -99,6 +106,16 @@ enum AppDestination {
     books => const BooksScreen(boardMenu: BoardMenu()),
     settings => _settings(null),
   };
+
+  static Widget _boardBeside({required Widget top, required VoidCallback onClose}) => BoardPanel(
+    header: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        top,
+        BoardHeader(onBack: onClose, isBeside: true),
+      ],
+    ),
+  );
 
   /// What is pointed out on boards. It is below every page that leads there, so that going back leads to
   /// where the user was.
@@ -310,6 +327,7 @@ enum AppDestination {
       _report(),
     ],
     training => [
+      GoRoute(path: 'scan', builder: (_, _) => const ScanScreen()),
       GoRoute(path: 'puzzles', builder: (_, _) => const PuzzleScreen()),
       GoRoute(path: 'streak', builder: (_, _) => const StreakScreen()),
       GoRoute(path: 'storm', builder: (_, _) => const StormScreen()),
@@ -471,6 +489,33 @@ enum AppDestination {
         ],
       ),
       GoRoute(
+        path: 'studies',
+        builder: (_, _) => const StudiesScreen(),
+        routes: [
+          GoRoute(
+            path: 'folder/:folder',
+            builder: (_, state) => StudiesScreen(
+              // Another folder is another page, with a search of its own.
+              key: ValueKey(state.uri.path),
+              folder: state.pathParameters['folder'],
+            ),
+          ),
+          GoRoute(
+            path: 'study/:study',
+            builder: (_, state) =>
+                StudyScreen(state.pathParameters['study']!, key: ValueKey(state.uri.path)),
+          ),
+          GoRoute(
+            path: 'train',
+            builder: (_, state) => TrainStudiesScreen(
+              key: ValueKey(state.uri),
+              studies: state.uri.queryParameters['studies']?.split(' '),
+              folder: state.uri.queryParameters['folder'],
+            ),
+          ),
+        ],
+      ),
+      GoRoute(
         path: 'progress',
         builder: (_, _) => const ProgressScreen(),
         routes: [
@@ -489,6 +534,19 @@ enum AppDestination {
       ),
     ],
     books => [
+      // Before the books that are PGN files, whose identifiers could be anything.
+      GoRoute(
+        path: 'document/:id',
+        builder: (_, state) {
+          final asked = state.uri.queryParameters;
+          return DocumentScreen(
+            state.pathParameters['id']!,
+            page: int.tryParse(asked['page'] ?? ''),
+            diagram: int.tryParse(asked['diagram'] ?? ''),
+            board: _boardBeside,
+          );
+        },
+      ),
       GoRoute(
         path: ':id',
         builder: (_, state) => BookScreen(state.pathParameters['id']!),

@@ -7,6 +7,7 @@ import 'package:rooklab/design/folding_line.dart';
 import 'package:rooklab/design/messages.dart';
 import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/design/two_columns.dart';
+import 'package:rooklab/features/training/puzzles_on_paper.dart';
 import 'package:rooklab/features/training/reviewed_puzzles.dart';
 import 'package:rooklab/features/training/set_parts.dart';
 import 'package:rooklab/features/training/set_words.dart';
@@ -14,6 +15,7 @@ import 'package:rooklab/features/training/spaced_charts.dart';
 import 'package:rooklab/features/training/spaced_words.dart';
 import 'package:rooklab/features/training/training_page.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/sheets/open_sheet.dart';
 import 'package:rooklab/storage/spaced_table.dart';
 import 'package:rooklab/training/spaced_repetition.dart';
 import 'package:rooklab/training/spaced_statistics.dart';
@@ -85,6 +87,13 @@ class _SpacedSetScreenState extends ConsumerState<SpacedSetScreen> {
             icon: Icons.tune,
             label: l10n.setOptions,
             onPressed: () => context.go('${spacedSetLocation(set.id)}/options'),
+          ),
+          (
+            icon: Icons.print_outlined,
+            label: l10n.sheetMake,
+            onPressed: () => ref.read(openSheetProvider)([
+              for (final SpacedPuzzle(:puzzle) in set.puzzles) puzzle.start().onPaper(),
+            ], title: set.name),
           ),
           (icon: Icons.delete_outline, label: l10n.deleteSet, onPressed: () => _delete(set)),
         ]),

@@ -156,6 +156,7 @@ enum Area {
   openings,
   traps,
   ownPuzzles,
+  studies,
 
   /// There is a game against the computer.
   play,

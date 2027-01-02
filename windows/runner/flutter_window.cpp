@@ -26,6 +26,8 @@ bool FlutterWindow::OnCreate() {
   }
   RegisterPlugins(flutter_controller_->engine());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
+  pictures_ = std::make_unique<Pictures>(
+      flutter_controller_->engine()->messenger(), GetHandle());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
     this->Show();
@@ -40,6 +42,8 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  // Before the engine, which it talks to.
+  pictures_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -55,6 +59,10 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   if (message == WM_CLOSE || message == WM_EXITSIZEMOVE ||
       message == WM_ENDSESSION) {
     SavePlacement();
+  }
+  if (message == WM_DROPFILES && pictures_) {
+    pictures_->OnDrop(reinterpret_cast<HDROP>(wparam));
+    return 0;
   }
 
   // Give Flutter, including plugins, an opportunity to handle window messages.

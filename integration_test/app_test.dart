@@ -10,6 +10,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi' show Abi;
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:chessground/chessground.dart';
 import 'package:dartchess/dartchess.dart' hide File;
@@ -41,6 +42,8 @@ import 'package:rooklab/library/game_report.dart';
 import 'package:rooklab/library/report_kind.dart';
 import 'package:rooklab/maia/maia_player.dart';
 import 'package:rooklab/main.dart' as rooklab;
+import 'package:rooklab/pictures/picture_channel.dart';
+import 'package:rooklab/scanner/picture.dart';
 import 'package:rooklab/signals/signals.dart';
 import 'package:rooklab/signals/sound_player.dart';
 import 'package:rooklab/storage/backup.dart';
@@ -421,6 +424,29 @@ void main() {
       throwsA(isA<PlatformException>()),
     );
   }, skip: !Platform.isAndroid);
+
+  testWidgets('copies a picture, and pastes it', (tester) async {
+    const channel = PictureChannel();
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder)..drawColor(const Color(0xFF336699), BlendMode.src);
+    canvas.drawRect(const Rect.fromLTWH(0, 0, 5, 1), Paint()..color = const Color(0xFFFF8000));
+    final image = await recorder.endRecording().toImage(30, 20);
+    final png = (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
+
+    expect(await channel.copy(png), isTrue);
+    final pasted = await Picture.read((await channel.paste())!);
+    expect((pasted!.width, pasted.height), (30, 20));
+    expect(pasted.pixels.take(4), [0xFF, 0x80, 0, 0xFF]);
+    expect(pasted.pixels.skip(pasted.pixels.length - 4), [0x33, 0x66, 0x99, 0xFF]);
+
+    // Nothing was shared with the app.
+    expect(await channel.take(), isNull);
+  });
+
+  testWidgets('scans the screens', (tester) async {
+    final screens = await const PictureChannel().captureScreens();
+    expect(screens, isNotEmpty);
+  }, skip: !Platform.isWindows);
 
   testWidgets('the build credits everybody whose work is in it', (tester) async {
     // This is the file behind the licence page.

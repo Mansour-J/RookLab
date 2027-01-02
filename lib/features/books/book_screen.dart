@@ -1,13 +1,18 @@
+import 'package:dartchess/dartchess.dart' show Chess;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/design/as_button.dart';
 import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/features/books/book_shelf.dart';
 import 'package:rooklab/features/books/books_screen.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/notation/game_title.dart';
+import 'package:rooklab/sheets/open_sheet.dart';
+import 'package:rooklab/sheets/sheet.dart';
 import 'package:rooklab/storage/book_table.dart';
+import 'package:rooklab/storage/database.dart';
 
 /// The contents of a book: all its games, and what to go on with.
 class BookScreen extends ConsumerStatefulWidget {
@@ -49,6 +54,33 @@ class _BookScreenState extends ConsumerState<BookScreen> {
     ];
   }
 
+  /// A sheet with more would be a book itself.
+  static const _mostOnSheet = 500;
+
+  /// Makes a sheet of the positions among the games that are [shown].
+  void _makeSheet(BookRow book, List<BookGameRow> shown) {
+    final texts = BookTable(ref.read(databaseProvider)).readPositions(widget.id);
+    final entries = <SheetEntry>[];
+    for (final row in shown) {
+      if (entries.length == _mostOnSheet) break;
+      final text = texts[row.number];
+      if (text == null) continue;
+      try {
+        final game = readBookGame(text).game;
+        if (game.start.position != Chess.initial) entries.add((game: game.toStart(), title: null));
+      } on GameTextException {
+        // Nobody could solve that.
+      }
+    }
+    if (entries.isNotEmpty) {
+      ref.read(openSheetProvider)(entries, title: book.title);
+      return;
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).sheetNoPositions)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -65,6 +97,25 @@ class _BookScreenState extends ConsumerState<BookScreen> {
         icon: const Icon(Icons.arrow_back),
       ),
       title: Text(book?.title ?? l10n.destinationBooks),
+      actions: [
+        if (book != null && shown.isNotEmpty)
+          MenuAnchor(
+            menuChildren: [
+              AsButton(
+                child: MenuItemButton(
+                  onPressed: () => _makeSheet(book, shown),
+                  leadingIcon: const Icon(Icons.print_outlined),
+                  child: Text(l10n.sheetMake),
+                ),
+              ),
+            ],
+            builder: (context, menu, _) => IconButton(
+              onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+              tooltip: l10n.moreActions,
+              icon: const Icon(Icons.more_vert),
+            ),
+          ),
+      ],
       body: book == null
           ? Center(child: Text(l10n.bookGone))
           : CustomScrollView(

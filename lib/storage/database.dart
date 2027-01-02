@@ -317,6 +317,7 @@ const _steps = [
     done_at INTEGER NOT NULL,
     PRIMARY KEY (study_id, card, done_at)
   ) STRICT, WITHOUT ROWID;
+  ALTER TABLE books ADD COLUMN is_pinned INTEGER NOT NULL DEFAULT 0;
   CREATE TABLE documents (
     id TEXT NOT NULL PRIMARY KEY,
     title TEXT NOT NULL,

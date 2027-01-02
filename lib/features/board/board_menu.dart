@@ -7,6 +7,11 @@ import 'package:rooklab/features/board/board_location.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/choose_games.dart';
 import 'package:rooklab/notation/load_dialog.dart';
+import 'package:rooklab/pictures/scan_page.dart';
+
+/// What the dialog that loads a game can do with pictures.
+PictureWays picturesFor(BuildContext context, WidgetRef ref) =>
+    (scan: () => context.go(scanLocation), paste: ref.read(openPastedPictureProvider));
 
 /// A button for the pages that lead to the board, with the ways to begin there. The app gives it to
 /// those pages, because they do not know this feature.
@@ -20,7 +25,11 @@ class BoardMenu extends ConsumerWidget {
     BoardController controller() => ref.read(boardControllerProvider.notifier);
 
     Future<void> load() async {
-      final game = await showLoadDialog(context, chooseFiles: ref.read(chooseGameTextsProvider));
+      final game = await showLoadDialog(
+        context,
+        chooseFiles: ref.read(chooseGameTextsProvider),
+        pictures: picturesFor(context, ref),
+      );
       if (game == null || !context.mounted) return;
       controller().load(game);
       context.go(boardLocation);
@@ -39,6 +48,7 @@ class BoardMenu extends ConsumerWidget {
             },
           ),
           (Icons.file_open_outlined, l10n.load, load),
+          (Icons.document_scanner_outlined, l10n.scanTitle, () => context.go(scanLocation)),
           (Icons.edit_outlined, l10n.editPosition, () => context.go(editorLocation)),
         ])
           AsButton(

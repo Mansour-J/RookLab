@@ -1,0 +1,203 @@
+// Renders the reader of books with pages, to look at. It has files of its own, because these pages take real time.
+//
+//     flutter test tool/reader_screenshots_test.dart
+//
+// The pictures go to build/screenshots. As in screenshots_test.dart, this checks nothing.
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:rooklab/app/router.dart';
+import 'package:rooklab/documents/documents.dart';
+import 'package:rooklab/features/books/diagram_frame.dart';
+import 'package:rooklab/features/books/printed_pages.dart';
+import 'package:rooklab/scanner/find_boards.dart';
+import 'package:rooklab/scanner/found_board.dart';
+import 'package:rooklab/scanner/picture.dart';
+import 'package:rooklab/storage/preferences.dart';
+
+import '../test/flutter_test_config.dart';
+import '../test/support/app.dart';
+import '../test/support/documents.dart';
+import '../test/support/fake_book.dart';
+import '../test/support/files.dart';
+import '../test/support/printed_boards.dart';
+
+const _positions = [
+  '8/8/4k3/8/4PK2/8/8/8 w - - 0 1',
+  '1K1k4/1P6/8/8/8/8/r7/2R5 w - - 0 1',
+  'r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 0 1',
+  '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1',
+];
+
+const _words = [
+  'The king is a strong piece in the ending, and it belongs in the middle of',
+  'the board. In the diagram below White to move cannot make progress by',
+  'pushing the pawn at once: the black king stands in front of it, and the',
+  'two kings look at each other. Whoever has to move must give way.',
+];
+
+/// Where the boards are on every page.
+const _areas = [Rect.fromLTWH(140, 170, 200, 200), Rect.fromLTWH(140, 460, 200, 200)];
+const _size = Size(480, 720);
+
+Future<Uint8List> _makeBook() async {
+  final boards = <PdfPicture>[
+    for (final (index, fen) in _positions.indexed)
+      (
+        area: _areas[index % 2],
+        width: 480,
+        height: 480,
+        pixels: await rgbOf(await drawPrintedBoard(fen)),
+      ),
+  ];
+  return makePdf(
+    [
+      for (var page = 1; page <= 24; page++)
+        pdfPage(
+          size: _size,
+          lines: [
+            if (page == 1)
+              (x: 110, y: 120, size: 28, text: 'Endings for everyone')
+            else
+              (x: 48, y: 50, size: 18, text: '$page. The opposition'),
+            for (final (index, line) in _words.indexed)
+              (x: 48, y: 80 + index * 18, size: 11.5, text: line),
+            for (final (index, line) in _words.indexed)
+              (x: 48, y: 390 + index * 16, size: 11.5, text: line),
+          ],
+          pictures: page == 1
+              ? [
+                  (
+                    area: const Rect.fromLTWH(110, 200, 260, 260),
+                    width: 480,
+                    height: 480,
+                    pixels: boards[2].pixels,
+                  ),
+                ]
+              : page.isEven
+              ? boards.sublist(0, 2)
+              : boards.sublist(2),
+        ),
+    ],
+    title: 'Endings for everyone',
+    chapters: [
+      for (var page = 2; page < 24; page += 3) ('Chapter ${page ~/ 3 + 1}: The opposition', page),
+    ],
+  );
+}
+
+/// Knows where the boards are, because the pages of this book are all alike.
+Future<List<FoundBoard>> _find(Picture picture) async {
+  // The first page has another board, which covers the place where others have words.
+  bool isInk(double x, double y) {
+    final at = ((y * picture.height).round() * picture.width + (x * picture.width).round()) * 4;
+    return picture.pixels[at] < 128;
+  }
+
+  final hasHigh = isInk(_areas[0].left / 480 + 0.0008, 300 / 720);
+  if (!hasHigh) return const [];
+  return [
+    for (final (index, area) in _areas.indexed)
+      (await FakeBook(
+            boards: {
+              0: [
+                printedBoard(
+                  _positions[index],
+                  area: Rect.fromLTRB(
+                    area.left / _size.width,
+                    area.top / _size.height,
+                    area.right / _size.width,
+                    area.bottom / _size.height,
+                  ),
+                  certainty: 0.9,
+                ),
+              ],
+            },
+          ).find(Picture(width: picture.width, height: picture.height, pixels: _noPage(picture))))
+          .single,
+  ];
+}
+
+Uint8List _noPage(Picture picture) => Uint8List(picture.width * picture.height * 4);
+
+void main() {
+  setUpAll(() => testExecutable(() {}));
+
+  for (final (screen, theme, isDark) in [
+    (Screens.phone, 'light', false),
+    (Screens.phone, 'dark', true),
+    (Screens.smallPhone, 'light', false),
+    (Screens.phoneSideways, 'light', false),
+    (Screens.tablet, 'light', false),
+    (Screens.desktop, 'light', false),
+    (Screens.desktop, 'dark', true),
+  ]) {
+    final prefix = 'reader-${screen.width.toInt()}x${screen.height.toInt()}-$theme';
+    testWidgets(prefix, (tester) async {
+      debugDisableShadows = false;
+      if (screen == Screens.desktop) debugDefaultTargetPlatformOverride = TargetPlatform.windows;
+      useTemporaryFolder();
+      storePreferences({
+        PreferenceKey.themeMode.storageKey: theme,
+        PreferenceKey.darkPages.storageKey: isDark ? 'on' : 'off',
+      });
+      await tester.startApp(
+        screen: screen,
+        onBoard: false,
+        overrides: [findBoardsProvider.overrideWithValue(_find)],
+      );
+      ProviderContainer container() =>
+          ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
+      final book = (await tester.runAsync(_makeBook))!;
+      final added = await tester.runAsync(
+        () => container().read(documentsProvider.notifier).add((
+          name: 'endings.pdf',
+          open: () => Stream.value(book),
+        )),
+      );
+      Future<void> settle() async {
+        for (var i = 0; i < 12; i++) {
+          await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 60)));
+          await tester.pump(const Duration(milliseconds: 130));
+        }
+      }
+
+      // Nothing settles here by itself while a file is opened.
+      Future<void> open(String location) async {
+        container().read(routerProvider).go(location);
+        await settle();
+      }
+
+      await open('/books');
+      await _save(tester, '$prefix-shelf');
+      await open('/books/document/${added!.id}?page=2');
+      await _save(tester, '$prefix-page');
+      if (screen.height < 500) {
+        await tester.drag(find.byType(PrintedPages), const Offset(0, -250));
+        await settle();
+      }
+      await tester.tap(find.byType(DiagramFrame).first);
+      await settle();
+      await _save(tester, '$prefix-board');
+      await open('/books');
+      debugDefaultTargetPlatformOverride = null;
+      debugDisableShadows = true;
+    });
+  }
+}
+
+Future<void> _save(WidgetTester tester, String name) => tester.runAsync(() async {
+  final screen = tester.binding.renderViews.single;
+  final image = await (screen.debugLayer! as OffsetLayer).toImage(screen.paintBounds);
+  final png = await image.toByteData(format: ui.ImageByteFormat.png);
+  image.dispose();
+  File('build/screenshots/$name.png')
+    ..parent.createSync(recursive: true)
+    ..writeAsBytesSync(png!.buffer.asUint8List());
+});

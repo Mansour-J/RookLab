@@ -19,11 +19,19 @@ class MainActivity : FlutterActivity() {
 
     private val updates = Updates(this)
     private val crashes = Crashes(this)
+    private val pictures = Pictures(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Before Flutter is loaded, because that can go wrong too.
         Crashes.watch(this)
         super.onCreate(savedInstanceState)
+        // When Android has closed the app in between, that was there before.
+        if (savedInstanceState == null) pictures.receive(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        pictures.receive(intent)
     }
 
     // On Android 15 and older, Flutter closes the app when the user goes back from the first screen.
@@ -44,6 +52,7 @@ class MainActivity : FlutterActivity() {
             }
         updates.listen(flutterEngine.dartExecutor.binaryMessenger)
         crashes.listen(flutterEngine.dartExecutor.binaryMessenger)
+        pictures.listen(flutterEngine.dartExecutor.binaryMessenger)
         // The other side is in lib/storage/files.dart.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.rooklab/files")
             .setMethodCallHandler { call, result ->
