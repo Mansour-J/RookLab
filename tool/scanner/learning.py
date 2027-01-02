@@ -17,6 +17,7 @@ from samples import FIND, Packs
 
 CELL = 8
 DEVICE = 'cuda' if torch.cuda.is_available() else 'cpu'
+LAYOUT = torch.contiguous_format if DEVICE == 'cuda' else torch.channels_last
 
 
 def fast():
@@ -27,7 +28,8 @@ def fast():
 def to_device(pack):
     data = {name: torch.from_numpy(array).to(DEVICE, non_blocking=True) for name, array in pack.items()}
     for name in ('find', 'straighten', 'read'):
-        data[name] = data[name].permute(0, 3, 1, 2).float()
+        # A processor is more than twice as fast if the colours of a pixel stay beside each other.
+        data[name] = data[name].permute(0, 3, 1, 2).float().contiguous(memory_format=LAYOUT)
     return data
 
 
@@ -179,7 +181,7 @@ def main():
     torch.manual_seed(options.seed)
     torch.backends.cudnn.benchmark = True
 
-    nets = {name: NETS[name]().to(DEVICE) for name in names}
+    nets = {name: NETS[name]().to(DEVICE, memory_format=LAYOUT) for name in names}
     smooth = {name: copy.deepcopy(net).eval() for name, net in nets.items()}
     groups = []
     for net in nets.values():

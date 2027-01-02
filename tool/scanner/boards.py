@@ -44,6 +44,7 @@ class Look:
     bent: list = field(default_factory=list)  # See [_bend].
     waves: list = field(default_factory=list)  # See [_wave].
     feet: list = field(default_factory=list)  # See [_put_on].
+    mirrored: set = field(default_factory=set)  # Those of the six kinds that look to the other side.
     thickness: int = 0
     # Colours for figures that are from a book: lines and inside of the white pieces, inside and lines of the black ones.
     paint: list = field(default_factory=list)
@@ -97,6 +98,14 @@ def choose_look(rng, art, printed, paper=(255, 255, 255), ink=(0, 0, 0)):
         look.waves = [[rng.gauss(0, strength) for _ in range(50)] for _ in range(6)]
     if (printed or painted) and rng.random() < 0.3:
         look.feet = [(rng.choice(sets), rng.choice([kind, rng.randrange(6)]), rng.uniform(0.55, 0.8)) for kind in range(6)]
+    if art.split == 'train':
+        # Only to learn from: what is measured stays the same, so that later networks can be compared with earlier ones.
+        if not look.feet and rng.random() < 0.3:
+            look.feet = [(rng.choices(sets, weights)[0], rng.choice([kind, rng.randrange(6)]), rng.uniform(0.5, 0.85)) for kind in range(6)]
+        if not mixed and rng.random() < 0.15:
+            look.pieces = [look.pieces[0] if rng.random() < 0.6 else rng.choices(sets, weights)[0] for _ in range(6)] * 2
+        if rng.random() < 0.2:
+            look.mirrored = {1} if rng.random() < 0.6 else {kind for kind in range(6) if rng.random() < 0.5}
     look.upper = rng.random() < 0.15
     if printed:
         look.scale = rng.uniform(0.75, 1.0)
@@ -278,6 +287,8 @@ def _piece(rng, art, look, kind, s, cache):
         if look.feet:
             other, foot, seam = look.feet[kind % 6]
             sprite = _put_on(sprite, art.sprite(other, kind // 6 * 6 + foot, figure), seam)
+        if kind % 6 in look.mirrored:
+            sprite = sprite.transpose(Image.FLIP_LEFT_RIGHT)
         if look.bent:
             sprite = _bend(sprite, *look.bent[kind % 6])
         if look.waves:
