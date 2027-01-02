@@ -66,12 +66,18 @@ Left out: boards of wood with real pieces. Chessvision cannot read them either.
 
 ### Pictures
 
-- [ ] Take a photo (Android, iOS)
-- [ ] Choose a picture (all systems)
-- [ ] Paste a picture, such as a screenshot, and drop one on the window (desktops)
-- [ ] Share a picture from another app to RookLab (Android), and open one with RookLab (iOS, macOS)
-- [ ] Scan the screen: a website, a video or another program (Windows; where a system does not allow it, paste does the same)
+- [x] Take a photo: Android
+- [ ] Take a photo: iOS
+- [x] Choose a picture: Android, Windows, Linux
+- [ ] Choose a picture: iOS, macOS
+- [x] Paste a picture, such as a screenshot: all systems, and on the desktops also what another program has copied
+- [x] Drop a picture on the window: Windows, Linux
+- [ ] Drop a picture on the window: macOS
+- [x] Share a picture from another app to RookLab (Android), and open one with RookLab (macOS)
+- [ ] Open a picture with RookLab: iOS
+- [x] Scan the screen: a website, a video or another program (Windows; where a system does not allow it, paste does the same)
 - [x] Choose among several boards, or draw a box around one
+- [x] Keep several boards of a picture as studies at once
 - [x] Correct what was found: pieces, whose turn, which side is at the bottom, castling. Squares that are not sure are marked
 - [x] The picture stays beside the board while correcting
 - [x] Open it on the board, play it against the computer, or keep it as a study. Later ones are in the inbox
@@ -82,6 +88,15 @@ Left out: boards of wood with real pieces. Chessvision cannot read them either.
       without the names of the players, lines to write on, solutions at the end, and a text at the top and the bottom
 - [x] The same from studies and their folders
 - [x] Leads from the board, the first page, and the dialog that loads a game
+
+`integration_test/pictures.dart` shows the first ones on the real systems, in CI run 53281311679. Nobody has tried these yet,
+because they need a real device and somebody who holds it:
+
+1. iPhone or iPad: take a photo of a diagram, choose a picture from the photos, and open one from Files with RookLab.
+2. Mac: drop a picture from the Finder on the window, choose one, and save a backup as a file.
+3. Android phone: a photo of a page in a real book. The camera of the emulator never sees a board.
+4. Windows: scan the screen with two screens of different scale, and a video in a browser.
+5. Linux with Wayland: drop a picture from the file manager. CI has only X11.
 
 ### Reader
 

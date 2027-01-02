@@ -1287,7 +1287,8 @@ anything, so it hands on what it gets without looking at it, and the app says so
 
 `integration_test/pictures.dart` tries all of this on the real systems. What another program or the user does there comes from
 `tool/android_user.py` on an emulator of Android, from `tool/drop_file.py` on Linux, and from the system itself on Windows and
-macOS. That opens windows and moves the mouse, so it only happens with `--dart-define=ALONE=true`, as in CI.
+macOS. That opens windows and moves the mouse, so it only happens with `--dart-define=ALONE=true`, as in CI. On Windows the
+test also keeps what RookLab and Windows itself take of the screen in `build/screens`, and CI offers both when it fails.
 
 ### The runners remember the window
 
