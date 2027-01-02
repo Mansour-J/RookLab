@@ -2,9 +2,6 @@ import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// The address of the page that finds boards in pictures.
-const scanLocation = '/training/scan';
-
 /// The content of a file that came from elsewhere, until the page looks at it.
 final arrivedPictureProvider = NotifierProvider<ArrivedPicture, Uint8List?>(ArrivedPicture.new);
 

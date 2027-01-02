@@ -10,6 +10,7 @@ import 'package:rooklab/features/training/own_games_words.dart';
 import 'package:rooklab/features/training/set_words.dart';
 import 'package:rooklab/features/training/today_card.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/pictures/scan_page.dart';
 import 'package:rooklab/storage/run_table.dart';
 import 'package:rooklab/storage/training_table.dart';
 import 'package:rooklab/studies/studies.dart';
@@ -236,6 +237,13 @@ class _Entries extends ConsumerWidget {
         l10n.progressTitle,
         state.daysInARow > 0 ? l10n.daysInARowCount(state.daysInARow) : l10n.progressIntro,
         '/training/progress',
+      ),
+      entry(
+        Icons.document_scanner_outlined,
+        Accent.blue,
+        l10n.scanTitle,
+        l10n.scanTileText,
+        scanLocation,
       ),
     ];
 
