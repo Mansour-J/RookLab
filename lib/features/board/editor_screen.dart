@@ -7,45 +7,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/chess960.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
-import 'package:rooklab/chessboard/board_appearance.dart';
-import 'package:rooklab/chessboard/editor_board.dart';
 import 'package:rooklab/chessboard/play_from.dart';
-import 'package:rooklab/design/choice_bar.dart';
 import 'package:rooklab/design/notice.dart';
 import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/design/selection_feedback.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/board_location.dart';
-import 'package:rooklab/features/board/position_draft.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/notation/game_text_words.dart';
-import 'package:rooklab/notation/position_words.dart';
-
-/// What a tap on a square does.
-sealed class _Tool {
-  const _Tool();
-}
-
-/// Pieces can be dragged.
-final class _Hand extends _Tool {
-  const _Hand();
-}
-
-final class _Eraser extends _Tool {
-  const _Eraser();
-}
-
-final class _Put extends _Tool {
-  const _Put(this.piece);
-
-  final Piece piece;
-
-  @override
-  bool operator ==(Object other) => other is _Put && other.piece == piece;
-
-  @override
-  int get hashCode => piece.hashCode;
-}
+import 'package:rooklab/setup/position_draft.dart';
+import 'package:rooklab/setup/setup_board.dart';
+import 'package:rooklab/setup/setup_options.dart';
+import 'package:rooklab/setup/setup_tool.dart';
 
 /// Sets up any position, to look at it or to play from it. Starts with the one on the board.
 class EditorScreen extends ConsumerStatefulWidget {
@@ -58,23 +31,12 @@ class EditorScreen extends ConsumerStatefulWidget {
 class _EditorScreenState extends ConsumerState<EditorScreen> {
   late var _draft = PositionDraft.of(ref.read(boardControllerProvider).game.position);
   late Side _orientation = ref.read(boardControllerProvider).orientation;
-  _Tool _tool = const _Hand();
+  SetupTool _tool = const HandTool();
 
   void _change(PositionDraft draft) => setState(() => _draft = draft);
 
-  void _paint(Square square) {
-    final piece = switch (_tool) {
-      _Put(:final piece) => piece,
-      _ => null,
-    };
-    // A stroke begins with a tap on the same square.
-    if (_draft.board.pieceAt(square) == piece) return;
-    _change(_draft.put(square, piece));
-    SelectionFeedback.give(context);
-  }
-
-  void _choose(_Tool tool) {
-    setState(() => _tool = tool == _tool ? const _Hand() : tool);
+  void _choose(SetupTool tool) {
+    setState(() => _tool = tool);
     SelectionFeedback.give(context);
   }
 
@@ -94,14 +56,11 @@ class _EditorScreenState extends ConsumerState<EditorScreen> {
       problem = exception.explain(l10n);
     }
 
-    final board = EditorBoard(
-      board: _draft.board,
+    final board = SetupBoard(
+      draft: _draft,
       orientation: _orientation,
-      semanticLabel: _draft.board.inWords(l10n),
-      onMove: (from, to) => _change(_draft.move(from, to)),
-      onRemove: (square) => _change(_draft.put(square, null)),
-      onDrop: (square, piece) => _change(_draft.put(square, piece)),
-      onPaint: _tool is _Hand ? null : _paint,
+      tool: _tool,
+      onChanged: _change,
     );
     final panel = _Panel(
       draft: _draft,
@@ -187,12 +146,12 @@ class _Panel extends StatelessWidget {
   });
 
   final PositionDraft draft;
-  final _Tool tool;
+  final SetupTool tool;
 
   /// Why the position cannot occur in chess.
   final String? problem;
 
-  final ValueChanged<_Tool> onTool;
+  final ValueChanged<SetupTool> onTool;
   final ValueChanged<PositionDraft> onChange;
   final VoidCallback? onOpen;
   final VoidCallback? onPlay;
@@ -200,60 +159,14 @@ class _Panel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final rooks = draft.castlingRooks;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (final (side, extra) in [(Side.white, const _Hand()), (Side.black, const _Eraser())])
-            Row(
-              children: [
-                Expanded(
-                  child: _ToolButton(extra, isChosen: tool == extra, onTool: onTool),
-                ),
-                for (final role in const [
-                  Role.king,
-                  Role.queen,
-                  Role.rook,
-                  Role.bishop,
-                  Role.knight,
-                  Role.pawn,
-                ])
-                  if (_Put(Piece(color: side, role: role)) case final put)
-                    Expanded(
-                      child: _ToolButton(put, isChosen: tool == put, onTool: onTool),
-                    ),
-              ],
-            ),
+          SetupTools(selected: tool, onSelected: onTool),
           const SizedBox(height: 12),
-          ChoiceBar<Side>(
-            choices: [
-              (value: Side.white, label: l10n.whiteToMove, icon: null),
-              (value: Side.black, label: l10n.blackToMove, icon: null),
-            ],
-            selected: draft.turn,
-            onSelected: (turn) => onChange(draft.withTurn(turn)),
-          ),
-          if (rooks.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final rook in rooks)
-                  _CastlingChip(
-                    side: rook.rank == Rank.first ? Side.white : Side.black,
-                    isKingside:
-                        rook >
-                        draft.board.kingOf(rook.rank == Rank.first ? Side.white : Side.black)!,
-                    isAllowed: draft.castling.has(rook),
-                    onChanged: (isAllowed) =>
-                        onChange(draft.withCastling(rook, isAllowed: isAllowed)),
-                  ),
-              ],
-            ),
-          ],
+          SetupOptions(draft: draft, onChanged: onChange),
           const SizedBox(height: 12),
           Wrap(
             spacing: 4,
@@ -290,91 +203,6 @@ class _Panel extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _ToolButton extends ConsumerWidget {
-  const _ToolButton(this.tool, {required this.isChosen, required this.onTool});
-
-  final _Tool tool;
-  final bool isChosen;
-  final ValueChanged<_Tool> onTool;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final colors = Theme.of(context).colorScheme;
-    final square = ref.watch(boardDesignProvider).scheme.lightSquare;
-    final tool = this.tool;
-    final name = switch (tool) {
-      _Hand() => l10n.movePieces,
-      _Eraser() => l10n.removePieces,
-      _Put(piece: Piece(:final color, :final role)) => l10n.pieceOfSide(color.name, role.name),
-    };
-    return Semantics(
-      button: true,
-      selected: isChosen,
-      label: name,
-      excludeSemantics: true,
-      onTap: () => onTool(tool),
-      child: Tooltip(
-        message: name,
-        child: Padding(
-          padding: const EdgeInsets.all(1),
-          child: InkWell(
-            borderRadius: const BorderRadius.all(Radius.circular(8)),
-            onTap: () => onTool(tool),
-            child: Ink(
-              height: 48,
-              decoration: BoxDecoration(
-                // Black pieces cannot be seen on a black screen, so they lie on a square of the board.
-                color: switch (tool) {
-                  _Put() => square,
-                  _ => isChosen ? colors.secondaryContainer : null,
-                },
-                border: isChosen ? Border.all(color: colors.primary, width: 3) : null,
-                borderRadius: const BorderRadius.all(Radius.circular(8)),
-              ),
-              child: Center(
-                child: switch (tool) {
-                  _Hand() => const Icon(Icons.pan_tool_outlined),
-                  _Eraser() => const Icon(Icons.backspace_outlined),
-                  _Put(:final piece) => EditorPiece(piece, size: 36),
-                },
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Whether a side may still castle to one side.
-class _CastlingChip extends StatelessWidget {
-  const _CastlingChip({
-    required this.side,
-    required this.isKingside,
-    required this.isAllowed,
-    required this.onChanged,
-  });
-
-  final Side side;
-  final bool isKingside;
-  final bool isAllowed;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return FilterChip(
-      label: Text(
-        l10n.castlingWith(side.name, isKingside ? 'O-O' : 'O-O-O'),
-        semanticsLabel: l10n.spokenCastlingRight(side.name, isKingside ? 'kingside' : 'queenside'),
-      ),
-      selected: isAllowed,
-      onSelected: onChanged,
     );
   }
 }

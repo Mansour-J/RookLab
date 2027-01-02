@@ -22,6 +22,7 @@ const _shared = {
   'own_puzzles',
   'pictures',
   'scanner',
+  'setup',
   'sheets',
   'signals',
   'statistics',
@@ -186,6 +187,18 @@ const _allowed = <String, Set<String>>{
     'design',
     'engine',
     'l10n',
+  },
+  // Somebody sets up a position, or corrects one.
+  'setup': {
+    'package:dartchess/',
+    'package:flutter/',
+    'package:flutter_riverpod/',
+    'package:material_ui/',
+    'chess',
+    'chessboard',
+    'design',
+    'l10n',
+    'notation',
   },
   'marks': {
     'package:dartchess/',
