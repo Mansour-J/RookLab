@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:clock/clock.dart';
 import 'package:dartchess/dartchess.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/bots/classics.dart';
 import 'package:rooklab/chess/chess960.dart';
@@ -636,12 +637,23 @@ class PlayController extends Notifier<PlayState?> {
       final move = await inTime(answer);
       await shortest;
       if (isNeeded() && move != null) _play(move);
-    } on Object catch (error) {
+    } on Object catch (error, stackTrace) {
       if (!isNeeded()) return;
       // Whoever does not want the download knows why nobody plays.
       if (error is! MissingDownload && error is! ImpossiblePosition) {
         final isMaia = opponent.download == Download.maia;
         _count((_) => Event.fail(isMaia ? Part.maia : Part.engine));
+        // The engine says by itself why it has broken down.
+        if (error is! EngineException) {
+          FlutterError.reportError(
+            FlutterErrorDetails(
+              exception: error,
+              stack: stackTrace,
+              library: 'RookLab',
+              context: ErrorDescription('while the computer was choosing a move'),
+            ),
+          );
+        }
       }
       _stop();
       this.state = this.state!.copyWith(hasFailed: true);

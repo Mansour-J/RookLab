@@ -24,8 +24,13 @@ final class ImpossiblePosition extends EngineException {
 
 /// A chess engine that thinks about one position at a time.
 class Engine {
-  Engine._(this._connection, {required this.isTrusted}) {
-    _connection.lines.listen(_onLine, onError: (_) => _onGone(), onDone: _onGone);
+  Engine._(this._connection, {required this.isTrusted, this._onFailure}) {
+    _connection.lines.listen(
+      _onLine,
+      onError: (Object error) =>
+          _onGone(error is EngineCrash ? ', with the code ${error.code}' : ''),
+      onDone: _onGone,
+    );
   }
 
   /// Starts an engine that uses this many [threads], and [memory] in megabytes to remember positions. It
@@ -33,14 +38,17 @@ class Engine {
   ///
   /// One that is not [isTrusted] only gets what it says it knows. It may also fall silent, or answer with moves
   /// that are not legal. That is then the same as if it had broken down.
+  ///
+  /// Once it has started, [onFailure] hears why it has broken down, whoever has asked it something by then.
   static Future<Engine> start(
     Future<EngineConnection> Function() connect, {
     required int threads,
     required int memory,
     String? tables,
     bool isTrusted = true,
+    void Function(EngineException reason)? onFailure,
   }) async {
-    final engine = Engine._(await connect(), isTrusted: isTrusted);
+    final engine = Engine._(await connect(), isTrusted: isTrusted, onFailure: onFailure);
     try {
       engine._connection.send('uci');
       await engine._answered('uciok', _patience);
@@ -71,6 +79,7 @@ class Engine {
   static const _patienceToStop = Duration(seconds: 5);
 
   final EngineConnection _connection;
+  final void Function(EngineException reason)? _onFailure;
 
   /// Whether it is known to behave, which Stockfish is.
   final bool isTrusted;
@@ -257,8 +266,8 @@ class Engine {
     if (!isTrusted) _deadline = Timer(time, otherwise);
   }
 
-  void _giveUp() {
-    _onGone();
+  void _giveUp([String why = '']) {
+    _onGone(why);
     unawaited(_connection.close());
   }
 
@@ -271,7 +280,7 @@ class Engine {
   void _onLine(String line) {
     if (isTrusted && line.startsWith('No such option')) {
       // Rather no engine than one that does something else than the user has chosen.
-      _giveUp();
+      _giveUp(', because it does not know an option');
     } else if (_expected case (:final text, :final completer)) {
       if (line.trim() == text) {
         _expected = null;
@@ -316,14 +325,20 @@ class Engine {
     isNonsense ? search.fail() : search.finish();
   }
 
-  void _onGone() {
+  /// It is gone, and [why] is how the sentence about that goes on.
+  void _onGone([String why = '']) {
     if (_isGone) return;
     _isGone = true;
     _deadline?.cancel();
-    _expected?.completer.completeError(const EngineException('It ended while starting'));
+    final reason = EngineException('It ended unexpectedly$why');
+    if (_expected case (text: _, :final completer)) {
+      completer.completeError(EngineException('It ended while starting$why'));
+    } else {
+      _onFailure?.call(reason);
+    }
     _expected = null;
     for (final search in {?_current, ?_next, ..._background}) {
-      search.fail();
+      search.fail(reason);
     }
     _current = _next = null;
     _background.clear();

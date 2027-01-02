@@ -52,8 +52,17 @@ enum UpdateProblem {
   /// The files could neither be replaced nor all be put back.
   broken,
 
-  /// The system did not install it.
+  /// The system did not install it, and does not say why.
   refused,
+
+  /// Something on the device forbids it, such as a rule of whoever manages it, or Play Protect.
+  blocked,
+
+  /// The app that is here is signed with another key, so it comes from somewhere else.
+  conflict,
+
+  /// It is not for this device.
+  incompatible,
 }
 
 class UpdateException implements Exception {

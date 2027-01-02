@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:rooklab/app/app.dart';
 import 'package:rooklab/app/connections.dart';
+import 'package:rooklab/app/error_log.dart';
 import 'package:rooklab/app/save_on_exit.dart';
 import 'package:rooklab/app/usage_observer.dart';
 import 'package:rooklab/chessboard/board_appearance.dart';
@@ -31,11 +32,14 @@ import 'package:sqlite3/sqlite3.dart';
 /// The app, with everything loaded that its first frame needs. Otherwise it would start in the wrong
 /// colours, without pieces, and with another game.
 ///
+/// The [errors] hear of whatever goes wrong, and of what has gone wrong already.
+///
 /// Tests pass their own [openText], [openGames], [connectToEngine], [getMaia], [openDownloads],
 /// [builtIn], [getText], [getBytes], [sendForm], [sendJson], [soundPlayer], [findFacts], [updateInstaller]
 /// and [overrides], because files, other programs, the internet, the loudspeaker and calculating in the
 /// background take real time, which stands still in a test.
 Future<Widget> loadApp({
+  ErrorLog? errors,
   Future<SavedText> Function(String name) openText = SavedText.open,
   Future<Database> Function() openGames = openDatabase,
   Future<EngineConnection> Function()? connectToEngine,
@@ -63,9 +67,11 @@ Future<Widget> loadApp({
     _open(openGames),
     openDownloads(),
   ).wait;
+  final log = errors ?? ErrorLog();
   final container = ProviderContainer(
-    observers: [UsageObserver()],
+    observers: [UsageObserver(log)],
     overrides: [
+      errorLogProvider.overrideWithValue(log),
       preferencesProvider.overrideWithValue(preferences),
       savedBoardProvider.overrideWithValue(board),
       savedPlayProvider.overrideWithValue(play),
@@ -114,7 +120,12 @@ Future<void> _tryUpdateStep(Future<void> Function() step) async {
     await step();
   } on Exception catch (error, stackTrace) {
     FlutterError.reportError(
-      FlutterErrorDetails(exception: error, stack: stackTrace, library: 'rooklab updates'),
+      FlutterErrorDetails(
+        exception: error,
+        stack: stackTrace,
+        library: ErrorLog.ourLibrary,
+        context: ErrorDescription('while putting a new version in place'),
+      ),
     );
   }
 }

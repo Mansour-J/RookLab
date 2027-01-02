@@ -4,9 +4,21 @@ import 'dart:io';
 
 import 'package:multistockfish/multistockfish.dart';
 
+/// A program that was an engine has ended by itself, and has said with this [code] that something was wrong. On
+/// Windows that is for example -1073741795 if the processor does not know one of its instructions.
+class EngineCrash implements Exception {
+  const EngineCrash(this.code);
+
+  final int code;
+
+  @override
+  String toString() => 'EngineCrash: $code';
+}
+
 /// A running engine that can be sent lines of text and answers with lines of text.
 abstract interface class EngineConnection {
-  /// What the engine says. Ends when the engine is gone. Can be listened to once.
+  /// What the engine says. Ends when the engine is gone, with an [EngineCrash] if it says why. Can be listened to
+  /// once.
   Stream<String> get lines;
 
   void send(String command);
@@ -66,9 +78,16 @@ class ProcessConnection implements EngineConnection {
   final Process _process;
 
   @override
-  late final lines = _process.stdout
-      .transform(const Utf8Decoder(allowMalformed: true))
-      .transform(const LineSplitter());
+  late final lines = _readLines();
+
+  Stream<String> _readLines() async* {
+    yield* _process.stdout
+        .transform(const Utf8Decoder(allowMalformed: true))
+        .transform(const LineSplitter());
+    // It may have stopped talking without having ended.
+    final code = await _process.exitCode.timeout(const Duration(seconds: 1), onTimeout: () => 0);
+    if (code != 0) throw EngineCrash(code);
+  }
 
   @override
   void send(String command) => _process.stdin.write('$command\n');

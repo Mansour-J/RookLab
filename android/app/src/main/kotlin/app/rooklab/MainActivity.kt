@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Rect
 import android.os.Build
+import android.os.Bundle
 import android.view.View
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -17,6 +18,13 @@ class MainActivity : FlutterActivity() {
     private var unsaved: Pair<ByteArray, MethodChannel.Result>? = null
 
     private val updates = Updates(this)
+    private val crashes = Crashes(this)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // Before Flutter is loaded, because that can go wrong too.
+        Crashes.watch(this)
+        super.onCreate(savedInstanceState)
+    }
 
     // On Android 15 and older, Flutter closes the app when the user goes back from the first screen.
     // Newer versions leave the app in the background, so do that.
@@ -35,6 +43,7 @@ class MainActivity : FlutterActivity() {
                 }
             }
         updates.listen(flutterEngine.dartExecutor.binaryMessenger)
+        crashes.listen(flutterEngine.dartExecutor.binaryMessenger)
         // The other side is in lib/storage/files.dart.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "app.rooklab/files")
             .setMethodCallHandler { call, result ->

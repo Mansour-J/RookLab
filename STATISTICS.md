@@ -13,7 +13,8 @@ not work. This page lists everything that can be sent, and the question that it 
   `lib/statistics/statistics.dart` is the only place that says what holds until somebody chooses.
 - **Never any content:** no names, accounts, games, positions, moves, notes, searches, names of files, links,
   addresses, messages, names of devices, or identifiers for advertising. `Event` has a constructor for everything that
-  can be counted, and none of them takes a text. Amounts are ranges, so that they fit many people.
+  can be counted, and none of them takes a text. Amounts are ranges, so that they fit many people. An
+  [error](#errors-and-crashes) is sent without its text, for the same reason.
 - **Nobody is known.** The identifier is a random number that is made at the first start. It belongs to one device, and
   is in no backup of RookLab or Android. PostHog is told to make no profile of a person and not to look up the place.
   *Discard client IP data* in the settings of the project has to stay on, so that it does not keep the address either.
@@ -145,12 +146,40 @@ These are all the values that there are.
 | `outcome` | `done`, `failed`, `cancelled`, `refused` | `refused`: they did not want it when RookLab asked |
 | `part` | `download`, `engine`, `maia`, `update`, `storage`, `feedback`, `lichess`, `chess_com` | What did not work |
 | `place` | `training`, `report` | Where the exercise was |
-| `problem` | `no_such_player`, `not_connected`, `too_many_requests`, `site_failed`, `wrong_file`, `no_room`, `not_saved`, `app_closed`, `odd_answer`, `other_window`, `not_replaced`, `not_started`, `broken`, `refused`, `failed` | The kinds of problems that the code tells apart, never a message. `app_closed`: the app ended in the middle of a download, which it finds out at the next start. `failed` is all that is known about the others |
+| `problem` | `no_such_player`, `not_connected`, `too_many_requests`, `site_failed`, `wrong_file`, `no_room`, `not_saved`, `app_closed`, `odd_answer`, `other_window`, `not_replaced`, `not_started`, `broken`, `refused`, `blocked`, `conflict`, `incompatible`, `failed` | The kinds of problems that the code tells apart, never a message. `blocked`, `conflict` and `incompatible`: why Android has not installed a new version, which is `refused` if it does not say. Up to version 1.15.1 it was always that. `app_closed`: the app ended in the middle of a download, which it finds out at the next start. `failed` is all that is known about the others |
 | `result` | `won`, `lost`, `drawn`, `unfinished` | `unfinished`: they left the game for another |
 | `score` | `0-4`, `5-9`, `10-19`, `20-39`, `40+` | |
 | `source` | `lichess`, `chess_com`, `file` | |
 | `start` | `ordinary`, `chess960`, `position` | The position that a game began with |
 | `way` | `button`, `menu` | |
+
+## Errors and crashes
+
+An `app:action_fail` says that something does not work, but not why. So when something goes wrong in the code itself,
+RookLab also sends a report with the name that PostHog has for it: `$exception`. PostHog shows these under
+*Error tracking*. It puts the same errors together, and says how many people have them, and since which version.
+
+| Name | Value | What it is for |
+| --- | --- | --- |
+| `$exception_list` | The name of its class, such as `StateError`; when it happened, in words from the code, such as `while reading the settings`; a number or a name from the code if it has one, such as `SQLite 11`; and up to 50 places in the code: function, file and line | what to repair, and where |
+| `$exception_level` | `error`, or `fatal` after a crash | what comes first |
+| `$exception_steps` | The last 20 things before it: the pages, the events above, and whether the app was in sight | how to make it happen again |
+| `page` | The page that was open, as its address is in the code: `/games/players/:site/:name` | which page has a problem |
+| `processor` | Such as `arm64` or `x64` | a library can have a problem on only one kind |
+| `system_version` | Such as `14`, or `10.0.26300` | a version of a system can have a problem |
+
+- **Never the text of an error.** There can be the name of a player, a file or a game in it. `ErrorLog` in
+  `lib/app/error_log.dart` takes only what comes from our own code or that of Dart, and the places without their folders.
+  A page is named as in the code, so nobody can see whose page or which book it was.
+- **Once in a visit** for the same error, and no more than 20 of them. What is meant to happen is no error: no connection,
+  a player who does not exist, a text that is no game.
+- **A crash** cannot be told while it happens, so RookLab does it at the next start. On Android it asks the system how it
+  has ended: a crash in Kotlin or in a library such as Stockfish, no answer for several seconds, or too little memory
+  while it was open. On Windows, the program notes the kind of crash and the places in its libraries. On Linux, macOS and
+  iOS nobody knows of such crashes, only of the errors in Dart, which are most of them.
+- **If it does not even start,** it is told as well.
+- **The troubles of another engine** that the user has chosen are not ours, and are not told.
+- The last steps are kept on the device, in `statistics.json`. They are sent only with an error.
 
 ## What the numbers cannot tell
 
@@ -158,6 +187,7 @@ These are all the values that there are.
   device has no connection for more than 14 days, if more than 200 events wait, or if nobody opens the app again.
 - Versions 1.9.0 to 1.11.0 dropped what they could not send for lack of a connection. If that was the first
   `app:visit_start` of somebody, the charts on new and returning people leave them out.
+- Up to version 1.15.1, there are no errors and crashes. That there are none does not mean that there were none.
 - Up to version 1.15.0, a download also failed with `not_connected` if somebody on a phone turned to another app for
   more than a few seconds. Since then, it goes on when they are back.
 - Whoever switches the statistics off is missing from then on, and nobody knows how many do.
@@ -206,5 +236,8 @@ Begin with a question. If an event that is there can answer it, do not add anoth
 3. Add it here and to the privacy policy, `site/privacy.html`, and change the date there. The policy is what tells people
    about it, so it has to be on the website before the version that counts it.
 4. Test it in `test/app/usage_test.dart`, which insists on a test for every event.
+
+An error needs none of that. Whatever goes through `FlutterError.reportError` or `reportStorageError`, or is not caught
+at all, is told by itself. Say in the `context` what the app was doing, and never put anything of the user there.
 
 Never change a name or a value that was released. The charts look for it, and older versions go on sending it.

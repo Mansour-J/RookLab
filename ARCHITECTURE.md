@@ -557,7 +557,10 @@ found there. So the app and the page must have the same ones, which `test/site_t
 ```
 UsageWatcher        counts visits and pages                                       app
 UsageObserver       counts for parts of the app that know nothing of this         app
+ErrorLog            hears of every error, and leaves out what is the user's       app
+readPastRun         how the app has crashed before this start of it               app
 Statistics          whether something is counted, and the number of the device    statistics
+Trail               the last things that the user did, for an error               statistics
 Outbox              what waits to be sent, and when to try again                  statistics
 PostHog             writes an event in the way that PostHog wants it              statistics
 Web.sendJson        one attempt to deliver it                                     online
@@ -580,6 +583,15 @@ code keeps them:
 - **What could not be sent is sent again,** whether there was no connection or PostHog could not take it. `Outbox` waits
   longer after each attempt, and drops what is too old or too much. PostHog may have taken an event all the same, but it
   notices that by the number that each event has.
+- **Every error gets to `ErrorLog`,** because it listens to `FlutterError.onError`, to what nobody has caught, and to the
+  providers that fail. Whoever catches an error and can go on without reports it with `FlutterError.reportError` or
+  `reportStorageError`, and nothing more. What is meant to happen, such as no connection, is not among them: see
+  `ErrorLog.isExpected`. An `ErrorReport` has the class of the error, words from the code, and places in the code. **The
+  text of the error is never in it,** because it can have a name, a file or a game in it.
+- **A crash ends the app before it can say anything.** So `Crashes.kt` and `windows/runner/crash_note.cpp` note where the
+  app was, Android keeps a list of its own, and `readPastRun` reads all of it at the next start. The release for Android
+  keeps the names of its classes (`proguard-rules.pro`), or the places in Kotlin would say nothing. `Trail` is saved with
+  the statistics, so the steps and the version are those of then.
 - **No event is needed to understand another,** because any of them can be missing. So `app:visit_start` says every time
   for about how long the user has had the app, and there is no event for the first start.
 
@@ -990,7 +1002,8 @@ says. *Reconsider* if the website moves away from Netlify, or if there is more s
 PostHog draws the charts that answer the questions in STATISTICS.md, and takes a million events a month for free. Its
 package would add the name and the model of the device, the time zone and the network by itself. It brings a library of
 its own for each kind of phone, and is experimental on Windows and Linux. What we need is one request, which is the same
-everywhere, and of which we can say every word. The price is that `Outbox` has to do what the package would: keep what
+everywhere, and of which we can say every word. That holds for errors too: its package sends their text, in which there
+can be anything. The price is that `Outbox` has to do what the package would: keep what
 waits, and try again. *Reconsider* if we want more than counting, or if PostHog changes
 [that request](https://posthog.com/docs/api/capture-v1).
 
@@ -1078,6 +1091,7 @@ not let apps choose it.
 | Layout and accessibility | every screen, at six sizes, in both themes and with three text sizes |
 | Architecture, licences, versions | tests that read the source |
 | The statistics | each event by doing in the app what it is about, and that STATISTICS.md and the privacy policy tell of it |
+| Error reports | by breaking things in the app, and that nothing of the user is in any of them |
 | The platform | `integration_test`, in CI on Android, iOS, Linux, macOS and Windows |
 | The website | that everything it links to exists, and that the captions of the film are what stands below it |
 

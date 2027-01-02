@@ -146,9 +146,20 @@ void main() {
       expect(await installer.install(), isTrue);
     });
 
-    test('fails if Android refuses the package', () async {
-      androidAnswers(() => throw PlatformException(code: 'refused', message: 'Another key'));
-      await expectLater(installer.install(), failsWith(UpdateProblem.refused));
-    });
+    // These are in Updates.kt.
+    for (final (code, problem) in [
+      ('refused', UpdateProblem.refused),
+      ('failed', UpdateProblem.refused),
+      ('blocked', UpdateProblem.blocked),
+      ('conflict', UpdateProblem.conflict),
+      ('incompatible', UpdateProblem.incompatible),
+      ('invalid', UpdateProblem.wrongFile),
+      ('storage', UpdateProblem.notSaved),
+    ]) {
+      test('fails if Android refuses the package: $code', () async {
+        androidAnswers(() => throw PlatformException(code: code, message: 'In some language'));
+        await expectLater(installer.install(), failsWith(problem));
+      });
+    }
   });
 }

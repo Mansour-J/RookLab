@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:clock/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rooklab/app/error_log.dart';
+import 'package:rooklab/app/past_run.dart';
 import 'package:rooklab/statistics/event.dart';
 import 'package:rooklab/statistics/post_hog.dart';
 import 'package:rooklab/statistics/statistics.dart';
@@ -13,10 +15,13 @@ import 'package:rooklab/storage/report_storage_error.dart';
 /// On a computer, its window can stay open for days while the user does something else. So what counts is
 /// whether they are in it, and not whether they could see it.
 class UsageWatcher extends ConsumerStatefulWidget {
-  const UsageWatcher({super.key, required this.location, required this.child});
+  const UsageWatcher({super.key, required this.location, required this.page, required this.child});
 
   /// The address of the page that is open.
   final String location;
+
+  /// That address as it is in the code, such as `/books/:id`. So it says nothing about what is on the page.
+  final String page;
   final Widget child;
 
   /// The part of the app at this address. Null for a page that only leads to others, and for a game against
@@ -56,6 +61,7 @@ class _UsageWatcherState extends ConsumerState<UsageWatcher> {
   static const _longPause = Duration(minutes: 30);
 
   late final Statistics _statistics;
+  late final ErrorLog _errors;
   AppLifecycleListener? _listener;
 
   /// How long the user was in the app in this visit.
@@ -75,7 +81,13 @@ class _UsageWatcherState extends ConsumerState<UsageWatcher> {
     super.initState();
     if (ref.read(statisticsTargetProvider) == null) return;
     _statistics = ref.read(statisticsProvider.notifier);
-    _listener = AppLifecycleListener(onInactive: _onLeave, onResume: _onReturn);
+    _errors = ref.read(errorLogProvider);
+    _listener = AppLifecycleListener(
+      onInactive: _onLeave,
+      onResume: _onReturn,
+      onHide: () => _statistics.addStep('the app is out of sight'),
+      onShow: () => _statistics.addStep('the app is in sight again'),
+    );
     // Whoever switches the statistics on begins a visit then.
     ref.listenManual(statisticsProvider, (_, id) {
       if (id != null) _beginVisit();
@@ -83,18 +95,33 @@ class _UsageWatcherState extends ConsumerState<UsageWatcher> {
     storageErrors.addListener(_onStorageError);
     _beginVisit();
     if (storageErrors.value > 0) _onStorageError();
+    unawaited(_lookBack());
+  }
+
+  /// Tells of crashes before this start of the app, and then of everything that goes wrong in it.
+  Future<void> _lookBack() async {
+    final since = _statistics.crashesUntil ?? clock.now();
+    final (:device, :crashes) = await ref.read(pastRunProvider)(since);
+    if (!mounted) return;
+    _statistics
+      ..device = device
+      ..reportCrashes(crashes);
+    _errors.tellTo(_statistics.report);
   }
 
   @override
   void didUpdateWidget(UsageWatcher oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.location != oldWidget.location) _countArea();
+    if (widget.location == oldWidget.location) return;
+    ref.read(statisticsProvider.notifier).openPage(widget.page);
+    _countArea();
   }
 
   @override
   void dispose() {
     if (_listener case final listener?) {
       listener.dispose();
+      _errors.stopTelling();
       storageErrors.removeListener(_onStorageError);
       _nextMark?.cancel();
       _statistics.stop();
@@ -103,7 +130,9 @@ class _UsageWatcherState extends ConsumerState<UsageWatcher> {
   }
 
   void _beginVisit() {
-    _statistics.startVisit();
+    _statistics
+      ..startVisit()
+      ..openPage(widget.page);
     _countArea();
     _measure();
   }

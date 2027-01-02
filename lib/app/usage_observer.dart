@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:rooklab/app/error_log.dart';
 import 'package:rooklab/downloads/download.dart';
 import 'package:rooklab/downloads/download_store.dart';
 import 'package:rooklab/downloads/downloads.dart';
 import 'package:rooklab/engine/engine_settings.dart';
+import 'package:rooklab/engine/own_engine.dart';
 import 'package:rooklab/features/board/analysis.dart';
 import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/maia/maia_player.dart';
@@ -14,6 +16,10 @@ import 'package:rooklab/updates/updates.dart';
 ///
 /// It only hears of changes, and does not use what changes. So nothing runs or is loaded because of it.
 final class UsageObserver extends ProviderObserver {
+  UsageObserver(this._errors);
+
+  final ErrorLog _errors;
+
   /// The games that were analysed since the app was started.
   final _analysed = <String>{};
 
@@ -63,6 +69,9 @@ final class UsageObserver extends ProviderObserver {
   void providerDidFail(ProviderObserverContext context, Object error, StackTrace stackTrace) {
     // The user did not want it, which is no failure.
     if (error is MissingDownload) return;
+    // The troubles of another engine are not those of the app.
+    if (context.provider.from == ownEngineStartProvider) return;
+    if (!ErrorLog.isExpected(error)) _errors.add(error, stackTrace, during: 'in a provider');
     final part = context.provider == engineProvider
         ? Part.engine
         : context.provider == maiaProvider

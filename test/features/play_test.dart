@@ -427,6 +427,7 @@ void main() {
       maia.isBroken = true;
       await tester.playAndWait(['e2e4']);
       expect(find.text('The engine has stopped working.'), findsOneWidget);
+      expect(tester.takeException(), isStateError);
       maia.isBroken = false;
       await tester.tapAndSettle(find.text('Try again'));
       await tester.letOpponentMove();
