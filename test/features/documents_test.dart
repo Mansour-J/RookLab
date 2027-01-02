@@ -79,6 +79,22 @@ FakeBook _withDiagrams() => FakeBook(
   },
 );
 
+Words _words(
+  String text, {
+  bool isBold = false,
+  bool isItalic = false,
+  bool isRaised = false,
+  String? link,
+  String? picture,
+}) => (
+  text: text,
+  isBold: isBold,
+  isItalic: isItalic,
+  isRaised: isRaised,
+  link: link,
+  picture: picture,
+);
+
 /// A test that waits at the end, because the place in a book is saved a moment later.
 void _test(
   String description,
@@ -215,6 +231,17 @@ void main() {
       expect(find.text('Page 12 of 12'), findsOneWidget);
     });
 
+    _test('says what is wrong with a file that can no longer be read', (tester) async {
+      final library = await _open(tester, FakeBook(title: 'Book'));
+      await tester.tapAndSettle(find.byTooltip('Back to the books'));
+      library.problems['book.pdf'] = DocumentProblem.damaged;
+      await tester.tapAndSettle(find.text('Book'));
+      expect(find.textContaining('This file is damaged'), findsOneWidget);
+      expect(find.text('Choose the file'), findsOneWidget);
+      await tester.tapAndSettle(find.byTooltip('Back to the books'));
+      expect(find.text('Add a book'), findsOneWidget);
+    });
+
     _test('a book that is gone says so', (tester) async {
       await _start(tester, const {});
       await tester.openAt('/books/document/nobody');
@@ -304,6 +331,34 @@ void main() {
       expect(tester.widget<PrintedPage>(find.byType(PrintedPage).first).isDark, isTrue);
       await tester.pressKey(LogicalKeyboardKey.f1);
       expect(find.text('Go to a page'), findsOneWidget);
+    });
+
+    _test('moves at once when the system asks to reduce motion', variant: windows, (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+        disableAnimations: true,
+      );
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      for (final (book, page) in [
+        (FakeBook(title: 'Book'), find.byType(PrintedPage)),
+        (
+          FakeTextBook([
+            for (var page = 1; page <= 9; page++)
+              [
+                for (var i = 0; i < 20; i++) Paragraph([_words('Words of page $page')]),
+              ],
+          ], title: 'Book'),
+          find.textContaining('Words of page 1'),
+        ),
+      ]) {
+        await _open(tester, book, screen: Screens.desktop);
+        final top = tester.getTopLeft(page.first).dy;
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pump();
+        final now = tester.getTopLeft(page.first).dy;
+        expect(now, lessThan(top - 20));
+        await tester.pumpAndSettle();
+        expect(tester.getTopLeft(page.first).dy, now);
+      }
     });
 
     _test('gets larger with keys and with the wheel, and stays so', variant: windows, (
@@ -708,56 +763,41 @@ void main() {
   });
 
   group('a book whose text flows', () {
-    Words words(
-      String text, {
-      bool isBold = false,
-      bool isItalic = false,
-      bool isRaised = false,
-      String? link,
-      String? picture,
-    }) => (
-      text: text,
-      isBold: isBold,
-      isItalic: isItalic,
-      isRaised: isRaised,
-      link: link,
-      picture: picture,
-    );
     FakeTextBook book() => FakeTextBook(
       [
         [
-          Paragraph([words('The opposition')], heading: 1),
+          Paragraph([_words('The opposition')], heading: 1),
           Paragraph([
-            words('Two kings '),
-            words('look', isBold: true),
-            words(' at '),
-            words('each other', isItalic: true),
-            words('. See '),
-            words('the last page', link: 'end'),
-            words('2', isRaised: true, link: 'end'),
-            words('3', isRaised: true),
-            words('K', picture: 'king.png'),
-            words('Q', picture: 'gone.png'),
+            _words('Two kings '),
+            _words('look', isBold: true),
+            _words(' at '),
+            _words('each other', isItalic: true),
+            _words('. See '),
+            _words('the last page', link: 'end'),
+            _words('2', isRaised: true, link: 'end'),
+            _words('3', isRaised: true),
+            _words('K', picture: 'king.png'),
+            _words('Q', picture: 'gone.png'),
           ]),
-          Paragraph([words('First')], indent: 1, marker: '1.'),
+          Paragraph([_words('First')], indent: 1, marker: '1.'),
           const PictureBlock('board.png', description: 'White wins'),
           const PictureBlock('gone.png', description: 'A portrait'),
           const BoardBlock('8/8/4k3/8/4PK2/8/8/8'),
           const RuleBlock(),
           TableBlock([
             [
-              [words('Move')],
-              [words('Name')],
+              [_words('Move')],
+              [_words('Name')],
             ],
             [
-              [words('1. e4')],
+              [_words('1. e4')],
             ],
           ]),
         ],
         for (var page = 2; page <= 30; page++)
           [
             for (var i = 0; i < 6; i++)
-              Paragraph([words('Page $page, paragraph $i. ${'The king walks. ' * 12}')]),
+              Paragraph([_words('Page $page, paragraph $i. ${'The king walks. ' * 12}')]),
           ],
       ],
       links: const {'end': 30},

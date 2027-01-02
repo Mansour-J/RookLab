@@ -513,7 +513,7 @@ class _Bar extends ConsumerWidget {
       (Icons.zoom_out, l10n.documentZoomOut, () => pages.zoomBy(1 / _ReaderState._zoomStep), null),
       if (document is PrintedDocument)
         (
-          isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+          isDark ? Icons.dark_mode : Icons.dark_mode_outlined,
           l10n.documentDarkPages,
           onDark,
           isDark,
