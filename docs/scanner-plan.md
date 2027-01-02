@@ -86,13 +86,13 @@ Left out: boards of wood with real pieces. Chessvision cannot read them either.
 ### Reader
 
 - [ ] Opens books as PDF, ePub and DjVu, beside the PGN files that are on the shelf already
-- [ ] Finds the diagrams page by page in the background, once for each book, while one reads. Goes on after a break
-- [ ] A tap on a diagram opens it on a board beside the page (phones: in front of it), with the engine, moves of one's own and
+- [x] Finds the diagrams page by page in the background, once for each book, while one reads. Goes on after a break
+- [x] A tap on a diagram opens it on a board beside the page (phones: in front of it), with the engine, moves of one's own and
       everything else that the board can do
-- [ ] Corrects a diagram, and remembers that
-- [ ] Notes on a diagram. Diagrams with a note look different
-- [ ] The documents: with the one read last at the top, search by title, pin, rename, remove
-- [ ] Goes on at the page where one stopped. Zoom, go to a page, contents of the book if it has any, light and dark
+- [x] Corrects a diagram, and remembers that
+- [x] Notes on a diagram. Diagrams with a note look different
+- [x] The documents: with the one read last at the top, search by title, pin, rename, remove
+- [x] Goes on at the page where one stopped. Zoom, go to a page, contents of the book if it has any, light and dark
 - [ ] Searches the diagrams of all books: by position, opening, phase of the game, and themes such as a doubled pawn or
       castling on opposite sides. A find opens the book at that page
 - [ ] Choose diagrams, and keep them as studies, as PGN or as a sheet with exercises, with their notes
@@ -102,8 +102,7 @@ Left out: boards of wood with real pieces. Chessvision cannot read them either.
 - [x] A study is a position or a game with variations, comments, arrows and marked squares
 - [x] Folders within folders, tags, search, sorting, move, rename, delete with undo
 - [x] The inbox has what was kept and not put anywhere yet
-- [x] New from the starting position, a FEN, a PGN with one or many games, or the board
-- [ ] New from a picture, when the scanner can be opened
+- [x] New from the starting position, a FEN, a PGN with one or many games, the board, or a picture
 - [x] A game or variation becomes a study, and a variation becomes the main line
 - [x] Works out a solution: with the depth, the number of answers and the length that the user chooses
 - [x] Opening builder: adds the answers that people play most, and the user says what they play against each

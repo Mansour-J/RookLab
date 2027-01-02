@@ -20,6 +20,11 @@ class MessageWidth extends StatelessWidget {
   }
 }
 
+/// Shows a [message] for a moment.
+void showMessage(BuildContext context, String message) => ScaffoldMessenger.of(context)
+  ..hideCurrentSnackBar()
+  ..showSnackBar(SnackBar(content: Text(message)));
+
 /// Shows a [message] about something that the user can still take back.
 void showWithUndo(
   BuildContext context,

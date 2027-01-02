@@ -23,20 +23,39 @@ final choosePgnFilesProvider = Provider<Future<List<ChosenFile>> Function()>(
   (ref) => _choosePgnFiles,
 );
 
-Future<List<ChosenFile>> _choosePgnFiles() async {
+Future<List<ChosenFile>> _choosePgnFiles() async => [
+  for (final file in await _chooseFiles('PGN', const ['pgn', 'txt']))
+    (name: file.name, bytes: await file.readAsBytes()),
+];
+
+/// A file that can be larger than the memory. [open] begins to read it from the start.
+typedef ChosenBook = ({String name, Stream<List<int>> Function() open});
+
+/// Lets the user choose books: files with games, or with pages. Empty if they choose none. Tests replace it.
+final chooseBooksProvider = Provider<Future<List<ChosenBook>> Function()>(
+  (ref) =>
+      () async => [
+        for (final file in await _chooseFiles('PDF, ePub, DjVu, PGN', const [
+          'pdf',
+          'epub',
+          'djvu',
+          'djv',
+          'pgn',
+          'txt',
+        ]))
+          (name: file.name, open: file.openRead),
+      ],
+);
+
+Future<List<XFile>> _chooseFiles(String label, List<String> extensions) {
   final isDesktop = switch (defaultTargetPlatform) {
     TargetPlatform.windows || TargetPlatform.macOS || TargetPlatform.linux => true,
     _ => false,
   };
-  final files = await openFiles(
+  return openFiles(
     // Phones do not know what a PGN file is, and would not let anybody choose one.
-    acceptedTypeGroups: isDesktop
-        ? const [
-            XTypeGroup(label: 'PGN', extensions: ['pgn', 'txt']),
-          ]
-        : const [],
+    acceptedTypeGroups: isDesktop ? [XTypeGroup(label: label, extensions: extensions)] : const [],
   );
-  return [for (final file in files) (name: file.name, bytes: await file.readAsBytes())];
 }
 
 /// file_selector cannot ask this on phones. The other side is in MainActivity.kt and AppDelegate.swift.

@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/chess/annotations.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/chess/game_text.dart';
+import 'package:rooklab/documents/document_files.dart';
 import 'package:rooklab/downloads/download_store.dart';
 import 'package:rooklab/downloads/small_file.dart';
 import 'package:rooklab/features/books/book_shelf.dart';
@@ -22,6 +23,7 @@ import 'package:rooklab/storage/files.dart';
 import '../support/app.dart';
 import '../support/books.dart';
 import '../support/every_screen.dart' show platformOf;
+import '../support/fake_book.dart';
 
 /// A paragraph in one line, with a star for each step to the right.
 List<String> _written(List<BookParagraph> paragraphs) => [
@@ -164,7 +166,7 @@ void main() {
     await tester.startApp(
       onBoard: false,
       overrides: [
-        choosePgnFilesProvider.overrideWithValue(() async => throw StateError('No access')),
+        chooseBooksProvider.overrideWithValue(() async => throw StateError('No access')),
         getSmallFileProvider.overrideWithValue(
           (address, {required bytes, required sha256Sum}) => arriving.future,
         ),
@@ -224,10 +226,14 @@ void main() {
   });
 
   testWidgets('adds a book from a file, and does not add it twice', (tester) async {
-    final files = <ChosenFile>[(name: 'Greco.pgn', bytes: utf8.encode(bookPgn))];
+    ChosenBook file(String name, List<int> bytes) => (name: name, open: () => Stream.value(bytes));
+    final files = [file('Greco.pgn', utf8.encode(bookPgn))];
     await tester.startApp(
       onBoard: false,
-      overrides: [choosePgnFilesProvider.overrideWithValue(() async => files)],
+      overrides: [
+        chooseBooksProvider.overrideWithValue(() async => files),
+        documentFilesProvider.overrideWithValue(FakeDocumentFiles()),
+      ],
     );
     await tester.openScreen('Books');
     await tester.tapAndSettle(find.text('Add a book'));
@@ -239,10 +245,10 @@ void main() {
     expect(find.text('This book is on the shelf already'), findsOneWidget);
     expect(tester.container().read(bookShelfProvider), hasLength(1));
 
-    files[0] = (name: 'photo.jpg', bytes: Uint8List.fromList([1, 2, 3]));
+    files[0] = file('photo.jpg', [1, 2, 3]);
     await tester.tapAndSettle(find.byTooltip('Back to the books'));
     await tester.tapAndSettle(find.text('Add a book'));
-    expect(find.textContaining('There are no games in this file'), findsOneWidget);
+    expect(find.textContaining('there are no games in it'), findsOneWidget);
   });
 
   testWidgets('says once how to turn the pages', (tester) async {
@@ -566,10 +572,14 @@ void main() {
     });
   }
 
-  testWidgets('a book can be renamed and removed', (tester) async {
+  testWidgets('a book can be kept at the top, renamed and removed', (tester) async {
     await tester.startApp(onBoard: false);
     await tester.addBook();
     await tester.openScreen('Books');
+    await tester.tapAndSettle(find.byTooltip('More: My book'));
+    await tester.tapAndSettle(find.text('Keep at the top'));
+    expect(tester.container().read(bookShelfProvider).single.isPinned, isTrue);
+    expect(find.byIcon(Icons.push_pin), findsOneWidget);
     await tester.tapAndSettle(find.byTooltip('More: My book'));
     await tester.tapAndSettle(find.text('Rename'));
     await tester.enterText(find.byType(EditableText), 'Greco');

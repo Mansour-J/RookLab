@@ -73,8 +73,18 @@ class _MoveFieldState extends State<MoveField> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final colors = Theme.of(context).colorScheme;
-    return CallbackShortcuts(
-      bindings: {const SingleActivator(LogicalKeyboardKey.escape): _clear},
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      // With nothing to clear, the page may do something with this key.
+      onKeyEvent: (_, event) {
+        final hasNothing = widget.controller.text.isEmpty && _problem == null;
+        if (event is! KeyDownEvent || event.logicalKey != LogicalKeyboardKey.escape || hasNothing) {
+          return KeyEventResult.ignored;
+        }
+        _clear();
+        return KeyEventResult.handled;
+      },
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
         child: TextField(

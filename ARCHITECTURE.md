@@ -16,17 +16,23 @@ lib/
                    the opponents, hints
     training/      puzzles, puzzles from the user's games, Streak and Storm, Woodpecker, spaced repetition,
                    repeating mistakes and openings, traps, progress
-    books/         PGN files to read: the shelf, the contents of a book, the reader
+    books/         books to read: the shelf, PGN files with the moves on a board, and pages with diagrams beside it
     settings/      the Settings screen
     sheet/         choosing how a sheet with exercises looks, and saving it
+    studies/       what the user keeps: the list with its folders, a study, training them
+  studies/         positions and games that the user keeps, in folders, and working out their solution
   exercises/       pages on which the user has to find a move, and what to say about moves. Shared by features
   own_puzzles/     puzzles from analysed games: finding them, and what the user has decided about them
   training/        what can be trained, when it comes back, and how it went
   library/         the games that are kept, analysing them, and what follows from an analysis
+  documents/       books as PDF, ePub and DjVu: reading the files, where they are kept, and the diagrams in them
   notation/        chess in words and signs: the move list, scores, titles, the evaluation bar, and the dialog
                    that reads a game or a position
   marks/           what is pointed out on a board, such as pins and passed pawns: finding it, naming it, and
                    where the user wants to see it
+  scanner/         finding chessboards in a picture, and reading them. Nothing leaves the device for that
+  pictures/        getting pictures from the system and giving it some: clipboard, camera, other apps, the screen
+  setup/           setting up a position by hand, or correcting one
   sheets/          exercises on paper: where everything is on a page, the same on the screen and in a PDF
   chessboard/      the board, how it looks, and the layout of a board with a panel
   downloads/       what is not part of the app: getting it, asking for it, deleting it
@@ -45,6 +51,7 @@ lib/
   storage/         what is kept on the device
   l10n/            the texts, in .arb files
 assets/maia/       the network. Not in the build: the app downloads it from here
+assets/scanner/    the networks that read chessboards, made by tool/scanner
 assets/sounds/     our own sounds, made by tool/make_sounds.dart, and four sets from Lichess
 assets/training/   puzzles and the opening book
 test/              follows the structure of lib
@@ -71,6 +78,7 @@ Stockfish.
 | `storage` | Flutter, Riverpod, `chess`, the plugins it wraps, among them file_selector |
 | `signals` | Flutter, Riverpod, flutter_soloud, `storage` |
 | `chessboard` | `chess`, `design`, `signals`, `storage`, chessground, Riverpod |
+| `documents` | archive, clock, crypto, dartchess, ffi, Flutter, html, path_provider, pdfium_flutter, Riverpod, `chess`, `scanner`, `storage` |
 | `downloads` | crypto, path_provider, Material, Riverpod, `l10n`, `online` |
 | `updates` | crypto, path_provider, Flutter, Riverpod, `online` |
 | `engine` | dartchess, multistockfish, Riverpod, `downloads`, `storage` |
@@ -78,12 +86,16 @@ Stockfish.
 | `bots` | dartchess, Riverpod, `maia` |
 | `online` | dartchess, clock, Flutter, Riverpod, `chess`, `storage` |
 | `library` | clock, dartchess, Riverpod, sqlite3, `chess`, `downloads`, `engine`, `online`, `storage` |
-| `training` | dartchess, Flutter, Riverpod, `chess`, `downloads`, `library`, `storage` |
+| `studies` | clock, dartchess, Riverpod, `chess`, `engine`, `storage` |
+| `training` | dartchess, Flutter, Riverpod, `chess`, `downloads`, `library`, `storage`, `studies` |
 | `insights` | dartchess, Riverpod, `chess`, `engine`, `library`, `storage`, `training` |
 | `statistics` | clock, Flutter, Riverpod, `bots`, `design`, `downloads`, `online`, `storage`, `training`, `updates` |
 | `own_puzzles` | dartchess, Riverpod, `chess`, `downloads`, `engine`, `insights`, `library`, `online`, `storage`, `training` |
 | `notation` | dartchess, Flutter, Material, `chess`, `design`, `engine`, `l10n` |
 | `marks` | dartchess, Flutter, Material, Riverpod, `chess`, `chessboard`, `downloads`, `engine`, `insights`, `l10n`, `notation`, `storage` |
+| `scanner` | dartchess, Flutter, Riverpod, `chess` |
+| `pictures` | file_selector, image_picker, Flutter, Riverpod, `scanner` |
+| `setup` | dartchess, Flutter, Material, Riverpod, `chess`, `chessboard`, `design`, `l10n`, `notation` |
 | `sheets` | dartchess, Flutter, Riverpod, pdf, path_parsing, `chess`, `chessboard`, `l10n`, `notation`, `storage` |
 | `exercises` | everything that `features` may use, except `storage` |
 | `features/*` | all of the above and `l10n`, but **not another feature** |
@@ -734,6 +746,40 @@ two analyses or two devices is one, and keeps its decisions and results. When a 
 puzzles without either can disappear. When a game is deleted, its puzzles are hidden at once and deleted at the
 next start, because the user can take the deletion back.
 
+## Studies
+
+A study is one game: a position or a whole game, with its variations, comments, arrows and marked squares. `Studies` keeps
+it as PGN, and reads that only when somebody opens it, because there can be thousands. A study without a folder is in the
+inbox. Folders are in folders, and `Folders` deletes one together with everything in it, which can be undone.
+
+**On the board** a study is open and not a copy of it. `BoardController` writes every change into the study whose identifier
+is in `BoardState.study`, with nothing to save. Undo knows to which study an earlier game belonged, so going back never
+writes one study into another.
+
+**Cards** are what a study asks when it is trained, and `CardKind` says which:
+
+| Kind | One card for | Asks |
+| --- | --- | --- |
+| `opening` | each position in which the user is to move | the move. A repertoire does the same |
+| `lines` | each line from the first position to its end | the moves of the user along it |
+| `oneLine` | the whole study | the same, along a line that is chosen by chance each time |
+| `goal` | the whole study | to play against Stockfish until a goal is reached, such as a mate in ten or a position that is still equal |
+
+`studyCardsProvider` works out the cards from the game and keeps only how they went, under a name that comes from the
+position. So a card keeps its progress when something else in the study changes, and disappears with its move. They come
+back after the same intervals as spaced repetition, and Today counts them.
+
+In `GoalExercise`, nobody has to find the only move. A goal is missed when the winning chances fall below a limit, which is
+lower than the one for having reached it. So a small mistake can be made up for.
+
+**Solutions** come from `Solver`. It looks at all first moves before any second one, so that the variations are about as
+long as each other if it has to stop: after 250 positions, or when the user has seen enough. It always ends with a move of
+the side that has to find them.
+
+**Openings** in a study are compared with the book and with the games of the user like a repertoire, by the same code:
+`studyCoverageProvider` says which answers are missing, and `openingStudiesProvider` lets the report on a game and the page
+of a study say where a game has left it.
+
 ## Sheets with exercises
 
 `openSheetProvider` shows the page on which a sheet is made, from anywhere in the app. It gets the exercises as games:
@@ -1046,6 +1092,25 @@ what waits, and try again. *Reconsider* if we want more than counting, or if Pos
 It plays short sounds without delay on all five platforms, several at once, and lets the audio device rest
 when nothing is heard. `audioplayers` needs GStreamer on Linux, and `sound_effect`, which Lichess uses, is
 only for phones. We build it without the formats we do not need.
+
+### PDFium for PDFs, without a viewer
+
+Nothing else that is free draws every PDF on all five systems: Chrome uses it too. `pdfium_flutter` brings it as a
+finished library, and checks its SHA-256 while the app is built: from
+[pdfium-binaries](https://github.com/bblanchon/pdfium-binaries) for Android, Linux and Windows, and from
+[pdfium-xcframework](https://github.com/espresso3389/pdfium-xcframework) for iOS and macOS. It needs the systems that we
+need anyway, iOS 15 and macOS 12. It makes the packages larger: by 3.9 MB for Windows and Linux, 3.4 MB for Android with
+arm64, 2.9 MB with arm32, and about 7 MB for macOS, which has the code for two kinds of processors.
+
+`pdfrx` from the same author has a viewer on top of that, but we need one for DjVu as well, with diagrams that can be
+tapped. It would also bring packages that open links and get files from the internet, and the contents of some damaged
+files would keep it busy for ever. What we use of PDFium is about twenty functions, all in `pdf_pages.dart`.
+
+### archive and html for ePub
+
+An ePub is a zip file with web pages. `archive` is the usual package to unzip, and `html` from the Dart team reads pages
+that are not quite right, as browsers do. What is in them becomes our own widgets. A web view would run scripts, load
+things from the internet, and is not there on every system.
 
 ### pdf for sheets, and our own layout
 

@@ -222,6 +222,15 @@ Left out on purpose: looking up endgames in a tablebase for the puzzles, because
 
 [docs/ux-review-1.14.0.md](docs/ux-review-1.14.0.md) has the reasons.
 
+## Release 34: Scanner, books and studies
+
+- A chess diagram from a photo, a picture, the clipboard, the screen or a book becomes a position, read on the device
+- Books with pages to read, with a board beside the page for each diagram
+- Studies: what the user keeps, in folders, with cards that come back
+- Sheets with exercises to print
+
+[docs/scanner-plan.md](docs/scanner-plan.md) has the details.
+
 ## Later
 
 - Builds that Windows and macOS open without a warning, and an app for iOS. This needs paid accounts

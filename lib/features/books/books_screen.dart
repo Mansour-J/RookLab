@@ -9,11 +9,15 @@ import 'package:rooklab/design/notice.dart';
 import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/design/theme.dart';
 import 'package:rooklab/design/two_columns.dart';
+import 'package:rooklab/documents/documents.dart';
 import 'package:rooklab/downloads/download_store.dart' show DownloadException;
 import 'package:rooklab/downloads/download_words.dart';
 import 'package:rooklab/downloads/small_file.dart';
+import 'package:rooklab/features/books/add_book.dart';
 import 'package:rooklab/features/books/book_shelf.dart';
+import 'package:rooklab/features/books/document_tile.dart';
 import 'package:rooklab/features/books/free_books.dart';
+import 'package:rooklab/features/books/rename_dialog.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/storage/book_table.dart';
 import 'package:rooklab/storage/database.dart';
@@ -37,22 +41,31 @@ class _BooksScreenState extends ConsumerState<BooksScreen> {
   /// What a book needs beside another one.
   static const _minBook = 360.0;
 
+  /// From how many on a title is hard to find.
+  static const _manyBooks = 5;
+
+  final _search = TextEditingController();
   bool _isAdding = false;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   Future<void> _add() async {
     final l10n = AppLocalizations.of(context);
-    final shelf = ref.read(bookShelfProvider.notifier);
     String? message;
     String? last;
     try {
-      final files = await ref.read(choosePgnFilesProvider)();
+      final files = await ref.read(chooseBooksProvider)();
       if (files.isEmpty || !mounted) return;
       setState(() => _isAdding = true);
-      final before = {for (final book in ref.read(bookShelfProvider)) book.id};
       for (final file in files) {
-        last = await shelf.add(file);
-        if (last == null) message = l10n.notABook;
-        if (before.contains(last)) message = l10n.bookIsHere;
+        final added = await addBook(ref, file, l10n);
+        if (!mounted) return;
+        last = added.location;
+        message = added.message ?? message;
       }
       if (files.length > 1) last = null;
     } on Object catch (error, stackTrace) {
@@ -81,7 +94,7 @@ class _BooksScreenState extends ConsumerState<BooksScreen> {
       reportStorageError(error, stackTrace, 'while adding a free book');
       message = l10n.downloadNotSaved;
     }
-    _finish(message, id);
+    _finish(message, id == null ? null : bookLocation(id));
   }
 
   void _finish(String? message, String? toOpen) {
@@ -92,13 +105,29 @@ class _BooksScreenState extends ConsumerState<BooksScreen> {
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(message)));
     }
-    if (toOpen != null) context.go(bookLocation(toOpen));
+    if (toOpen != null) context.go(toOpen);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final books = ref.watch(bookShelfProvider);
+    final shelf = [
+      for (final book in books)
+        (title: book.title, isPinned: book.isPinned, time: book.usedAt, tile: _Book(book)),
+      for (final document in ref.watch(documentsProvider))
+        (
+          title: document.title,
+          isPinned: document.isPinned,
+          time: document.openedAt ?? document.addedAt,
+          tile: DocumentTile(document),
+        ),
+    ]..sort((a, b) => a.isPinned == b.isPinned ? b.time.compareTo(a.time) : (a.isPinned ? -1 : 1));
+    final words = _search.text.toLowerCase().split(RegExp(r'\s+'));
+    final found = [
+      for (final (:title, isPinned: _, time: _, :tile) in shelf)
+        if (words.every(title.toLowerCase().contains)) tile,
+    ];
     // Whoever has renamed a book sees it here again. Getting it then leads to the one on the shelf.
     final titles = {for (final book in books) book.title};
     final free = [
@@ -118,10 +147,24 @@ class _BooksScreenState extends ConsumerState<BooksScreen> {
         padding: const EdgeInsets.fromLTRB(4, 4, 4, 24),
         children: [
           if (ref.watch(isDatabaseTemporaryProvider)) const _NotKept(),
-          if (books.isEmpty)
+          if (shelf.isEmpty)
             _NoBooks(onAdd: _isAdding ? null : _add)
           else ...[
-            InColumns(minWidth: _minBook, children: [for (final book in books) _Book(book)]),
+            if (shelf.length >= _manyBooks)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+                child: TextField(
+                  controller: _search,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    labelText: l10n.documentSearch,
+                    prefixIcon: const Icon(Icons.search),
+                  ),
+                ),
+              ),
+            if (found.isEmpty)
+              Padding(padding: const EdgeInsets.all(12), child: Text(l10n.nothingFound)),
+            InColumns(minWidth: _minBook, children: found),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
               child: Align(
@@ -251,13 +294,9 @@ class _Book extends ConsumerWidget {
   final BookRow book;
 
   Future<void> _rename(BuildContext context, WidgetRef ref) async {
-    final title = await showDialog<String>(
-      context: context,
-      builder: (_) => _RenameDialog(book.title),
-    );
-    if (title != null && title.trim().isNotEmpty && context.mounted) {
-      ref.read(bookShelfProvider.notifier).rename(book.id, title.trim());
-    }
+    final title = await askForTitle(context, book.title);
+    if (title == null || !context.mounted) return;
+    ref.read(bookShelfProvider.notifier).rename(book.id, title);
   }
 
   Future<void> _remove(BuildContext context, WidgetRef ref) async {
@@ -302,7 +341,7 @@ class _Book extends ConsumerWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text(book.title, style: theme.textTheme.titleMedium),
+                            BookTitle(book.title, isPinned: book.isPinned),
                             const SizedBox(height: 2),
                             Text(
                               book.read == 0
@@ -333,6 +372,11 @@ class _Book extends ConsumerWidget {
         ),
         MenuAnchor(
           menuChildren: [
+            PinItem(
+              isPinned: book.isPinned,
+              onPressed: () =>
+                  ref.read(bookShelfProvider.notifier).setPinned(book.id, isPinned: !book.isPinned),
+            ),
             for (final (icon, label, action) in [
               (Icons.edit_outlined, l10n.renameBook, _rename),
               (Icons.delete_outline, l10n.removeBook, _remove),
@@ -351,45 +395,6 @@ class _Book extends ConsumerWidget {
             icon: const Icon(Icons.more_vert),
           ),
         ),
-      ],
-    );
-  }
-}
-
-class _RenameDialog extends StatefulWidget {
-  const _RenameDialog(this.title);
-
-  final String title;
-
-  @override
-  State<_RenameDialog> createState() => _RenameDialogState();
-}
-
-class _RenameDialogState extends State<_RenameDialog> {
-  late final _title = TextEditingController(text: widget.title);
-
-  @override
-  void dispose() {
-    _title.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    void done() => Navigator.pop(context, _title.text);
-    return AlertDialog(
-      title: Text(l10n.renameBook),
-      scrollable: true,
-      content: TextField(
-        controller: _title,
-        autofocus: true,
-        decoration: InputDecoration(labelText: l10n.bookTitle),
-        onSubmitted: (_) => done(),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
-        FilledButton(onPressed: done, child: Text(l10n.save)),
       ],
     );
   }

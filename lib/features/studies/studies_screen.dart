@@ -19,6 +19,7 @@ import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/choose_games.dart';
 import 'package:rooklab/notation/game_title.dart';
 import 'package:rooklab/notation/load_dialog.dart';
+import 'package:rooklab/pictures/scan_page.dart';
 import 'package:rooklab/storage/files.dart';
 import 'package:rooklab/storage/study_table.dart' show FolderRow;
 import 'package:rooklab/studies/folders.dart';
@@ -279,6 +280,12 @@ class _StudiesScreenState extends ConsumerState<StudiesScreen> {
                     icon: Icons.file_open_outlined,
                     label: l10n.studyFromFile,
                     onPressed: () => unawaited(_addFromFiles()),
+                  ),
+                  (
+                    icon: Icons.document_scanner_outlined,
+                    label: l10n.studyFromPicture,
+                    // The way back leads here again.
+                    onPressed: () => unawaited(context.push(scanLocation)),
                   ),
                   (
                     icon: Icons.create_new_folder_outlined,

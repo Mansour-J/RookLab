@@ -63,6 +63,12 @@ final connections = <Override>[
       ref.read(routerProvider).go(boardLocation);
     },
   ),
+  putOnBoardProvider.overrideWith(
+    (ref) =>
+        (game, orientation) =>
+            ref.read(boardControllerProvider.notifier).load(game, orientation: orientation),
+  ),
+  gameOnBoardProvider.overrideWith((ref) => ref.watch(boardControllerProvider).game),
   openStudyProvider.overrideWith(
     (ref) => (id) {
       final studies = ref.read(studiesProvider.notifier);
