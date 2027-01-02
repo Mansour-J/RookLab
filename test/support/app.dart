@@ -151,6 +151,7 @@ extension AppTester on WidgetTester {
     ErrorLog? errors,
     List<ErrorReport> crashes = const [],
     FakePictures? withPictures,
+    bool settles = true,
   }) async {
     if (SharedPreferencesAsyncPlatform.instance == null) storePreferences({});
     addTearDown(() => SharedPreferencesAsyncPlatform.instance = null);
@@ -201,7 +202,7 @@ extension AppTester on WidgetTester {
           if (postHog != null) statisticsTargetProvider.overrideWithValue(FakePostHog.target),
           classicsProvider.overrideWithValue(classics.choose),
           pictureChannelProvider.overrideWithValue(pictures),
-          lostPhotoProvider.overrideWithValue(() async => null),
+          lostPhotoProvider.overrideWithValue(() async => pictures.lostPhoto),
           puzzleReaderProvider.overrideWithValue((query) async => choosePuzzles(query)),
           puzzleCounterProvider.overrideWithValue((query) async => countPuzzles(query)),
           splitBookProvider.overrideWithValue((bytes) async => splitBook(bytes)),
@@ -211,7 +212,8 @@ extension AppTester on WidgetTester {
     );
     await pumpWidget(app!);
     addTearDown(container().dispose);
-    await pumpAndSettle();
+    // A picture takes real time.
+    if (settles) await pumpAndSettle();
     if (onBoard) await openBoard();
   }
 

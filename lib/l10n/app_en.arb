@@ -2,7 +2,7 @@
   "@@locale": "en",
   "scanTitle": "Scan a board",
   "scanIntro": "RookLab finds the boards in a picture, and reads what is on them. The picture stays on this device.",
-  "scanTileText": "From a photo or a screenshot",
+  "scanTileText": "From any picture",
   "scanTakePhoto": "Take a photo",
   "scanTakePhotoText": "Of a book, a newspaper or a screen",
   "scanChoosePicture": "Choose a picture",
@@ -5228,7 +5228,7 @@
       }
     }
   },
-  "studiesIntro": "Keep positions and lines, and learn them",
+  "studiesIntro": "Positions to keep",
   "studiesEmpty": "Here you keep what you want to learn: a position, an opening, an ending, or a game. Begin with something new, or keep what is on the board.",
   "studyInbox": "Not in a folder",
   "studyNew": "New",
