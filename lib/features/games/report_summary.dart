@@ -23,6 +23,8 @@ import 'package:rooklab/library/game_report.dart';
 import 'package:rooklab/library/report_kind.dart';
 import 'package:rooklab/notation/limit_words.dart';
 import 'package:rooklab/notation/score_tile.dart';
+import 'package:rooklab/studies/open_study.dart';
+import 'package:rooklab/training/opening_builder.dart';
 import 'package:rooklab/training/repertoire.dart';
 import 'package:rooklab/training/saved_repertoires.dart';
 
@@ -122,10 +124,12 @@ class _InRepertoire extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final found = departureIn(ref.watch(savedRepertoiresProvider), game, side);
+    final studies = ref.watch(openingStudiesProvider);
+    final found = departureIn([...ref.watch(savedRepertoiresProvider), ...studies], game, side);
     if (found == null) return const SizedBox();
     final (:saved, :departure) = found;
     final Departure(:move, :ply, :expected) = departure;
+    final isStudy = studies.contains(saved);
     final faint = Theme.of(context).colorScheme.onSurfaceVariant;
     return Padding(
       padding: const EdgeInsets.only(top: 12),
@@ -140,8 +144,10 @@ class _InRepertoire extends ConsumerWidget {
           ),
           subtitle: Text(saved.name),
           trailing: IconButton(
-            onPressed: () => context.go('/training/repertoire/${saved.id}'),
-            tooltip: l10n.openRepertoire,
+            onPressed: () => isStudy
+                ? ref.read(openStudyPageProvider)(saved.id)
+                : context.go('/training/repertoire/${saved.id}'),
+            tooltip: isStudy ? l10n.studyOpenIt : l10n.openRepertoire,
             icon: const Icon(Icons.open_in_new),
           ),
           onTap: () => controller.goToMove(ply),

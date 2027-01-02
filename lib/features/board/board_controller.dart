@@ -6,6 +6,10 @@ import 'package:rooklab/chess/annotations.dart';
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/features/board/saved_board.dart';
 import 'package:rooklab/storage/report_storage_error.dart';
+import 'package:rooklab/studies/studies.dart';
+
+/// A game that was on the board, and the study that it belonged to.
+typedef EarlierBoard = ({Game game, String? study});
 
 /// What the Board screen shows.
 final class BoardState {
@@ -14,6 +18,7 @@ final class BoardState {
     this.orientation = Side.white,
     this.hasMoveField = false,
     this.pen,
+    this.study,
     this.earlier = const [],
     this.later = const [],
   });
@@ -29,14 +34,18 @@ final class BoardState {
   /// The colour in which touching the board draws, or null while it moves the pieces.
   final CommentShapeColor? pen;
 
-  /// The games to go back to with [BoardController.undo], the most recent one last.
-  final List<Game> earlier;
+  /// The identifier of the study that the game belongs to, if it does. Everything that is changed is kept there.
+  final String? study;
 
-  /// The games to return to with [BoardController.redo], the first one last.
-  final List<Game> later;
+  /// What to go back to with [BoardController.undo], the most recent one last.
+  final List<EarlierBoard> earlier;
+
+  /// What to return to with [BoardController.redo], the first one last.
+  final List<EarlierBoard> later;
 
   /// Whether there is nothing on the board that a new game would remove.
   bool get isNewGame =>
+      study == null &&
       game.isAtEnd &&
       game.isAtStart &&
       game.position == Chess.initial &&
@@ -48,17 +57,25 @@ final class BoardState {
     Side? orientation,
     bool? hasMoveField,
     CommentShapeColor? Function()? pen,
-    List<Game>? earlier,
-    List<Game>? later,
+    String? Function()? study,
+    List<EarlierBoard>? earlier,
+    List<EarlierBoard>? later,
   }) => BoardState(
     game: game ?? this.game,
     orientation: orientation ?? this.orientation,
     hasMoveField: hasMoveField ?? this.hasMoveField,
     pen: pen == null ? this.pen : pen(),
+    study: study == null ? this.study : study(),
     earlier: earlier ?? this.earlier,
     later: later ?? this.later,
   );
 }
+
+/// The study that the game on the board belongs to. Null if there is none, or not any more.
+final boardStudyProvider = Provider<Study?>((ref) {
+  final id = ref.watch(boardControllerProvider.select((state) => state.study));
+  return id == null ? null : ref.watch(studyProvider(id));
+});
 
 /// Lives as long as the app, so that a game survives a visit to another screen.
 final boardControllerProvider = NotifierProvider<BoardController, BoardState>(BoardController.new);
@@ -72,16 +89,23 @@ class BoardController extends Notifier<BoardState> {
     final saved = ref.watch(savedBoardProvider);
     listenSelf((previous, next) {
       if (previous == null) return;
-      final BoardState(:game, :orientation) = next;
-      if (game != previous.game || orientation != previous.orientation) {
-        saved.save(() => writeBoard((game: game, orientation: orientation)));
+      final BoardState(:game, :orientation, :study) = next;
+      final isOther = study != previous.study;
+      if (isOther || game != previous.game || orientation != previous.orientation) {
+        saved.save(() => writeBoard((game: game, orientation: orientation, study: study)));
+      }
+      // Nothing has changed if only another move of it is open.
+      if (study != null && !isOther && !identical(game.start, previous.game.start)) {
+        ref
+            .read(studiesProvider.notifier)
+            .change(study, (study) => study.copyWith(game: game.toStart()));
       }
     });
 
     try {
       if (saved.initial case final text?) {
-        final (:game, :orientation) = readBoard(text);
-        return BoardState(game: game, orientation: orientation);
+        final (:game, :orientation, :study) = readBoard(text);
+        return BoardState(game: game, orientation: orientation, study: study);
       }
     } on Exception catch (error, stackTrace) {
       // Better a new game than an app that does not start.
@@ -148,28 +172,45 @@ class BoardController extends Notifier<BoardState> {
   void makeMainLine() => _open(state.game.makeMainLine());
 
   void newGame() {
-    if (!state.isNewGame) _open(Game());
+    if (!state.isNewGame) load(Game());
   }
 
-  void load(Game game, {Side? orientation}) {
-    _open(game);
-    if (orientation != null) state = state.copyWith(orientation: orientation);
+  /// Puts another game on the board. If it belongs to a [study], everything that is changed is kept there.
+  void load(Game game, {Side? orientation, String? study}) {
+    final tooMany = math.max(0, state.earlier.length - _maxUndo + 1);
+    state = state.copyWith(
+      game: game,
+      orientation: orientation,
+      study: () => study,
+      earlier: [...state.earlier.skip(tooMany), (game: state.game, study: state.study)],
+      later: const [],
+    );
   }
+
+  /// From now on, the game on the board belongs to this [study].
+  void keepIn(String study) => state = state.copyWith(study: () => study);
+
+  /// Shows the same game with something added to it.
+  void extend(Game game) => _open(game);
 
   void undo() {
     if (state.earlier.isEmpty) return;
+    final (:game, :study) = state.earlier.last;
     state = state.copyWith(
-      game: state.earlier.last,
+      game: game,
+      study: () => study,
       earlier: state.earlier.sublist(0, state.earlier.length - 1),
-      later: [...state.later, state.game],
+      later: [...state.later, (game: state.game, study: state.study)],
     );
   }
 
   void redo() {
     if (state.later.isEmpty) return;
+    final (:game, :study) = state.later.last;
     state = state.copyWith(
-      game: state.later.last,
-      earlier: [...state.earlier, state.game],
+      game: game,
+      study: () => study,
+      earlier: [...state.earlier, (game: state.game, study: state.study)],
       later: state.later.sublist(0, state.later.length - 1),
     );
   }
@@ -190,7 +231,7 @@ class BoardController extends Notifier<BoardState> {
     final tooMany = math.max(0, state.earlier.length - _maxUndo + 1);
     state = state.copyWith(
       game: game,
-      earlier: [...state.earlier.skip(tooMany), state.game],
+      earlier: [...state.earlier.skip(tooMany), (game: state.game, study: state.study)],
       later: const [],
     );
   }

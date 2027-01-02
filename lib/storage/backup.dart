@@ -346,11 +346,12 @@ const _merges = [
       AND ifnull(theirs.read_at, 0) > ifnull(book_games.read_at, 0)
   ''',
   '''
-  INSERT INTO main.books (id, title, length, place, added_at, opened_at, changed_at)
-    SELECT id, title, length, place, added_at, opened_at, changed_at FROM backup.books
+  INSERT INTO main.books
+      (id, title, length, place, added_at, opened_at, changed_at, is_pinned)
+    SELECT id, title, length, place, added_at, opened_at, changed_at, is_pinned FROM backup.books
     WHERE true ORDER BY rowid
     ON CONFLICT (id) DO UPDATE SET title = excluded.title, place = excluded.place,
-      opened_at = excluded.opened_at, changed_at = excluded.changed_at
+      is_pinned = excluded.is_pinned, opened_at = excluded.opened_at, changed_at = excluded.changed_at
       WHERE excluded.changed_at > changed_at
   ''',
   '''

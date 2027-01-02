@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:rooklab/app/app_destination.dart';
 import 'package:rooklab/app/error_log.dart';
@@ -17,6 +18,8 @@ import 'package:rooklab/features/games/report_screen.dart';
 import 'package:rooklab/features/openings/openings_screen.dart';
 import 'package:rooklab/features/play/pairing.dart';
 import 'package:rooklab/features/play/play_start.dart';
+import 'package:rooklab/features/studies/keep_dialog.dart';
+import 'package:rooklab/features/studies/study_words.dart';
 import 'package:rooklab/library/analyse_game.dart';
 import 'package:rooklab/library/find_games.dart';
 import 'package:rooklab/library/game_analyser.dart';
@@ -28,6 +31,9 @@ import 'package:rooklab/statistics/log_line.dart';
 import 'package:rooklab/statistics/statistics.dart';
 import 'package:rooklab/storage/preferences.dart';
 import 'package:rooklab/storage/setting.dart';
+import 'package:rooklab/studies/keep_studies.dart';
+import 'package:rooklab/studies/open_study.dart';
+import 'package:rooklab/studies/studies.dart';
 import 'package:rooklab/training/open_opening.dart';
 
 /// How the app and the board look.
@@ -47,6 +53,36 @@ final connections = <Override>[
     (ref) => (game, orientation) {
       ref.read(boardControllerProvider.notifier).load(game, orientation: orientation);
       ref.read(routerProvider).go(boardLocation);
+    },
+  ),
+  openStudyProvider.overrideWith(
+    (ref) => (id) {
+      final studies = ref.read(studiesProvider.notifier);
+      final study = studies.find(id);
+      if (study == null) return;
+      // It may be there already, at the move where the user has left it.
+      if (ref.read(boardControllerProvider).study != id) {
+        ref
+            .read(boardControllerProvider.notifier)
+            .load(study.game, orientation: study.side, study: id);
+      }
+      studies.change(id, (study) => study.copyWith(openedAt: clock.now()));
+      ref.read(routerProvider).go(boardLocation);
+    },
+  ),
+  openStudyPageProvider.overrideWith(
+    (ref) =>
+        (id) => ref.read(routerProvider).go(studyLocation(id)),
+  ),
+  trainStudyProvider.overrideWith(
+    (ref) =>
+        (id) => ref.read(routerProvider).go(trainLocation(studies: [id])),
+  ),
+  askToKeepProvider.overrideWith(
+    (ref) => (studies) async {
+      final context = ref.read(routerProvider).routerDelegate.navigatorKey.currentContext;
+      if (context == null || studies.isEmpty) return const [];
+      return showKeepDialog(context, studies);
     },
   ),
   playFromProvider.overrideWith(
