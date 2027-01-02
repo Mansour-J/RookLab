@@ -286,8 +286,9 @@ class _Top extends StatelessWidget {
             ],
             builder: (context, menu, _) => IconButton(
               onPressed: () => menu.isOpen ? menu.close() : menu.open(),
-              tooltip: l10n.documentDiagramActions,
-              icon: const Icon(Icons.tune),
+              tooltip:
+                  '${l10n.moreActions}: ${l10n.documentDiagramPlace(diagram.place.page, diagram.place.number)}',
+              icon: const Icon(Icons.more_vert),
             ),
           ),
         ],

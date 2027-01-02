@@ -41,7 +41,7 @@ class BoardHeader extends ConsumerWidget {
             IconButton(
               onPressed: onBack,
               tooltip: isBeside
-                  ? AppLocalizations.of(context).documentCloseBoard
+                  ? AppLocalizations.of(context).close
                   : AppLocalizations.of(context).leaveBoard,
               icon: Icon(isBeside ? Icons.close : Icons.arrow_back),
             ),

@@ -73,7 +73,8 @@ class _PiecesDialogState extends ConsumerState<_PiecesDialog> {
     );
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        // Seven buttons beside each other need all of the width of a small phone.
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
         child: LayoutBuilder(
           builder: (context, constraints) {
             final isWide = constraints.maxWidth > constraints.maxHeight * 1.2;

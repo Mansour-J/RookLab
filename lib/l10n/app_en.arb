@@ -3424,7 +3424,6 @@
   "documentChooseFile": "Choose the file",
   "documentOtherFile": "This is another file, so it is a book of its own now.",
   "documentShowPage": "Show it in the book",
-  "documentDiagramActions": "More about this diagram",
   "documentSearchDiagrams": "Search diagrams",
   "documentDiagramSearch": "Diagrams",
   "documentDiagramsFound": "{count, plural, =0{No diagram} one{1 diagram} other{{count} diagrams}}",

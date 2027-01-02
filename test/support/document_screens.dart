@@ -11,7 +11,7 @@ import 'every_screen.dart';
 import 'fake_book.dart';
 
 const _ending = '1K1k4/1P6/8/8/8/8/r7/2R5 w - - 0 1';
-const _opening = 'r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 0 1';
+const _opening = 'r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R';
 
 Words _say(String text, {String? link}) =>
     (text: text, isBold: false, isItalic: false, isRaised: false, link: link, picture: null);
@@ -69,6 +69,9 @@ Future<void> onDocuments(
   await tester.openAt(diagramsLocation());
   await check('books, no diagrams');
   await tester.openScreen('Books');
+  // A low window with large text has to scroll.
+  await tester.ensureVisible(find.text('Add a book'));
+  await tester.pumpAndSettle();
   await tester.tapAndSettle(find.text('Add a book'));
   await check('books, files');
 
@@ -78,7 +81,7 @@ Future<void> onDocuments(
   await check('document, text');
   await open(printed);
   await check('document');
-  await tester.tapAndSettle(find.byTooltip('Contents'));
+  await tester.chooseFromMenu('Contents');
   await check('document, contents');
   await tester.tapAndSettle(find.text('The bridge'));
   await tester.tapAndSettle(find.textContaining(' of 12'));
@@ -92,7 +95,7 @@ Future<void> onDocuments(
   final id = FakeLibrary.idOf(printed);
   await tester.openAt(documentLocation(id, page: 1, diagram: 2));
   await check('document, diagram');
-  await tester.tapAndSettle(find.byTooltip('More about this diagram'));
+  await tester.tapAndSettle(find.byTooltip(RegExp('^More: Page')));
   await check('document, menu of a diagram');
   await tester.openAt(documentLocation(id, page: 1, diagram: 1));
   await tester.tapAndSettle(find.text('Add a note'));
