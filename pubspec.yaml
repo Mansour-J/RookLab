@@ -54,6 +54,7 @@ flutter:
   assets:
     - assets/boards/
     - assets/pieces/
+    - assets/scanner/eyes.bin
     - assets/sounds/futuristic/
     - assets/sounds/nes/
     - assets/sounds/piano/
