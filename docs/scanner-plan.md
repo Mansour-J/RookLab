@@ -108,6 +108,10 @@ other pieces. Part of all boards on which **all 64 squares** are right:
 - **Time** on a laptop (Core Ultra 7 255U), compiled as in the app, while other work used part of it: a picture with one
   board takes 0.17 to 0.28 s as before, and 0.34 to 0.46 s if it has to look again. A page with twelve boards took 1.4 to 2.2
   s. It now takes 1.5 to 1.8 s, and 2.5 to 3.4 s if it has to look at some again. Not measured on a phone.
+- **Learning further without a graphics card** did not help. Version 2 learned from 80,000 more samples, in 2,500 steps. On
+  the same pictures, all 64 squares were right on 0.2 ± 0.3 points more of the boards, as the mean of the nine kinds above.
+  Only the figures of real fonts got better by more than twice the noise (68.8 % to 71.4 %, ± 1.1), and photos of pages were
+  1.2 ± 0.8 worse. So the app keeps version 2 as it was.
 - Real photos, scans and books are not measured.
 
 ### Pictures
