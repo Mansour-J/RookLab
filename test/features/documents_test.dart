@@ -1,3 +1,5 @@
+import 'dart:io' show FileSystemException;
+
 import 'package:dartchess/dartchess.dart' show Position, Side;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -57,7 +59,12 @@ Future<FakeLibrary> _open(
   final library = await _start(tester, {
     book is FakeBook ? 'book.pdf' : 'book.epub': book,
   }, screen: screen);
-  await tester.tapAndSettle(find.text('Add a book'));
+  if (book is FakeBook && book.hasPictures) {
+    await tester.tap(find.text('Add a book'));
+    await tester.waitForPictures(isMissing: () => find.byType(PrintedPage).evaluate().isEmpty);
+  } else {
+    await tester.tapAndSettle(find.text('Add a book'));
+  }
   return library;
 }
 
@@ -187,6 +194,15 @@ void main() {
       await tester.tapAndSettle(find.text('Choose the file'));
       // Any file with this name begins like a PDF here, but nobody can open it.
       expect(find.textContaining('This file is damaged'), findsOneWidget);
+      library.chosen = ['letter.txt'];
+      await tester.tapAndSettle(find.text('Choose the file'));
+      expect(find.textContaining('This file is none of these'), findsOneWidget);
+      library.chosen = [FakeLibrary.lost];
+      await tester.tapAndSettle(find.text('Choose the file'));
+      expect(find.text('The file could not be read.'), findsOneWidget);
+      expect(tester.takeException(), isA<FileSystemException>());
+      library.chosen = [];
+      await tester.tapAndSettle(find.text('Choose the file'));
       library.chosen = ['other.pdf'];
       await tester.tapAndSettle(find.text('Choose the file'));
       expect(find.textContaining('This is another file'), findsOneWidget);
@@ -364,8 +380,13 @@ void main() {
 
       await doubleTap();
       expect(tester.pageWidth, closeTo(width, 1));
+      final held = middle - tester.getTopLeft(page);
       await doubleTap();
       expect(tester.pageWidth, closeTo(width * 2.2, 1));
+      // What was below the finger still is.
+      final now = (middle - tester.getTopLeft(page)) / 2.2;
+      expect(now.dx, closeTo(held.dx, 1));
+      expect(now.dy, closeTo(held.dy, 1));
     });
 
     _test('gets larger on a touchpad', variant: windows, (tester) async {
@@ -389,6 +410,113 @@ void main() {
       // Pages nearby are ready, and no others.
       expect({for (final it in book.drawn) it.page}, {1, 2});
       expect(book.drawn.map((it) => it.width), everyElement(1680));
+    });
+  });
+
+  group('a page that is drawn', () {
+    /// The colours of some places on the first page, from 0 to 1 in both directions.
+    Future<List<Color>> coloursAt(WidgetTester tester, List<Offset> places) async {
+      final page = find.descendant(
+        of: find.byType(PrintedPage).first,
+        matching: find.byType(RepaintBoundary),
+      );
+      return (await tester.runAsync(() async {
+        final image = await captureImage(page.evaluate().first);
+        final bytes = (await image.toByteData())!;
+        final (width, height) = (image.width, image.height);
+        image.dispose();
+        return [
+          for (final place in places)
+            switch (((place.dy * height).floor() * width + (place.dx * width).floor()) * 4) {
+              final at => Color.fromARGB(
+                255,
+                bytes.getUint8(at),
+                bytes.getUint8(at + 1),
+                bytes.getUint8(at + 2),
+              ),
+            },
+        ];
+      }))!;
+    }
+
+    _test(
+      'is as sharp as the screen, and only what is in sight when it is large',
+      variant: windows,
+      (tester) async {
+        final book = FakeBook(title: 'Book', hasPictures: true);
+        await _open(tester, book, screen: Screens.desktop);
+        await tester.waitForPictures();
+        expect({for (final it in book.drawn.skip(1)) it.width}, {1680});
+        expect(
+          {for (final it in book.drawn.skip(1)) it.part},
+          {(left: 0, top: 0, width: 1680, height: 2520)},
+        );
+
+        // Now the whole page would have more points than are good for a phone.
+        book.drawn.clear();
+        for (var i = 0; i < 4; i++) {
+          await tester.pressKey(LogicalKeyboardKey.equal);
+        }
+        await tester.waitForPictures();
+        final width = (tester.pageWidth * 2).round();
+        final details = book.drawn.where((it) => it.width == width).toList();
+        expect(details, isNotEmpty);
+        final PagePart(:left, :top, width: across, :height) = details.last.part!;
+        expect(across * height, lessThan(width * width * 1.5 / 2));
+        final page = tester.getRect(find.byType(PrintedPage).first);
+        final window = tester.getRect(find.byType(PrintedPages));
+        final inSight = window.intersect(page).shift(-page.topLeft);
+        expect(left / 2, lessThanOrEqualTo(inSight.left + 1));
+        expect(top / 2, lessThanOrEqualTo(inSight.top + 1));
+        expect((left + across) / 2, greaterThanOrEqualTo(inSight.right - 1));
+        expect((top + height) / 2, greaterThanOrEqualTo(inSight.bottom - 1));
+
+        // A little further, it is there already. Further down, another part is wanted.
+        book.drawn.clear();
+        await tester.drag(find.byType(PrintedPages), const Offset(0, -20));
+        await tester.waitForPictures();
+        expect(book.drawn, isEmpty);
+        await tester.drag(find.byType(PrintedPages), const Offset(0, -700));
+        await tester.waitForPictures();
+        expect(book.drawn.last.part!.top, greaterThan(top));
+
+        // When it is small again, it is drawn as a whole.
+        book.drawn.clear();
+        for (var i = 0; i < 4; i++) {
+          await tester.pressKey(LogicalKeyboardKey.minus);
+        }
+        await tester.waitForPictures();
+        expect(book.drawn.last.part!.width, book.drawn.last.width);
+
+        // The shelf has a small picture of the first page.
+        await tester.tapAndSettle(find.byTooltip('Back to the books'));
+        await tester.waitForPictures();
+        expect(
+          find.byWidgetPredicate((it) => it is Image && it.image is MemoryImage),
+          findsOneWidget,
+        );
+      },
+    );
+
+    _test('can be dark, but its diagrams stay as they are', variant: windows, (tester) async {
+      await _open(
+        tester,
+        FakeBook(
+          hasPictures: true,
+          boards: {
+            1: [printedBoard(_rooks, area: const Rect.fromLTWH(0.3, 0.1, 0.4, 0.27))],
+          },
+        ),
+        screen: Screens.desktop,
+      );
+      await tester.waitForPictures();
+      const paper = Offset(0.1, 0.5), diagram = Offset(0.5, 0.2);
+      expect(await coloursAt(tester, [paper, diagram]), everyElement(const Color(0xFFFFFFFF)));
+      await tester.container().read(darkPagesProvider.notifier).select(true);
+      await tester.pumpAndSettle();
+      final [dark, light] = await coloursAt(tester, [paper, diagram]);
+      expect(dark, PrintedPage.darkPaper);
+      expect(light, const Color(0xFFFFFFFF));
     });
   });
 
@@ -473,6 +601,18 @@ void main() {
       await tester.drag(handle, const Offset(100, 0));
       await tester.pumpAndSettle();
       expect(tester.getCenter(handle).dx, greaterThan(before + 60));
+
+      // Screen readers have no drag, but can make it larger and smaller.
+      final semantics = tester.ensureSemantics();
+      final slider = find.semantics.byLabel('Size of the board');
+      final dragged = tester.getCenter(handle).dx;
+      tester.semantics.increase(slider);
+      await tester.pumpAndSettle();
+      expect(tester.getCenter(handle).dx, lessThan(dragged - 50));
+      tester.semantics.decrease(slider);
+      await tester.pumpAndSettle();
+      expect(tester.getCenter(handle).dx, closeTo(dragged, 2));
+      semantics.dispose();
       await tester.openAt('/books');
       await tester.tapAndSettle(find.text('Endings for everyone'));
       await tester.tapAndSettle(find.byType(DiagramFrame).first);

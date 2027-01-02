@@ -11,6 +11,7 @@ import 'package:rooklab/documents/djvu/djvu_pages.dart';
 import 'package:rooklab/documents/djvu/jb2.dart';
 import 'package:rooklab/documents/document.dart';
 import 'package:rooklab/documents/printed_document.dart';
+import 'package:rooklab/scanner/picture.dart';
 
 import '../support/djvu_books.dart';
 
@@ -143,6 +144,9 @@ void main() {
       '........',
       '........',
     ]);
+    final picture = (await document.picturesOf(1).single)!;
+    expect(math.max(picture.width, picture.height), Picture.longestSide);
+    expect(picture.width / picture.height, closeTo(8 / 6, 0.01));
     expect(
       (await document.draw(2, width: 4, height: 2))!.every((it) => it == 255),
       isTrue,
@@ -236,6 +240,44 @@ void main() {
     );
     for (final page in [1, 2]) {
       expect(_letters(_draw(pages, page, 40, 30), 40), [for (final row in wanted) row.join()]);
+    }
+  });
+
+  test('draws page after page, each with many letters of its own', () {
+    final random = math.Random(4);
+    List<Shape> letters() => [
+      for (var i = 0; i < 40; i++)
+        inkWhere(3 + random.nextInt(30), 3 + random.nextInt(30), (_, _) => random.nextInt(3) == 0),
+    ];
+    final parts = <({String id, List<Uint8List> chunks})>[];
+    final wanted = <List<String>>[];
+    for (var page = 1; page <= 4; page++) {
+      final own = letters();
+      final shared = Jb2Writer(0, 0);
+      own.forEach(shared.keep);
+      parts.add((id: 'shapes$page', chunks: [djvuChunk('Djbz', shared.finish())]));
+      final writer = Jb2Writer(300, 400, shared: own);
+      final sheet = List.generate(400, (_) => List.filled(300, '.'));
+      for (var i = 0; i < 150; i++) {
+        final number = random.nextInt(own.length);
+        final (left, top) = (random.nextInt(270), random.nextInt(370));
+        writer.printAgain(number, left: left, top: top, isNewLine: random.nextInt(5) == 0);
+        final shape = own[number];
+        for (var y = 0; y < shape.height; y++) {
+          for (var x = 0; x < shape.width; x++) {
+            if (shape.isBlack(x, y)) sheet[top + y][left + x] = 'x';
+          }
+        }
+      }
+      wanted.add([for (final row in sheet) row.join()]);
+      parts.add((
+        id: 'page$page',
+        chunks: [djvuInfo(300, 400), djvuChunk('INCL', 'shapes$page'.codeUnits), _inkChunk(writer)],
+      ));
+    }
+    final pages = _read(makeDjvuBook(parts));
+    for (final page in [1, 2, 3, 4, 3, 1]) {
+      expect(_letters(_draw(pages, page, 300, 400), 300), wanted[page - 1], reason: 'page $page');
     }
   });
 
