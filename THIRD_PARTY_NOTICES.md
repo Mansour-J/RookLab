@@ -22,7 +22,9 @@ is distributed under version 3 of the GPL.
 | `intl` | BSD-3-Clause | the Dart project authors | translated texts |
 | `material_ui` | BSD-3-Clause | the Flutter Authors | user interface components |
 | `multistockfish` | GPL-3.0 | the Lichess contributors | running Stockfish on Android and iOS |
+| `path_parsing` | MIT | Dan Field | drawing the pieces of a sheet on the screen |
 | `path_provider` | BSD-3-Clause | the Flutter Authors | finding the settings folder |
+| `pdf` | Apache-2.0 | David PHAM-VAN | writing sheets with exercises |
 | `shared_preferences` | BSD-3-Clause | the Flutter Authors | storing settings |
 | `sqlite3` | MIT | Simon Binder | storing games. Comes with [SQLite](https://sqlite.org/copyright.html), which is in the public domain |
 
@@ -129,6 +131,9 @@ The images come from `chessground`, for which Lichess converted them from SVG to
 licences are those recorded in
 [Lichess's COPYING.md](https://github.com/lichess-org/lila/blob/master/COPYING.md), and for `kosal` those
 of its designer.
+
+The pieces on sheets with exercises are the same `cburnett`, as shapes in `lib/sheets/piece_shapes.dart`. They come from
+[python-chess](https://github.com/niklasf/python-chess), which has them from Wikimedia Commons, also under the GPL.
 
 `staunty` and `monarchy` may not be used commercially, so they are not free software. They are separate
 works that the app only shows. Whoever wants to sell RookLab has to take them out first.

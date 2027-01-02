@@ -50,6 +50,31 @@ extension Annotations on GameNode {
   }
 }
 
+/// What the author of a book or a study wrote, to read on a page.
+extension AuthorWords on GameNode {
+  /// What is written here, without what only means something to the program that wrote it.
+  String get words => _clean(note);
+}
+
+extension AuthorWordsBefore on MoveNode {
+  /// What is written before the move.
+  String get startingWords => _clean(
+    [
+      for (final comment in startingComments)
+        GameNode(position: position, comments: [comment]).note,
+    ].join(' '),
+  );
+}
+
+/// Marks for diagrams, and the brackets of some web sites, which cannot be written in a comment.
+String _clean(String text) => text
+    .replaceAll('@@StartBracket@@', '(')
+    .replaceAll('@@EndBracket@@', ')')
+    .replaceAll(RegExp(r'@@StartFEN@@.*?@@EndFEN@@'), ' ')
+    .replaceAll(RegExp(r'@@\w+@@|\[[#%][^\]]*\]'), ' ')
+    .replaceAll(RegExp(r'\s+'), ' ')
+    .trim();
+
 /// Draws [shape], or takes it away if it is there. One of another colour takes its place.
 List<PgnCommentShape> toggleDrawing(List<PgnCommentShape> drawings, PgnCommentShape shape) => [
   for (final other in drawings)

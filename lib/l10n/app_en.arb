@@ -1,5 +1,48 @@
 {
   "@@locale": "en",
+  "sheetSolutions": "Solutions",
+  "sheetTitle": "Sheet with exercises",
+  "sheetMake": "Make a sheet with exercises",
+  "sheetOfPosition": "Print this position",
+  "sheetNoPositions": "A sheet needs positions to solve. These games all begin at the first move.",
+  "sheetSummary": "{exercises, plural, =1{1 exercise} other{{exercises} exercises}} on {pages, plural, =1{1 page} other{{pages} pages}}",
+  "@sheetSummary": {
+    "placeholders": {
+      "exercises": {
+        "type": "int"
+      },
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "sheetPageOf": "Page {page} of {pages}",
+  "@sheetPageOf": {
+    "description": "Read out by screen readers.",
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "pages": {
+        "type": "int"
+      }
+    }
+  },
+  "sheetPerPage": "Diagrams on a page",
+  "sheetHeader": "Text at the top",
+  "sheetFooter": "Text at the bottom",
+  "sheetLines": "Lines to write on",
+  "sheetHasSolutions": "Solutions",
+  "sheetAboutSolutions": "On pages of their own, at the end",
+  "sheetPlayers": "Players",
+  "sheetAboutPlayers": "Who played, where and when",
+  "sheetFromTurn": "Seen by the side to move",
+  "sheetAboutFromTurn": "Otherwise White is always at the bottom",
+  "sheetPaper": "Paper",
+  "sheetLetter": "US Letter",
+  "sheetSave": "Save as PDF",
+  "sheetSaved": "Sheet saved",
+  "sheetFileName": "Chess exercises",
   "destinationBoard": "Board",
   "destinationSettings": "Settings",
   "whiteToMove": "White to move",
@@ -5215,5 +5258,6 @@
       }
     }
   },
-  "studyOpenIt": "Open the study"
+  "studyOpenIt": "Open the study",
+  "studyPrint": "Print"
 }

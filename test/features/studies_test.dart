@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chess/game_text.dart';
 import 'package:rooklab/features/board/board_controller.dart';
+import 'package:rooklab/features/sheet/sheet_screen.dart';
 import 'package:rooklab/features/studies/study_tile.dart';
 import 'package:rooklab/online/online_game.dart';
 import 'package:rooklab/online/players.dart';
@@ -493,6 +494,20 @@ void main() {
     expect(find.textContaining('It has Bc4'), findsOneWidget);
     await tester.tapAndSettle(find.byTooltip('Open the study'));
     expect(location(tester), '/training/studies/study/$opera');
+  });
+
+  testWidgets('a folder becomes a sheet with exercises', (tester) async {
+    await tester.startApp(onBoard: false);
+    final folder = folders(tester).add('Mates');
+    add(tester, 'One', '[FEN "$_mateInOne"]\n\n1. Ra8#', folder: folder);
+    add(tester, 'Two', '[FEN "$_mateInOne"]\n\n1. Ra8#', folder: folder);
+    add(tester, 'Other', '1. e4');
+    await tester.openAt('/training/studies');
+    await tester.tapAndSettle(find.byTooltip('More: Mates'));
+    await tester.tapAndSettle(find.text('Make a sheet with exercises'));
+    final sheet = tester.widget<SheetScreen>(find.byType(SheetScreen));
+    expect(sheet.title, 'Mates');
+    expect(sheet.entries.map((it) => it.title), ['One', 'Two']);
   });
 
   group('the page of a study', () {

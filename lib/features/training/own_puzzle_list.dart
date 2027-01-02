@@ -8,6 +8,8 @@ import 'package:rooklab/design/chess_colors.dart';
 import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/features/training/own_puzzle_words.dart';
 import 'package:rooklab/features/training/puzzle_search.dart';
+import 'package:rooklab/features/training/puzzles_on_paper.dart';
+import 'package:rooklab/features/training/set_parts.dart';
 import 'package:rooklab/features/training/training_page.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
 import 'package:rooklab/library/game_group.dart';
@@ -15,6 +17,7 @@ import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/own_puzzles/own_puzzle.dart';
 import 'package:rooklab/own_puzzles/own_puzzles.dart';
 import 'package:rooklab/own_puzzles/puzzle_finder.dart';
+import 'package:rooklab/sheets/open_sheet.dart';
 import 'package:rooklab/training/training.dart';
 
 export 'package:rooklab/features/training/own_puzzle_words.dart' show PuzzleLane;
@@ -48,6 +51,19 @@ class OwnPuzzleList extends ConsumerWidget {
           icon: const Icon(Icons.arrow_back),
         ),
         title: Text(group.title(l10n)),
+        actions: [
+          if (puzzles.inLane(lane).isNotEmpty)
+            MoreMenu([
+              (
+                icon: Icons.print_outlined,
+                label: l10n.sheetMake,
+                onPressed: () => ref.read(openSheetProvider)(
+                  puzzles.inLane(lane).onPaper(ref.read(gameLibraryProvider.notifier)),
+                  title: group.title(l10n),
+                ),
+              ),
+            ]),
+        ],
         top: TabBar(
           onTap: (index) => context.go(group.laneLocation(PuzzleLane.values[index])),
           tabs: [

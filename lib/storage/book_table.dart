@@ -148,6 +148,15 @@ class BookTable {
     _ => null,
   };
 
+  /// The texts of the games that begin with a position of their own, by their numbers.
+  Map<int, String> readPositions(String id) => {
+    for (final row in _database.select(
+      "SELECT number, pgn FROM book_games WHERE book_id = ? AND instr(pgn, '[FEN \"') ORDER BY number",
+      [id],
+    ))
+      row['number'] as int: row['pgn'] as String,
+  };
+
   /// Remembers that the user is at [path] in a game.
   void setPlace(String id, int number, String path, {required DateTime now}) {
     final time = now.millisecondsSinceEpoch;

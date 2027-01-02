@@ -141,9 +141,13 @@ const _allowed = <String, Set<String>>{
     'package:dartchess/',
     'package:flutter/',
     'package:flutter_riverpod/',
+    'package:path_parsing/',
+    'package:pdf/',
     'chess',
     'chessboard',
     'l10n',
+    // Moves are written as everywhere else.
+    'notation',
     'storage',
   },
   'studies': {

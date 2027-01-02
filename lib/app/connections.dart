@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/app_destination.dart';
 import 'package:rooklab/app/error_log.dart';
 import 'package:rooklab/app/router.dart';
@@ -18,6 +19,7 @@ import 'package:rooklab/features/games/report_screen.dart';
 import 'package:rooklab/features/openings/openings_screen.dart';
 import 'package:rooklab/features/play/pairing.dart';
 import 'package:rooklab/features/play/play_start.dart';
+import 'package:rooklab/features/sheet/sheet_screen.dart';
 import 'package:rooklab/features/studies/keep_dialog.dart';
 import 'package:rooklab/features/studies/study_words.dart';
 import 'package:rooklab/library/analyse_game.dart';
@@ -26,6 +28,7 @@ import 'package:rooklab/library/game_analyser.dart';
 import 'package:rooklab/library/game_library.dart';
 import 'package:rooklab/library/open_report.dart';
 import 'package:rooklab/online/web.dart';
+import 'package:rooklab/sheets/open_sheet.dart';
 import 'package:rooklab/statistics/event.dart';
 import 'package:rooklab/statistics/log_line.dart';
 import 'package:rooklab/statistics/statistics.dart';
@@ -112,6 +115,16 @@ final connections = <Override>[
       final context = ref.read(routerProvider).routerDelegate.navigatorKey.currentContext;
       if (context == null) return;
       unawaited(showPositionGames(context, position, group: group, where: where));
+    },
+  ),
+  openSheetProvider.overrideWith(
+    (ref) => (entries, {title}) {
+      final navigator = ref.read(routerProvider).routerDelegate.navigatorKey.currentState;
+      unawaited(
+        navigator?.push(
+          MaterialPageRoute<void>(builder: (_) => SheetScreen(entries, title: title)),
+        ),
+      );
     },
   ),
   onDownloadRefusedProvider.overrideWith(

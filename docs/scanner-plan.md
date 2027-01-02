@@ -42,6 +42,8 @@ They meet in a few places that exist from the first commit on. Changing one of t
 - `keepStudiesProvider` in `lib/studies/keep_studies.dart`: keeps positions or games as studies. `studiesProvider` has all
   of them.
 - `makeSheetProvider` in `lib/sheets/sheet.dart`: positions go in, and a PDF comes out.
+- `openSheetProvider` in `lib/sheets/open_sheet.dart`: positions go in, and the user sees the sheet, changes how it looks,
+  and saves it. This is what a button for a sheet should call.
 - The tables in the last step of `lib/storage/database.dart`. Until the release, that step may still change.
 
 ## Features
@@ -76,8 +78,9 @@ Left out: boards of wood with real pieces. Chessvision cannot read them either.
 - [ ] Which games of the user have this position
 - [ ] Open in Lichess or Chess.com. Look for videos about the opening on YouTube. Each only when the user presses it
 - [ ] Copy or share as FEN, and share as a picture: with the side to move, from either side
-- [ ] A sheet with exercises as PDF, from studies, puzzles, games or a PGN file: one to twelve diagrams on a page, with or
+- [x] A sheet with exercises as PDF, from puzzles, games or a PGN file: one to twelve diagrams on a page, with or
       without the names of the players, lines to write on, solutions at the end, and a text at the top and the bottom
+- [x] The same from studies and their folders
 - [ ] Leads from the board, the first page, and the dialog that loads a game
 
 ### Reader

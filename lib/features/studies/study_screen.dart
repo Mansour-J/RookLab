@@ -179,6 +179,11 @@ class _StudyScreenState extends ConsumerState<StudyScreen> {
                 label: Text(l10n.saveGame),
               ),
               OutlinedButton.icon(
+                onPressed: () => printStudies(ref, [study]),
+                icon: const Icon(Icons.print_outlined),
+                label: Text(l10n.studyPrint),
+              ),
+              OutlinedButton.icon(
                 onPressed: () => _delete(study),
                 icon: const Icon(Icons.delete_outline),
                 label: Text(l10n.studyDelete),

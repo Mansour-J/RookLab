@@ -297,6 +297,7 @@ class _StudiesScreenState extends ConsumerState<StudiesScreen> {
               onMove: () => unawaited(_moveChosen()),
               onTag: () => unawaited(_tagChosen()),
               onSave: () => unawaited(saveStudies(context, ref, _chosen)),
+              onPrint: () => printStudies(ref, _chosen, title: folder?.name),
               onDelete: _deleteChosen,
             ),
       body: isEmpty
@@ -501,6 +502,15 @@ class _Folder extends ConsumerWidget {
                   label: l10n.studyMove,
                   onPressed: () => unawaited(_move(context, ref)),
                 ),
+                if (count > 0)
+                  (
+                    icon: Icons.print_outlined,
+                    label: l10n.sheetMake,
+                    onPressed: () => printStudies(ref, [
+                      for (final study in ref.read(studiesProvider))
+                        if (within.contains(study.folder)) study,
+                    ], title: folder.name),
+                  ),
                 (
                   icon: Icons.delete_outline,
                   label: l10n.studyDelete,
@@ -519,6 +529,7 @@ class _ForChosen extends StatelessWidget {
     required this.onMove,
     required this.onTag,
     required this.onSave,
+    required this.onPrint,
     required this.onDelete,
   });
 
@@ -528,6 +539,7 @@ class _ForChosen extends StatelessWidget {
   final VoidCallback onMove;
   final VoidCallback onTag;
   final VoidCallback onSave;
+  final VoidCallback onPrint;
   final VoidCallback onDelete;
 
   @override
@@ -546,6 +558,7 @@ class _ForChosen extends StatelessWidget {
               (Icons.drive_file_move_outline, l10n.studyMove, onMove),
               (Icons.sell_outlined, l10n.studyAddTags, onTag),
               (Icons.save_alt, l10n.saveGame, onSave),
+              (Icons.print_outlined, l10n.studyPrint, onPrint),
               (Icons.delete_outline, l10n.studyDelete, onDelete),
             ])
               TextButton.icon(onPressed: action, icon: Icon(icon), label: Text(label)),

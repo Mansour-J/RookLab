@@ -8,12 +8,14 @@ import 'package:rooklab/design/messages.dart';
 import 'package:rooklab/design/page_frame.dart';
 import 'package:rooklab/design/two_columns.dart';
 import 'package:rooklab/features/training/cycle_statistics.dart';
+import 'package:rooklab/features/training/puzzles_on_paper.dart';
 import 'package:rooklab/features/training/reviewed_puzzles.dart';
 import 'package:rooklab/features/training/set_parts.dart';
 import 'package:rooklab/features/training/set_words.dart';
 import 'package:rooklab/features/training/training_page.dart';
 import 'package:rooklab/features/training/woodpecker_words.dart';
 import 'package:rooklab/l10n/app_localizations.dart';
+import 'package:rooklab/sheets/open_sheet.dart';
 import 'package:rooklab/training/training.dart';
 import 'package:rooklab/training/woodpecker.dart';
 
@@ -117,6 +119,13 @@ class _WoodpeckerSetScreenState extends ConsumerState<WoodpeckerSetScreen> {
               label: l10n.endCycle,
               onPressed: () => unawaited(_endCycle(set)),
             ),
+          (
+            icon: Icons.print_outlined,
+            label: l10n.sheetMake,
+            onPressed: () => ref.read(openSheetProvider)([
+              for (final puzzle in history.puzzles) puzzle.start().onPaper(),
+            ], title: set.name),
+          ),
           (icon: Icons.delete_outline, label: l10n.deleteSet, onPressed: () => _delete(set)),
         ]),
       ],
