@@ -41,6 +41,10 @@ What has changed in each release, for the people who use RookLab. The format fol
 - On Android, RookLab says why a new version could not be installed: the device does not allow it, the app comes from
   another source, or the version is not for this device
 
+### Fixed
+
+- On a Mac, backups, games and everything else can be saved as files. The dialog for that did not open before
+
 ## [1.15.1] - 2027-01-02
 
 ### Fixed
