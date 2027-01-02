@@ -16,7 +16,7 @@ flutter test tool/film/shots_test.dart       # build/film/pictures/shots, of whi
 python tool/site_images.py                   # site/img
 ```
 
-`--name phone` takes only the pictures whose names have that in them.
+`--name phone` takes only the pictures whose names have that in them, and `site_images.py phone` makes only theirs.
 
 The player `CastleAndTea` and the 56 games in `games.json` are made up. So is everybody they play against.
 
