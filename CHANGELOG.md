@@ -4,6 +4,20 @@ What has changed in each release, for the people who use RookLab. The format fol
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- When something goes wrong in RookLab, or it crashes, it tells its maker what kind of error that was and where in the
+  code, so that it can be repaired sooner. Never the text of the error, your name or your games. "Count what I use" in
+  the settings switches that off too, and the [privacy policy](https://rooklab.mansour.co.nz/privacy.html#statistics) says
+  exactly what is sent
+
+### Changed
+
+- On Android, RookLab says why a new version could not be installed: the device does not allow it, the app comes from
+  another source, or the version is not for this device
+
 ## [1.15.1] - 2027-01-02
 
 ### Fixed

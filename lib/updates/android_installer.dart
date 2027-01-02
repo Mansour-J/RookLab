@@ -81,8 +81,15 @@ class AndroidInstaller implements UpdateInstaller {
   Future<bool> install() async {
     try {
       return await updatesChannel.invokeMethod<bool>('install', {'path': _package!.path}) ?? false;
-    } on PlatformException {
-      throw const UpdateException(UpdateProblem.refused);
+    } on PlatformException catch (error) {
+      throw UpdateException(switch (error.code) {
+        'blocked' => UpdateProblem.blocked,
+        'conflict' => UpdateProblem.conflict,
+        'incompatible' => UpdateProblem.incompatible,
+        'invalid' => UpdateProblem.wrongFile,
+        'storage' => UpdateProblem.notSaved,
+        _ => UpdateProblem.refused,
+      });
     }
   }
 }

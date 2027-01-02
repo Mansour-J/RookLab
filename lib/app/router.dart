@@ -20,6 +20,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       StatefulShellRoute(
         builder: (context, state, shell) => UsageWatcher(
           location: state.uri.path,
+          page: state.fullPath ?? '',
           child: UpdatePrompt(
             child: DownloadPrompt(
               child: EngineNotice(

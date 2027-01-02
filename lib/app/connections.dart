@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:rooklab/app/app_destination.dart';
+import 'package:rooklab/app/error_log.dart';
 import 'package:rooklab/app/router.dart';
 import 'package:rooklab/chessboard/open_on_board.dart';
 import 'package:rooklab/chessboard/play_from.dart';
 import 'package:rooklab/downloads/download_prompt.dart';
+import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/exercises/report_page.dart';
 import 'package:rooklab/features/board/board_controller.dart';
 import 'package:rooklab/features/board/board_location.dart';
@@ -78,6 +80,10 @@ final connections = <Override>[
     (ref) =>
         (download) =>
             ref.read(countProvider)(Event.downloadFinish(download, DownloadOutcome.refused)),
+  ),
+  onEngineFailureProvider.overrideWith(
+    (ref) =>
+        (reason) => ref.read(errorLogProvider).add(reason, null, during: 'the engine'),
   ),
   onSettingChosenProvider.overrideWith(
     (ref) => (key) {

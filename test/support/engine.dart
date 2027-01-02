@@ -118,7 +118,11 @@ class FakeEngine implements EngineConnection {
   }
 
   /// As if it had crashed.
-  void die() => unawaited(_lines.close());
+  /// With a [code], the system has said that something was wrong.
+  void die([int? code]) {
+    if (code != null) _lines.addError(EngineCrash(code));
+    unawaited(_lines.close());
+  }
 
   @override
   Future<void> close() async {

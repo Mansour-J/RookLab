@@ -302,5 +302,8 @@ extension on UpdateProblem {
     UpdateProblem.notStarted => l10n.updateNotStarted,
     UpdateProblem.broken => l10n.updateBroken,
     UpdateProblem.refused => l10n.updateRefused,
+    UpdateProblem.blocked => l10n.updateBlocked,
+    UpdateProblem.conflict => l10n.updateConflict,
+    UpdateProblem.incompatible => l10n.updateIncompatible,
   };
 }

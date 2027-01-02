@@ -28,7 +28,7 @@
   <div class="hero">
     <div class="wrap">
       <h1>Privacy</h1>
-      <p>This is the privacy policy of the RookLab app, on every system it runs on, and of this site. It is from 1 January 2027.</p>
+      <p>This is the privacy policy of the RookLab app, on every system it runs on, and of this site. It is from 2 January 2027.</p>
     </div>
   </div>
 
@@ -62,6 +62,7 @@
       <li><b>Buttons:</b> <span data-event="training:opening_learn way">that you begin to learn an opening, and with which button</span>; <span data-event="training:puzzle_decide decision">that you leave out a puzzle from your games, or take that back</span>; <span data-event="app:item_remove item">that you remove a player, an opening or a game</span>; <span data-event="app:change_undo item">and that you undo it</span>. Never which one.</li>
       <li><b>Downloads:</b> <span data-event="app:download_finish download outcome">which one it was, such as Stockfish or Maia, and whether you have got it, stopped it or did not want it</span>.</li>
       <li><b>Problems:</b> <span data-event="app:action_fail part problem">which part did not work, such as the engine or Lichess, and what kind of problem it was, such as no connection</span>.</li>
+      <li><b>Errors:</b> <span data-error-report="$exception_list $exception_level $exception_steps page processor system_version">when something goes wrong in the app itself, or it crashes, what kind of error that was and where in our code, which kinds of pages you had open and which of the things on this list you did just before, the version of your system, and the kind of processor</span>. Never the text of the error, because a name or a file could be in it. If the app has crashed, it says so when you open it again. Versions up to 1.15.1 say nothing about errors.</li>
       <li><b>Feedback:</b> <span data-event="settings:feedback_open">that you open the form</span>, <span data-event="settings:feedback_send">and that you have sent something, but not what it says</span>.</li>
     </ul>
     <p data-with-every-event="distinct_id timestamp uuid app_version system layout process_person_profile $geoip_disable">With each of these go the random number, the time, a number for the message itself, the version of the app, the name of your system, such as Android, and whether the window of the app is narrow, medium or wide. PostHog is also told not to make a profile of you, and not to look up where you are.</p>

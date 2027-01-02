@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart' hide Evaluation;
 import 'package:rooklab/chess/game.dart';
 import 'package:rooklab/engine/engine.dart';
+import 'package:rooklab/engine/engine_connection.dart';
 import 'package:rooklab/engine/engine_limit.dart';
 import 'package:rooklab/engine/engine_settings.dart';
 import 'package:rooklab/engine/evaluation.dart';
@@ -358,6 +360,74 @@ void main() {
       _throwsEngineException,
     );
     expect(broken.isClosed, isTrue);
+  });
+
+  group('says why the engine has broken down', () {
+    test('once, and whoever has asked it something', () async {
+      final reasons = <String>[];
+      final fake = FakeEngine();
+      final engine = await Engine.start(
+        () async => fake,
+        threads: 1,
+        memory: 16,
+        onFailure: (reason) => reasons.add(reason.message),
+      );
+      final results = engine.analyse(_task(Game())).toList();
+      fake.die(-1073741795);
+      const reason = 'It ended unexpectedly, with the code -1073741795';
+      await expectLater(
+        results,
+        throwsA(isA<EngineException>().having((it) => it.message, 'message', reason)),
+      );
+      expect(reasons, [reason]);
+    });
+
+    test('but not when it was closed', () async {
+      final fake = FakeEngine();
+      final engine = await Engine.start(
+        () async => fake,
+        threads: 1,
+        memory: 16,
+        onFailure: (reason) => fail('$reason'),
+      );
+      await engine.close();
+      await pumpEventQueue();
+      expect(fake.isClosed, isTrue);
+    });
+
+    test('while it starts, to whoever starts it', () async {
+      final broken = FakeEngine()..die(5);
+      await expectLater(
+        Engine.start(
+          () async => broken,
+          threads: 1,
+          memory: 16,
+          onFailure: (reason) => fail('$reason'),
+        ),
+        throwsA(
+          isA<EngineException>().having(
+            (it) => it.message,
+            'message',
+            'It ended while starting, with the code 5',
+          ),
+        ),
+      );
+    });
+
+    test('which a real program says with a number', () async {
+      // The program that runs the tests ends with an error if nobody says which.
+      final connection = await ProcessConnection.open(File(Platform.resolvedExecutable));
+      await expectLater(
+        connection.lines,
+        emitsThrough(
+          emitsError(
+            isA<EngineCrash>()
+                .having((it) => it.code, 'code', isNot(0))
+                .having((it) => '$it', 'words', startsWith('EngineCrash: ')),
+          ),
+        ),
+      );
+    });
   });
 
   testWidgets('gives up on an engine that never answers', (tester) async {

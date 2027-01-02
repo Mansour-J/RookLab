@@ -452,6 +452,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(await tester.takeTold(), [
       'app:area_use {area: board}',
+      'error: EngineException, the engine: It ended unexpectedly',
       'app:action_fail {part: engine, problem: failed}',
     ]);
 
@@ -459,6 +460,7 @@ void main() {
     await tester.startGame(const MaiaOpponent(1500));
     await tester.playAndWait(['e2e4']);
     expect(await tester.takeTold(), contains('app:action_fail {part: maia, problem: failed}'));
+    expect(tester.takeException(), isStateError);
   });
 
   _testEvent(
@@ -587,6 +589,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(await tester.takeTold(), [
       'app:area_use {area: games}',
+      'error: EngineException, the engine: It ended unexpectedly',
       'app:action_fail {part: engine, problem: failed}',
     ]);
     // Now it has an analysis.

@@ -54,10 +54,16 @@ class FakePostHog {
     },
   });
 
-  /// The names of the events, and what is said about them: `app:area_use {area: puzzles}`.
+  /// The names of the events, and what is said about them: `app:area_use {area: puzzles}`. Errors are in a form of
+  /// their own: `error: StateError, in a provider`.
   List<String> get told => [for (final event in events) describe(event)];
 
   static String describe(Map<String, Object?> event) {
+    if (event['properties'] case {
+      r'$exception_list': [{'type': final String type, 'value': final String reason}],
+    }) {
+      return 'error: $type, $reason';
+    }
     final about = {...event['properties']! as Map<String, Object?>}
       ..removeWhere((key, _) => _always.contains(key));
     return about.isEmpty ? '${event['event']}' : '${event['event']} $about';

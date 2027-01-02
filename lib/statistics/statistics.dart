@@ -3,9 +3,11 @@ import 'dart:convert';
 import 'package:clock/clock.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rooklab/online/web.dart';
+import 'package:rooklab/statistics/error_report.dart';
 import 'package:rooklab/statistics/event.dart';
 import 'package:rooklab/statistics/outbox.dart';
 import 'package:rooklab/statistics/post_hog.dart';
+import 'package:rooklab/statistics/trail.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/first_use.dart';
 import 'package:rooklab/storage/new_id.dart';
@@ -42,14 +44,28 @@ final countProvider = Provider<void Function(Event event)>(
 );
 
 class Statistics extends Notifier<String?> {
+  /// More than this in a visit says little that is new, and there may be one in every frame.
+  static const maxReports = 20;
+
   /// Only there if something is counted.
   Outbox? _outbox;
 
   /// Since when the user has had the app.
   DateTime? _since;
 
+  /// What the user does in this run of the app, and did last in the one before.
+  Trail? _trail;
+  Trail? _lastTrail;
+
+  /// Until when it is known whether the app has crashed.
+  DateTime? _crashesUntil;
+
+  /// What goes with an error about the device. It takes a moment until that is known.
+  DeviceFacts device = (processor: null, systemVersion: null);
+
   /// What need not be said again in this visit.
   final _told = <String>{};
+  final _reported = <String>{};
 
   @override
   String? build() {
@@ -61,7 +77,16 @@ class Statistics extends Notifier<String?> {
     if (!ref.read(countsUseProvider)) return saved == null ? null : _forget();
     return switch (saved) {
       {'id': final String id, 'since': final int since, 'waiting': final List<Object?> waiting} =>
-        _open(id, DateTime.fromMillisecondsSinceEpoch(since), waiting.whereType<Message>()),
+        _open(
+          id,
+          DateTime.fromMillisecondsSinceEpoch(since),
+          messages: waiting.whereType(),
+          lastTrail: Trail.read(saved['trail']),
+          crashesUntil: switch (saved) {
+            {'crashesUntil': final int time} => DateTime.fromMillisecondsSinceEpoch(time),
+            _ => null,
+          },
+        ),
       _ => _begin(),
     };
   }
@@ -77,28 +102,38 @@ class Statistics extends Notifier<String?> {
   /// Nothing connects the new number with one that was here before.
   String _begin() => _open(newId(), readFirstUse(ref.read(databaseProvider)) ?? clock.now());
 
-  String _open(String id, DateTime since, [Iterable<Message> messages = const []]) {
-    late final Outbox outbox;
-    _outbox = outbox = Outbox(
-      _postHog,
-      messages: messages,
-      onChanged: () => _save(
-        () => jsonEncode({
-          'version': 1,
-          'id': id,
-          'since': since.millisecondsSinceEpoch,
-          'waiting': outbox.messages,
-        }),
-      ),
-    );
+  String _open(
+    String id,
+    DateTime since, {
+    Iterable<Message> messages = const [],
+    Trail? lastTrail,
+    DateTime? crashesUntil,
+  }) {
     _since = since;
+    _trail = Trail(version: ref.read(countedVersionProvider));
+    _lastTrail = lastTrail;
+    // What was before that is over: nobody knows in which version it was, or the user did not want it to be told.
+    _crashesUntil = crashesUntil ?? clock.now();
+    _outbox = Outbox(_postHog, messages: messages, onChanged: () => _keep(id));
     return id;
   }
+
+  /// Keeps what the next start of the app has to know.
+  void _keep(String id) => _save(
+    () => jsonEncode({
+      'version': 1,
+      'id': id,
+      'since': _since?.millisecondsSinceEpoch,
+      'waiting': _outbox?.messages,
+      'trail': _trail,
+      'crashesUntil': _crashesUntil?.millisecondsSinceEpoch,
+    }),
+  );
 
   /// Leaves neither the number nor what still waits to be sent.
   String? _forget() {
     stop();
-    _outbox = _since = null;
+    _outbox = _since = _trail = _lastTrail = _crashesUntil = null;
     _save(() => '');
     return null;
   }
@@ -113,14 +148,51 @@ class Statistics extends Notifier<String?> {
 
   void count(Event event) {
     if ((state, _outbox) case (final id?, final outbox?)) {
+      _trail?.add('$event');
       if (event.kind.isOncePerVisit && !_told.add('$event')) return;
       outbox.add(_postHog.write(event, id: id));
+    }
+  }
+
+  /// The user is on this [page], as its address is in the code. That is not sent, unless an error follows.
+  void openPage(String page) {
+    if (state case final id? when page != _trail?.page) {
+      _trail?.open(page);
+      _keep(id);
+    }
+  }
+
+  /// Something else that helps to understand an error, in [words] from the code.
+  void addStep(String words) => _trail?.add(words);
+
+  /// Something went wrong in the app. Like an event, it can be told at any time, and counts once in a visit.
+  void report(ErrorReport report) => _report(report, _trail);
+
+  /// What is known about crashes begins here.
+  DateTime? get crashesUntil => _crashesUntil;
+
+  /// Tells of the [crashes] since [crashesUntil], which the app can only do when it is started again.
+  void reportCrashes(Iterable<ErrorReport> crashes) {
+    if (state case final id?) {
+      for (final crash in crashes) {
+        _report(crash, _lastTrail ?? _trail);
+      }
+      _crashesUntil = clock.now();
+      _keep(id);
+    }
+  }
+
+  void _report(ErrorReport report, Trail? trail) {
+    if ((state, _outbox, trail) case (final id?, final outbox?, final trail?)) {
+      if (_reported.length >= maxReports || !_reported.add(report.key)) return;
+      outbox.add(_postHog.writeReport(report, id: id, trail: trail, device: device));
     }
   }
 
   /// The user has opened the app, comes back to it after a long time, or has just switched this on.
   void startVisit() {
     _told.clear();
+    _reported.clear();
     if (_since case final since?) {
       count(Event.visitStart(days: clock.now().difference(since).inDays));
     }

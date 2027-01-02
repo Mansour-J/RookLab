@@ -6,7 +6,9 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:rooklab/app/app.dart';
+import 'package:rooklab/app/error_log.dart';
 import 'package:rooklab/app/load_app.dart';
+import 'package:rooklab/app/past_run.dart';
 import 'package:rooklab/app/router.dart';
 import 'package:rooklab/bots/classics.dart';
 import 'package:rooklab/chess/game.dart';
@@ -20,6 +22,7 @@ import 'package:rooklab/features/books/book_shelf.dart';
 import 'package:rooklab/insights/insights_provider.dart';
 import 'package:rooklab/notation/move_list.dart';
 import 'package:rooklab/signals/sound_player.dart';
+import 'package:rooklab/statistics/error_report.dart';
 import 'package:rooklab/statistics/post_hog.dart';
 import 'package:rooklab/storage/database.dart';
 import 'package:rooklab/storage/puzzle_file.dart';
@@ -133,6 +136,8 @@ extension AppTester on WidgetTester {
     bool onBoard = true,
     FakeWeb? internet,
     FakePostHog? postHog,
+    ErrorLog? errors,
+    List<ErrorReport> crashes = const [],
   }) async {
     if (SharedPreferencesAsyncPlatform.instance == null) storePreferences({});
     addTearDown(() => SharedPreferencesAsyncPlatform.instance = null);
@@ -152,6 +157,7 @@ extension AppTester on WidgetTester {
     // Loading images takes real time, which stands still in a test.
     final app = await runAsync(
       () => loadApp(
+        errors: errors,
         openText: _openText,
         openGames: openGames ?? () async => database,
         openDownloads: () async => downloads ?? FakeDownloads(),
@@ -168,6 +174,15 @@ extension AppTester on WidgetTester {
         updateInstaller: updateInstaller ?? const NoInstaller(),
         overrides: [
           if (internet == null) looksForUpdatesProvider.overrideWithValue(false),
+          pastRunProvider.overrideWithValue(
+            (since) async => (
+              device: (processor: 'arm64', systemVersion: '14'),
+              crashes: [
+                for (final crash in crashes)
+                  if (crash.time.isAfter(since)) crash,
+              ],
+            ),
+          ),
           engineDeviceProvider.overrideWithValue(device ?? testDevice),
           if (postHog != null) statisticsTargetProvider.overrideWithValue(FakePostHog.target),
           classicsProvider.overrideWithValue(classics.choose),

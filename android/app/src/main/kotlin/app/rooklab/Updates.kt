@@ -134,7 +134,8 @@ class Updates(private val activity: Activity) {
     fun onAnswer(answer: Intent) {
         // The answer to a question that was replaced by another one.
         if (answer.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, NO_SESSION) != session) return
-        when (answer.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+        val status = answer.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+        when (status) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 @Suppress("DEPRECATION")
                 val question = answer.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)
@@ -149,9 +150,19 @@ class Updates(private val activity: Activity) {
             PackageInstaller.STATUS_FAILURE_ABORTED -> finish { it.success(false) }
             else -> {
                 val reason = answer.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)
-                finish { it.error("refused", reason, null) }
+                finish { it.error(nameOf(status), reason, null) }
             }
         }
+    }
+
+    /** The other side has a problem for each. */
+    private fun nameOf(status: Int): String = when (status) {
+        PackageInstaller.STATUS_FAILURE_BLOCKED -> "blocked"
+        PackageInstaller.STATUS_FAILURE_CONFLICT -> "conflict"
+        PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "incompatible"
+        PackageInstaller.STATUS_FAILURE_INVALID -> "invalid"
+        PackageInstaller.STATUS_FAILURE_STORAGE -> "storage"
+        else -> "refused"
     }
 
     private fun finish(tell: (MethodChannel.Result) -> Unit) {

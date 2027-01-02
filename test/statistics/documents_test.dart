@@ -2,8 +2,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rooklab/statistics/error_report.dart';
 import 'package:rooklab/statistics/event.dart';
 import 'package:rooklab/statistics/post_hog.dart';
+import 'package:rooklab/statistics/statistics.dart';
+import 'package:rooklab/statistics/trail.dart';
 
 /// The app itself does not tell anybody what it counts. So STATISTICS.md and the privacy policy have to say
 /// everything that the code can send, and nobody would notice if they did not.
@@ -36,19 +39,32 @@ void main() {
     for (final match in RegExp('`([^`]*)`').allMatches(cell)) match[1]!,
   };
 
+  final postHog = PostHog(
+    statisticsTarget(key: 'phc_test', host: 'https://statistics.test', isTest: true)!,
+    version: '1.0.0',
+    send: (_, _, {headers = const {}}) => throw StateError('Nothing is sent here.'),
+  );
+
   /// What is sent with every event, whatever it is.
   Set<String> withEveryEvent() {
     // It says nothing of its own.
     final event = Event.feedbackOpen();
     expect(event.kind.properties, isEmpty);
-    final message = PostHog(
-      statisticsTarget(key: 'phc_test', host: 'https://statistics.test', isTest: true)!,
-      version: '1.0.0',
-      send: (_, _, {headers = const {}}) => throw StateError('Nothing is sent here.'),
-    ).write(event, id: '1');
+    final message = postHog.write(event, id: '1');
     final options = message.remove('options')! as Map<String, Object?>;
     final properties = message.remove('properties')! as Map<String, Object?>;
     return {...message.keys, ...options.keys, ...properties.keys}..remove('event');
+  }
+
+  /// What only an error says, with everything that there can be.
+  Set<String> withAnError() {
+    final message = postHog.writeReport(
+      ErrorReport(type: 'StateError'),
+      id: '1',
+      trail: Trail(version: '1.0.0', page: '/board'),
+      device: (processor: 'x64', systemVersion: '10.0'),
+    );
+    return {...(message['properties']! as Map<String, Object?>).keys}..removeAll(withEveryEvent());
   }
 
   group('STATISTICS.md', () {
@@ -86,6 +102,14 @@ void main() {
         for (final [name, ...] in rows(part('What every event has'))) names(name).single,
       }, withEveryEvent());
     });
+
+    test('says what an error has', () {
+      final text = part('Errors and crashes');
+      expect({for (final [name, ...] in rows(text)) names(name).single}, withAnError());
+      expect(text, contains('up to ${ErrorReport.maxFrames} places'));
+      expect(text, contains('The last ${Trail.maxSteps} things'));
+      expect(text, contains('no more than ${Statistics.maxReports} of them'));
+    });
   });
 
   group('the privacy policy', () {
@@ -111,6 +135,12 @@ void main() {
       // Nobody gets an app that has this one.
       expect({...names, 'is_test'}, withEveryEvent());
       expect(words, contains('the random number'));
+    });
+
+    test('tells of errors, and of all that is in them', () {
+      final (:names, :words) = told('data-error-report').single;
+      expect({...names}, withAnError());
+      expect(words, contains('where in our code'));
     });
 
     test('calls the buttons what the app does', () {

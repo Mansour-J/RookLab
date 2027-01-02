@@ -1,4 +1,6 @@
 // STATISTICS.md promises that only games against the computer are counted. These are the others.
+import 'dart:async';
+
 import 'package:dartchess/dartchess.dart' show Side;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -115,15 +117,18 @@ void main() {
     await tester.startMatch();
     await tester.watchOneMove();
     expect(tester.hasFailed, isTrue);
+    expect(tester.takeException(), isStateError);
     await tester.startMatch(white: const StockfishOpponent(3), black: const StockfishOpponent(4));
     engine.isObedient = false;
     await tester.pump(const Duration(minutes: 1));
     expect(tester.hasFailed, isTrue);
+    expect(tester.takeException(), isA<TimeoutException>());
     await tester.startMatch(white: const StockfishOpponent(3), black: const StockfishOpponent(4));
     engine.die();
     await tester.watchOneMove();
     expect(tester.hasFailed, isTrue);
-    expect(await tester.takeTold(), isEmpty);
+    // That is about the engine, and says nothing about the game.
+    expect(await tester.takeTold(), ['error: EngineException, the engine: It ended unexpectedly']);
     tester.play.close();
     await tester.pump(const Duration(minutes: 1));
   });

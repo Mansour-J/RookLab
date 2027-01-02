@@ -579,6 +579,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.moves, 'Na3');
       expect(find.text('The engine has stopped working.'), findsOneWidget);
+      expect(tester.takeException(), isA<TimeoutException>());
       await tester.tap(find.text('Try again'));
       await tester.pump();
       await tester.pump();
@@ -644,6 +645,7 @@ void main() {
       await tester.watchOneMove();
       await tester.pumpAndSettle();
       expect(find.text('The engine has stopped working.'), findsOneWidget);
+      expect(tester.takeException(), isStateError);
       final count = tester.game.line.moves.length;
       maia.isBroken = false;
       await tester.tap(find.text('Try again'));
@@ -656,6 +658,7 @@ void main() {
       await tester.watchOneMove();
       await tester.pumpAndSettle();
       expect(find.byTooltip('Pause'), findsNothing);
+      expect(tester.takeException(), isStateError);
       maia.isBroken = false;
       final failed = tester.game.line.moves.length;
       await tester.tapAndSettle(find.byTooltip('Next move'));
@@ -672,6 +675,7 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
       await tester.pumpAndSettle();
       expect(find.text('The engine has stopped working.'), findsOneWidget);
+      expect(tester.takeException(), isA<TimeoutException>());
       await tester.tap(find.text('Try again'));
       await tester.pump();
       await tester.pump();

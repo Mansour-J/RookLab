@@ -236,6 +236,7 @@ void main() {
     maia.isBroken = true;
     await tester.tapMoves(['e2e4']);
     expect(tester.game.hasFailed, isTrue);
+    expect(tester.takeException(), isStateError);
     await tester.tapMoves(['d2d4']);
     expect(tester.game.premove, isNull);
     maia.isBroken = false;

@@ -1268,6 +1268,7 @@ Future<void> _watchTwoBots(WidgetTester tester, Future<void> Function(String nam
   await tester.pressKey(LogicalKeyboardKey.escape);
   maia.isBroken = true;
   await tester.tapAndSettle(find.byTooltip('Next move'));
+  expect(tester.takeException(), isStateError);
   await check('play, a bot stopped working');
   maia.isBroken = false;
   await tester.container().read(matchBarProvider.notifier).select(false);

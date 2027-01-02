@@ -200,6 +200,9 @@ final engineConnectorProvider = Provider<Future<EngineConnection> Function()>(
       }),
 );
 
+/// Hears why Stockfish has broken down. The app overrides it.
+final onEngineFailureProvider = Provider<void Function(EngineException reason)>((ref) => (_) {});
+
 /// The engine. It runs for as long as someone watches this. If it has to be downloaded first, the user is
 /// asked, and this waits. Has a [MissingDownload] as its error if they do not want that.
 final engineProvider = FutureProvider.autoDispose<Engine>(
@@ -216,6 +219,7 @@ final engineProvider = FutureProvider.autoDispose<Engine>(
       tables: tablebasePathFor(ref),
       troubles: ref.read(engineTroublesProvider.notifier),
       isNeeded: () => ref.mounted,
+      onFailure: ref.read(onEngineFailureProvider),
     );
     // It may no longer be needed by the time it has started.
     ref.onDispose(() => starting.then((engine) => engine.close()).ignore());
@@ -232,10 +236,16 @@ Future<Engine> _start(
   required Future<String?>? tables,
   required EngineTroubles troubles,
   required bool Function() isNeeded,
+  required void Function(EngineException reason) onFailure,
 }) async {
   final path = tables == null ? null : await tables;
-  Future<Engine> start(int memory) =>
-      Engine.start(connect, threads: size.threads, memory: memory, tables: path);
+  Future<Engine> start(int memory) => Engine.start(
+    connect,
+    threads: size.threads,
+    memory: memory,
+    tables: path,
+    onFailure: onFailure,
+  );
   if (size.memory == size.ordinaryMemory || troubles.has(EngineTrouble.memory)) {
     return start(size.ordinaryMemory);
   }

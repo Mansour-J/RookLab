@@ -74,12 +74,13 @@ final boardEngineProvider = Provider.autoDispose.family<AsyncValue<Engine>, bool
 ) {
   final own = ref.watch(ownEngineInUseProvider);
   if (own == null) return ref.watch(engineProvider);
-  final engine = ref.watch(_startedProvider(own.path));
+  final engine = ref.watch(ownEngineStartProvider(own.path));
   final isAble = !isChess960 || (engine.value?.knowsChess960 ?? true);
   return isAble ? engine : ref.watch(engineProvider);
 });
 
-final _startedProvider = FutureProvider.autoDispose.family<Engine, String>((ref, path) async {
+/// Another engine, by where it is on this computer.
+final ownEngineStartProvider = FutureProvider.autoDispose.family<Engine, String>((ref, path) async {
   final (:threads, :memory, ordinaryMemory: _) = ref.watch(engineSizeProvider);
   final connect = ref.watch(programConnectorProvider);
   final tables = tablebasePathFor(ref);

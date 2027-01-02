@@ -205,6 +205,7 @@ void main() {
     maia.isBroken = true;
     await tester.playAndWait(['d2d4']);
     expect(tester.game.hasFailed, isTrue);
+    expect(tester.takeException(), isStateError);
     maia.isBroken = false;
     maia.moves.add('b8c6');
     await goBack(tester, 1);
