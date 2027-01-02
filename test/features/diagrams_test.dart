@@ -216,7 +216,7 @@ void main() {
       );
       database.execute("UPDATE diagrams SET note = 'Wait.' WHERE page = 2 AND number = 1");
       await tester.tapAndSettle(find.text('Search diagrams'));
-      await tester.tapAndSettle(find.text('Select'));
+      await tester.tapAndSettle(find.text('Choose diagrams'));
       expect(find.text('0 selected'), findsOneWidget);
       await tester.tapAndSettle(find.text('Select all'));
       expect(find.text('4 selected'), findsOneWidget);
@@ -281,10 +281,10 @@ void main() {
       // The first step back ends the choice, and the second one leads to the shelf.
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.text('Select'), findsOneWidget);
-      await tester.tapAndSettle(find.text('Select'));
+      expect(find.text('Choose diagrams'), findsOneWidget);
+      await tester.tapAndSettle(find.text('Choose diagrams'));
       await tester.tapAndSettle(find.byTooltip('Cancel'));
-      expect(find.text('Select'), findsOneWidget);
+      expect(find.text('Choose diagrams'), findsOneWidget);
     });
   });
 

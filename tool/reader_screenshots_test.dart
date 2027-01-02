@@ -250,7 +250,7 @@ void main() {
       await settle();
       await tester.tap(find.byTooltip('Remove this filter'));
       await tester.pump();
-      await tester.tap(find.text('Select'));
+      await tester.tap(find.text('Choose diagrams'));
       await tester.pump();
       await tester.tap(find.byType(MiniBoard).first);
       await settle();

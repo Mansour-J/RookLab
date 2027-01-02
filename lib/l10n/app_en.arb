@@ -3467,6 +3467,7 @@
       }
     }
   },
+  "documentSelect": "Choose diagrams",
   "continueReading": "Continue with game {number}",
   "@continueReading": {
     "placeholders": {

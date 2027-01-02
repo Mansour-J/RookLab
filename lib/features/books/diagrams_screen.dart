@@ -179,7 +179,7 @@ class _DiagramsScreenState extends ConsumerState<DiagramsScreen> {
               TextButton.icon(
                 onPressed: () => setState(() => _selected = {}),
                 icon: const Icon(Icons.checklist),
-                label: Text(l10n.studySelect),
+                label: Text(l10n.documentSelect),
               ),
           ],
           bottom: chosen.isEmpty

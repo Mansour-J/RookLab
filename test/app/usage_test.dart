@@ -1052,6 +1052,8 @@ void main() {
       ('/books', null),
       ('/books/1', null),
       ('/books/1/2', Area.books),
+      ('/books/document/1', Area.books),
+      ('/books/diagrams', Area.books),
       ('/settings', null),
       ('/settings/board', null),
       ('/settings/engine/advanced', null),
