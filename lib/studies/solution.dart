@@ -60,7 +60,8 @@ class Solver {
         for (final place in waiting) {
           final isOwn = place.game.position.turn == side;
           if (count >= mostPositions || !isNeeded() || place.game.status is GameOver) continue;
-          if (isOwn && place.ownMoves >= options.length) continue;
+          // An answer to the last move would ask for another one.
+          if (place.ownMoves >= options.length) continue;
           final moves = await _movesIn(place.game, options, isOwn: isOwn, isNeeded: isNeeded);
           onProgress(++count);
           for (final move in moves) {
